@@ -20,7 +20,8 @@ Which result should a test expect?
 * Java comparison. Use the v0.11 reference for the specific shared data or
   behavior under comparison. Establish equivalent inputs first. Identical
   seeds alone do not guarantee identical worlds or random choices.
-* DOS manual and descriptive text. Record discrepancies as observations
+* DOS manual and descriptive text. See strategy-guide-tests.md for the
+  supplied guide and paired tests. Record discrepancies as observations
   unless a remake rule adopts that requirement. For Midgard acceptance
   (#69), report what the player actually observed against each checklist
   step. Include a reproduction for a blocked step.
