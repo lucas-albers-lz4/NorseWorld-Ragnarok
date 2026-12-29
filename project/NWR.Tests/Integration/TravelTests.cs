@@ -163,6 +163,47 @@ namespace NWR.Tests.Integration
             }
         }
 
+        private static void CheckDisk(Player player, int x, int y, int turn)
+        {
+            var field = player.CurrentField;
+            Assert.AreEqual(GlobalVars.Land_Crossroads, field.LandID);
+            Assert.AreEqual(turn, player.Turn);
+            Assert.AreEqual(x, player.PosX);
+            Assert.AreEqual(y, player.PosY);
+            Assert.AreSame(player, field.FindCreature(x, y));
+            Assert.AreEqual(PlaceID.pid_cr_Disk_Pressed, field.GetTile(x, y).ForeBase);
+        }
+
+        [Test]
+        public void Crossroads_PressedDiskLastsUntilDeparture()
+        {
+            using (new SeededEngine(58)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                int x, y;
+                using (var game = Load()) {
+                    var player = game.Player;
+                    var scroll = TestWorld.SpawnItem(player, "Scroll_Traveling", 1, true);
+                    scroll.State = ItemState.is_Blessed;
+                    game.DoPlayerAction(CreatureAction.caItemUse, scroll.UID);
+                    game.ProcessGameStep();
+                    Assert.IsNull(player.FindItem("Scroll_Traveling"));
+                    x = player.PosX;
+                    y = player.PosY;
+                    CheckDisk(player, x, y, 1);
+                    game.SaveGame(Slot);
+                }
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                using (var game = Load()) {
+                    var player = game.Player;
+                    CheckDisk(player, x, y, 1);
+                    TestWorld.RunTurns(game, 1);
+                    CheckDisk(player, x, y, 2);
+                    FieldPlay.CrossToHalls(game);
+                }
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
         internal static void LaunchShip(NWGameSpace game, int direction)
         {
             var player = game.Player;

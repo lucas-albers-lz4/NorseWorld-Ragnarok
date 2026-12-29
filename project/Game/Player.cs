@@ -636,7 +636,8 @@ namespace NWR.Game
                 base.EnterPlace(field, tile);
 
                 if (field.LandID == GlobalVars.Land_Crossroads) {
-                    if (tile.ForeBase == PlaceID.pid_cr_Disk) {
+                    // Waiting or loading can check the same pressed disk again.
+                    if (tile.ForeBase == PlaceID.pid_cr_Disk || tile.ForeBase == PlaceID.pid_cr_Disk_Pressed) {
                         tile.Foreground = PlaceID.pid_cr_Disk_Pressed;
                     } else {
                         int lid = -1;
@@ -745,7 +746,8 @@ namespace NWR.Game
             try {
                 base.LeavePlace(field, tile);
 
-                if (field.LandID == GlobalVars.Land_Crossroads) {
+                // LoadGame places the player on a restored tile with no occupant.
+                if (field.LandID == GlobalVars.Land_Crossroads && tile.CreaturePtr == this) {
                     int fg = tile.ForeBase;
                     if (fg == PlaceID.pid_cr_Disk || fg == PlaceID.pid_cr_Disk_Pressed) {
                         tile.Foreground = PlaceID.pid_Undefined;
