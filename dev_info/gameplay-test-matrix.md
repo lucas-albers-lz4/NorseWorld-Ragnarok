@@ -319,6 +319,18 @@ A repeat matched 69 save files and both logs byte for byte. The driver used a se
 
 An archer killed the Sage after turn 201. A private replay matched all nine starting, armor and meeting files. It prioritized archers with the starting fire wand, spent all eleven charges on turns 131–149 and confirmed one archer dead at impact. Another archer killed the Sage after turn 166. Keep the original scout tactics while testing alternatives on more starts.
 
+### Wave 23 • victory without wishes
+
+The same helmet Viking won on **turn 3,178 with 68 HP, 472 satiety and 266 coins**. This private replay started from turn zero on `673f24b` with seed 69. It followed the three-gate route through Gungnir, Gjall and Gymir. After collecting Mimming on turn 3,134 the Viking kept the sword, read the spare fortress Recall scroll, landed in the village at (38,3), waited four turns and sounded Gjall on 3,140. The host recorded zero wish prompts through victory. The Viking still had nine charges across three wishing wands.
+
+Odin and Thor fell. All five attackers were destroyed. A fresh load of slot 27 retained the completed Gungnir quest, the living Viking, Mimming and Gjall. One more turn produced no second outcome. A repeat and a fresh build at the same revision matched all 69 save files and both logs.
+
+**Leaving Mimming behind also worked.** On `0604fee` the Viking defeated Gymir on turn 3,132, walked onto Mimming and spent the pickup turn waiting. Recall landed on the same village tile. Gjall sounded on 3,140 and victory came on 3,178 with the same HP, satiety and coins. The host again recorded zero wish prompts. After reload the sword remained on the castle floor at (53,6), the Gungnir quest was complete and all five attackers were destroyed.
+
+Two controls skipped Gymir and Mimming. Both sounded Gjall on 3,140 with 68 HP and 510 satiety, and both lost. One waited at its Recall landing. The other walked to (72,13), the prior two-wish victory tile. Differences in combat, movement and random draws leave the effect of fighting Gymir open.
+
+These assisted runs used the selected world, timing, hidden map and stock information, scripted trades, targeting and sacrifices, and the same fortress supplies including 21 Strength potions. The Viking sold the soul ring and used no Invulnerability.
+
 ### Immediate Traveling on six more starts
 
 A separate private probe used one fresh SDL start per class from the preceding integration run. All six met Oldman. Five earned DemonBane. The Sage died to a bandit before the reward and the Alchemist died to a ranger afterward. The Woodsman found no affordable Traveling within 600 village actions.
@@ -413,6 +425,8 @@ This follow-up starts at the same original turn-zero save. The headless driver u
 This private route replaces the direct trade. It still uses a selected world and travel timing, map and item knowledge, scripted Russian dialogue, targets and wishes. The shop runs in a separate SDL process. No items, wealth, stats, effects, kills, identification flags or map transfers were supplied. Mjollnir was the only delivery. Earlier attempts exceeded the 220-turn pit budget or exhausted nine Traveling scrolls without a path to the ship. The successful route allowed 340 turns in the halls. No reliable random landing or unassisted victory is established.
 
 ## Other routes
+
+Wave 23 passed **250 Tier B tests, 19 Tier C scenarios, 92 linked guide methods and all ten SDL checks**. The [Java comparison](fixtures/ab/README.txt) passed 94 checks including nine known differences. Both engines granted two red bags, Music and Second Life. [WISH-04](strategy-guide-tests.md) also repeats the packed requests after a C# reload. Fuzzing passed 1,000 of 1,000 sequences at seed 15 and 100 of 100 at 10023.
 
 Wave 22 passed **248 Tier B tests, 19 Tier C scenarios, 91 linked guide methods and all ten SDL checks**. The [Java comparison](fixtures/ab/README.txt) passed 93 checks with nine known differences. Both engines restored sight with normal Curing and required blessed Curing to remove the staged missing-part effects and restore walking. [CURE-07](strategy-guide-tests.md) also checks the cost and a step after reload. Fuzzing passed 1,000 of 1,000 sequences at seed 15 and 100 of 100 at 10022.
 
@@ -550,6 +564,10 @@ A blocked launch previously raised speed from 10 to 50 on dry land and removed t
 Before [#90](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/90), a revived rat could appear in the destination list while its tile pointer stayed in the village, even after reload and movement. Five of six [RevivalTests](../project/NWR.Tests/Effects/RevivalTests.cs) failed on that build. The fix registers the destination before the creature becomes active. The rat now occupies one tile in the right field after revival, fresh load and a step. The Retchweed in the village and the caster in the destination field keep their tiles. The same-field controls also pass.
 
 The tests stage death, pickup, field transfer and blocked tiles. They call revival or the Animation and Golem Creation handlers directly. A blocked search keeps the corpse. A valid (0,0) counts as a landing and adjacent fields are excluded. Snake and ivy tests check old segment occupants immediately after revival. The tests bypass skill checks and menus. No creature in the database uses automatic respawn, and the fix does not repair old saves with stale coordinates.
+
+### Loose resources with an adjacent archive
+
+Before [#109](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/109), placing the Java archive beside the executable hid the 582,464-byte loose database. The C# loader now opens loose files for reading even when `Ragnarok.rfa` is present. It leaves the archive untouched. [LocaleLoadsAndDisposesTests](../project/NWR.Tests/Serialization/LocaleLoadsAndDisposesTests.cs) checks a temporary marker, repeated initialization, optional and malformed names, shared reads and an exclusive lock. Private Debug and Release checks with the Java archive also verified database and locale startup. The log reports fallback once and up to eight distinct file errors per process. Missing optional files stay quiet.
 
 ## Open failures outside the passing suite
 
