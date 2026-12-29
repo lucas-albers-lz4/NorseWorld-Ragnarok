@@ -817,14 +817,21 @@ namespace NWR.Universe
 
                         if (GlobalVars.nwrGame.CanCreate(cid)) {
                             NWCreature cr = field.AddCreature(aX, aY, cid);
+                            if (cr == null) return false;
                             result = true;
                             if (aFlock && (cr.Entry.Flags.Contains(CreatureFlags.esCohorts))) {
                                 int num = RandomHelper.GetBoundedRnd(1, 3);
                                 for (int i = 1; i <= num; i++) {
                                     ExtPoint pt = cr.GetNearestPlace((int)cr.Survey, true);
-                                    if (!pt.IsEmpty) {
-                                        field.AddCreature(pt.X, pt.Y, cid);
+                                    if (pt.IsEmpty) continue;
+                                    // GetNearestPlace can see into adjacent fields.
+                                    if (IsCave(field) && !field.IsValid(pt.X, pt.Y)) {
+                                        int radius = (int)cr.Survey;
+                                        var area = ExtRect.Create(cr.PosX - radius, cr.PosY - radius,
+                                            cr.PosX + radius, cr.PosY + radius);
+                                        if (!cr.FindLanding(field, area, out pt.X, out pt.Y)) break;
                                     }
+                                    field.AddCreature(pt.X, pt.Y, cid);
                                 }
                             }
                         }
@@ -1072,10 +1079,16 @@ namespace NWR.Universe
             return false;
         }
 
+        internal static bool IsCave(NWField field)
+        {
+            return field.LandID == GlobalVars.Land_Caves || field.LandID == GlobalVars.Land_DeepCaves ||
+                field.LandID == GlobalVars.Land_GreatCaves || field.LandID == GlobalVars.Land_GrynrHalls;
+        }
+
         public static void Gen_Items(NWField field, int itemsCount)
         {
             try {
-                bool caves = (field.LandID == GlobalVars.Land_Caves || field.LandID == GlobalVars.Land_DeepCaves || field.LandID == GlobalVars.Land_GreatCaves || field.LandID == GlobalVars.Land_GrynrHalls);
+                bool caves = IsCave(field);
                 bool armory = (field.LandID == GlobalVars.Land_Armory);
 
                 if (itemsCount == -1) {

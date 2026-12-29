@@ -665,6 +665,15 @@ namespace NWR.Game
                     }
                 }
 
+                // A crowded cave can run out of legal tiles. Resolve the landing
+                // before transfer writes a tile or marks a unique NPC as created.
+                if ((px < 0 || py < 0) && fx >= 0 && fy >= 0) {
+                    NWField field = GetField(layerID, fx, fy);
+                    if (UniverseBuilder.IsCave(field) && !res.TryRandomLanding(field, field.AreaRect, true, out px, out py)) {
+                        res.Dispose();
+                        return null;
+                    }
+                }
                 res.TransferTo(layerID, fx, fy, px, py, StaticData.MapArea, true, false);
 
                 CreatureEntry crEntry = (CreatureEntry)GetDataEntry(creatureID);

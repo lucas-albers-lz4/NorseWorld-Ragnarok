@@ -13,6 +13,99 @@ namespace NWR.Tests.Integration
     [TestFixture]
     public class CaveGenerationTests
     {
+        private static void CheckOccupants(NWField field)
+        {
+            for (int i = 0; i < field.Creatures.Count; i++) {
+                var creature = field.Creatures[i];
+                int x = creature.PosX, y = creature.PosY;
+                Assert.IsTrue(field.IsValid(x, y), creature.Entry.Sign + " " + creature.Location);
+                Assert.IsTrue(creature.CanMove(field, x, y));
+                Assert.AreSame(field, creature.CurrentField);
+                Assert.AreSame(creature, field.FindCreature(x, y));
+                Assert.AreSame(creature, field.Space.FindEntity(creature.UID));
+            }
+            int occupied = 0;
+            for (int y = 0; y < field.Height; y++)
+                for (int x = 0; x < field.Width; x++)
+                    if (field.FindCreature(x, y) != null) occupied++;
+            Assert.AreEqual(field.Creatures.Count, occupied, field.Coords.ToString());
+        }
+
+        [Test]
+        public void DeepCaves_SparseFieldPlacesOnlyAsManyCreaturesAsFit()
+        {
+            using (var game = HarnessBootstrap.Init(AppDomain.CurrentDomain.BaseDirectory)) {
+                var layer = game.GetLayerByID(GlobalVars.Layer_Svartalfheim2);
+                using (new SeededEngine(238)) layer.InitLayer();
+                var field = layer.GetField(0, 2);
+                int open = 0;
+                for (int y = 0; y < field.Height; y++)
+                    for (int x = 0; x < field.Width; x++)
+                        if (!field.IsBarrier(x, y)) open++;
+                Assert.AreEqual(5, open, "expected the sparse layout");
+                Assert.AreEqual(open, field.Creatures.Count);
+                // Cohorts on ordinary fields could also spawn across the boundary.
+                for (int y = 0; y < layer.H; y++)
+                    for (int x = 0; x < layer.W; x++)
+                        CheckOccupants(layer.GetField(x, y));
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
+        public void DeepCaves_SaturatedFieldPreservesOccupantsAndUniqueStateOnReload()
+        {
+            const int slot = SaveLoadScenarios.TestSlot;
+            string root = AppDomain.CurrentDomain.BaseDirectory;
+            using (new SeededEngine(91)) {
+                using (var game = HarnessBootstrap.Init(root)) {
+                    SaveLoadScenarios.CopyFixtureToSlot(root, "slot8", slot);
+                    game.LoadGame(slot);
+                    var field = game.GetField(GlobalVars.Layer_Svartalfheim2, 0, 2);
+                    field.Clear();
+                    for (int y = 0; y < field.Height; y++)
+                        for (int x = 0; x < field.Width; x++) {
+                            var tile = (NWTile)field.GetTile(x, y);
+                            tile.CreaturePtr = null;
+                            tile.Foreground = PlaceID.pid_DungeonWall;
+                        }
+                    var corner = field.GetTile(0, 0);
+                    corner.Background = PlaceID.pid_Water;
+                    corner.Foreground = PlaceID.pid_Undefined;
+                    // Force a quest actor through the generator. He is not a random inhabitant.
+                    int unique = GlobalVars.cid_Vidur;
+                    Assert.IsTrue(game.CanCreate(unique));
+                    Assert.IsFalse(UniverseBuilder.Gen_Creature(field, game.FindDataEntry("Rat").GUID, -1, -1, false));
+                    Assert.IsTrue(UniverseBuilder.Gen_Creature(field, game.FindDataEntry("Preden").GUID, -1, -1, true));
+                    Assert.IsFalse(UniverseBuilder.Gen_Creature(field, unique, -1, -1, false));
+                    Assert.IsTrue(game.CanCreate(unique));
+                    Assert.AreEqual(1, field.Creatures.Count);
+                    CheckOccupants(field);
+                    game.SaveGame(slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = HarnessBootstrap.Init(root)) {
+                    game.LoadGame(slot);
+                    var field = game.GetField(GlobalVars.Layer_Svartalfheim2, 0, 2);
+                    Assert.IsTrue(game.CanCreate(GlobalVars.cid_Vidur));
+                    Assert.AreEqual(1, field.Creatures.Count);
+                    CheckOccupants(field);
+                    Assert.AreEqual("Preden", field.Creatures[0].Entry.Sign);
+                    Assert.AreSame(field.Creatures[0], field.FindCreature(0, 0));
+                    var floor = field.GetTile(1, 0);
+                    floor.Background = PlaceID.pid_DungeonFloor;
+                    floor.Foreground = PlaceID.pid_Undefined;
+                    Assert.IsTrue(UniverseBuilder.Gen_Creature(field, GlobalVars.cid_Vidur, -1, -1, false));
+                    Assert.IsFalse(game.CanCreate(GlobalVars.cid_Vidur));
+                    var vidur = game.FindCreature(GlobalVars.cid_Vidur);
+                    Assert.AreSame(vidur, field.FindCreature(1, 0));
+                    Assert.IsNotNull(vidur.FindItem("Gungnir"));
+                    CheckOccupants(field);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
         [Test]
         public void DeepCaves_SolidFieldDoesNotHangLootOrLeaveAnEmptyDungeon()
         {
@@ -33,6 +126,8 @@ namespace NWR.Tests.Integration
                 for (int y = 0; y < layer.H; y++) {
                     for (int x = 0; x < layer.W; x++) {
                         var field = layer.GetField(x, y);
+                        Assert.GreaterOrEqual(field.Creatures.Count, 10);
+                        CheckOccupants(field);
                         Assert.That(field.Items.Count, Is.InRange(5, 15), field.Coords.ToString());
                         for (int i = 0; i < field.Items.Count; i++) {
                             var item = field.Items[i];

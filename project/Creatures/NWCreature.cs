@@ -3326,7 +3326,7 @@ namespace NWR.Creatures
 
         // Random sampling can miss sparse destinations. ExtPoint.Empty also
         // represents (0,0), so report success independently of the coordinates.
-        private bool FindLanding(NWField field, ExtRect area, out int x, out int y)
+        internal bool FindLanding(NWField field, ExtRect area, out int x, out int y)
         {
             for (y = Math.Max(0, area.Top); y <= Math.Min(field.Height - 1, area.Bottom); y++) {
                 for (x = Math.Max(0, area.Left); x <= Math.Min(field.Width - 1, area.Right); x++) {
@@ -3335,6 +3335,21 @@ namespace NWR.Creatures
             }
             x = y = -1;
             return false;
+        }
+
+        internal bool TryRandomLanding(NWField field, ExtRect area, bool scan, out int x, out int y)
+        {
+            // Keep the original ten attempts and final retry.
+            for (int tries = 0; tries < 11; tries++) {
+                ExtPoint pos = SearchRndLocation(field, area);
+                if (!pos.IsEmpty) {
+                    x = pos.X;
+                    y = pos.Y;
+                    return true;
+                }
+            }
+            x = y = -1;
+            return scan && FindLanding(field, area, out x, out y);
         }
 
         public ExtPoint SearchRndLocation(AbstractMap map, ExtRect area)
@@ -4278,23 +4293,11 @@ namespace NWR.Creatures
                 ResolveTransferField(layerID, ref fX, ref fY);
                 if (pX < 0 || pY < 0) {
                     NWField field = Space.GetField(layerID, fX, fY);
-                    // Keep the original ten attempts and final retry.
-                    for (int tries = 0; tries < 11; tries++) {
-                        ExtPoint pos = SearchRndLocation(field, area);
-                        if (!pos.IsEmpty) {
-                            pX = pos.X;
-                            pY = pos.Y;
-                            break;
-                        }
-                    }
-                    if (pX < 0 || pY < 0) {
+                    if (!TryRandomLanding(field, area, IsPlayer, out pX, out pY)) {
                         if (IsPlayer) {
                             // A non-swimmer cannot land anywhere in Mimer's Well.
-                            // Keep the player on the source tile if the search fails.
-                            if (!FindLanding(field, area, out pX, out pY)) {
-                                Space.ShowText(this, BaseLocale.GetStr(RS.rs_NothingHappens));
-                                return;
-                            }
+                            Space.ShowText(this, BaseLocale.GetStr(RS.rs_NothingHappens));
+                            return;
                         } else {
                             pX = Math.Max(0, area.Left);
                             pY = Math.Max(0, area.Top);
