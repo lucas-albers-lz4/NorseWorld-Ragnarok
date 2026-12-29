@@ -93,6 +93,10 @@ public final class NWMainWindow {
 
     public void doEvent(EventID event, Object sender, Object receiver, Object data) { }
 
+    public int getStyle() { return 0; }
+
+    public void repaint(int delayInterval) { }
+
     public String getLangExt() { return "en"; }
 
     public boolean getExtremeMode() { return false; }

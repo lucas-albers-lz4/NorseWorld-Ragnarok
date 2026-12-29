@@ -201,6 +201,10 @@ Current checks include
      effects through potion expiry and remove the amulet. Compare the
      potion and vial counts, active effects and speed relative to each
      engine's rolled boosts. These direct calls omit world turns.
+ 24. Throw a FlintKnife and a CrudeSpear separately at a rat exactly
+     at the range limit and one tile beyond. Compare damage bounds,
+     attacker, inventory, landing and turn using direct ShootTo calls.
+     See fixtures/ab/README.txt for the independent seeds.
 
 Setup
 -----
@@ -278,6 +282,8 @@ Automated results (2026-12-29)
 | invulnerability:repeat-expire | PASS   | Each potion adds 100–150 ticks and leaves one vial. Calculated melee damage returns on the final tick. |
 | invulnerability:hill-giant-crush | PASS | Melee falls from 20 to zero. Crush still deals 4–32 physical damage in both engines (#106). |
 | speed:drink-and-quickening    | PASS   | One vial. The two boosts add. The amulet retains its roll through potion expiry and removal restores base speed. |
+| throw:range:FlintKnife        | PASS   | One of two knives lands at tile 24. Only the rat at 24 takes damage. |
+| throw:range:CrudeSpear        | PASS   | One of two spears lands at tile 22. Only the rat at 22 takes damage. |
 | haste:ally, haste:hostile     | KNOWN  | 3–10 extra speed initially. With one tick left Java retains +1, C# has +0. Both remove the effect on expiry. |
 | haste:resistant-hostile       | PASS   | A charge spent at the prompt. Resistance 100 prevents Speedup. |
 | displacement:gymir            | PASS   | A charge is spent at the creature prompt. Answering moves Gymir to walkable floor with Mimming and 300 HP despite DisplacementRay resistance. |

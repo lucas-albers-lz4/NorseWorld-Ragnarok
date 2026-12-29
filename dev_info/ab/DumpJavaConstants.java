@@ -1,3 +1,4 @@
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -117,6 +118,8 @@ public class DumpJavaConstants {
         System.out.println("invulnerability:hill-giant-crush=" + hillGiantCrush(game));
         System.out.println("phasing:trap-and-rock=" + phasing(game));
         System.out.println("speed:drink-and-quickening=" + drinkSpeed(game));
+        throwBoundary(game, "FlintKnife", 24, 4, 8, 8);
+        throwBoundary(game, "CrudeSpear", 22, 8, 11, 10);
         NWCreature reader = game.getPlayer();
         rechargeUse(reader, "blessed-arrow", "Arrow", 2, false, ItemState.is_Blessed);
         rechargeUse(reader, "cursed-arrow", "Arrow", 2, false, ItemState.is_Cursed);
@@ -660,6 +663,69 @@ public class DumpJavaConstants {
         return (valid ? Integer.toString(x) : "invalid") + "/" + phaseTrap + "/" + turns + "/"
                 + viking.canMove(field, 9, y) + "/" + carriedCount(viking, "Potion_Phasing")
                 + "/" + carriedCount(viking, "Vial");
+    }
+
+    private static void throwBoundary(NWGameSpace game, String sign, int range, int minDamage, int maxDamage, int y)
+            throws ReflectiveOperationException {
+        NWField field = game.getField(GlobalVars.Layer_Midgard, 1, 1);
+        field.fillBackground(PlaceID.pid_Floor);
+        field.fillForeground(PlaceID.pid_Undefined);
+        String atLimit = throwAtDistance(game, field, sign, range, range, minDamage, maxDamage, y);
+        String beyond = throwAtDistance(game, field, sign, range, range + 1, minDamage, maxDamage, y + 1);
+        System.out.println("throw:range:" + sign + "=" + atLimit + ">" + beyond);
+    }
+
+    private static String throwAtDistance(NWGameSpace game, NWField field, String sign, int range, int distance,
+                                          int minDamage, int maxDamage, int y) throws ReflectiveOperationException {
+        int startX = 5;
+        NWCreature viking = new NWCreature(game, null);
+        viking.setCLSID(GlobalVars.nwrBase.findEntryBySign("Viking").GUID);
+        viking.setGlobalPos(GlobalVars.Layer_Midgard, 1, 1, true);
+        viking.setPos(startX, y);
+        viking.setState(CreatureState.csAlive);
+        viking.Strength = 34;
+        viking.Luck = 10;
+        viking.Level = 1;
+        viking.checkTile(true);
+
+        NWCreature rat = new NWCreature(game, null);
+        rat.setCLSID(GlobalVars.nwrBase.findEntryBySign("Rat").GUID);
+        rat.setGlobalPos(GlobalVars.Layer_Midgard, 1, 1, true);
+        rat.setPos(startX + distance, y);
+        rat.setState(CreatureState.csAlive);
+        rat.HPCur = rat.HPMax = 30;
+        rat.checkTile(true);
+        try {
+            Item weapon = give(viking, sign, 0);
+            weapon.Count = 2;
+            int floorItems = field.getItems().getCount();
+            int turn = viking.Turn;
+            // Pin the local hit and breakage rolls without changing subsequent probes' RNG.
+            Field randomEngine = jzrlib.utils.AuxUtils.class.getDeclaredField("RandomEngine");
+            randomEngine.setAccessible(true);
+            Object previous = randomEngine.get(null);
+            try {
+                randomEngine.set(null, new java.util.Random(59));
+                viking.shootTo(rat, weapon);
+            } finally {
+                randomEngine.set(null, previous);
+            }
+
+            int damage = 30 - rat.HPCur;
+            String damageTrace = damage >= minDamage && damage <= maxDamage
+                    ? minDamage + "-" + maxDamage : Integer.toString(damage);
+            Item landed = (Item)field.findItem(startX + range, y);
+            int addedItems = field.getItems().getCount() - floorItems;
+            boolean landedAtLimit = addedItems == 1 && landed != null
+                    && landed.getEntry().Sign.equals(sign) && landed.Count == 1;
+            return carriedCount(viking, sign) + "/" + (rat.LastAttacker == viking) + "/" + damageTrace
+                    + "/" + landedAtLimit + "/" + (viking.Turn == turn);
+        } finally {
+            rat.checkTile(false);
+            rat.leaveField();
+            viking.checkTile(false);
+            viking.leaveField();
+        }
     }
 
     private static String drinkSpeed(NWGameSpace game) {

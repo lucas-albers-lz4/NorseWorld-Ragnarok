@@ -298,6 +298,8 @@ namespace NWR.Tests.Integration.Scenarios
             CompareHillGiantCrush(stdout, game, checks);
             ComparePhasing(stdout, game, checks);
             CompareDrinkingSpeed(stdout, game, checks);
+            CompareThrowBoundary(stdout, game, checks, "FlintKnife", 24, 4, 8, 8);
+            CompareThrowBoundary(stdout, game, checks, "CrudeSpear", 22, 8, 11, 10);
             CompareWishing(stdout, game, checks);
             CompareHaste(stdout, game, checks, "ally", Alignment.am_Lawful_Good, Reaction.Ally, 0);
             CompareHaste(stdout, game, checks, "hostile", Alignment.am_Lawful_Evil, Reaction.Hostile, 0);
@@ -1000,6 +1002,74 @@ namespace NWR.Tests.Integration.Scenarios
                 + phaseTrap.ToString().ToLowerInvariant() + "/" + turns + "/"
                 + viking.CanMove(field, 9, y).ToString().ToLowerInvariant() + "/"
                 + CarriedCount(viking, "Potion_Phasing") + "/" + CarriedCount(viking, "Vial");
+        }
+
+        private static void CompareThrowBoundary(string stdout, NWGameSpace game, List<DiffCheck> checks,
+                                                 string sign, int range, int minDamage, int maxDamage, int y)
+        {
+            string key = "throw:range:" + sign;
+            string java = ParseStrKV(stdout, key);
+            NWField field = game.GetField(GlobalVars.Layer_Midgard, 1, 1);
+            field.FillBackground(PlaceID.pid_Floor);
+            field.FillForeground(PlaceID.pid_Undefined);
+            string atLimit = ThrowAtDistance(game, field, sign, range, range, minDamage, maxDamage, y);
+            string beyond = ThrowAtDistance(game, field, sign, range, range + 1, minDamage, maxDamage, y + 1);
+            string cs = atLimit + ">" + beyond;
+            string expected = "1/true/" + minDamage + "-" + maxDamage + "/true/true>1/false/0/true/true";
+            checks.Add(java == cs && cs == expected
+                ? DiffCheck.Pass(key, "Java+C# at " + range + " and " + (range + 1)
+                    + " tiles, remaining stock/attacker/damage/landed at limit/turn unchanged " + java)
+                : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs + ", expected " + expected));
+        }
+
+        private static string ThrowAtDistance(NWGameSpace game, NWField field, string sign, int range,
+                                              int distance, int minDamage, int maxDamage, int y)
+        {
+            const int startX = 5;
+            using (var viking = new NWCreature(game, null))
+            using (var rat = new NWCreature(game, null)) {
+                viking.CLSID = GlobalVars.cid_Viking;
+                viking.SetGlobalPos(GlobalVars.Layer_Midgard, 1, 1, true);
+                viking.SetPos(startX, y);
+                viking.State = CreatureState.Alive;
+                viking.Strength = 34;
+                viking.Luck = 10;
+                viking.Level = 1;
+                viking.CheckTile(true);
+
+                rat.CLSID = GlobalVars.nwrDB.FindEntryBySign("Rat").GUID;
+                rat.SetGlobalPos(GlobalVars.Layer_Midgard, 1, 1, true);
+                rat.SetPos(startX + distance, y);
+                rat.State = CreatureState.Alive;
+                rat.HPCur = rat.HPMax = 30;
+                rat.CheckTile(true);
+                try {
+                    Item weapon = Give(viking, sign, 0);
+                    weapon.Count = 2;
+                    int floorItems = field.Items.Count;
+                    int turn = viking.Turn;
+                    // Pin the local hit and breakage rolls without changing subsequent probes' RNG.
+                    using (new SeededEngine(61)) {
+                        viking.ShootTo(rat, weapon);
+                    }
+
+                    int damage = 30 - rat.HPCur;
+                    string damageTrace = damage >= minDamage && damage <= maxDamage
+                        ? minDamage + "-" + maxDamage : damage.ToString(CultureInfo.InvariantCulture);
+                    var landed = (Item)field.FindItem(startX + range, y);
+                    int addedItems = field.Items.Count - floorItems;
+                    bool landedAtLimit = addedItems == 1 && landed != null
+                        && landed.Entry.Sign == sign && landed.Count == 1;
+                    return CarriedCount(viking, sign) + "/" + (rat.LastAttacker == viking).ToString().ToLowerInvariant()
+                        + "/" + damageTrace + "/" + landedAtLimit.ToString().ToLowerInvariant()
+                        + "/" + (viking.Turn == turn).ToString().ToLowerInvariant();
+                } finally {
+                    rat.CheckTile(false);
+                    rat.LeaveField();
+                    viking.CheckTile(false);
+                    viking.LeaveField();
+                }
+            }
         }
 
         private static void CompareDrinkingSpeed(string stdout, NWGameSpace game, List<DiffCheck> checks)

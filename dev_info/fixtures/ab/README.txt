@@ -6,7 +6,8 @@ Requires:     ./dev_info/fetch-java-dist.sh
 differential-report.json — per-check pass/fail from language SHA, RGF constants,
 seven Java/C# turn-eligibility cases, four speed traces, three recovery
 traces, four shop price traces, two movement traces, one Phasing trace,
-two melee calculations, four shooting traces, three resistance traces,
+two melee calculations, four shooting traces, two throw boundaries,
+three resistance traces,
 four targeting traces, seven travel requests, seven Recharging traces,
 three Wishing traces, five Aspenth weapon eligibility checks, one Second
 Life trace, two dragon meal traces, four lycanthropy traces, two
@@ -70,6 +71,15 @@ that bow and +3 ammunition. Remove the matching projectile and repeat
 the count / range / average damage check with only the wrong ammunition.
 This compares inventory queries and attack calculations. Random damage,
 equipping, firing and actual hits are outside the comparison.
+
+Throw two-weapon stacks down empty lanes at a 30 HP rat. Give a bare
+level-one Viking strength 34 and luck 10. With FlintKnife the last hit
+is at 24 tiles for 4–8 damage. With CrudeSpear it is at 22 for 8–11.
+One tile farther away the rat takes no damage and records no attacker.
+Use Java seed 59 and Mono seed 61 for hit and intact landing rolls.
+In all four cases one weapon lands at the limit and one stays packed.
+Restore each generator after ShootTo. That direct call leaves the turn
+unchanged. The trace omits equipment, player input and world turns.
 
 For each resistance trace start an empty creature with no abilities
 (mixed), Ray resistance 1 (mixed-ray) or Heat resistance 1 (double-heat).
@@ -301,7 +311,7 @@ save/load. The C# route fixtures cover those operations separately.
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 87 checks, including two known text
+fresh private report with all 89 checks, including two known text
 differences, worn ring resistances, invalid Wishing quantity input
 and Hastening decay rounding for each susceptible target.
 
