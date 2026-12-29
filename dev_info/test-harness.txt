@@ -21,9 +21,9 @@ It skips Java, integration scenarios and SDL. Unknown names fail the run,
 even when another requested fixture passes. Inspect headless.log for each
 method. Run the full suite before integrating mechanics changes.
 
-The default runs Tier B/C including Java plus Midgard, Oldman, temple and
+The default runs Tier B/C including Java plus Midgard, Oldman, temple, shops and
 Viking. With --all-heroes the runner tests six fresh starts in place of
-Viking alone, for nine SDL routes and one headless job.
+Viking alone, for ten SDL routes and one headless job.
 See gameplay-test-matrix.md for expected results and coverage limits.
 The runner creates a temporary directory and keeps logs and sessions
 for investigation. Each job builds and runs in a separate copy.
@@ -69,6 +69,7 @@ Virtual sessions also require xvfb, xauth, xdotool and ffmpeg.
   python3 dev_info/play_session.py --midgard
   python3 dev_info/play_session.py --oldman
   python3 dev_info/play_session.py --temple
+  python3 dev_info/play_session.py --shops
   python3 dev_info/play_session.py --new-game --hero Conjurer
   python3 dev_info/play_session.py --virtual --fixture slot8
 
@@ -131,6 +132,16 @@ the completed quest on restart. Repeat with --oldman to match the setup.
 --temple starts beside the last captive after two staged sacrifices.
 The English SDL route plays release and sacrifice from that checkpoint.
 A fresh process checks both saves for the boss and spear location.
+--shops plays two branches of the slot 8 Viking. Repeat with --shops
+to prepare both inputs. Use the session's commands.txt and screenshots
+to inspect inventory drag and drop, payment and the shield equip turn.
+The engine stages travel to a fortress scroll and the Bazaar (slot 8).
+SDL tries an unaffordable Eye (6), sells the scroll, buys one Eye (9),
+restarts and pays (7). Separately, the engine walks to the village
+smithy on seed 69 (5). SDL buys the shield (4), restarts, pays (3) and
+equips it (2). Verify both doors before buying, on credit and just after
+payment, before opening inventory again. Check both purses and the stock
+in fresh engine loads. The third-party Java checks do not play these menus.
 --new-game selects the requested class (default Viking) in a new world.
 It uses an independent process to read the saved state as JSON.
 Each class branches from the turn-zero save to exercise an engine action.
