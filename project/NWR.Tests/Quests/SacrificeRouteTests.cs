@@ -77,7 +77,7 @@ namespace NWR.Tests.Quests
 
         // Guide p. 57. Move between the original captives, then use the same
         // conversation topics and script calls as the NPC window.
-        private static void Resolve(NWGameSpace game, int id, int phrase, bool last)
+        internal static void Resolve(NWGameSpace game, int id, int phrase, bool last)
         {
             Player hero = game.Player;
             var victim = game.FindCreature(id);

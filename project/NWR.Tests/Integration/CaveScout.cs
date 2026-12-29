@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
 using NUnit.Framework;
+using NWR.Creatures;
+using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
 using NWR.Items;
+using NWR.Tests.Quests;
 using NWR.Universe;
 using ZRLib.Core;
 using ZRLib.Map;
@@ -11,7 +14,7 @@ using ZRLib.Map;
 namespace NWR.Tests.Integration
 {
     // Remember only observed terrain. Beyond a field edge, try a step without
-    // consulting the next field. No actor lookup or item selection by identity.
+    // consulting the next field. The Temple route recognizes Time Stop on sight.
     internal sealed class CaveScout
     {
         private static readonly int[] Order = {
@@ -20,18 +23,25 @@ namespace NWR.Tests.Integration
         };
         private const int W = StaticData.FieldWidth, H = StaticData.FieldHeight;
         private readonly int originX, originY, width, height;
-        private readonly bool cave;
+        private enum Aim { Surface, Loot, Stairs, Hole, Temple }
+        private readonly Aim aim;
+        private readonly int layer;
+        private int captive, lastBlockCount;
+        private bool besideCaptive;
+        private bool UndergroundSearch { get { return aim == Aim.Stairs || aim == Aim.Hole; } }
         private readonly bool[] seen, open, goal;
         private readonly int[] blocked;
 
-        private CaveScout(Player player, bool cave)
+        private CaveScout(Player player, Aim aim)
         {
-            this.cave = cave;
-            originX = player.Field.X;
-            originY = player.Field.Y;
-            // Midgard (2,2) through (4,4), then just the cave arrival field.
-            width = cave ? W : 3 * W;
-            height = cave ? H : 3 * H;
+            this.aim = aim;
+            layer = player.LayerID;
+            // The forest leg can now start at Oldman, away from the village.
+            bool local = aim == Aim.Loot || aim == Aim.Temple;
+            originX = local ? player.Field.X : aim == Aim.Surface ? 2 : 0;
+            originY = local ? player.Field.Y : aim == Aim.Surface ? 2 : 0;
+            width = local ? W : 3 * W;
+            height = local ? H : 3 * H;
             seen = new bool[width * height];
             open = new bool[seen.Length];
             goal = new bool[seen.Length];
@@ -43,12 +53,15 @@ namespace NWR.Tests.Integration
             var field = player.CurrentField;
             int left = (player.Field.X - originX) * W;
             int top = (player.Field.Y - originY) * H;
-            Assert.AreEqual(cave ? GlobalVars.Layer_Svartalfheim1 : GlobalVars.Layer_Midgard, player.LayerID);
+            Assert.AreEqual(layer, player.LayerID);
+            besideCaptive = false;
             Assert.IsTrue(left >= 0 && left < width && top >= 0 && top < height, "Left search area");
             for (int y = 0; y < H; y++) {
                 for (int x = 0; x < W; x++) {
                     var tile = (NWTile)field.GetTile(x, y);
-                    if (!tile.HasState(BaseTile.TS_SEEN)) continue;
+                    bool visible = tile.HasState(BaseTile.TS_SEEN);
+                    // The map also shows visited terrain after reloading a pickup.
+                    if (!visible && !(UndergroundSearch && tile.HasState(BaseTile.TS_VISITED))) continue;
                     int cell = (top + y) * width + left + x;
                     seen[cell] = true;
                     // Apply the map's visibility rule for hidden traps.
@@ -58,10 +71,36 @@ namespace NWR.Tests.Integration
                         open[cell] = player.CanMove(field, x, y) && tile.ForeBase != PlaceID.pid_Vortex
                             && tile.ForeBase != PlaceID.pid_VortexStrange;
                     }
-                    goal[cell] = cave ? field.FindItem(x, y) is Item : tile.ForeBase == PlaceID.pid_StairsDown;
+                    if (captive != 0) {
+                        var npc = field.FindCreature(x, y) as NWCreature;
+                        goal[cell] = npc != null && player.Space.IsCreatureVisible(npc, tile) && npc.CLSID == captive;
+                        if (goal[cell] && player.IsNear(npc.Location)) besideCaptive = true;
+                    } else if (aim == Aim.Loot) {
+                        goal[cell] = field.FindItem(x, y) is Item;
+                    } else if (tile.ForeBase == GateType) {
+                        goal[cell] = true;
+                    } else if (visible) {
+                        // An item seen earlier might have been taken by a monster.
+                        goal[cell] = UndergroundSearch && (field.FindItem(x, y) as Item)?.Entry.Sign == "Scroll_TimeStop";
+                    }
                 }
             }
             return (top + player.PosY) * width + left + player.PosX;
+        }
+
+        private int GateType {
+            get {
+                if (aim == Aim.Hole) return PlaceID.pid_HoleDown;
+                if (aim == Aim.Temple) return PlaceID.pid_HoleUp;
+                return PlaceID.pid_StairsDown;
+            }
+        }
+
+        private int DistanceToField(int x, int y)
+        {
+            if (aim == Aim.Surface) return Math.Max(0, 2 * W - x) + Math.Max(0, 2 * H - y);
+            if (aim == Aim.Hole) return Math.Max(0, Math.Max(W - x, x - 2 * W + 1)) + Math.Max(0, 2 * H - y);
+            return 0; // The stairs to Deep Caves can be in any of the nine fields.
         }
 
         // Prefer a reachable sighting. Otherwise explore the nearest unseen
@@ -82,10 +121,10 @@ namespace NWR.Tests.Integration
                     int y = here / width + Directions.Data[dir].DY;
                     if (x < 0 || y < 0 || x >= width || y >= height) continue;
                     int cell = y * width + x;
-                    if (first[cell] != 0 || blocked[cell] >= 6) continue;
+                    if (first[cell] != 0 || blocked[cell] >= (UndergroundSearch && seen[cell] ? 28 : 6)) continue;
                     int move = here == start ? dir : first[here];
                     if (!seen[cell]) {
-                        int remaining = cave ? 0 : Math.Max(0, 2 * W - x) + Math.Max(0, 2 * H - y);
+                        int remaining = DistanceToField(x, y);
                         int score = distance[here] + 2 * remaining + 20 * blocked[cell];
                         if (score < best) {
                             best = score;
@@ -101,14 +140,63 @@ namespace NWR.Tests.Integration
             return step;
         }
 
+        private bool UseSupplies(NWGameSpace game, int start)
+        {
+            var player = game.Player;
+            var field = player.CurrentField;
+            var cure = player.FindItem("Potion_Curing");
+            if (cure != null && player.Effects.FindEffectByID(EffectID.eid_Fever) != null) {
+                Console.WriteLine("Drinking cure for fever on turn " + player.Turn);
+                int before = QuestAcquisitionTests.CountItems(player, "Potion_Curing");
+                // An enemy can inflict a new fever during the same world step.
+                FieldPlay.RequireControl(game);
+                int turn = player.Turn;
+                game.DoPlayerAction(CreatureAction.caItemUse, cure.UID);
+                Assert.AreEqual(before - 1, QuestAcquisitionTests.CountItems(player, "Potion_Curing"));
+                Assert.IsNull(player.Effects.FindEffectByID(EffectID.eid_Fever));
+                game.ProcessGameStep();
+                FieldPlay.RequireSurvival(player, turn);
+                Assert.AreEqual(turn + 1, player.Turn);
+                if (player.Effects.FindEffectByID(EffectID.eid_Fever) != null)
+                    Console.WriteLine("New fever on turn " + player.Turn);
+                return true;
+            }
+            // Save the scroll for a prolonged obstruction in the deeper layer.
+            var stop = player.FindItem("Scroll_TimeStop");
+            if (aim == Aim.Hole && lastBlockCount >= 15 && stop != null && !game.TimeStop) {
+                int before = QuestAcquisitionTests.CountItems(player, "Scroll_TimeStop");
+                Act(game, CreatureAction.caItemUse, stop.UID);
+                Assert.AreEqual(before - 1, QuestAcquisitionTests.CountItems(player, "Scroll_TimeStop"));
+                Assert.IsTrue(game.TimeStop);
+                Console.WriteLine("Time stopped on turn {0}, duration {1}", player.Turn,
+                    player.Effects.FindEffectByID(EffectID.eid_TimeStop).Duration);
+                return true;
+            }
+            if (!goal[start] || field.GetTile(player.PosX, player.PosY).ForeBase == GateType) return false;
+            goal[start] = false;
+            if (field.GetTile(player.PosX, player.PosY).HasState(BaseTile.TS_SEEN)) {
+                var item = field.FindItem(player.PosX, player.PosY) as Item;
+                if (item != null && item.Entry.Sign == "Scroll_TimeStop") {
+                    Console.WriteLine("Taking Time Stop on turn {0}, identified {1}", player.Turn, item.Identified);
+                    QuestAcquisitionTests.Collect(player, item);
+                }
+            }
+            return true;
+        }
+
         private void Explore(NWGameSpace game, int limit)
         {
             var player = game.Player;
             int waits = 0;
             for (int i = 0; i <= limit; i++) {
                 int start = Observe(player);
+                if (besideCaptive) return;
+                if (UndergroundSearch && i < limit && UseSupplies(game, start)) continue;
                 int dir = NextStep(start);
-                if (dir == Directions.DtPlace) return;
+                if (dir == Directions.DtPlace) {
+                    Assert.AreEqual(0, captive, "Walked onto a remembered captive tile");
+                    return;
+                }
                 Assert.Less(i, limit, "Search limit at " + player.Location);
                 if (dir == Directions.DtNone) {
                     // WaitTurn restores circular vision. A shop door can also reopen.
@@ -119,11 +207,13 @@ namespace NWR.Tests.Integration
                 var field = player.CurrentField;
                 var pos = player.Location;
                 Act(game, CreatureAction.caMove, dir);
+                lastBlockCount = 0;
                 if (field != player.CurrentField) {
                     Console.WriteLine("Entered {0} at {1} on turn {2}", player.Field, player.Location, player.Turn);
                 } else if (pos.Equals(player.Location)) {
                     // A blind step may meet a wall. Melee can also leave us in place.
-                    blocked[start + Directions.Data[dir].DY * width + Directions.Data[dir].DX]++;
+                    int cell = start + Directions.Data[dir].DY * width + Directions.Data[dir].DX;
+                    lastBlockCount = ++blocked[cell];
                 }
             }
         }
@@ -131,11 +221,65 @@ namespace NWR.Tests.Integration
         internal static void Descend(NWGameSpace game)
         {
             var player = game.Player;
-            new CaveScout(player, false).Explore(game, 600);
+            new CaveScout(player, Aim.Surface).Explore(game, 600);
             Act(game, CreatureAction.caMove, Directions.DtNadir);
             Assert.AreEqual(GlobalVars.Layer_Svartalfheim1, player.LayerID);
             Console.WriteLine("Descended on turn {0} with {1} HP at {2} {3}",
                 player.Turn, player.HPCur, player.Field, player.Location);
+        }
+
+        internal static void ScoutForSpear(NWGameSpace game, int slot)
+        {
+            var player = game.Player;
+            Assert.AreEqual(GlobalVars.Layer_Svartalfheim1, player.LayerID);
+            foreach (var target in new[] { Aim.Stairs, Aim.Hole }) {
+                var scout = new CaveScout(player, target);
+                scout.Explore(game, 2500);
+                Assert.AreEqual(scout.GateType, player.CurrentField.GetTile(player.PosX, player.PosY).ForeBase);
+                Console.WriteLine("Found {0} at {1} {2} on turn {3}", target, player.Field, player.Location, player.Turn);
+                var field = player.CurrentField;
+                var tile = player.Location;
+                Act(game, CreatureAction.caMove, Directions.DtNadir);
+                Assert.AreEqual(target == Aim.Stairs ? GlobalVars.Land_DeepCaves : GlobalVars.Land_Temple,
+                    player.CurrentField.LandID);
+                game.SaveGame(slot++);
+                if (target == Aim.Hole) {
+                    RetrieveSpear(game);
+                    Assert.AreSame(field, player.CurrentField);
+                    Assert.AreEqual(tile, player.Location);
+                }
+            }
+        }
+
+        private static void RetrieveSpear(NWGameSpace game)
+        {
+            var player = game.Player;
+            var temple = player.CurrentField;
+            Assert.AreEqual(GlobalVars.Land_Temple, temple.LandID);
+            var entrance = player.Location;
+            QuestAcquisitionTests.CollectAt(player, "LazlulRope", entrance.X, entrance.Y);
+            var scout = new CaveScout(player, Aim.Temple);
+            int[] captives = { GlobalVars.cid_Ketill, GlobalVars.cid_Agnar, GlobalVars.cid_Haddingr };
+            int[] choices = { RS.rs_Ketill_DrownHim, RS.rs_Agnar_KickOutStump, RS.rs_Haddingr_TwistSpear };
+            for (int i = 0; i < captives.Length; i++) {
+                scout.captive = captives[i];
+                Array.Clear(scout.goal, 0, scout.goal.Length);
+                scout.Explore(game, 400);
+                Assert.IsTrue(scout.besideCaptive);
+                SacrificeRouteTests.Resolve(game, captives[i], choices[i], i == 2);
+            }
+            Assert.AreEqual(QuestItemState.None, game.CheckQuestItem(GlobalVars.iid_Gungnir, GlobalVars.cid_Odin));
+            var spear = QuestAcquisitionTests.CollectAt(player, "Gungnir", player.PosX, player.PosY);
+            Console.WriteLine("Picked up Gungnir on turn " + player.Turn);
+            Assert.AreEqual(QuestItemState.Founded, game.CheckQuestItem(GlobalVars.iid_Gungnir, GlobalVars.cid_Odin));
+            scout.captive = 0;
+            Array.Clear(scout.goal, 0, scout.goal.Length);
+            scout.Explore(game, 250);
+            Assert.AreEqual(entrance, player.Location);
+            Assert.IsNotNull(player.FindItem("LazlulRope"));
+            Act(game, CreatureAction.caMove, Directions.DtZenith);
+            Assert.AreEqual(GlobalVars.Land_DeepCaves, player.CurrentField.LandID);
+            Assert.AreSame(player, spear.Owner);
         }
 
         internal static int GroundCount(Player player)
@@ -151,7 +295,7 @@ namespace NWR.Tests.Integration
         internal static void Collect(NWGameSpace game)
         {
             var player = game.Player;
-            new CaveScout(player, true).Explore(game, 150);
+            new CaveScout(player, Aim.Loot).Explore(game, 150);
             var field = player.CurrentField;
             Assert.IsTrue(field.GetTile(player.PosX, player.PosY).HasState(BaseTile.TS_SEEN));
             var item = field.FindItem(player.PosX, player.PosY) as Item;

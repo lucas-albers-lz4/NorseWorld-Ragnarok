@@ -138,11 +138,13 @@ def main():
                        help="buy and equip village stock before attempting Oldman's reward")
     group.add_argument("--scout-caves", nargs="+", type=Path, metavar="DIR",
                        help="search for the cave stairs and collect visible loot from saved turn-zero starts")
+    group.add_argument("--scout-temple", nargs="+", type=Path, metavar="DIR",
+                       help="buy armor, earn DemonBane and scout for Gungnir and a way back to Deep Caves")
     group.add_argument("--gui-only", action="store_true")
     group.add_argument("--headless-only", action="store_true")
     group.add_argument("--fixtures", nargs="+", metavar="CLASS", help="run only named Tier B classes, without Java or SDL")
     args = parser.parse_args()
-    sources = args.replay_starts or args.forest_starts or args.shop_forest_starts or args.scout_caves
+    sources = args.replay_starts or args.forest_starts or args.shop_forest_starts or args.scout_caves or args.scout_temple
     if (args.headless_only or args.fixtures or sources) and args.all_heroes:
         parser.error("--all-heroes requires the GUI tests")
     if args.extra_fuzz_seed is not None:
@@ -169,6 +171,8 @@ def main():
             scenario = "shop-forest-route"
         elif args.scout_caves:
             scenario = "scout-caves"
+        elif args.scout_temple:
+            scenario = "scout-temple"
         status = replay_starts(directory, sources, scenario)
         if args.compact and not status:
             compact_sessions(directory)

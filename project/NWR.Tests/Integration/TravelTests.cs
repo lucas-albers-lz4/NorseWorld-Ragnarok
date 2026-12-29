@@ -893,16 +893,25 @@ namespace NWR.Tests.Integration
             }
         }
 
-        internal static void ScoutCaves(string hero)
+        internal static void ScoutCaves(string hero, bool temple)
         {
+            int start = temple ? ForestRoute(hero, 0, requireXP: false, shop: true) : 0;
             int arrival = FreeSlots(2);
             int slot = arrival + 1;
             using (new SeededEngine(69)) {
                 string snapshot;
                 float weight;
                 int remaining;
-                using (var game = Load(0)) {
-                    CheckStart(game, hero);
+                using (var game = Load(start)) {
+                    if (temple) {
+                        var player = game.Player;
+                        var old = player.PrimaryWeapon ?? player.FindItem("LongBow");
+                        if (old != null && old.InUse) VillageShop.Equip(game, old, false);
+                        VillageShop.Equip(game, player.FindItem("DemonBane"), true);
+                        Assert.AreEqual("DemonBane", player.PrimaryWeapon.Entry.Sign);
+                    } else {
+                        CheckStart(game, hero);
+                    }
                     CaveScout.Descend(game);
                     game.SaveGame(arrival);
                     LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
@@ -921,6 +930,40 @@ namespace NWR.Tests.Integration
                     Assert.AreSame(player, player.CurrentField.FindCreature(player.PosX, player.PosY));
                     Console.WriteLine("OK  {0} reloaded slot {1} on turn {2}, HP {3}, XP {4}, weight {5}",
                         hero, slot, player.Turn, player.HPCur, player.Experience, weight);
+                }
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+            if (temple) ScoutTemple(slot);
+        }
+
+        private static void ScoutTemple(int pickup)
+        {
+            int first = FreeSlots(3);
+            using (new SeededEngine(69)) {
+                string snapshot;
+                int food;
+                using (var game = Load(pickup)) {
+                    var player = game.Player;
+                    Assert.AreEqual("DemonBane", player.PrimaryWeapon.Entry.Sign);
+                    CaveScout.ScoutForSpear(game, first);
+                    snapshot = PlayerSnapshot.Describe(player);
+                    food = player.Satiety;
+                    game.SaveGame(first + 2);
+                }
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                using (var game = Load(first + 2)) {
+                    var player = game.Player;
+                    Assert.AreEqual(snapshot, PlayerSnapshot.Describe(player));
+                    Assert.AreEqual(food, player.Satiety);
+                    Assert.AreEqual(CreatureState.Alive, player.State);
+                    Assert.AreEqual(GlobalVars.Land_DeepCaves, player.CurrentField.LandID);
+                    Assert.AreSame(player, player.CurrentField.FindCreature(player.PosX, player.PosY));
+                    Assert.AreEqual("DemonBane", player.PrimaryWeapon.Entry.Sign);
+                    Assert.AreEqual(1, QuestAcquisitionTests.CountItems(player, "Gungnir"));
+                    Assert.AreSame(player, player.FindItem("Gungnir").Owner);
+                    Assert.AreEqual(QuestItemState.Founded, game.CheckQuestItem(GlobalVars.iid_Gungnir, GlobalVars.cid_Odin));
+                    Console.WriteLine("OK  Gungnir in slot {0} on turn {1}, HP {2}, XP {3}, satiety {4}",
+                        first + 2, player.Turn, player.HPCur, player.Experience, food);
                 }
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
