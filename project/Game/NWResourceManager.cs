@@ -19,6 +19,7 @@
  */
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Reflection;
 using ZRLib.Core;
@@ -30,6 +31,11 @@ namespace NWR.Game
     {
         private const string RES_FOLDER = "resources/";
 
+        // Load can run repeatedly in one process. Cap both log traffic and retained names.
+        private const int MaxFileErrors = 8;
+        private static readonly HashSet<string> ReportedFiles = new HashSet<string>();
+        private static bool archiveReported;
+
         public static string GetAppPath()
         {
             Module[] mods = Assembly.GetExecutingAssembly().GetModules();
@@ -40,6 +46,10 @@ namespace NWR.Game
         public static void Load()
         {
             fInstance = new NWResourceManager();
+            if (!archiveReported && File.Exists(GetAppPath() + "Ragnarok.rfa")) {
+                archiveReported = true;
+                Logger.Write("Ignoring unsupported Ragnarok.rfa. Loading loose files from " + GetAppPath() + RES_FOLDER);
+            }
         }
 
         public static void Close()
@@ -63,10 +73,28 @@ namespace NWR.Game
             // Field templates can start with "/fields/". Keep them under resources/.
             try {
                 return File.OpenRead(GetAppPath() + RES_FOLDER + fileName);
-            } catch (IOException) {
+            } catch (FileNotFoundException) {
+                return null; // Optional resources, including field variations.
+            } catch (DirectoryNotFoundException) {
                 return null;
-            } catch (UnauthorizedAccessException) {
-                return null;
+            } catch (IOException ex) {
+                ReportFileError(fileName, ex);
+            } catch (UnauthorizedAccessException ex) {
+                ReportFileError(fileName, ex);
+            } catch (ArgumentException ex) {
+                ReportFileError("<invalid path>", ex);
+            } catch (NotSupportedException ex) {
+                ReportFileError("<unsupported path>", ex);
+            }
+            return null;
+        }
+
+        private static void ReportFileError(string fileName, Exception ex)
+        {
+            lock (ReportedFiles) {
+                if (ReportedFiles.Count < MaxFileErrors && ReportedFiles.Add(fileName)) {
+                    Logger.Write("Cannot read resource " + fileName + " (" + ex.GetType().Name + "): " + ex.Message);
+                }
             }
         }
 
@@ -86,7 +114,7 @@ namespace NWR.Game
                     }
                 }
             } catch (IOException ex) {
-                Logger.Write("ResourceManager.loadImage(" + fileName + "): " + ex.Message);
+                ReportFileError(fileName, ex);
             }
 
             return result;

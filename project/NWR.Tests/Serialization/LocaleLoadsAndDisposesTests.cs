@@ -56,6 +56,8 @@ namespace NWR.Tests.Serialization
             Assert.IsTrue(NWResourceManager.HasStream("/fields/Field_Asgard00.var"));
             Assert.IsFalse(NWResourceManager.HasStream("/fields/__absent.var"));
             Assert.IsNull(NWResourceManager.LoadStream("/fields/__absent.var"));
+            Assert.IsFalse(NWResourceManager.HasStream("bad\0file"));
+            Assert.IsNull(NWResourceManager.LoadStream("bad\0file"));
         }
 
         [Test]
