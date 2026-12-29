@@ -118,6 +118,26 @@ Wave 13 replayed the same six starts with [the Temple scout](test-harness.txt). 
 
 The driver scripts trade and dialogue, knows forest targets and hazards, restarts seed 69 and recognizes items by internal identity. Underground it favors known destination fields and explores observed terrain with blind steps. No gear, travel, protection or kills were supplied. Three private attempts to continue from the return save ended in death, one after eating a ration and reaching turn 2,088. No delivery to Odin or victory on this route.
 
+### Through the Bazaar to Odin and an assisted victory
+
+Wave 14 branched at the first cave pickup on turn 611. The [Odin scout](../project/NWR.Tests/Integration/OdinRoute.cs) delivered on **one of seven** saved starts. It reloaded after collecting Gungnir, entering the Bazaar and reaching Odin. The private continuation reproduced the battle result from the delivery save.
+
+| Viking turn | What happened |
+| --- | --- |
+| 749–831 | Tracked a wishing wand and an Identification scroll after monsters picked them up. Identified the wand and spent its three charges on Invisibility, Invulnerability and Phasing |
+| 1,039–1,517 | Drank protection eight steps into Deep Caves. Made three sacrifices, took Gungnir at 1,379, cured fever and phased east from the Temple into the Bazaar |
+| 1,518–1,552 | Sold the starting soul-trapping ring for 5,000, giving up Thokk with that ring. Paid 4,158 for Ashes, Relocation, Traveling, Blessing and Recharging. Recharged the wand for protection, blessed Traveling and crossed via the black disk |
+| 1,696–1,735 | After two uses of Relocation, drank protection and crossed into Valhalla. Odin took the spear on arrival. Reload confirmed ownership, completion, bridge collapse, 65 HP, 515 satiety and 1,542 coins |
+| 1,736–2,206 | Ate the starting ration. Collected fortress supplies, including two wishing wands and 19 Strength potions. Raised strength from 18 to 67. Wished for food and protection, used Recall and Time Stop, reached Slaeter Sea and found Skidbladnir after ten Traveling scrolls |
+| 2,335–2,443 | Beat Aspenth with DemonBane, took Gjall afloat, phased into the castle, defeated Gymir and took Mimming. Wished for Music and a glass ocarina, delivered Mimming to Freyr at 2,441 and sounded Gjall personally in the village |
+| 2,485–2,486 | Victory after 42 waits, with 76 HP and 365 satiety. All five attackers, Odin and Thor died. After reload Freyr still had Mimming, the Viking held Gjall and waiting did not repeat victory |
+
+**Assists and failures.** The selected world, seed 69 restarts, retries, map, trap and inventory knowledge, scripted trading, dialogue, wishes and targeting remain. No gear, effects, stats, kills or travel were granted. The committed scout stops at Odin. A private shortcut across space was fatal and another attempt chose the wrong vortex. The winning driver followed the actual gates. This was an assisted win with two deliveries.
+
+The second Viking reached Gungnir but could not reach the fixed Temple waypoint. A private replay used a fourth wish for an extra Phasing potion, crossed in two stages via (46,9) and (64,3) and delivered at 1,463. The Conjurer and Sage died, the Blacksmith and Alchemist exhausted the armor search and the Woodsman found no cave wishing wand.
+
+**Quest history [#105](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/105).** Heimdall acquired Gungnir after Odin died. The quest still read Completed at victory and reverted to None on load. Staging just Odin’s death after delivery reproduced this without advancing a turn. The spear stayed on the same ground tile across reload in that control.
+
 ### Immediate Traveling on six more starts
 
 A separate private probe used one fresh SDL start per class from the preceding integration run. All six met Oldman. Five earned DemonBane. The Sage died to a bandit before the reward and the Alchemist died to a ranger afterward. The Woodsman found no affordable Traveling within 600 village actions.
@@ -213,11 +233,15 @@ This private route replaces the direct trade. It still uses a selected world and
 
 ## Other routes
 
+Wave 14 passed **215 Tier B tests and 19 Tier C scenarios**. The ten SDL runs failed during screen creation in the sandbox. All ten passed on the GUI-only retry outside it. All 79 linked guide methods passed, including two FireDragon meals with Ashes removed after reload. Fuzz passed 1,000 sequences at seed 15 and 100 at 10014. Java v0.11 reported 74 checks, zero failures and three known differences.
+
 The 2026-12-29 wave 13 rerun after the cave fix passed **212 Tier B tests, 19 Tier C scenarios and all ten SDL routes** using private Xvfb displays. All 78 linked guide methods passed. Seed 15 passed 1,000 sequences and seed 10013 passed 100. The Java comparison reported 71 checks with zero failures, including the two known language differences. Wave 12 had passed 205 Tier B tests, 19 Tier C scenarios and all ten SDL routes.
 
 The first wave 13 integration passed eight of ten SDL routes. Before Sage selection the generation screen stalled at 8/15. Two replays of the Conjurer showed a wild dog killing the hero during wait 68. The mana test now reports death immediately. All ten passed an SDL-only retry. The wave 11 SDL startup and Oldman focus failures remain under [#92](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/92). Generated journeys remain separate from the integration gate.
 
-A separate [Deep Caves regression](../project/NWR.Tests/Integration/CaveGenerationTests.cs) isolated a hang with layer seed 555. Field (2,0) had no ground and item placement looped indefinitely. A new generation attempt produced 14 items and 13 creatures there. The first two cave layers now retry up to eight layouts and skip population of any remaining sealed fields. Exhaustion and gate connectivity are unverified. No stack trace links the original SDL stall to this hang. Sparse fields still need [#104](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/104).
+A separate [Deep Caves regression](../project/NWR.Tests/Integration/CaveGenerationTests.cs) isolated a hang with layer seed 555. Field (2,0) had no ground and item placement looped indefinitely. A new generation attempt produced 14 items and 13 creatures there. The first two cave layers now retry up to eight layouts and skip population of any remaining sealed fields. Exhaustion and gate connectivity are unverified. No stack trace links the original SDL stall to this hang.
+
+For [#104](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/104), seed 238 placed 25 creatures on five open tiles and seed 555 placed a Preden outside its field. Random cave placement now searches within bounds for free terrain the creature can enter and skips failed spawns. A private sweep checked 5,126 actors across 12 seeds and three layers. Existing saves and explicit scripted spawns are unchanged.
 
 | Route | Evidence from the local run | Scope |
 | --- | --- | --- |
@@ -243,8 +267,8 @@ A separate [Deep Caves regression](../project/NWR.Tests/Integration/CaveGenerati
 | Recall and mana | Pass. Cross-layer replacement, no marker, low MP, Jotenheim, lethal Bazaar, Raise versus Restore Magic, six-MP Illusory Self and 100 waits at zero MP | [Ten engine tests](../project/NWR.Tests/Effects/RecallTests.cs) supply skill and items. Fresh Conjurer SDL covers the empty menu at zero MP, cancellation, a supplied potion and recasting |
 | Forced turns | Pass. Reload a hero affected by both paralysis and sleep. Paralysis ends first and sleep ends on the next tick | Tests automatic turns through recovery and return of control |
 | Main quest deliveries | All six pass independently. A living hero loses the item, the recipient owns it, and completion survives a fresh engine load. Thor waits for an equipped hammer to be uncursed | Bring each deity nearby and supply the item. Hela uses a ring marked with Thokk and temporary protection during delivery |
-| Java v0.11 | Seven matching creature turn-eligibility results, three speed traces, three direct HP/MP recovery traces, four price traces, two movement traces, two unarmed melee calculations, four bow and ammunition traces, three resistance traces, four item targeting traces, seven scroll transfer requests, three Recharging handler traces, four Recharging item uses, five weapon checks against Aspenth and a rat, one Second Life damage trace and one Displacement wand trace, five Temple decision traces and one staged Gungnir hand-in. The 71 report entries also include language files, save headers and C# checks | Two known text differences. The [typed handler comparison](ab-test-java-vs-cs.txt) bypasses a Java ring parameter cast failure. Blessed IronShield rounding also differs outside the gate. The Aspenth checks stop before hit rolls. The Gungnir check invokes Odin's default action directly. No Java world turns |
-| Random sequences | 1,000 short sequences at master seed 15 and 100 more at 10013. Earlier runs covered 100 each at 10012, 10011, 10010, 10009 and 10008 and 500 longer sequences at 69 | See [replay instructions](fixtures/fuzz/README.txt) for limits and controls |
+| Java v0.11 | Seven matching creature turn-eligibility results, three speed traces, three direct HP/MP recovery traces, four price traces, two movement traces, two unarmed melee calculations, four bow and ammunition traces, three resistance traces, four item targeting traces, seven scroll transfer requests, three Recharging handler traces, four Recharging item uses, five weapon checks against Aspenth and a rat, one Second Life damage trace and one Displacement wand trace, five Temple decision traces and one staged Gungnir hand-in. Dragon meals, worn rings and repeated Invulnerability bring the total to 74. The report entries also include language files, save headers and C# checks | Two text differences and a missing ring bonus while worn in Java. The [typed handler comparison](ab-test-java-vs-cs.txt) bypasses a Java ring parameter cast failure. Blessed IronShield rounding also differs outside the gate. The Aspenth checks stop before hit rolls. The Gungnir check invokes Odin's default action directly. No Java world turns |
+| Random sequences | 1,000 short sequences at master seed 15 and 100 more at 10014. Earlier runs covered 100 each at 10013, 10012, 10011, 10010, 10009 and 10008 and 500 longer sequences at 69 | See [replay instructions](fixtures/fuzz/README.txt) for limits and controls |
 
 The six [delivery tests](../project/NWR.Tests/Quests/QuestValidationTests.cs) cover Gjall → Heimdall, Mjollnir → Thor, DwarvenArm → Tyr, Mimming → Freyr, Gungnir → Odin and the soul-trapping ring containing Thokk → Hela. Each starts from the same saved village. The combined test visits all six original recipients in order from Hela through Thor, Tyr, Freyr and Odin to Heimdall. It checks inventory ownership and the journal after each transfer and after reload. Victory took 25 additional turns in the integration run. The test allows 100. A complete unassisted victory from a new game remains unverified.
 
@@ -360,7 +384,7 @@ The four unfinished handlers and passive mana recovery are tracked in [#91](http
 
 ## Next milestones
 
-1. Reproduce [#104](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/104) with a sparse Deep Caves field. Continue the Viking from the return hole with earned protection and food, identify supplies through gameplay and deliver Gungnir to Odin. Extend observed exploration to Oldman.
+1. Check quest history after a recipient dies ([#105](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/105)), including journal reads and old saves. Find a reachable Temple crossing on both Viking maps and replace hidden loot tracking with observed exploration.
 2. Compare longbow and crossbow tactics against archers. Check the Ellegiant's boulder and Slinn's luck penalty on monster ray paths.
 3. Trace where charges are lost between rolling a starting wand and adding it to the pack. Compare with the charged shop and cave wands under [#97](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/97).
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
