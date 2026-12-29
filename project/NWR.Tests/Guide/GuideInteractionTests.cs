@@ -47,6 +47,111 @@ namespace NWR.Tests.Guide
             return n;
         }
 
+        private static void EnchantTool(NWGameSpace game, Item tool, string result)
+        {
+            var hero = game.Player;
+            int id = tool.UID;
+            var scroll = Supply(hero, "Scroll_Enchantment");
+            int scrollId = scroll.UID;
+            FieldPlay.UseScrollOn(game, scroll, EffectID.eid_Enchantment, tool);
+            Assert.IsNull(game.FindEntity(scrollId));
+            Assert.IsNull(hero.FindItem("Scroll_Enchantment"));
+            Assert.AreSame(tool, game.FindEntity(id));
+            Assert.AreSame(tool, hero.FindItem(result));
+            Assert.IsTrue(tool.Identified, result + (tool.InUse ? " wielded" : " packed"));
+        }
+
+        private static void CheckNet(Player hero, bool wielded)
+        {
+            Assert.AreEqual(1, Count(hero, "Net"));
+            var net = hero.FindItem("Net");
+            Assert.AreSame(hero, net.Owner);
+            Assert.AreSame(net, hero.Space.FindEntity(net.UID));
+            Assert.IsTrue(net.Identified);
+            Assert.AreEqual(4f, net.Weight);
+            Assert.AreEqual(0, net.Bonus);
+            Assert.AreEqual(wielded, net.InUse);
+            Assert.AreSame(wielded ? net : null, hero.PrimaryWeapon);
+            Assert.AreEqual(wielded, hero.Body.GetOccupiedPart(net) != null);
+        }
+
+        private static void CheckEnchantedTools(Player hero, bool wielded, float weight)
+        {
+            CheckNet(hero, wielded);
+            Assert.AreEqual(weight, hero.TotalWeight, 0.001f);
+            Assert.IsNull(hero.FindItem("Scroll_Enchantment"));
+            Assert.IsNull(hero.FindItem("Anvil"));
+            Assert.AreEqual(1, Count(hero, "PlatinumAnvil"));
+            var anvil = hero.FindItem("PlatinumAnvil");
+            Assert.AreSame(hero, anvil.Owner);
+            Assert.AreSame(anvil, hero.Space.FindEntity(anvil.UID));
+            Assert.IsTrue(anvil.Identified);
+            Assert.AreEqual(200f, anvil.Weight);
+            Assert.IsFalse(anvil.InUse);
+            Assert.IsNull(hero.Body.GetOccupiedPart(anvil));
+            Assert.AreEqual(BaseLocale.GetStr(RS.rs_NoAnvil), hero.Craft.CheckSmithyTools());
+        }
+
+        // ITEM-05. None of the four transformation inputs can be wielded.
+        // Compare an unidentified net in both positions, with a packed anvil as a positive control.
+        [Test]
+        public void Enchantment_IdentifiesPackedAndWieldedNetsButTransformsSmithyAnvil()
+        {
+            foreach (bool wielded in new[] { false, true }) {
+                using (new SeededEngine(69)) CheckToolEnchantment(wielded);
+            }
+        }
+
+        private static void CheckToolEnchantment(bool wielded)
+        {
+            int turn;
+            float weight;
+            using (var game = Start()) {
+                var hero = game.Player;
+                var net = TestWorld.SpawnItem(hero, "Net", 1, false);
+                Assert.IsNotNull(net);
+                Assert.AreEqual(4f, net.Weight);
+                Assert.AreEqual(0, net.Bonus);
+                var anvil = Supply(hero, "Anvil");
+                Supply(hero, "Tongs");
+                Supply(hero, "Wand_Fire");
+                Assert.IsEmpty(hero.Craft.CheckSmithyTools());
+                Assert.AreEqual(130f, anvil.Weight);
+                weight = hero.TotalWeight;
+
+                Quests.QuestAcquisitionTests.Act(game, CreatureAction.caItemRemove, hero.PrimaryWeapon.UID);
+                Assert.IsTrue(hero.CanBeUsed(net));
+                Assert.IsFalse(hero.CanBeUsed(anvil));
+                Quests.QuestAcquisitionTests.Act(game, CreatureAction.caItemWear, anvil.UID);
+                Assert.IsFalse(anvil.InUse);
+                Assert.IsNull(hero.PrimaryWeapon);
+                if (wielded) Quests.QuestAcquisitionTests.Act(game, CreatureAction.caItemWear, net.UID);
+                Assert.AreEqual(wielded, net.InUse);
+                Assert.IsFalse(net.Identified);
+                EnchantTool(game, net, "Net");
+                CheckNet(hero, wielded);
+                Assert.AreEqual(weight, hero.TotalWeight, 0.001f);
+                Assert.IsEmpty(hero.Craft.CheckSmithyTools());
+
+                EnchantTool(game, anvil, "PlatinumAnvil");
+                CheckEnchantedTools(hero, wielded, weight + 70f);
+                turn = hero.Turn;
+                game.SaveGame(Slot);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+            using (var game = Start(false)) {
+                var hero = game.Player;
+                Assert.AreEqual(turn, hero.Turn);
+                CheckEnchantedTools(hero, wielded, weight + 70f);
+                if (wielded) {
+                    Quests.QuestAcquisitionTests.Act(game, CreatureAction.caItemRemove, hero.PrimaryWeapon.UID);
+                }
+                CheckNet(hero, false);
+                Assert.IsTrue(hero.CanBeUsed(hero.FindItem("Mace")));
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
         private static void TakeFoodTestTurn(NWGameSpace game, CreatureAction action, Item item, int nutrition = 0)
         {
             var hero = game.Player;

@@ -107,7 +107,7 @@ Separate the seven lost artifacts from the six quest objectives. The equipment t
 | ITEM-02 | 39-41 | magic anatomy | A cursed ring refuses removal without freeing a finger. | EquipmentSlotTests.CursedRing_RemovalRefusedWithoutReleasingFinger |
 | ITEM-03 | 42-45,52 | magic | Use a potion inside a red bag, then unpack and drink after reload. Each disappears once. | WorldStateTests.RedBag_UseInsideAndUnpackAfterReloadConsumeEachPotionOnce |
 | ITEM-04 | 18,33 | magic powers | Preserve the rolled Quickening bonus independently of a timed speed effect. | WorldStateTests.WornQuickening_PreservesItsRollSeparatelyFromTimedSpeed |
-| ITEM-05 | 42-45,51-52 | magic skills | Enchant an ordinary tool while packed versus wielded. Check recipe eligibility, transformed identity, weight and old references. | Next |
+| ITEM-05 | 42-45,51-52 | magic skills | Enchant a packed or wielded net, then a packed anvil. Check identification, smithy eligibility, weight, equipment and ownership after reload. | GuideInteractionTests.Enchantment_IdentifiesPackedAndWieldedNetsButTransformsSmithyAnvil |
 | WISH-01 | 36-38,50 | wishes wands | Request a counted multiword stack. Reject trailing unknown text, missing names, zero, overflow and a multi-ring request. | GuideWishTests.WishQuantity_UsesTheEntireStackableItemName |
 | WISH-02 | 37,57-59 | wishes wands quests | Check quest substitutions after reload and try using an empty wand. | QuestAcquisitionTests.WishForQuestItems_SubstitutesPersist_EmptyWandCannotWish |
 | WISH-03 | 37-38,49-50 | wishes wands | Compare blessing, quality, plural and charge requests just below and above luck limits. Measure actual names, quantities, costs and fallback. | Compare |
