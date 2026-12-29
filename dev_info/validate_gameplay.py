@@ -22,7 +22,11 @@ def run(label, command, directory, workdir):
                                 stdout=stream, stderr=subprocess.STDOUT)
     lines = log.read_text(errors="replace").splitlines()
     if result.returncode:
-        print(f"FAIL {label}  {log}", *lines[-12:], sep="\n", flush=True)
+        # The runner continues after a failed test. Show the first failure
+        # and its stack even if dozens of passing cases follow it.
+        first = next((i for i, line in enumerate(lines) if line.startswith("FAIL ")), None)
+        details = lines[first:first + 12] if first is not None else lines[-12:]
+        print(f"FAIL {label}  {log}", *details, sep="\n", flush=True)
         return False
     print(f"OK  {label}  {log}", flush=True)
     return True

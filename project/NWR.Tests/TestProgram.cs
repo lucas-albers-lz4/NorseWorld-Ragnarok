@@ -35,7 +35,7 @@ namespace NWR.Tests
                 try {
                     instance = Activator.CreateInstance(type);
                 } catch (Exception ex) {
-                    Console.WriteLine("FAIL fixture " + type.Name + ": " + ex.Message);
+                    Console.WriteLine("FAIL fixture " + type.Name + ": " + ex);
                     failures++;
                     continue;
                 }
@@ -52,10 +52,10 @@ namespace NWR.Tests
                         Console.WriteLine("OK  " + type.Name + "." + method.Name);
                     } catch (TargetInvocationException tie) {
                         Exception inner = tie.InnerException ?? tie;
-                        Console.WriteLine("FAIL " + type.Name + "." + method.Name + ": " + inner.Message);
+                        Console.WriteLine("FAIL " + type.Name + "." + method.Name + ": " + inner);
                         failures++;
                     } catch (Exception ex) {
-                        Console.WriteLine("FAIL " + type.Name + "." + method.Name + ": " + ex.Message);
+                        Console.WriteLine("FAIL " + type.Name + "." + method.Name + ": " + ex);
                         failures++;
                     }
                 }
