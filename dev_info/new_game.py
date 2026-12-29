@@ -60,10 +60,15 @@ def pack_items(state):
     return [item for item in state["items"] if not item["equipped"]]
 
 
-def inventory_checkpoint(command, hero):
+def free_slot(hero):
     slot = next((n for n in range(8, 0, -1) if not any(Path("save").glob(f"rgame_{n}.*"))), None)
     if slot is None:
         raise RuntimeError(f"No free checkpoint slot for the {hero}")
+    return slot
+
+
+def inventory_checkpoint(command, hero):
+    slot = free_slot(hero)
     command(f"save {slot}")
     return slot, player(slot, hero)
 
@@ -125,9 +130,45 @@ def use_speed_potion(command, before):
           f"{after['speed']}, {after['speedupDuration']} turns left in slot {slot}")
 
 
-def run(driver, hero):
-    def command(line):
-        frame = driver.command(line, True)
+SPELL_ROW = "70:22:66:34"  # First spell's label, left of the cursor.
+
+
+def spells(command, capture=True):
+    command("key s", False)
+    return command("right 145 44", capture)  # Spellcasting
+
+
+def restore_mana(command, before, spell_row, pixels):
+    # Branch from the exhausted SDL save. The random Conjurer kit has no potions
+    # other than Curing, so supply one normal Restore Magic for this branch.
+    slot = free_slot("Conjurer")
+    subprocess.run(["mono", "NWR.Tests.exe", "prepare-mana", str(slot)], check=True, timeout=30)
+    staged = player(slot, "Conjurer")
+    row = next(i for i, item in enumerate(pack_items(staged)) if item["sign"] == "Potion_RestoreMagic")
+    command("relaunch")
+    command(f"load {slot}")
+    command("key i")
+    command(f"right 384 {56 + 20 * row}")
+    _, restored = inventory_checkpoint(command, "Conjurer")
+    if (restored["mp"] != 5 or restored["mpMax"] != 5 or restored["turn"] != before["turn"] + 1 or
+            restored.get("recall") != before["recall"] or
+            sum(i["count"] for i in restored["items"] if i["sign"] == "Vial") != 1 or
+            any(item["sign"] == "Potion_RestoreMagic" for item in restored["items"])):
+        raise RuntimeError("Expected Restore Magic consumed in one turn with full MP and no marker change")
+
+    if pixels(spells(command), SPELL_ROW) != spell_row:
+        raise RuntimeError("Set Recall did not reappear after Restore Magic")
+    command("right 145 44")
+    _, cast = inventory_checkpoint(command, "Conjurer")
+    marker = {key: before[key] for key in ("layer", "fieldX", "fieldY", "x", "y")}
+    if cast.get("recall") != marker or cast["mp"] != 4 or cast["turn"] != restored["turn"] + 1:
+        raise RuntimeError(f"Expected Set Recall at {marker} for one MP")
+    print("OK  SDL Conjurer drank a supplied Restore Magic and replaced the marker for one MP")
+
+
+def run(driver, hero, pixels):
+    def command(line, capture=True):
+        frame = driver.command(line, capture)
         error = re.search(r"Critical error.*|NWGameSpace\.(?:genWorld|InitBegin|InitEnd|"
                           r"doGameTurn|processGameStep)\(\):.*", driver.read_log())
         if error:
@@ -155,10 +196,13 @@ def run(driver, hero):
     if hero == "Conjurer":
         if "recall" in initial or initial["mp"] != 5:
             raise RuntimeError("Expected an unmarked Conjurer with full mana")
-        command("key s")
-        command("right 145 44")  # Spellcasting
-        command("right 145 44")  # Set Recall
-        turn += 1
+        for remaining in range(initial["mp"], 0, -1):
+            menu = spells(command, capture=remaining == 1)
+            command("right 145 44", False)  # Set Recall
+            turn += 1
+        spell_row = pixels(menu, SPELL_ROW)
+        if not any(spell_row):
+            raise RuntimeError("Expected Set Recall with one MP left")
 
     # The village and spawn vary. Try other directions only if still blocked.
     for slot, key in enumerate((6, 4, 2, 8, 3, 1, 9, 7), 1):
@@ -170,6 +214,12 @@ def run(driver, hero):
         if moved["name"] != initial["name"]:
             raise RuntimeError("Player name changed during movement")
         if position == origin:
+            # Keep blocked attempts outside the ten slots needed for later checks.
+            blocked = driver.folder / f"blocked-{slot}"
+            blocked.mkdir()
+            for path in Path("save").glob(f"rgame_{slot}.*"):
+                path.rename(blocked / path.name)
+            (driver.folder / f"player-{slot}.json").rename(blocked / f"player-{slot}.json")
             turn = current
             continue
         expected = (origin[0] + (key - 1) % 3 - 1, origin[1] + 1 - (key - 1) // 3)
@@ -182,12 +232,17 @@ def run(driver, hero):
 
     if hero == "Conjurer":
         marker = {key: initial[key] for key in ("layer", "fieldX", "fieldY", "x", "y")}
-        if moved.get("recall") != marker or moved["mp"] != 4:
-            raise RuntimeError(f"Expected Set Recall at {marker} for one MP, got {moved}")
-        print(f"OK  Set Recall spent one MP and marked {origin} before moving")
+        if moved.get("recall") != marker or moved["mp"] != 0:
+            raise RuntimeError(f"Expected Set Recall at {marker} with no MP left, got {moved}")
+        print(f"OK  Five casts spent five MP and marked {origin} before moving")
 
     command("relaunch")
     command(f"load {slot}")
+    if hero == "Conjurer":
+        if any(pixels(spells(command), SPELL_ROW)):
+            raise RuntimeError("Expected an empty spell row at zero MP")
+        command("right 145 44")  # Attempt the old row, then dismiss the empty menu.
+        command("key Escape")
     command("save 9")
     reloaded = player(9, hero)
     if reloaded != moved:
@@ -196,11 +251,15 @@ def run(driver, hero):
                    if moved.get(key) != reloaded.get(key)}
         raise RuntimeError(f"{hero} changed across relaunch (before, after): {changed}")
     print("OK  Reload preserved position, turn, name, combat stats and inventory")
+    if hero == "Conjurer":
+        print("OK  Empty spell menu at zero MP. Attempted selection and Escape preserved the marker and turn")
     subprocess.run(["mono", "NWR.Tests.exe", "starter-action", hero], check=True, timeout=30)
     if hero == "Alchemist":
         use_speed_potion(command, moved)
     elif hero == "Sage":
         identify_item(command, moved)
+    elif hero == "Conjurer":
+        restore_mana(command, reloaded, spell_row, pixels)
 
 
 def oldman(driver, dev, pixels):

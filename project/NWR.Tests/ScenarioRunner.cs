@@ -54,6 +54,10 @@ namespace NWR.Tests
                 TravelTests.ForestRoute(args[1], 0, requireXP: false, shop: args[0] == "shop-forest-route");
                 return 0;
             }
+            if (args.Length == 2 && args[0] == "prepare-mana") {
+                StarterActions.PrepareMana(repoRoot, int.Parse(args[1]));
+                return 0;
+            }
             if (args.Length == 2 && args[0] == "starter-action") {
                 StarterActions.Run(repoRoot, args[1]);
                 return 0;

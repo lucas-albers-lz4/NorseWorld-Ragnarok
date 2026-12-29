@@ -316,7 +316,7 @@ def drive(mode, hero):
             elif mode == "oldman":
                 new_game.oldman(driver, DEV, pixels)
             else:
-                new_game.run(driver, hero)
+                new_game.run(driver, hero, pixels)
         elif mode in ("smoke", "village", "midgard"):
             inventory = smoke_test(driver, mode != "smoke", trade=mode == "midgard")
             if mode == "midgard":

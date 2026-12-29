@@ -158,6 +158,15 @@ loads it in a new engine. Slots 0–9 are unchanged. Compare the player
 snapshot and class-specific result. The Viking and Woodsman get a staged
 rat. The Blacksmith receives missing tools after the refusal check.
 
+In the SDL session, blocked moves keep their saves and player JSON in
+blocked-N folders so later checks have free slots. The Conjurer casts
+Set Recall five times before moving. After reloading with zero MP, try
+the empty spell row and cancel. Slot 9 must still match the moved player.
+The test runner copies that state with a supplied Restore Magic into the
+highest free slot from 8 to 1. Relaunch, drink the potion and cast again.
+Inspect the next two saves for full MP, then a new marker and four MP.
+Repeat with --new-game --hero Conjurer to include the supplied potion.
+
 To repeat with the current checkout, pass one or more directories printed
 by validate_gameplay.py or play_session.py --new-game. This builds once,
 copies each turn-zero player, terrain and journal into a private game,

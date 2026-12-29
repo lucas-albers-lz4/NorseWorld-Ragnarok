@@ -232,6 +232,22 @@ namespace NWR.Tests.Integration.Scenarios
             };
         }
 
+        public static void PrepareMana(string root, int slot)
+        {
+            Assert.That(slot, Is.InRange(1, 8));
+            Assert.IsEmpty(Directory.GetFileSystemEntries(Path.Combine(root, "save"), "rgame_" + slot + ".*"));
+            using (var game = Load(root, 9)) {
+                var player = game.Player;
+                Assert.AreEqual("Conjurer", player.Entry.Sign);
+                Assert.AreEqual(0, player.MPCur);
+                Item potion = TestWorld.SpawnItem(player, "Potion_RestoreMagic", 1, true);
+                Assert.IsNotNull(potion);
+                potion.State = ItemState.is_Normal;
+                game.SaveGame(slot);
+            }
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
         private static Action<NWGameSpace> SetRecall(Player player)
         {
             Assert.AreEqual(1, player.GetSkill(SkillID.Sk_Spellcasting));
