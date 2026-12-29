@@ -58,6 +58,7 @@ namespace NWR.Tests.Quests
             Assert.IsNotNull(recipient, label + " missing recipient");
             Item delivered = (Item)recipient.Items.FindByCLSID(artefact);
             Assert.IsNotNull(delivered, label + " missing from recipient");
+            Assert.AreSame(recipient, delivered.Owner, label + " wrong item owner");
             if (deity == GlobalVars.cid_Hela) {
                 Assert.AreEqual(GlobalVars.cid_Thokk, delivered.Bonus, label + " lost Thokk");
             }

@@ -1446,6 +1446,7 @@ namespace NWR.Creatures
 
                     it.InUse = false;
                     cr.Items.Extract(it);
+                    it.Owner = this;
                     fItems.Add(it, false);
 
                     int qn = Space.QuestsCount;

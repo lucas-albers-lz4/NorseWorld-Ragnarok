@@ -244,8 +244,13 @@ namespace NWR.Tests.Quests
             // Thor can move out of range on his first turn. Repeat the
             // encounter from the same initial separation with the item exposed.
             Assert.AreSame(thor, TestWorld.PlaceCreatureNearPlayer(game, GlobalVars.cid_Thor));
+            int min = player.DBMin, max = player.DBMax;
+            int armor = player.ArmorClass;
             TestWorld.RunTurns(game, 1);
             Assert.AreSame(hammer, thor.Items.FindByCLSID(id), "thor.Items");
+            Assert.AreEqual(min, player.DBMin, "Thor's hammer changed player damage");
+            Assert.AreEqual(max, player.DBMax);
+            Assert.AreEqual(armor, player.ArmorClass);
             Assert.IsNull(player.Items.FindByCLSID(id));
             Assert.AreEqual(CreatureState.Alive, player.State);
             game = Reload(game);
