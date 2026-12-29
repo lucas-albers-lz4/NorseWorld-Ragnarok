@@ -41,14 +41,14 @@ namespace NWR.Tests.Quests
             return game;
         }
 
-        // Ragnarok Strategy Guide, printed p. 58. Stage the hero at the
-        // well with late-game strength and temporary protection. Aspenth
-        // and Gjall are the actual creature and item from the saved world.
-        private static NWGameSpace RetrieveGjall()
+        // Guide pp. 3, 58. Both branches stage swimming, travel to the well,
+        // strength and temporary protection. Only the control gets a supplied sword.
+        private static NWGameSpace RetrieveGjall(bool earnSword)
         {
-            NWGameSpace game = HarnessBootstrap.Init(Root);
             SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
-            game.LoadGame(Slot);
+            int source = earnSword ? TravelTests.ForestRoute("Viking", Slot) : Slot;
+            NWGameSpace game = HarnessBootstrap.Init(Root);
+            game.LoadGame(source);
             Player player = game.Player;
             int id = GlobalVars.iid_Gjall;
             NWCreature aspenth = game.FindCreature(GlobalVars.cid_Aspenth);
@@ -79,7 +79,7 @@ namespace NWR.Tests.Quests
             CollectionAssert.Contains(((TestHost)GlobalVars.nwrHost).Messages,
                 BaseLocale.GetStr(RS.rs_ThisCreatureCanOnlyBeHitWithMagicalWeapons));
 
-            Item sword = TestWorld.SpawnItem(player, "Runesword", 1, true);
+            Item sword = earnSword ? player.FindItem("DemonBane") : TestWorld.SpawnItem(player, "Runesword", 1, true);
             Assert.IsNotNull(sword);
             Assert.IsTrue(sword.Entry.Flags.Contains(ItemFlags.if_MagicWeapon));
             Act(game, CreatureAction.caItemRemove, mace.UID);
@@ -91,6 +91,8 @@ namespace NWR.Tests.Quests
                 Act(game, CreatureAction.caAttackMelee, direction);
             }
             Assert.AreEqual(CreatureState.Dead, aspenth.State);
+            Assert.AreSame(player, aspenth.LastAttacker);
+            Console.WriteLine("Defeated Aspenth with {0}, strength {1}, turn {2}", sword.Entry.Sign, player.Strength, player.Turn);
             Assert.AreSame(horn, well.Items.FindByCLSID(id));
             Act(game, CreatureAction.caMove, direction);
             Assert.AreEqual(horn.PosX, player.PosX);
@@ -108,7 +110,7 @@ namespace NWR.Tests.Quests
         public void PlayerSoundsGjall_RagnarokPersistsWithoutHandIn()
         {
             using (new SeededEngine(58)) {
-                NWGameSpace game = RetrieveGjall();
+                NWGameSpace game = RetrieveGjall(earnSword: false);
                 int id = GlobalVars.iid_Gjall;
                 Item horn = (Item)game.Player.Items.FindByCLSID(id);
                 Act(game, CreatureAction.caItemUse, horn.UID);
@@ -125,9 +127,10 @@ namespace NWR.Tests.Quests
         public void AspenthRequiresMagicWeapon_RetrieveGjallAndDeliverToHeimdall()
         {
             using (new SeededEngine(58)) {
-                NWGameSpace game = Reload(RetrieveGjall());
+                NWGameSpace game = Reload(RetrieveGjall(earnSword: true));
                 int id = GlobalVars.iid_Gjall;
                 Player player = game.Player;
+                Assert.AreEqual("DemonBane", player.PrimaryWeapon.Entry.Sign);
                 Assert.AreEqual(QuestItemState.Founded, game.CheckQuestItem(id, GlobalVars.cid_Heimdall));
                 Item horn = (Item)player.Items.FindByCLSID(id);
                 Assert.IsNotNull(horn);
@@ -148,6 +151,7 @@ namespace NWR.Tests.Quests
                 Assert.IsNull(player.Items.FindByCLSID(id));
                 Assert.IsTrue(game.IsRagnarok);
                 game = Reload(game);
+                Assert.AreEqual("DemonBane", game.Player.PrimaryWeapon.Entry.Sign);
                 Assert.AreEqual(QuestItemState.Completed, game.CheckQuestItem(id, GlobalVars.cid_Heimdall));
                 Assert.IsTrue(game.IsRagnarok, "sounding Gjall should survive a fresh reload");
             }
