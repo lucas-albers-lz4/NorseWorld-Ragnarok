@@ -28,6 +28,7 @@ namespace NWR.Tests.Integration.Scenarios
                     Assert.AreEqual(0, player.Turn);
                     switch (hero) {
                         case "Woodsman": verify = ShootArrow(game); break;
+                        case "Blacksmith": verify = Forge(game); break;
                         case "Sage": verify = IdentifyItem(player); break;
                         case "Alchemist": verify = DrinkSpeedPotion(game); break;
                         case "Conjurer": verify = SetRecall(player); break;
@@ -55,6 +56,63 @@ namespace NWR.Tests.Integration.Scenarios
             LogAssert.RequireLogMarkers(HarnessBootstrap.LogPath, "playerLoad(): ok",
                 "terrainsLoad(): ok", "journalLoad(): ok");
             return game;
+        }
+
+        // Strategy Guide p. 45. Fresh Blacksmiths start with steel but no tools.
+        // Supply only the required tools on this isolated test branch.
+        private static Action<NWGameSpace> Forge(NWGameSpace game)
+        {
+            Player player = game.Player;
+            Assert.AreEqual(1, player.GetSkill(SkillID.Sk_Ironworking));
+            Item ingot = player.FindItem("Ingot");
+            Assert.IsNotNull(ingot);
+            Assert.AreEqual(MaterialKind.mk_Steel, ingot.Material);
+            Assert.AreEqual(3f, ingot.Weight);
+            Assert.IsNull(player.FindItem("FlintKnife"));
+
+            foreach (string sign in new[] { "Anvil", "Tongs", "Wand_Fire" }) {
+                Assert.IsNull(player.FindItem(sign));
+                Assert.IsNotEmpty(player.Craft.CheckSmithyTools(), "missing " + sign);
+                Assert.IsNotNull(TestWorld.SpawnItem(player, sign, 1, true), sign);
+            }
+            Assert.IsEmpty(player.Craft.CheckSmithyTools());
+            float weight = player.TotalWeight;
+            int itemCount = player.Items.Count;
+            Assert.LessOrEqual(weight, player.MaxItemsWeight);
+
+            // Apply the same recipe restrictions as SmithyWindow.UpdateView.
+            var knife = (NWR.Database.ItemEntry)game.FindDataEntry("FlintKnife");
+            Assert.GreaterOrEqual(GlobalVars.dbWeapon.IndexOf(knife.GUID), 0);
+            Assert.IsFalse(knife.Unique || knife.Meta);
+            Assert.AreEqual(ingot.Material, knife.Material);
+            Assert.Less(knife.Weight, ingot.Weight);
+            using (var ingredients = new EntityList<Item>(null)) {
+                ingredients.Add(ingot);
+                Assert.AreEqual(Craft.RC_Ok, player.Craft.ForgeItem(ingredients, knife.GUID));
+                Assert.AreEqual(0, ingredients.Count);
+            }
+            Assert.AreEqual(-1, player.Items.IndexOf(ingot));
+
+            Action<NWGameSpace> verify = current => {
+                Player hero = current.Player;
+                Item blade = hero.FindItem("FlintKnife");
+                Item remainder = hero.FindItem("Ingot");
+                Assert.IsNotNull(blade);
+                Assert.IsNotNull(remainder);
+                Assert.AreEqual(1, blade.Count);
+                Assert.AreEqual(2f, blade.Weight);
+                Assert.AreEqual(1f, remainder.Weight);
+                Assert.AreEqual(MaterialKind.mk_Steel, blade.Material);
+                Assert.AreEqual(MaterialKind.mk_Steel, remainder.Material);
+                Assert.AreEqual(itemCount + 1, hero.Items.Count);
+                Assert.AreEqual(weight, hero.TotalWeight);
+                Assert.IsEmpty(hero.Craft.CheckSmithyTools());
+                Assert.AreSame(hero.FindItem("SilverSword"), hero.PrimaryWeapon);
+                Assert.IsTrue(hero.FindItem("ScaleMail").InUse);
+            };
+            verify(game);
+            Console.WriteLine("OK  Blacksmith with supplied tools forged a steel knife (2) and retained an ingot (1)");
+            return verify;
         }
 
         private static Action<NWGameSpace> ShootArrow(NWGameSpace game)
