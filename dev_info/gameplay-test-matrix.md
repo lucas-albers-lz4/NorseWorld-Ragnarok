@@ -28,7 +28,7 @@ Use `--fixtures` with exact class names to run only the specified engine tests w
 
 All six must be alive with positive HP and the chosen class at turn zero in Midgard village (layer 401, field 2,2). Require food, a curing potion, a soul-trapping ring and 1,000 coins (2,000 for Blacksmith). Try other keypad directions if blocked. Require one tile and one turn for the successful step. Save, quit, relaunch, load and save again. Compare decoded player data including name, position, turn, stats, selected skills and inventory. The comparison covers selected player fields. World state needs separate checks.
 
-The six [class checks](../project/NWR.Tests/Integration/Scenarios/StarterActions.cs) branch from the real turn-zero SDL save in a separate Mono process. Each performs an action in the engine, saves outside slots 0–9, opens a fresh engine and compares player state and the action result. The Viking and Woodsman receive a staged enemy on a trap-free tile and a seeded attack roll. The Blacksmith receives an anvil, tongs and fire wand after the missing tool checks. Other classes use their original kits. Command menus for these actions remain untested.
+The six [class checks](../project/NWR.Tests/Integration/Scenarios/StarterActions.cs) branch from the real turn-zero SDL save in a separate Mono process. Each performs an action in the engine, saves outside slots 0–9, opens a fresh engine and compares player state and the action result. The Viking and Woodsman receive a staged enemy on a trap-free tile and a seeded attack roll. The Blacksmith receives an anvil, tongs and fire wand after the missing tool checks. Other classes use their original kits. The Conjurer also uses the SDL spell menu before moving. The marker must match the original tile after moving and reloading, with four MP left. The Alchemist uses the SDL inventory after reloading. Require a one-turn action, one fewer speed potion, one extra vial and a speed increase matching the saved positive effect. The other four classes still need menu coverage.
 
 Replay recorded starts with `python3 dev_info/validate_gameplay.py --replay-starts "$validation_dir"`. Pass additional validation or new-game directories to reuse a single build. An isolated replay passed 60/60 previously generated starts, ten per class. See [the harness guide](test-harness.txt) for retained checkpoints.
 
@@ -49,6 +49,7 @@ A full local run on 2026-12-28 passed all ten jobs with **128 Tier B tests, 19 T
 | Anvil and Armory | Pass. Walk to the village anvil, buy it, settle the debt to the merchant, pick up a cave scroll, descend the stairs and walk to Eitri. On seed 58 the hero reached him on turn 104. Partial payment and repeat payment have their own test | Stage travel to the scroll and Nidavellir stairs. Bring Tyr to the hero. Supply control items for rejected trades |
 | Wishing and the five pits | Pass. Wish for invisibility, five Eyes, Quickening and a red bag. Descend the stairs, walk between pits, fight blockers and reload after two Eyes. Fill the last pit on turn 153, pick up Mjollnir and deliver it. Separate checks cover forbidden wishes and empty wands | Stage travel to existing wands, the surface stairs and Thor. The driver sees the entire field and answers the English wish prompt in code |
 | Bazaar | Pass. A 1,000-coin hero cannot afford a 1,200-coin Eye. Sell a scroll for 3,750, buy three Eyes and pay 3,600. Reload with all three, 1,150 coins, no debt and the corresponding change in the merchant’s purse | [Existing stock](../project/NWR.Tests/Integration/BazaarTests.cs). Travel to Gods Fortress and the Bazaar staged. No extra money or items |
+| Bazaar to Thor | Pass on seed 1. Climb the Asgard stairs, walk across the bridges, collect an enchantment scroll and a wishing wand, buy three Eyes and wish for two plus invisibility. Fill the pits on turn 187. Walk to Thor and deliver Mjollnir on turn 201. Reload with 1,150 coins and one charge | Stage travel to the Asgard stairs twice, to the shop and to the surface stairs. Identify floor stock and answer wishes in code. The [route](../project/NWR.Tests/Quests/QuestAcquisitionTests.cs) uses bridge waypoints to avoid lethal space ([#96](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/96)) |
 | Temple SDL | Pass. Release Agnar or sacrifice him. Reload and check for Vidur carrying Gungnir or the spear on the ground. Clicking a resolved dialogue row must be safe | English conversation. Two prior sacrifices and travel supplied in a shared checkpoint |
 | Combined deliveries and battle | Pass. Six deliveries in one world. Reload after Gjall, then wait for victory and all five attackers to fall. Separate tests verify the last casualty, defeat and reporting the result only once | [Seed 59](../project/NWR.Tests/Quests/CombinedDeliveryTests.cs). Items, travel and protection supplied. Combat and deaths occur in the simulation |
 | Equipment | Pass. Two-handed weapon versus shield, full fingers, cursed removal and restored slots. Compare Ashes on Bifrost and Insulation in Niflheim before and after reload, then remove each ring | [Engine tests](../project/NWR.Tests/Combat/EquipmentSlotTests.cs) stage the hazards and verify the fatal message |
@@ -68,7 +69,7 @@ The six [delivery tests](../project/NWR.Tests/Quests/QuestValidationTests.cs) co
 
 A forced transformation of Thokk into a werewolf followed by a save and fresh load loses her original form. She remains a werewolf when the effect expires. This can make the authentic soul capture route impossible in that world. See [#89](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/89) and the [reproduction](follow-ups.txt). Keep this case separate from the passing test where Thokk starts in her normal form.
 
-The Quickening amulet stayed equipped through 10,000 player turns with satiety maintained. No conversion timing was found. Reloading while wearing the same amulet rerolls speed. See [#94](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/94) and [#95](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/95).
+The Quickening amulet stayed equipped through 10,000 player turns with satiety maintained. No conversion timing was found. On older saves the first load rerolls speed. Saving with the amulet worn now records that roll in player format 1.22. Repeated reloads preserve the bonus independently of a speed potion. See [#94](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/94) and [#95](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/95).
 
 ## Item and spell coverage plan
 
@@ -91,7 +92,7 @@ The checked-in [item catalog](fixtures/catalogs/items.json) has 238 entries incl
 
 | Effect | Skill | MP | First outcome to check |
 | --- | ---: | ---: | --- |
-| Set Recall | 1 | 1 | Passed the engine checks including cross-layer replacement and the Bazaar. Test menu eligibility. |
+| Set Recall | 1 | 1 | Passed cross-layer replacement, the Bazaar and a fresh Conjurer’s SDL menu. Check insufficient MP in the menu. |
 | Illusory Self | 3 | 6 | Passed the five versus six MP threshold. One escort and no duplicated gear. Check duration and expiry. |
 | Infravision | 4 | 12 | Check actual visibility in darkness. Handler currently stubbed. |
 | Reflect | 5 | 11 | Test an incoming ray and its recipient. The handler currently emits messages. |
@@ -102,8 +103,8 @@ The four unfinished handlers and passive mana recovery are tracked in [#91](http
 
 ## Next milestones
 
-1. Exercise the Alchemist inventory and Conjurer spell menu through SDL. Keep the existing engine checks for diagnosis.
-2. Carry the three purchased Eyes into Grynr Halls and obtain two more. Reduce staged travel to the Bazaar, Eitri and the pits. Keep the separate wishing route as a control.
+1. Investigate intermittent engine initialization failures in [#92](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/92). Extend menu coverage to Sage identification and insufficient MP.
+2. Reduce staged travel to the Bazaar, Eitri and the pits. Keep the separate wishing route as a control.
 3. Generalize the forest walk to newly generated terrain and multiple classes. Check starting actions and the persistence of earned progress.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
