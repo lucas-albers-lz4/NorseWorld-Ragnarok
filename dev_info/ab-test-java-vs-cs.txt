@@ -135,7 +135,12 @@ Current checks include
   3. Turn eligibility on fresh NWCreature instances in Java and C# with
      no world. Add persistent effects (duration 1, magnitude 1) directly.
      Query hasTurn before advancing time. No game turns or expiry tested.
-  4. C# ops (same as issue minimums): player metadata, item spawn, save/load
+  4. Compare timed Speedup, source-bound Speedup and both together.
+     Use magnitude 8 for four ticks and magnitude 6 for the source. Compare
+     speed changes on creation, after three ticks, after removing the source
+     and the final effect count. Stop before the world-dependent expiry
+     callback. The C# Alchemist route separately tests expiry and reload.
+  5. C# ops (same as issue minimums): player metadata, item spawn, save/load
      snapshots recorded in the report (Java interactive A/B still manual above)
 
 Setup
@@ -162,6 +167,9 @@ Automated results (2026-12-28)
 | save-signs                    | PASS   | RGP / RGT |
 | has-turn (2 cases)            | PASS   | true for none and Speedup |
 | has-turn (5 cases)            | PASS   | false for Paralysis, Sleep, Stoning, CaughtInNet and Speedup with Sleep |
+| speed:timed                   | PASS   | 8,6,4,2,2 and one effect left |
+| speed:equipped                | PASS   | 6,6,6,6,0 and no effect left |
+| speed:both                    | PASS   | 14,12,10,8,2 and one effect left |
 | cs:player-metadata            | PASS   | Load fixture slot8 → name/hp/items/pos |
 | cs:item-spawn                 | PASS   | Potion_Curing GenItem |
 | cs:save-load-roundtrip        | PASS   | snapshot match after Save+Load |
@@ -177,8 +185,8 @@ Known discrepancies / limits
   compares the shared 1.21 baseline. Fork terrain saves with active Ragnarok
   or a collapsed Bifrost use 1.22. See test-harness.txt for compatibility.
 - Worldgen / RNG differ (Java threading vs C#); same seed ≠ same map.
-- C# --oldman verifies the prepared reward and reload via SDL. The complete
-  journey and the Java quest remain open. See gameplay-test-matrix.md.
+- C# --oldman walks from a saved village and clears the forest in the
+  engine. SDL verifies the reward and reload. The Java quest remains open. See gameplay-test-matrix.md.
 - Do not commit nwr-dist-v0.11.0-win/ (gitignored); fetch script is the source.
 
 Cross-load note
