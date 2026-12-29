@@ -1,5 +1,8 @@
 using System;
 using NUnit.Framework;
+using NWR.Creatures;
+using NWR.Creatures.Brain;
+using NWR.Creatures.Brain.Goals;
 using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
@@ -12,18 +15,145 @@ namespace NWR.Tests.Effects
     [TestFixture]
     public class RecallTests
     {
-        // Strategy Guide p. 30. Isolate spell execution from class and menu selection.
+        private const int Slot = SaveLoadScenarios.TestSlot;
+        private static readonly string Root = AppDomain.CurrentDomain.BaseDirectory;
+
+        // Use the fixture hero to isolate spell execution from class and menu selection.
+        private static NWGameSpace Start()
+        {
+            NWGameSpace game = HarnessBootstrap.Init(Root);
+            SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+            game.LoadGame(Slot);
+            game.Player.SetSkill(SkillID.Sk_Spellcasting, 1);
+            game.Player.MPMax = 5;
+            game.Player.MPCur = 5;
+            return game;
+        }
+
+        private static void Consume(Player player, string sign, ItemState state = ItemState.is_Normal)
+        {
+            Item item = TestWorld.SpawnItem(player, sign, 1, true);
+            Assert.IsNotNull(item, sign);
+            item.State = state;
+            player.UseItem(item, null);
+            Assert.AreEqual(-1, player.Items.IndexOf(item), sign + " was not consumed");
+        }
+
+        // Strategy Guide p. 33 distinguishes capacity from recovery. The exact
+        // potion deltas and Illusory Self cost come from the C# implementation.
+        [Test]
+        public void RaiseThenRestoreMagic_EnablesIllusorySelfAtSixMP()
+        {
+            Player player = Start().Player;
+            player.SetSkill(SkillID.Sk_Spellcasting, 3);
+            var creatures = player.CurrentField.Creatures;
+            int count = creatures.Count;
+            Consume(player, "Potion_RaiseMagic");
+            Assert.AreEqual(6, player.MPMax);
+            Assert.AreEqual(5, player.MPCur);
+            player.UseSpell(EffectID.eid_IllusorySelf, null);
+            Assert.AreEqual(5, player.MPCur);
+            Assert.AreEqual(count, creatures.Count);
+
+            Consume(player, "Potion_RestoreMagic");
+            Assert.AreEqual(6, player.MPMax);
+            Assert.AreEqual(6, player.MPCur);
+            int items = player.Items.Count;
+            player.UseSpell(EffectID.eid_IllusorySelf, null);
+            Assert.AreEqual(0, player.MPCur);
+            Assert.AreEqual(count + 1, creatures.Count);
+            NWCreature illusion = creatures[count];
+            Assert.IsTrue(illusion.Illusion);
+            Assert.AreEqual(player.CLSID, illusion.CLSID);
+            Assert.AreEqual(0, illusion.Items.Count);
+            Assert.AreEqual(items, player.Items.Count);
+            var escort = illusion.Brain.FindGoalByKind(GoalKind.gk_Escort) as EscortGoal;
+            Assert.IsNotNull(escort);
+            Assert.AreSame(player, escort.Leader);
+        }
+
+        [Test]
+        public void BlessedAndCursedRaiseMagic_ChangeCapacityWithoutRefillingSpentMP()
+        {
+            Player player = Start().Player;
+            player.UseSpell(EffectID.eid_SetRecall, null);
+            Assert.AreEqual(4, player.MPCur);
+            Consume(player, "Potion_RaiseMagic", ItemState.is_Blessed);
+            Assert.AreEqual(7, player.MPMax);
+            Assert.AreEqual(4, player.MPCur);
+            Consume(player, "Potion_RaiseMagic", ItemState.is_Cursed);
+            Assert.AreEqual(6, player.MPMax);
+            Assert.AreEqual(4, player.MPCur);
+            Consume(player, "Potion_RestoreMagic");
+            Assert.AreEqual(6, player.MPCur);
+            Consume(player, "Potion_RestoreMagic");
+            Assert.AreEqual(6, player.MPCur);
+            Assert.AreEqual(6, player.MPMax);
+        }
+
+        // Strategy Guide p. 30. Use direct travel between casts and scrolls.
+        [Test]
+        public void Recall_WithoutMarker_ReturnsFromAnotherLayerToVillage()
+        {
+            using (new SeededEngine(30)) {
+                Player player = Start().Player;
+                var village = player.CurrentField;
+                Assert.AreEqual(GlobalVars.Land_Village, village.LandID);
+                player.TransferTo(GlobalVars.Layer_GrynrHalls, 0, 0, -1, -1, StaticData.MapArea, true, false);
+                Assert.AreEqual(GlobalVars.Layer_GrynrHalls, player.LayerID);
+                Assert.IsNull(player.Memory.Find("RecallPos"));
+                Consume(player, "Scroll_Recall");
+                Assert.AreSame(village, player.CurrentField);
+                Assert.IsNull(player.Memory.Find("RecallPos"));
+                Assert.AreEqual(5, player.MPCur);
+            }
+        }
+
+        [Test]
+        public void Recall_SecondSuccessfulCast_ReplacesVillageMarkerAcrossLayers()
+        {
+            using (new SeededEngine(30)) {
+                Player player = Start().Player;
+                var village = player.CurrentField;
+                var start = player.Location;
+                player.UseSpell(EffectID.eid_SetRecall, null);
+                Assert.IsNotNull(player.Memory.Find("RecallPos"));
+                player.TransferTo(GlobalVars.Layer_GrynrHalls, 0, 0, -1, -1, StaticData.MapArea, true, false);
+                Assert.AreEqual(GlobalVars.Layer_GrynrHalls, player.LayerID);
+                var marked = player.CurrentField;
+                var destination = player.Location;
+                player.UseSpell(EffectID.eid_SetRecall, null);
+                Assert.AreEqual(3, player.MPCur);
+                player.TransferTo(GlobalVars.Layer_Midgard, village.Coords.X, village.Coords.Y,
+                    start.X, start.Y, StaticData.MapArea, true, false);
+                Assert.AreSame(village, player.CurrentField);
+                Consume(player, "Scroll_Recall");
+                Assert.AreSame(marked, player.CurrentField);
+                Assert.AreEqual(destination, player.Location);
+                Assert.AreEqual(3, player.MPCur);
+            }
+        }
+
+        [Test]
+        public void Recall_InBazaar_KillsReaderDespiteValidMarker()
+        {
+            using (new SeededEngine(30)) {
+                Player player = Start().Player;
+                player.UseSpell(EffectID.eid_SetRecall, null);
+                Assert.IsNotNull(player.Memory.Find("RecallPos"));
+                player.TransferTo(GlobalVars.Layer_Svartalfheim3, 2, 2, -1, -1, StaticData.MapArea, true, false);
+                Assert.AreEqual(GlobalVars.Field_Bazaar, player.CurrentField.EntryID);
+                Assert.AreEqual(CreatureState.Alive, player.State);
+                Consume(player, "Scroll_Recall");
+                Assert.AreEqual(CreatureState.Dead, player.State);
+            }
+        }
+
         [Test]
         public void SetRecall_InsufficientManaPreservesLastMarker_ScrollUsesItAfterReload()
         {
-            string root = AppDomain.CurrentDomain.BaseDirectory;
-            const int slot = SaveLoadScenarios.TestSlot;
-            NWGameSpace game = HarnessBootstrap.Init(root);
-            SaveLoadScenarios.CopyFixtureToSlot(root, "slot8", slot);
-            game.LoadGame(slot);
+            NWGameSpace game = Start();
             Player player = game.Player;
-            player.SetSkill(SkillID.Sk_Spellcasting, 1);
-            player.MPMax = 5;
             player.MPCur = 1;
             Assert.IsNull(player.Memory.Find("RecallPos"));
             int x = player.PosX, y = player.PosY;
@@ -39,12 +169,12 @@ namespace NWR.Tests.Effects
             player.UseSpell(EffectID.eid_SetRecall, null);
             Assert.AreEqual(0, player.MPCur);
             Assert.AreSame(marker, player.Memory.Find("RecallPos"));
-            game.SaveGame(slot);
+            game.SaveGame(Slot);
             game.Dispose();
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
 
-            game = HarnessBootstrap.Init(root);
-            game.LoadGame(slot);
+            game = HarnessBootstrap.Init(Root);
+            game.LoadGame(Slot);
             player = game.Player;
             Assert.AreEqual(x - 1, player.PosX);
             var saved = (RecallPos)player.Memory.Find("RecallPos");
@@ -53,11 +183,7 @@ namespace NWR.Tests.Effects
             Assert.AreEqual(player.Field, saved.Field);
             Assert.AreEqual(x, saved.Pos.X);
             Assert.AreEqual(y, saved.Pos.Y);
-            Item scroll = TestWorld.SpawnItem(player, "Scroll_Recall", 1, true);
-            Assert.IsNotNull(scroll);
-            scroll.State = ItemState.is_Normal;
-            player.UseItem(scroll, null);
-            Assert.AreEqual(-1, player.Items.IndexOf(scroll));
+            Consume(player, "Scroll_Recall");
             Assert.AreEqual(x, player.PosX);
             Assert.AreEqual(y, player.PosY);
             Assert.AreEqual(0, player.MPCur);
