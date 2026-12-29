@@ -21,6 +21,57 @@ namespace NWR.Tests.Creatures
         }
 
         [Test]
+        public void ThorApproachesForMeleeOnlyWhenHammerCannotHitAtRange()
+        {
+            using (new SeededEngine(59)) {
+                var game = Start();
+                var hero = game.Player;
+                var hammer = TestWorld.SpawnItem(hero, "Mjollnir", 1, true);
+                var thor = TestWorld.PlaceCreatureNearPlayer(game, GlobalVars.cid_Thor);
+                TestWorld.RunTurns(game, 1);
+                Assert.AreSame(thor, hammer.Owner);
+                Assert.IsTrue(hammer.InUse);
+
+                // A straight corridor rules out diagonal steps and intervening creatures.
+                var field = hero.CurrentField;
+                for (int x = 4; x <= 10; x++) {
+                    for (int y = 9; y <= 11; y++) {
+                        Assert.IsNull(field.FindCreature(x, y));
+                        var tile = field.GetTile(x, y);
+                        tile.Background = PlaceID.pid_Floor;
+                        tile.Foreground = (ushort)(y == 10 ? PlaceID.pid_Undefined : PlaceID.pid_WallN);
+                    }
+                }
+                var serpent = game.FindCreature(GlobalVars.cid_Jormungand);
+                thor.TransferTo(hero.LayerID, hero.Field.X, hero.Field.Y, 5, 10, StaticData.MapArea, true, false);
+                serpent.TransferTo(hero.LayerID, hero.Field.X, hero.Field.Y, 8, 10, StaticData.MapArea, true, false);
+                Assert.IsTrue(thor.CanShoot(serpent));
+                int hp = serpent.HPCur;
+                thor.Brain.Attack(serpent, true);
+                Assert.AreEqual(new ExtPoint(5, 10), thor.Location, "remote-only must not approach");
+                Assert.IsNull(serpent.LastAttacker, "remote-only must not waste a throw");
+
+                thor.Brain.Attack(serpent, false);
+                Assert.AreEqual(new ExtPoint(6, 10), thor.Location);
+                thor.Brain.Attack(serpent, false);
+                Assert.AreEqual(new ExtPoint(7, 10), thor.Location);
+                Assert.IsNull(serpent.LastAttacker);
+                Assert.AreEqual(hp, serpent.HPCur);
+                thor.Brain.Attack(serpent, false);
+                Assert.AreSame(thor, serpent.LastAttacker);
+                Assert.Less(serpent.HPCur, hp, "only melee can damage this target");
+
+                var rat = game.AddCreatureEx(hero.LayerID, hero.Field.X, hero.Field.Y, 4, 10, game.FindDataEntry("Rat").GUID);
+                Assert.IsTrue(thor.CanShoot(rat));
+                thor.Brain.Attack(rat, false);
+                Assert.AreEqual(new ExtPoint(7, 10), thor.Location);
+                Assert.AreSame(thor, rat.LastAttacker);
+                Assert.AreEqual(CreatureState.Dead, rat.State, "throw against a vulnerable target");
+                Assert.IsTrue(hammer.InUse);
+            }
+        }
+
+        [Test]
         public void DetourUsesFirstFreeStep_EvenWhenDestinationIsOccupied()
         {
             var game = Start();

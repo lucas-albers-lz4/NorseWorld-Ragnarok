@@ -1760,74 +1760,51 @@ namespace NWR.Creatures
             return pHit;
         }
 
+        private int HitChance(CreatureAction action, NWCreature enemy, Item weapon, Item projectile,
+            bool preview, out int parry)
+        {
+            // Remake scale: higher ArmorClass gives better defense.
+            int hit = ToHit - 2 * enemy.ArmorClass;
+            if (projectile != null) {
+                hit = (int)Math.Round(Strength / 7.0 - 2.0 * enemy.ArmorClass + Luck / 10.0 + 30.0 + projectile.Bonus);
+                if (projectile.Entry.Sign == "FlintKnife") {
+                    hit += 5;
+                } else if (projectile.CLSID == GlobalVars.iid_Mjollnir) {
+                    hit += 80 + projectile.Bonus * 3;
+                } else if (projectile.CLSID == GlobalVars.iid_Gungnir) {
+                    hit += 125 + (int)Math.Round(GetAbility(AbilityID.Ab_Spear) / 2.0);
+                } else if (projectile.Entry.Sign == "CrudeSpear") {
+                    hit += 8 + (int)Math.Round(projectile.Bonus / 3.0);
+                } else if (projectile.CLSID == GlobalVars.iid_Arrow && weapon.CLSID == GlobalVars.iid_LongBow) {
+                    hit += 15 + weapon.Bonus;
+                } else if (projectile.CLSID == GlobalVars.iid_Bolt && weapon.CLSID == GlobalVars.iid_CrossBow) {
+                    hit += 25 + weapon.Bonus;
+                }
+            }
+
+            var caRec = StaticData.dbCreatureActions[(int)action];
+            AbilityID ability = GetActionAbility(action, weapon);
+            parry = (int)Math.Round(enemy.GetAbility(AbilityID.Ab_Parry) / 10.0f);
+            hit += (int)Math.Round(GetAbility(ability) / 10.0f * caRec.Factor) - parry;
+            // Evaluate the best possible shot without rolling damage or consuming a visibility roll.
+            if (!CheckVisible(enemy)) hit -= preview ? 5 : RandomHelper.GetBoundedRnd(5, 8);
+            if (Strength > 18) hit += 4 * (Strength - 18);
+            if (fEffects.FindEffectByID(EffectID.eid_Phase) != null) hit -= 40;
+            if (enemy.CLSID == GlobalVars.cid_Scyld && fItems.FindByCLSID(GlobalVars.iid_GreenStone) == null) return 0;
+            if (GlobalVars.Debug_Divinity && IsPlayer) return 100;
+            return ClampHitChance(hit);
+        }
+
         protected virtual AttackInfo CalcAttackInfo(AttackKind attackKind, NWCreature enemy, Item weapon, Item projectile)
         {
             AttackInfo result = new AttackInfo();
 
             try {
-                bool phase = fEffects.FindEffectByID(EffectID.eid_Phase) != null;
-                int pHit;
-                int damage;
-
-                if (projectile == null) {
-                    // Remake scale: higher ArmorClass = better defense (same coefficient as projectile).
-                    pHit = ToHit - 2 * enemy.ArmorClass;
-                    damage = DamageBase;
-                } else {
-                    pHit = (int)(Math.Round((Strength / 7.0 - 2.0 * enemy.ArmorClass + Luck / 10.0 + 30.0 + (double)projectile.Bonus)));
-
-                    if (projectile.Entry.Sign.CompareTo("FlintKnife") == 0) {
-                        pHit += 5;
-                    } else {
-                        if (projectile.CLSID == GlobalVars.iid_Mjollnir) {
-                            pHit += 80 + projectile.Bonus * 3;
-                        } else {
-                            if (projectile.CLSID == GlobalVars.iid_Gungnir) {
-                                pHit += (int)(125 + (Math.Round(GetAbility(AbilityID.Ab_Spear) / 2.0)));
-                            } else {
-                                if (projectile.Entry.Sign.CompareTo("CrudeSpear") == 0) {
-                                    pHit += (int)(8 + (Math.Round((double)projectile.Bonus / 3.0)));
-                                } else {
-                                    if (projectile.CLSID == GlobalVars.iid_Arrow && weapon.CLSID == GlobalVars.iid_LongBow) {
-                                        pHit += 15 + weapon.Bonus;
-                                    } else {
-                                        if (projectile.CLSID == GlobalVars.iid_Bolt && weapon.CLSID == GlobalVars.iid_CrossBow) {
-                                            pHit += 25 + weapon.Bonus;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    damage = (int)((projectile.Damage + projectile.Bonus) + (Math.Round((Strength / 14.0 + Luck / 40.0 + Level / 6.0))));
-                }
-
+                int damage = projectile == null ? DamageBase : (int)(projectile.Damage + projectile.Bonus +
+                    Math.Round(Strength / 14.0 + Luck / 40.0 + Level / 6.0));
                 CreatureAction act = StaticData.ActionByAttackKind[(int)attackKind];
-                var caRec = StaticData.dbCreatureActions[(int)act];
-                AbilityID abil = GetActionAbility(act, weapon);
-
-                int parry = (int)(Math.Round(enemy.GetAbility(AbilityID.Ab_Parry) / 10.0f));
-                pHit = (int)(pHit + (Math.Round((GetAbility(abil) / 10.0f * caRec.Factor))) - parry);
-
-                if (!CheckVisible(enemy)) {
-                    pHit -= RandomHelper.GetBoundedRnd(5, 8);
-                }
-
-                if (Strength > 18) {
-                    pHit += 4 * (Strength - 18);
-                }
-                if (phase) {
-                    pHit -= 40;
-                }
-
-                pHit = ClampHitChance(pHit);
-                if (GlobalVars.Debug_Divinity && IsPlayer) {
-                    pHit = 100;
-                }
-                if (enemy.CLSID == GlobalVars.cid_Scyld && fItems.FindByCLSID(GlobalVars.iid_GreenStone) == null) {
-                    pHit = 0;
-                }
+                int parry;
+                int pHit = HitChance(act, enemy, weapon, projectile, false, out parry);
 
                 if (damage < 0) {
                     damage = 0;
@@ -4028,23 +4005,35 @@ namespace NWR.Creatures
             SetPos(other.PosX, other.PosY);
         }
 
+        private Item EquippedProjectile(Item weapon, out AttackKind kind)
+        {
+            if (weapon.Flags.Contains(ItemFlags.if_ShootWeapon)) {
+                kind = AttackKind.Shoot;
+                return GetItemByEquipmentKind(BodypartType.bp_Back);
+            }
+            kind = AttackKind.Throw;
+            return weapon.Flags.Contains(ItemFlags.if_ThrowWeapon) ? weapon : null;
+        }
+
+        internal bool HasViableShot(NWCreature enemy, Item weapon)
+        {
+            AttackKind kind;
+            Item projectile = EquippedProjectile(weapon, out kind);
+            if (projectile == null) return false;
+            // Projectile.LineProc counts each diagonal as one step.
+            int steps = Math.Max(Math.Abs(PosX - enemy.PosX), Math.Abs(PosY - enemy.PosY));
+            if (steps > GetProjectileRange(projectile)) return false;
+            // Nets and black gems can apply effects even if physical damage misses.
+            if (projectile.Entry.Effects != null && projectile.Entry.Effects.Length > 0) return true;
+            int parry;
+            return HitChance(StaticData.ActionByAttackKind[(int)kind], enemy, weapon, projectile, true, out parry) > 0;
+        }
+
         public void ShootTo(NWCreature enemy, Item weapon)
         {
             try {
-                Item projectile = null;
-                ItemFlags wks = weapon.Flags;
-                AttackKind kind = AttackKind.Melee;
-
-                if (wks.Contains(ItemFlags.if_ShootWeapon)) {
-                    kind = AttackKind.Shoot;
-                    projectile = GetItemByEquipmentKind(BodypartType.bp_Back);
-                } else {
-                    if (wks.Contains(ItemFlags.if_ThrowWeapon)) {
-                        kind = AttackKind.Throw;
-                        projectile = weapon;
-                    }
-                }
-
+                AttackKind kind;
+                Item projectile = EquippedProjectile(weapon, out kind);
                 if (projectile != null) {
                     int range = GetProjectileRange(projectile);
                     ShootToInternal(kind, enemy.PosX, enemy.PosY, range, weapon, projectile);

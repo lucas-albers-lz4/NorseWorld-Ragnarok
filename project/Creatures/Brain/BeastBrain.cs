@@ -438,9 +438,7 @@ namespace NWR.Creatures.Brain
                     highestDamage = self.CheckEquipment((float)dist, bw);
 
                     weapon = self.GetItemByEquipmentKind(BodypartType.bp_RHand);
-                    ItemFlags ifs = (weapon != null) ? weapon.Flags : new ItemFlags();
-
-                    shooting = (canShoot && weapon != null && (ifs.HasIntersect(ItemFlags.if_ThrowWeapon, ItemFlags.if_ShootWeapon)));
+                    shooting = canShoot && weapon != null && self.HasViableShot(enemy, weapon);
                 } else {
                     highestDamage = self.DamageBase;
                 }
