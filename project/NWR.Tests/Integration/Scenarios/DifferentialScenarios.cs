@@ -288,6 +288,7 @@ namespace NWR.Tests.Integration.Scenarios
                 "Runesword/is_Normal/0/true/true/true");
             CompareAspenth(stdout, checks, "demonbane", "DemonBane", null, EffectID.eid_None,
                 "DemonBane/is_Normal/0/true/true/true");
+            CompareTransformationPotionDispatch(stdout, game, checks);
             CompareSecondLife(stdout, game, checks);
             CompareAlchemy(stdout, game, checks, 0);
             CompareAlchemy(stdout, game, checks, 1);
@@ -824,6 +825,43 @@ namespace NWR.Tests.Integration.Scenarios
             var eater = BareViking(game);
             eater.Satiety = 1000;
             return eater;
+        }
+
+        private static void CompareTransformationPotionDispatch(string stdout, NWGameSpace game, List<DiffCheck> checks)
+        {
+            const string key = "transformation:potion-dispatch";
+            const string expected = "[eid_Transformation/is_Normal/im_Use/true/true/missing]/0/1";
+            string java = ParseStrKV(stdout, key);
+            string cs = TransformationPotionDispatch(game);
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            checks.Add(java == expected && cs == expected
+                ? DiffCheck.Pass(key, java)
+                : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs + ", expected " + expected));
+        }
+
+        // Observe the real item dispatch without reinitializing the player's body.
+        private static string TransformationPotionDispatch(NWGameSpace game)
+        {
+            using (var hero = BareViking(game)) {
+                const string sign = "Potion_Transformation";
+                Item potion = Give(hero, sign, 0);
+                int vials = CarriedCount(hero, "Vial");
+                var calls = new List<string>();
+                var effect = EffectsData.dbEffectProcs[(int)EffectID.eid_Transformation];
+                var previous = effect.Proc;
+                effect.Proc = (id, target, source, state, mode, ext) => calls.Add(
+                    id + "/" + state + "/" + mode + "/" + (target == hero && source == potion).ToString().ToLowerInvariant()
+                    + "/" + (ext != null && ext.Valid).ToString().ToLowerInvariant() + "/"
+                    + (ext == null ? "no-extension" :
+                        ext.GetParam(EffectParams.ep_MonsterID) == null ? "missing" : "present"));
+                try {
+                    hero.UseItem(potion, null);
+                } finally {
+                    effect.Proc = previous;
+                }
+                return "[" + string.Join(", ", calls) + "]/" + CarriedCount(hero, sign)
+                    + "/" + (CarriedCount(hero, "Vial") - vials);
+            }
         }
 
         private static Player BareViking(NWGameSpace game)

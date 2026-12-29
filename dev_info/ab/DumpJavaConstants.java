@@ -32,6 +32,8 @@ import nwr.effects.EffectExt;
 import nwr.effects.EffectsFactory;
 import nwr.effects.EffectsData;
 import nwr.effects.EffectParams;
+import nwr.effects.EffectProcRec;
+import nwr.effects.IEffectProc;
 import nwr.effects.InvokeMode;
 import nwr.game.NWGameSpace;
 import nwr.universe.NWField;
@@ -112,6 +114,7 @@ public class DumpJavaConstants {
         aspenth("runesword", "Runesword", null, null);
         aspenth("demonbane", "DemonBane", null, null);
         NWGameSpace game = new NWGameSpace(null);
+        System.out.println("transformation:potion-dispatch=" + transformationPotionDispatch(game));
         System.out.println("second-life=" + secondLife(game));
         for (int skill : new int[] { 0, 1 }) {
             System.out.println("alchemy:repeat:" + skill + "=" + alchemy(game, skill));
@@ -907,6 +910,27 @@ public class DumpJavaConstants {
         return (valid ? Integer.toString(x) : "invalid") + "/" + phaseTrap + "/" + turns + "/"
                 + viking.canMove(field, 9, y) + "/" + carriedCount(viking, "Potion_Phasing")
                 + "/" + carriedCount(viking, "Vial");
+    }
+
+    // Observe the real item dispatch without reinitializing the player's body.
+    private static String transformationPotionDispatch(NWGameSpace game) {
+        Player hero = bareViking(game);
+        Item potion = give(hero, "Potion_Transformation", 0);
+        int vials = carriedCount(hero, "Vial");
+        ArrayList<String> calls = new ArrayList<>();
+        EffectProcRec effect = EffectsData.dbEffectProcs[EffectID.eid_Transformation.getValue()];
+        IEffectProc previous = effect.Proc;
+        effect.Proc = (id, target, source, state, mode, ext) -> calls.add(
+                id + "/" + state + "/" + mode + "/" + (target == hero && source == potion)
+                + "/" + (ext != null && ext.isValid()) + "/"
+                + (ext == null ? "no-extension" :
+                    ext.getParam(EffectParams.ep_MonsterID) == null ? "missing" : "present"));
+        try {
+            hero.useItem(potion, null);
+        } finally {
+            effect.Proc = previous;
+        }
+        return calls + "/" + carriedCount(hero, "Potion_Transformation") + "/" + (carriedCount(hero, "Vial") - vials);
     }
 
     private static String confusionExpiry(NWGameSpace game) {

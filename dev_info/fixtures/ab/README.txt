@@ -6,7 +6,7 @@ Requires:     ./dev_info/fetch-java-dist.sh
 differential-report.json — per-check pass/fail from language SHA, RGF constants,
 seven Java/C# turn-eligibility cases, four speed traces, three recovery
 traces, four shop price traces, two movement traces, one Phasing trace,
-one Confusion expiry trace, one confused Trap Generation trace,
+one Transformation potion dispatch trace, one Confusion expiry trace, one confused Trap Generation trace,
 three last-pit traces in Grynr Halls,
 two melee calculations, four shooting traces, two throw boundaries,
 three resistance traces, two starter wand kits,
@@ -16,6 +16,14 @@ Life traces, two alchemy traces, two dragon meal traces, four lycanthropy traces
 Curing traces, seven anatomy growth checks, two Invulnerability traces, three Hastening traces, one Displacement trace,
 five Temple decision traces, a Gungnir hand-in and C# metadata / item /
 save-load operations.
+
+For #102 a bare Viking uses one normal Transformation potion. Both probes
+temporarily replace the transformation procedure with an observer and
+restore it in finally. Expect one call with the Viking and potion, normal
+state, use mode and a valid extension with no monster ID. The potion is
+consumed and a vial appears. This checks dispatch only. Both unmodified
+handlers log an error reading the missing ID. The trace does not exercise
+the handler, change form, advance the world or test restoration.
 
 The recovery traces start at strength 12, HP 7 of 10 and MP 0 of 5.
 Read current HP/MP before and after each of four direct recovery calls.
