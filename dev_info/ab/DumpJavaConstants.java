@@ -170,6 +170,9 @@ public class DumpJavaConstants {
         for (String role : new String[] { "Conjurer", "Sage" }) {
             System.out.println("starter-wands:" + role + "=" + starterWands(wishGame, role));
         }
+        for (String scenario : new String[] { "erased", "cleared", "surviving" }) {
+            System.out.println("grynr-last-pit:" + scenario + "=" + grynrLastPit(game, scenario));
+        }
     }
 
     private static String alchemy(NWGameSpace game, int skill) {
@@ -939,6 +942,69 @@ public class DumpJavaConstants {
 
     private static String trapGenerationTile(NWField field, int x, int y) {
         return field.getTile(x, y).Foreground + ":" + field.isTrap(x, y);
+    }
+
+    private static String grynrLastPit(NWGameSpace game, String scenario) throws ReflectiveOperationException {
+        final String scrollSign = "Scroll_TrapGeneration", eyeSign = "Amulet_SertrudEye";
+        final int pitX = 26, pitY = 7;
+        NWField field = game.getField(GlobalVars.Layer_GrynrHalls, 0, 0);
+        if (field.LandID != GlobalVars.Land_GrynrHalls)
+            throw new IllegalStateException("Expected Grynr Halls");
+        field.fillBackground(PlaceID.pid_Floor);
+        field.fillForeground(PlaceID.pid_Undefined);
+        field.getTile(pitX, pitY).setFore(PlaceID.pid_SmallPit);
+        Player hero = bareViking(game);
+        hero.setGlobalPos(GlobalVars.Layer_GrynrHalls, 0, 0, true);
+        hero.setPos(27, 8);
+        try {
+            Item eye = give(hero, eyeSign, 0);
+            java.util.StringJoiner trace = new java.util.StringJoiner(">");
+            trace.add(grynrPitState(hero, pitX, pitY, scrollSign, eyeSign));
+            if (!scenario.equals("surviving")) {
+                Item scroll = give(hero, scrollSign, 0);
+                Field randomEngine = jzrlib.utils.AuxUtils.class.getDeclaredField("RandomEngine");
+                randomEngine.setAccessible(true);
+                Object previous = randomEngine.get(null);
+                try {
+                    randomEngine.set(null, new java.util.Random(96));
+                    hero.useItem(scroll, null);
+                } finally {
+                    randomEngine.set(null, previous);
+                }
+                trace.add(grynrPitState(hero, pitX, pitY, scrollSign, eyeSign));
+            }
+            if (scenario.equals("cleared")) {
+                addEffects(hero, "Confusion");
+                hero.useItem(give(hero, scrollSign, 0), null);
+                trace.add(grynrPitState(hero, pitX, pitY, scrollSign, eyeSign));
+            }
+            hero.setPos(pitX, pitY);
+            hero.dropItem(eye);
+            trace.add(grynrPitState(hero, pitX, pitY, scrollSign, eyeSign));
+            return trace.toString();
+        } finally {
+            hero.leaveField();
+            field.getItems().clear();
+        }
+    }
+
+    private static String grynrPitState(Player hero, int x, int y, String scrollSign, String eyeSign) {
+        NWField field = hero.getCurrentField();
+        int pits = 0;
+        for (int ty = 0; ty < nwr.core.StaticData.FieldHeight; ty++) {
+            for (int tx = 0; tx < nwr.core.StaticData.FieldWidth; tx++) {
+                if (field.getTile(tx, ty).getForeBase() == PlaceID.pid_SmallPit) pits++;
+            }
+        }
+        boolean discovered = field.isTrap(x, y) && field.getTile(x, y).Trap_Discovered;
+        return trapGenerationTile(field, x, y) + ":" + discovered + "/" + pits + "/" + carriedCount(hero, scrollSign)
+                + ":" + carriedCount(hero, eyeSign) + "/" + grynrItemTile(field, GlobalVars.iid_Amulet_SertrudEye)
+                + "/" + grynrItemTile(field, GlobalVars.iid_Mjollnir);
+    }
+
+    private static String grynrItemTile(NWField field, int id) {
+        Item item = (Item)field.getItems().findByCLSID(id);
+        return item == null ? "-" : item.getPosX() + "," + item.getPosY();
     }
 
     private static void throwBoundary(NWGameSpace game, String sign, int range, int minDamage, int maxDamage, int y)

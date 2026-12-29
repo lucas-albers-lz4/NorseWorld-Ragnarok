@@ -829,6 +829,113 @@ namespace NWR.Tests.Quests
             }
         }
 
+        // #110 characterization. Stage travel and supplies, but close the first
+        // four pits with actual drops. Only the last drop can reveal Mjollnir.
+        [Test]
+        public void LastGrynrPit_ClearingTheDoorTrapDoesNotRestoreTheEyeSocket()
+        {
+            foreach (bool replace in new[] { false, true }) {
+                foreach (bool clear in new[] { false, true }) {
+                    using (new SeededEngine(14)) CheckLastPit(replace, clear);
+                }
+            }
+        }
+
+        private static void CheckLastPit(bool replace, bool clear)
+        {
+            const string eye = "Amulet_SertrudEye";
+            const string scroll = "Scroll_TrapGeneration";
+            var game = Start();
+            try {
+                var hero = game.Player;
+                // As on the three-Eye route, keep patrols out of the drop comparison.
+                var ring = TestWorld.SpawnItem(hero, "Ring_Invisibility", 1, true);
+                ring.State = ItemState.is_Normal;
+                hero.WearItem(ring);
+                Assert.IsTrue(ring.InUse);
+                var halls = game.GetField(GlobalVars.Layer_GrynrHalls, 0, 0);
+                var pits = OpenPits(halls);
+                Assert.AreEqual(5, pits.Count);
+                Assert.IsTrue(pits.Remove(new ExtPoint(26, 7)));
+                foreach (var pit in pits) {
+                    hero.TransferTo(GlobalVars.Layer_GrynrHalls, 0, 0, pit.X, pit.Y, StaticData.MapArea, true, false);
+                    Assert.AreEqual(pit, hero.Location);
+                    TestWorld.SpawnItem(hero, eye, 1, true);
+                    SpendEye(hero, pit.X, pit.Y);
+                }
+                hero.TransferTo(GlobalVars.Layer_GrynrHalls, 0, 0, 27, 8, StaticData.MapArea, true, false);
+                TestWorld.SpawnItem(hero, scroll, 1, true).State = ItemState.is_Normal;
+                game = Reload(game);
+                hero = game.Player;
+                Assert.AreEqual(4, hero.Turn);
+                Assert.IsTrue(hero.Location.Equals(27, 8));
+                CollectionAssert.AreEqual(new[] { new ExtPoint(26, 7) }, OpenPits(hero.CurrentField));
+                Assert.IsFalse(hero.Confused);
+                if (replace) {
+                    using (new SeededEngine(14)) ReadTrapScroll(game, 1);
+                    game = Reload(game);
+                    hero = game.Player;
+                    Assert.AreEqual(PlaceID.pid_DoorTrap, hero.CurrentField.GetTile(26, 7).ForeBase);
+                    Assert.IsTrue(hero.CurrentField.IsTrap(26, 7));
+                    Assert.IsTrue(((NWTile)hero.CurrentField.GetTile(26, 7)).Trap_Discovered);
+                    Assert.IsEmpty(OpenPits(hero.CurrentField));
+                }
+                if (clear) {
+                    if (replace) TestWorld.SpawnItem(hero, scroll, 1, true).State = ItemState.is_Normal;
+                    hero.AddEffect(EffectID.eid_Confusion, ItemState.is_Normal, EffectAction.ea_Persistent, 1, "");
+                    Assert.IsTrue(hero.Confused);
+                    ReadTrapScroll(game, 1);
+                    Assert.IsFalse(hero.Confused);
+                    game = Reload(game);
+                    hero = game.Player;
+                    Assert.AreEqual(replace ? PlaceID.pid_Undefined : PlaceID.pid_SmallPit,
+                        hero.CurrentField.GetTile(26, 7).ForeBase);
+                    Assert.IsFalse(hero.CurrentField.IsTrap(26, 7));
+                    Assert.AreEqual(replace ? 0 : 1, OpenPits(hero.CurrentField).Count);
+                }
+
+                halls = hero.CurrentField;
+                Assert.AreEqual(GlobalVars.Land_GrynrHalls, halls.LandID);
+                Assert.IsFalse(hero.Confused);
+                Assert.IsNull(halls.Items.FindByCLSID(GlobalVars.iid_Mjollnir));
+                Act(game, CreatureAction.caMove, Directions.DtNorthWest);
+                Assert.AreSame(halls, hero.CurrentField);
+                Assert.IsTrue(hero.Location.Equals(26, 7));
+                var last = TestWorld.SpawnItem(hero, eye, 1, true);
+                Act(game, CreatureAction.caItemDrop, last.UID);
+                Assert.AreEqual(0, CountItems(hero, eye));
+                // Zero pits and quest None are also valid *before* pickup.
+                game = Reload(game);
+                hero = game.Player;
+                halls = hero.CurrentField;
+                Assert.IsEmpty(OpenPits(halls));
+                Assert.AreEqual(replace || clear ? 0 : 1, CountItems(hero, scroll));
+                Assert.AreEqual(QuestItemState.None, game.CheckQuestItem(GlobalVars.iid_Mjollnir, GlobalVars.cid_Thor));
+                var hammer = (Item)halls.Items.FindByCLSID(GlobalVars.iid_Mjollnir);
+                var ground = (Item)halls.Items.FindByCLSID(GlobalVars.iid_Amulet_SertrudEye);
+                if (replace) {
+                    Assert.IsNull(hammer);
+                    Assert.IsNotNull(ground);
+                    Assert.IsTrue(ground.Location.Equals(26, 7));
+                } else {
+                    Assert.IsNull(ground);
+                    Assert.IsNotNull(hammer);
+                    Assert.IsTrue(hammer.Location.Equals(26, 7));
+                    Act(game, CreatureAction.caItemPickup, hammer.UID);
+                    game = Reload(game);
+                    hero = game.Player;
+                    Assert.IsNull(hero.CurrentField.Items.FindByCLSID(GlobalVars.iid_Mjollnir));
+                }
+                Assert.AreEqual(replace ? 0 : 1, CountItems(hero, "Mjollnir"));
+                var quest = game.CheckQuestItem(GlobalVars.iid_Mjollnir, GlobalVars.cid_Thor);
+                Assert.AreEqual(replace ? QuestItemState.None : QuestItemState.Founded, quest);
+                Console.WriteLine("Last pit replaced {0}, confused read {1}, ground Eye {2}, Mjollnir {3}, turn {4}",
+                    replace, clear, ground != null, quest, hero.Turn);
+            } finally {
+                game.Dispose();
+            }
+        }
+
         private static void BuyGrynrSupplies(NWGameSpace game)
         {
             var hero = game.Player;

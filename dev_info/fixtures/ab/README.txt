@@ -6,7 +6,7 @@ Requires:     ./dev_info/fetch-java-dist.sh
 differential-report.json — per-check pass/fail from language SHA, RGF constants,
 seven Java/C# turn-eligibility cases, four speed traces, three recovery
 traces, four shop price traces, two movement traces, one Phasing trace,
-one confused Trap Generation trace,
+one confused Trap Generation trace, three last-pit traces in Grynr Halls,
 two melee calculations, four shooting traces, two throw boundaries,
 three resistance traces, two starter wand kits,
 four targeting traces, seven travel requests, seven Recharging traces,
@@ -64,6 +64,18 @@ The two traps clear, the small pit, stairs and wall keep their foregrounds,
 and the reader spends one scroll while remaining confused at turn zero.
 The confused branch is deterministic. The trace stages terrain and calls
 direct item use without advancing the world.
+
+The Grynr Halls traces (#110) stage a flat Grynr Halls field with a single
+small pit at (26,7). A Viking at (27,8) with one Eye reads a normal Trap
+Generation scroll with the local RNG seeded (Java 96, C# 14). Both engines
+replace the final socket with a discovered door trap. The cleared variant
+then reads another scroll while confused and clears the trap to floor.
+Dropping the Eye at (26,7) in either variant leaves it on the ground with
+no hammer. In a fresh control with the small pit still present, the drop
+consumes the Eye and spawns Mjollnir at (26,7). Each checkpoint records the
+target foreground, trap status, whether a trap is visible, open pits, carried
+scrolls and Eyes, and the ground positions of any Eye and hammer. These traces
+use direct item calls with no action turns, movement traps or save/load.
 
 The melee traces call CalcAttackInfo on a bare Viking entry facing a
 visible Rat entry. Set ToHit to 50, both damage bounds to 20 and target

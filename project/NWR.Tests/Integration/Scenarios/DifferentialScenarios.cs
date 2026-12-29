@@ -305,6 +305,7 @@ namespace NWR.Tests.Integration.Scenarios
             CompareHillGiantSecondLife(stdout, game, checks);
             ComparePhasing(stdout, game, checks);
             CompareConfusedTrapGeneration(stdout, game, checks);
+            CompareGrynrLastPit(stdout, game, checks);
             CompareDrinkingSpeed(stdout, game, checks);
             CompareThrowBoundary(stdout, game, checks, "FlintKnife", 24, 4, 8, 8);
             CompareThrowBoundary(stdout, game, checks, "CrudeSpear", 22, 8, 11, 10);
@@ -1295,6 +1296,86 @@ namespace NWR.Tests.Integration.Scenarios
         private static string TrapGenerationTile(NWField field, int x, int y)
         {
             return field.GetTile(x, y).Foreground + ":" + field.IsTrap(x, y).ToString().ToLowerInvariant();
+        }
+
+        private static void CompareGrynrLastPit(string stdout, NWGameSpace game, List<DiffCheck> checks)
+        {
+            const string start = "88:false:false/1/0:1/-/-";
+            const string erased = "53:true:true/0/0:1/-/-";
+            const string cleared = "0:false:false/0/0:1/-/-";
+            CheckGrynrLastPit(stdout, game, checks, "erased",
+                start + ">" + erased + ">53:true:true/0/0:0/26,7/-");
+            CheckGrynrLastPit(stdout, game, checks, "cleared",
+                start + ">" + erased + ">" + cleared + ">0:false:false/0/0:0/26,7/-");
+            CheckGrynrLastPit(stdout, game, checks, "surviving",
+                start + ">0:false:false/0/0:0/-/26,7");
+        }
+
+        private static void CheckGrynrLastPit(string stdout, NWGameSpace game, List<DiffCheck> checks,
+                                             string scenario, string expected)
+        {
+            const string scrollSign = "Scroll_TrapGeneration", eyeSign = "Amulet_SertrudEye";
+            const int pitX = 26, pitY = 7;
+            string key = "grynr-last-pit:" + scenario;
+            string java = ParseStrKV(stdout, key);
+            NWField field = game.GetField(GlobalVars.Layer_GrynrHalls, 0, 0);
+            if (field.LandID != GlobalVars.Land_GrynrHalls)
+                throw new InvalidOperationException("Expected Grynr Halls");
+            field.FillBackground(PlaceID.pid_Floor);
+            field.FillForeground(PlaceID.pid_Undefined);
+            field.GetTile(pitX, pitY).Foreground = PlaceID.pid_SmallPit;
+            using (var hero = BareViking(game)) {
+                hero.SetGlobalPos(GlobalVars.Layer_GrynrHalls, 0, 0, true);
+                hero.SetPos(27, 8);
+                try {
+                    Item eye = Give(hero, eyeSign, 0);
+                    var trace = new List<string> { GrynrPitState(hero, pitX, pitY, scrollSign, eyeSign) };
+                    if (scenario != "surviving") {
+                        Item scroll = Give(hero, scrollSign, 0);
+                        using (new SeededEngine(14)) {
+                            hero.UseItem(scroll, null);
+                        }
+                        trace.Add(GrynrPitState(hero, pitX, pitY, scrollSign, eyeSign));
+                    }
+                    if (scenario == "cleared") {
+                        AddEffects(hero, "Confusion");
+                        hero.UseItem(Give(hero, scrollSign, 0), null);
+                        trace.Add(GrynrPitState(hero, pitX, pitY, scrollSign, eyeSign));
+                    }
+                    hero.SetPos(pitX, pitY);
+                    hero.DropItem(eye);
+                    trace.Add(GrynrPitState(hero, pitX, pitY, scrollSign, eyeSign));
+                    string cs = string.Join(">", trace);
+                    checks.Add(java == expected && cs == expected
+                        ? DiffCheck.Pass(key, "Java+C# foreground:trap:discovered/pits/scrolls:eyes/ground eye/hammer " + cs)
+                        : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs + ", expected " + expected));
+                } finally {
+                    hero.LeaveField();
+                    field.Items.Clear();
+                }
+            }
+        }
+
+        private static string GrynrPitState(Player hero, int x, int y, string scrollSign, string eyeSign)
+        {
+            NWField field = hero.CurrentField;
+            int pits = 0;
+            for (int ty = 0; ty < StaticData.FieldHeight; ty++) {
+                for (int tx = 0; tx < StaticData.FieldWidth; tx++) {
+                    if (field.GetTile(tx, ty).ForeBase == PlaceID.pid_SmallPit) pits++;
+                }
+            }
+            bool discovered = field.IsTrap(x, y) && ((NWTile)field.GetTile(x, y)).Trap_Discovered;
+            return TrapGenerationTile(field, x, y) + ":" + discovered.ToString().ToLowerInvariant()
+                + "/" + pits + "/" + CarriedCount(hero, scrollSign)
+                + ":" + CarriedCount(hero, eyeSign) + "/" + GrynrItemTile(field, GlobalVars.iid_Amulet_SertrudEye)
+                + "/" + GrynrItemTile(field, GlobalVars.iid_Mjollnir);
+        }
+
+        private static string GrynrItemTile(NWField field, int id)
+        {
+            var item = (Item)field.Items.FindByCLSID(id);
+            return item == null ? "-" : item.PosX + "," + item.PosY;
         }
 
         private static void CompareThrowBoundary(string stdout, NWGameSpace game, List<DiffCheck> checks,
