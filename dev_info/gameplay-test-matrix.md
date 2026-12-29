@@ -345,6 +345,29 @@ Both wins used zero wishes and no Invulnerability. The scout sold the soul ring,
 
 The Sage started with nine charges on a fire wand. On turn 465 one shot left eight charges and killed WeirdFume. Its state changed to Dead while its recorded HP remained 11. The Sage reached Oldman with 20 HP and kept 31 XP through reload.
 
+### Wave 25 • fewer supplies and a matched horn timing control
+
+**Victory on turn 2,311.** Two private continuations loaded the Shield_1 Viking’s turn-1,679 Odin save on `c354bd0`. Each started seed 69 once, took PlateMail and drank ten fortress Strength potions. Both left the fortress Traveling scrolls behind. Two waits before blessed Time Stop at the vortex led to Skidbladnir on turn 2,035. DemonBane defeated Aspenth on 2,171 and Gymir on 2,270. Both runs collected Gjall on 2,173 and kept Mimming on 2,272.
+
+The two runs matched 18 save files through slot 26 and logged the same Recall landing on turn 2,273 at village tile (70,10). They differed in the wait before sounding Gjall.
+
+| Waits | Horn | Result | Surviving defenders |
+| ---: | ---: | --- | --- |
+| 0 | 2,274 | Victory on 2,311 | Odin, Thor and Tyr |
+| 4 | 2,278 | Defeat on 2,315 | None |
+
+Both used zero wishes and ended with 76 HP, strength 49 and 1,362 coins. A repeat of the win matched all 24 save files and the replay log. The first reload verifier tried a manual wait during a forced turn. The saved Viking had two ticks of Swoon left at 139 satiety. Processing the automatic turns returned control on 2,314. A manual wait reached 2,315 without a second outcome. Odin still held Gungnir at reload.
+
+These outcomes apply to this world and random stream. Earlier checkpoints, known gates, hidden item and actor information, scripted trades and sacrifices, sale of the soul ring and chosen timing remain assists.
+
+**Shopping on one stream from turn zero.** The earlier checkpointed route earned DemonBane on turn 305 and bought a GreyCloak for 300 coins on turn 385. Without the early reloads the Viking returned to Oldman on turn 359. From turn 393 through 873 the village floor held no GreyCloak despite a living merchant, changes in the till and 700 coins in the hero’s purse.
+
+Shopping before the forest found a GreyCloak on turn 139. The Viking paid 300 on turn 141 and earned DemonBane on 476. Neither a 475-action search before the forest nor a separate search after the reward found Phasing. A third attempt kept the soul ring, descended on 615 and searched the caves. Prowling began on 1,386. Control returned on 1,387 with an empty pack. The scout stopped before checking the floor for the missing gear. This route has yet to reach Odin.
+
+**Six more shop and forest replays.** All six Wave 24 SDL starts bought armor and passed the shop reload. The Blacksmith returned to Oldman on 287 with 18 XP and the Woodsman on 330 with 10 XP. Both retained DemonBane through reload. Archers killed the Viking after turn 165 and the Sage after 130. The Conjurer and Alchemist exhausted the 180-action arrow search before meeting Oldman. The scout requires a stack of at least 12 and reserves 180 coins for a longbow.
+
+**The Sage survived a targeted replay.** The turn-zero, shop and Oldman saves matched the failed run byte for byte. On turns 126–128 the private driver aimed the starting Ice wand at the adjacent archer Thorbjorn by name. Three shots raised the Ice effect magnitude to 17, 29 and 45 on impact. The third killed the archer. The Sage kept 20 HP and seven charges immediately after the fight, returned to Oldman on turn 439 and retained DemonBane and 24 XP after reload. The driver knew the target and checked for other creatures beyond him. This one replay leaves the general scout tactics unchanged.
+
 ### Immediate Traveling on six more starts
 
 A separate private probe used one fresh SDL start per class from the preceding integration run. All six met Oldman. Five earned DemonBane. The Sage died to a bandit before the reward and the Alchemist died to a ranger afterward. The Woodsman found no affordable Traveling within 600 village actions.
@@ -559,6 +582,8 @@ Java v0.11 bytecode also skips the adjacent ray tile and subtracts five at both 
 
 ## Travel regressions
 
+[Fortress path selection #96](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/96) remains a design question. On seed 4, [FortressPathTests](../project/NWR.Tests/Integration/FortressPathTests.cs) stages the slot 8 Viking at (60,8). The path query toward unseen floor at (55,11) returns space at (59,9). One forced Insanity turn chooses that same goal and kills the hero without input. A manual southwest step is also fatal. South twice, southwest and four west steps reach the floor alive. With Levitation supplied, the first step through space is safe. Stepping east off Bifrost at (52,1) instead lands the grounded Viking alive in Niflheim on this seed. Java v0.11 bytecode permits space entry. No Java replay of this route was made.
+
 Climbing the Gods Fortress stairs onto an occupied tile used to replace the destination creature in the tile lookup. The new regression puts a rat there and blocks every neighbor. The failed climb costs one turn and leaves both actors in place. Restoring the surrounding terrain lets the player enter beside the rat. Both occupants survive a world turn and reload. Fixed stair and hole exits now check for a free adjacent landing when occupied. The special descent around Aspenth keeps its existing search.
 
 A blocked Bifrost landing previously announced and flagged a collapse before the player crossed. The regression stages travel, Ashes and a tree on Valhalla (0,9). The refused step spends a turn and leaves the bridge intact. Remove the tree and step again. The collapse message and flag follow the successful crossing. Reload preserves the flag and player occupancy.
@@ -627,8 +652,8 @@ The four unfinished handlers and passive mana recovery are tracked in [#91](http
 
 ## Next milestones
 
-1. On the Shield_1 start compare the turn-305 and turn-359 returns from Oldman. Trace eligible GreyCloak stock, merchant position and blocked steps before changing the 480-action budget. Join the three-gate search to the smaller fortress supply run.
-2. Compare longbow and crossbow tactics against archers. Check the Ellegiant's boulder and Slinn's luck penalty on monster ray paths.
-3. Reproduce [#96](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/96) in Gods Fortress. Compare the first automatic step from (60,8) toward (55,11) with a safe bridge walk, flight and an uncontrolled turn.
+1. Trace the Shield_1 Viking’s pack before Prowling on turn 1,386. Check the original tile and nearby actors for each dropped item. Try recovering the gear and joining the three-gate search to the smaller fortress supply run.
+2. Compare longbow and crossbow tactics against archers. On the two failed arrow searches record stack sizes, prices, seller location and eligibility before varying the minimum purchase of 12. Check the Ellegiant's boulder and Slinn's luck penalty on monster ray paths.
+3. Try [LAND-03](guide-cases.md) with the new Sage Ari Ragnarsson’s unknown Trap Generation scroll. Compare a clear and confused read near a sacred pit, check the return stairs and drop an Eye before testing for Mjollnir.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
