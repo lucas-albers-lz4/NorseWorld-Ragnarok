@@ -278,6 +278,11 @@ Bazaar, 18 for Nidavellir and 19 for delivery. The Alchemist keeps
 the pickup and slots listed above. If carrying Speed, drink it within
 four tiles of the known hole instead of on entry to Deep Caves.
 
+Set NWR_DELAY_CURING=1 on a no-wish command to keep the starting cure
+if the hero has no fever on leaving the village. Wait one turn in place
+of drinking. At the Temple entrance drink the saved potion only if fever
+is present. Omit the variable to replay the original village treatment.
+
 For an alternative Alchemist route, run
 
   python3 dev_info/validate_gameplay.py --compact --river-odin-no-wish "$validation_dir"

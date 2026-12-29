@@ -475,13 +475,19 @@ namespace NWR.Tests.Integration
             RequireCloak(hero);
         }
 
-        private static void ReachTempleWithSupplies(NWGameSpace game, bool saveSpeed)
+        private static void ReachTempleWithSupplies(NWGameSpace game, bool saveSpeed, bool delayCuring)
         {
             var hero = game.Player;
             RequireCloak(hero);
             Assert.Greater(CountItems(hero, "Potion_Phasing"), 0);
-            // The first cave trip can leave low HP and fever. Heal before the walk.
-            DrinkCarriedPotion(game, "Potion_Curing");
+            if (delayCuring && hero.Effects.FindEffectByID(EffectID.eid_Fever) == null) {
+                Assert.IsNotNull(hero.FindItem("Potion_Curing"), "Missing starting cure");
+                Console.WriteLine("Kept Curing before the cave crossing on turn " + hero.Turn);
+                // Keep the one-turn setup action when comparing both policies.
+                Act(game, CreatureAction.caWait, 0);
+            } else {
+                DrinkCarriedPotion(game, "Potion_Curing");
+            }
             DrinkCarriedPotion(game, "Potion_Constitution", optional: true);
             // The Viking asks villagers to yield on both shop journeys.
             Walk(hero, Gate(hero, PlaceID.pid_StairsDown, GlobalVars.Layer_Svartalfheim1),
@@ -556,6 +562,7 @@ namespace NWR.Tests.Integration
 
         internal static void RunWithoutWishes(int start, int first, bool observeCaptives, bool viaRiver = false)
         {
+            bool delayCuring = Environment.GetEnvironmentVariable("NWR_DELAY_CURING") == "1";
             ReplayWithoutWishes(start, first, "Village cloak", BuyVillageCloak);
             ReplayWithoutWishes(first, first + 1, "Village Phasing", game => {
                 if (game.Player.FindItem("Ring_SoulTrapping") != null) SellSoulRing(game);
@@ -563,8 +570,16 @@ namespace NWR.Tests.Integration
                 VillageShop.Pay(game.Player, VillageShop.FindSupply(game, "Potion_Phasing", 475));
             });
             ReplayWithoutWishes(first + 1, first + 2, "Temple entrance", game =>
-                ReachTempleWithSupplies(game, saveSpeed: observeCaptives && !viaRiver));
+                ReachTempleWithSupplies(game, saveSpeed: observeCaptives && !viaRiver, delayCuring: delayCuring));
             ReplayWithoutWishes(first + 2, first + 4, "Bazaar", game => {
+                if (delayCuring && game.Player.FindItem("Potion_Curing") != null) {
+                    var fever = game.Player.Effects.FindEffectByID(EffectID.eid_Fever);
+                    if (fever != null) {
+                        Console.WriteLine("Fever duration at the Temple: " + fever.Duration);
+                        DrinkCarriedPotion(game, "Potion_Curing");
+                        Assert.IsNull(game.Player.Effects.FindEffectByID(EffectID.eid_Fever));
+                    }
+                }
                 CaveScout.RetrieveSpear(game, climbBack: false, observeCaptives: observeCaptives);
                 CheckSpear(game, false);
                 game.SaveGame(first + 3);
