@@ -58,6 +58,11 @@ namespace NWR.Tests.Quests
             MainQuest quest = RequireQuest(game, artefactId);
             Assert.AreEqual(QuestItemState.Completed, quest.Stage);
             Assert.IsTrue(quest.IsComplete, sign + " should set IsComplete for journal");
+            var recipient = game.FindCreature(deityId);
+            Assert.IsFalse(string.IsNullOrWhiteSpace(recipient.Name));
+            var item = recipient.Items.FindByCLSID(artefactId);
+            string receipt = BaseLocale.Format(RS.rs_ItemTaked, new object[] { recipient.Name, item.Name });
+            CollectionAssert.Contains(((TestHost)GlobalVars.nwrHost).Messages, receipt);
         }
 
         [Test]

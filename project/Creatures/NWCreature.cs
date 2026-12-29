@@ -1515,7 +1515,7 @@ namespace NWR.Creatures
                         return; // A cursed item is still equipped by the player.
                     }
                     if (message.CompareTo("") == 0) {
-                        message = BaseLocale.Format(RS.rs_ItemTaked, new object[]{ base.Name, it.Name });
+                        message = BaseLocale.Format(RS.rs_ItemTaked, new object[]{ Name, it.Name });
                     }
                     Space.ShowText(this, message, new LogFeatures(LogFeatures.lfDialog));
 
