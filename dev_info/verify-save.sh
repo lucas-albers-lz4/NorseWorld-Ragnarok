@@ -26,7 +26,7 @@ done
 
 LOG="$ROOT/Ragnarok.log"
 if [[ -f "$LOG" ]]; then
-    patterns='saveGame\.IO\(\)|saveGame\(\):|loadGame\(\):|loadGame\.io\(\)|terrainsLoad\(\): fail|playerLoad\(\): fail|Critical error'
+    patterns='saveGame\.IO\(\)|saveGame\(\):|loadGame\(\):|loadGame\.io\(\)|terrainsLoad\(\): fail|playerLoad\(\): fail|loadPlayer(\.io)?\(\):|Critical error'
     if grep -E "$patterns" "$LOG" >/dev/null 2>&1; then
         echo "LOG issues:" >&2
         grep -E "$patterns" "$LOG" | tail -10 >&2

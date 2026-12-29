@@ -13,6 +13,7 @@ namespace NWR.Tests.Integration
             @"loadGame\.io\(\)",
             @"terrainsLoad\(\): fail",
             @"playerLoad\(\): fail",
+            @"loadPlayer(\.io)?\(\):",
             @"journalLoad\(\): fail",
             @"Journal\.(load|save)\(\):",
             @"EffectsList\.execute\(\):",
