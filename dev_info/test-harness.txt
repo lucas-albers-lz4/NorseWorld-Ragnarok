@@ -126,7 +126,11 @@ the completed quest on restart. Repeat with --oldman to match the setup.
 The English SDL route plays release and sacrifice from that checkpoint.
 A fresh process checks both saves for the boss and spear location.
 --new-game selects the requested class (default Viking) in a new world.
-It uses an independent process to read the saved state as JSON. To
+It uses an independent process to read the saved state as JSON.
+Woodsman, Sage, Alchemist and Conjurer also run an engine action
+from the turn-zero checkpoint in memory. Replay in that private game
+directory with mono NWR.Tests.exe starter-action Alchemist, replacing
+Alchemist with the class in slot 0 as needed. To
 inspect a save from a staged session run this inside its game directory:
 
   mono NWR.Tests.exe inspect-player 8
