@@ -1,6 +1,5 @@
 using System;
 using NUnit.Framework;
-using ZRLib.Core;
 using NWR.Creatures;
 using NWR.Creatures.Brain;
 using NWR.Database;
@@ -11,11 +10,14 @@ using NWR.Game.Types;
 using NWR.Items;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
+using NWR.Universe;
+using ZRLib.Core;
+using ZRLib.Map;
 
 namespace NWR.Tests.Quests
 {
-    // Strategy Guide, printed pp. 30, 43 and 58. Buy the village anvil,
-    // collect the cave scroll and walk to Eitri. Stage Tyr and the replay controls.
+    // Strategy Guide, printed pp. 11, 30–31, 43 and 58. Buy the village anvil,
+    // collect the cave scroll and walk to Eitri. Stage travel, access gear and Tyr.
     [TestFixture]
     public class EitriRouteTests
     {
@@ -70,7 +72,7 @@ namespace NWR.Tests.Quests
             return offer;
         }
 
-        private static void VisitArmory(NWGameSpace game, NWCreature eitri)
+        private static void BuyAndCollect(NWGameSpace game)
         {
             Player hero = game.Player;
             // Seed 58. The sixth action triggers the village teleport trap.
@@ -103,8 +105,7 @@ namespace NWR.Tests.Quests
             Assert.AreEqual(till + price, merchant.Money);
             Assert.AreEqual(0, hero.GetDebt(merchant.Name));
 
-            // Skip long-distance travel to the existing Great Caves scroll and
-            // to the stairs inside Uorik's stronghold. Leave Eitri in place.
+            // Skip long-distance travel to the existing Great Caves scroll.
             hero.TransferTo(GlobalVars.Layer_Svartalfheim3, 1, 0, 61, 8, StaticData.MapArea, true, false);
             var cave = hero.CurrentField;
             Item scroll = (Item)cave.Items.FindByCLSID(game.FindDataEntry("Scroll_Enchantment").GUID);
@@ -116,6 +117,12 @@ namespace NWR.Tests.Quests
             game.ProcessGameStep();
             Assert.AreSame(scroll, hero.FindItem("Scroll_Enchantment"));
             Assert.AreEqual(-1, cave.Items.IndexOf(scroll));
+        }
+
+        private static void VisitArmory(NWGameSpace game, NWCreature eitri)
+        {
+            BuyAndCollect(game);
+            Player hero = game.Player;
             hero.TransferTo(GlobalVars.Layer_Midgard, 4, 6, 29, 7, StaticData.MapArea, true, false);
             game.DoPlayerAction(CreatureAction.caMove, Directions.DtNadir);
             game.ProcessGameStep();
@@ -143,6 +150,222 @@ namespace NWR.Tests.Quests
             Assert.AreSame(anvil, player.FindItem("PlatinumAnvil"));
             Assert.IsTrue(anvil.Identified);
             return anvil;
+        }
+
+        private static void Move(NWGameSpace game, int direction)
+        {
+            QuestAcquisitionTests.Act(game, CreatureAction.caMove, direction);
+        }
+
+        private static Item Supply(Player hero, string sign, ItemState state = ItemState.is_Normal)
+        {
+            var item = TestWorld.SpawnItem(hero, sign, 1, true);
+            Assert.IsNotNull(item, sign);
+            item.State = state;
+            return item;
+        }
+
+        private static NWField EnterNidavellir(NWGameSpace game)
+        {
+            var hero = game.Player;
+            var field = game.GetField(GlobalVars.Layer_Midgard, 4, 6);
+            hero.TransferTo(GlobalVars.Layer_Midgard, 4, 5, 23, 17, StaticData.MapArea, true, false);
+            Assert.IsFalse(field.Visited);
+            Move(game, Directions.DtSouth);
+            Assert.AreSame(field, hero.CurrentField);
+            Assert.IsTrue(field.Visited);
+            Assert.AreEqual(PlaceID.pid_StairsDown, field.GetTile(29, 7).ForeBase);
+            Assert.IsFalse(field.GetTile(29, 7).HasState(BaseTile.TS_VISITED));
+            return field;
+        }
+
+        private static void ReadMap(NWGameSpace game, ItemState state)
+        {
+            var scroll = Supply(game.Player, "Scroll_Cartography", state);
+            QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, scroll.UID);
+            Assert.IsNull(game.Player.FindItem("Scroll_Cartography"));
+        }
+
+        private static void CheckMap(NWGameSpace game, ItemState state)
+        {
+            var field = game.GetField(GlobalVars.Layer_Midgard, 4, 6);
+            var adjacent = game.GetField(GlobalVars.Layer_Midgard, 4, 5);
+            bool mapped = state != ItemState.is_Cursed;
+            Assert.IsTrue(adjacent.GetTile(23, 17).HasState(BaseTile.TS_VISITED), "previous field");
+            Assert.IsFalse(adjacent.GetTile(60, 8).HasState(BaseTile.TS_VISITED), "distant field tile");
+            Assert.AreEqual(mapped, field.GetTile(29, 7).HasState(BaseTile.TS_VISITED), "stairs");
+            Assert.AreEqual(mapped, field.GetTile(8, 6).HasState(BaseTile.TS_VISITED), "known trap terrain");
+            int traps = 0;
+            for (int y = 0; y < field.Height; y++) {
+                for (int x = 0; x < field.Width; x++) {
+                    var tile = (NWTile)field.GetTile(x, y);
+                    if (mapped) Assert.IsTrue(tile.HasState(BaseTile.TS_VISITED), "unmapped tile");
+                    if (!field.IsTrap(x, y)) continue;
+                    traps++;
+                    bool known = x == 8 && y == 6;
+                    Assert.AreEqual(known || state == ItemState.is_Blessed, tile.Trap_Discovered);
+                }
+            }
+            Assert.AreEqual(10, traps);
+        }
+
+        [Test]
+        public void Cartography_StairsAndTrapDiscoveryPersistIndependentlyAcrossFields()
+        {
+            foreach (var state in new[] { ItemState.is_Normal, ItemState.is_Blessed, ItemState.is_Cursed })
+            using (new SeededEngine(58)) {
+                var game = Start();
+                var field = EnterNidavellir(game);
+                // Stage prior knowledge of one of the ten existing traps.
+                var known = (NWTile)field.GetTile(8, 6);
+                Assert.IsTrue(field.IsTrap(8, 6));
+                Assert.IsFalse(((NWTile)field.GetTile(63, 11)).Trap_Discovered);
+                known.Trap_Discovered = true;
+                known.IncludeState(BaseTile.TS_VISITED);
+                Console.WriteLine("Reading " + state);
+                ReadMap(game, state);
+                Assert.AreEqual(state != ItemState.is_Cursed, field.Visited);
+                CheckMap(game, state);
+                Move(game, Directions.DtNorth);
+                Assert.AreSame(game.GetField(GlobalVars.Layer_Midgard, 4, 5), game.Player.CurrentField);
+                CheckMap(game, state);
+                game = Reload(game);
+                CheckMap(game, state);
+                Move(game, Directions.DtSouth);
+                Assert.AreSame(game.GetField(GlobalVars.Layer_Midgard, 4, 6), game.Player.CurrentField);
+                CheckMap(game, state);
+                game.Dispose();
+            }
+        }
+
+        [Test]
+        public void ConfusedCartography_NormalScrollStillMapsTheCurrentField()
+        {
+            using (new SeededEngine(58))
+            using (var game = Start()) {
+                var field = EnterNidavellir(game);
+                TestWorld.ApplyEffect(game.Player, EffectID.eid_Confusion);
+                Assert.IsTrue(game.Player.Confused);
+                ReadMap(game, ItemState.is_Normal);
+                Assert.IsTrue(game.Player.Confused);
+                for (int y = 0; y < field.Height; y++)
+                    for (int x = 0; x < field.Width; x++)
+                        Assert.IsTrue(field.GetTile(x, y).HasState(BaseTile.TS_VISITED));
+                Assert.IsFalse(game.GetField(GlobalVars.Layer_Midgard, 4, 5).GetTile(60, 8).HasState(BaseTile.TS_VISITED));
+            }
+        }
+
+        private static void ReachStairs(NWGameSpace game, bool map)
+        {
+            BuyAndCollect(game);
+            var hero = game.Player;
+            var host = (TestHost)GlobalVars.nwrHost;
+            int turn = hero.Turn;
+            game.DoPlayerAction(CreatureAction.caItemUse, hero.FindItem("Scroll_Enchantment").UID);
+            Assert.AreEqual(EffectID.eid_Enchantment, host.PendingTarget.EffID);
+            host.AnswerItemTarget(hero.FindItem("Anvil"));
+            game.ProcessGameStep();
+            Assert.AreEqual(turn + 1, hero.Turn);
+            Assert.IsNull(hero.FindItem("Scroll_Enchantment"));
+            Assert.IsNotNull(hero.FindItem("PlatinumAnvil"));
+            var ring = Supply(hero, "Ring_Invisibility");
+            QuestAcquisitionTests.Act(game, CreatureAction.caItemWear, ring.UID);
+            var field = EnterNidavellir(game);
+            int entry = hero.Turn, hp = hero.HPCur;
+            var stairs = field.GetTile(29, 7);
+            if (map) ReadMap(game, ItemState.is_Normal);
+            Assert.AreEqual(map, stairs.HasState(BaseTile.TS_VISITED));
+            Assert.IsFalse(stairs.HasState(BaseTile.TS_SEEN));
+
+            // Follow the same scripted steps in both branches, even with the map.
+            foreach (int dir in new[] { Directions.DtSouth, Directions.DtSouth, Directions.DtSouthEast,
+                Directions.DtEast, Directions.DtSouthEast }) Move(game, dir);
+            Assert.AreEqual(PlaceID.pid_Stalagmite, field.GetTile(27, 5).ForeBase);
+            Assert.IsFalse(hero.CanMove(field, 27, 5));
+            Assert.AreEqual(map, stairs.HasState(BaseTile.TS_VISITED));
+            var amulet = Supply(hero, "Amulet_Ethereality");
+            QuestAcquisitionTests.Act(game, CreatureAction.caItemWear, amulet.UID);
+            Assert.IsTrue(hero.CanMove(field, 27, 5));
+            Assert.IsTrue(amulet.InUse && ring.InUse);
+            Assert.AreEqual(map, stairs.HasState(BaseTile.TS_VISITED));
+            Move(game, Directions.DtSouthEast);
+            Assert.AreEqual(PlaceID.pid_Stalagmite, field.GetTile(hero.PosX, hero.PosY).ForeBase);
+            Assert.IsTrue(stairs.HasState(BaseTile.TS_SEEN));
+            Assert.IsTrue(stairs.HasState(BaseTile.TS_VISITED));
+            Console.WriteLine("First sight from the wall on turn " + hero.Turn);
+            Move(game, Directions.DtSouthEast);
+            Move(game, Directions.DtSouthEast);
+            Assert.AreSame(stairs, field.GetTile(hero.PosX, hero.PosY));
+            var guard = game.FindCreature(GlobalVars.cid_Uorik);
+            Assert.AreSame(field, guard.CurrentField);
+            Assert.IsTrue(hero.IsNear(guard.Location));
+            Assert.AreEqual(hp, hero.HPCur);
+            Assert.AreEqual(entry + (map ? 10 : 9), hero.Turn);
+            Console.WriteLine("Map {0}, entered {1}, reached stairs {2}", map, entry, hero.Turn);
+        }
+
+        [Test]
+        public void Armory_RemoveInvisibilityOnTheStairs_UorikAttacks()
+        {
+            using (new SeededEngine(58))
+            using (var game = Start()) {
+                ReachStairs(game, false);
+                var hero = game.Player;
+                var guard = game.FindCreature(GlobalVars.cid_Uorik);
+                game.DoPlayerAction(CreatureAction.caItemRemove, hero.FindItem("Ring_Invisibility").UID);
+                game.ProcessGameStep();
+                Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Invisibility));
+                Assert.AreSame(guard, hero.LastAttacker);
+                Assert.AreEqual(CreatureState.Dead, hero.State);
+            }
+        }
+
+        [Test]
+        public void Armory_CartographyOrSight_PassUorikAndReturnWithOneArm()
+        {
+            foreach (bool map in new[] { false, true })
+            using (new SeededEngine(58)) {
+                var game = Start();
+                ReachStairs(game, map);
+                var hero = game.Player;
+                int hp = hero.HPCur;
+                var payment = hero.FindItem("PlatinumAnvil");
+                Move(game, Directions.DtNadir);
+                var eitri = game.FindCreature(GlobalVars.cid_Eitri);
+                Assert.AreSame(eitri.CurrentField, hero.CurrentField);
+                FieldPlay.Approach(game, eitri, 100);
+                var trade = Trade(eitri);
+                Assert.IsTrue(DialogScript.Check(eitri, hero, trade.Condition));
+                Assert.IsTrue(DialogScript.Check(eitri, hero, trade.Action));
+                Assert.AreSame(payment, eitri.FindItem("PlatinumAnvil"));
+                Assert.AreSame(eitri, payment.Owner);
+                AssertArmQuest(game, QuestItemState.Founded);
+                Assert.AreSame(hero, hero.FindItem("DwarvenArm").Owner);
+                Console.WriteLine("Trade on turn " + hero.Turn);
+                game = Reload(game);
+                hero = game.Player;
+                QuestAcquisitionTests.WalkTo(hero, 17, 12, 120);
+                Move(game, Directions.DtZenith);
+                Assert.AreSame(game.GetField(GlobalVars.Layer_Midgard, 4, 6), hero.CurrentField);
+                for (int i = 0; i < 3; i++) Move(game, Directions.DtNorthWest);
+                Assert.AreEqual(26, hero.PosX);
+                Assert.AreEqual(4, hero.PosY);
+                foreach (int dir in new[] { Directions.DtNorthWest, Directions.DtWest, Directions.DtNorthWest,
+                    Directions.DtNorth, Directions.DtNorth, Directions.DtNorth }) Move(game, dir);
+                Assert.AreSame(game.GetField(GlobalVars.Layer_Midgard, 4, 5), hero.CurrentField);
+                Assert.IsTrue(hero.FindItem("Amulet_Ethereality").InUse);
+                Assert.IsTrue(hero.FindItem("Ring_Invisibility").InUse);
+                Assert.AreSame(hero, hero.FindItem("DwarvenArm").Owner);
+                Assert.IsNotNull(game.FindCreature(GlobalVars.cid_Eitri).FindItem("PlatinumAnvil"));
+                Assert.IsNull(hero.FindItem("PlatinumAnvil"));
+                Assert.AreEqual(hp, hero.HPCur);
+                Assert.AreEqual(CreatureState.Alive, game.FindCreature(GlobalVars.cid_Uorik).State);
+                Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "DwarvenArm"));
+                Assert.IsNull(game.FindCreature(GlobalVars.cid_Eitri).FindItem("DwarvenArm"));
+                AssertArmQuest(game, QuestItemState.Founded);
+                Console.WriteLine("Returned on turn {0} with {1} HP", hero.Turn, hero.HPCur);
+                game.Dispose();
+            }
         }
 
         [Test]
