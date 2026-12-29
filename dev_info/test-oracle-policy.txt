@@ -91,6 +91,12 @@ a second wand, two tools and an arrow. Java uses a headless message
 sink. Both runtimes call their own handlers directly. This checks
 the deterministic changes with and without Confusion.
 
+Compare the player's Displacement wand use on Gymir in a prepared
+Jotenheim field. Both spend a charge at the creature prompt and move
+Gymir to walkable floor on answering, even with DisplacementRay
+resistance. Compare occupancy and carried Mimming through the move.
+Landing coordinates vary because each engine uses its own RNG.
+
 Checks prefixed cs: exercise player metadata, potion spawning, a snapshot
 round-trip and log markers on C# alone.
 

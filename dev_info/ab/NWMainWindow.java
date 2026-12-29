@@ -5,6 +5,7 @@ import nwr.core.types.EventID;
 import nwr.effects.EffectExt;
 import nwr.effects.EffectID;
 import nwr.effects.InvokeMode;
+import nwr.engine.SoundEngine;
 
 /**
  * Message sink for the headless v0.11 effect probes. Compiled only into the
@@ -59,4 +60,8 @@ public final class NWMainWindow {
     public void doEvent(EventID event, Object sender, Object receiver, Object data) { }
 
     public boolean getExtremeMode() { return false; }
+
+    public void setSoundsReverb(SoundEngine.Reverb reverb) { }
+
+    public boolean getCircularFOV() { return false; }
 }

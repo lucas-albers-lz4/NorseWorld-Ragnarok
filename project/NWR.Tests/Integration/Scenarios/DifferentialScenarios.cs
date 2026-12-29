@@ -20,7 +20,7 @@ using ZRLib.Core;
 namespace NWR.Tests.Integration.Scenarios
 {
     /// <summary>
-    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement, melee, shooting, resistance, targeting, travel requests, recharging, weapon eligibility against Aspenth and Second Life.
+    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement, melee, shooting, resistance, targeting, travel requests, recharging, weapon eligibility against Aspenth, Second Life and Displacement.
     /// The remaining gameplay snapshots run only on C#.
     /// </summary>
     public static class DifferentialScenarios
@@ -288,6 +288,87 @@ namespace NWR.Tests.Integration.Scenarios
             CompareAspenth(stdout, checks, "demonbane", "DemonBane", null, EffectID.eid_None,
                 "DemonBane/is_Normal/0/true/true/true");
             CompareSecondLife(stdout, game, checks);
+            CompareDisplacement(stdout, game, checks);
+        }
+
+        private static void CompareDisplacement(string stdout, NWGameSpace game, List<DiffCheck> checks)
+        {
+            const string key = "displacement:gymir";
+            const string expected = "1/mountain/true/true/Alive/300/100/true>"
+                + "0/mountain/true/true/Alive/300/100/true>0/floor/true/true/Alive/300/100/true";
+            string java = ParseStrKV(stdout, key);
+            var caster = game.Player;
+            var host = (TestHost)GlobalVars.nwrHost;
+            var field = game.GetField(GlobalVars.Layer_Midgard, 5, 5);
+            field.FillBackground(PlaceID.pid_Floor);
+            field.FillForeground(PlaceID.pid_Undefined);
+            field.GetTile(2, 1).Foreground = PlaceID.pid_Mountain;
+            caster.CLSID = GlobalVars.nwrDB.FindEntryBySign("Viking").GUID;
+            caster.SetGlobalPos(GlobalVars.Layer_Midgard, 5, 5, true);
+            caster.SetPos(0, 0);
+            ((NWTile)field.GetTile(0, 0)).CreaturePtr = caster;
+            using (var gymir = new NWCreature(game, null)) {
+                gymir.CLSID = GlobalVars.nwrDB.FindEntryBySign("Gymir").GUID;
+                gymir.SetGlobalPos(GlobalVars.Layer_Midgard, 5, 5, true);
+                gymir.SetPos(2, 1);
+                gymir.CheckTile(true);
+                gymir.State = CreatureState.Alive;
+                gymir.HPCur = gymir.HPMax = 300;
+                gymir.SetAbility(AbilityID.Resist_DisplacementRay, 100);
+                Item mimming = Give(gymir, "Mimming", 0);
+                Item wand = Give(caster, "Wand_Displacement", 1);
+                try {
+                    string before = DisplacementState(field, caster, gymir, mimming);
+                    caster.UseItem(wand, null);
+                    var request = host.PendingTarget;
+                    if (request == null || request.Source != wand || request.EffID != EffectID.eid_Displacement
+                        || request.InvMode != InvokeMode.im_Use || request.Ext.Valid
+                        || !request.Ext.IsRequire(EffectParams.ep_Creature)) {
+                        checks.Add(DiffCheck.Fail(key, "Expected an unanswered C# Displacement creature request"));
+                        return;
+                    }
+                    string pending = DisplacementState(field, caster, gymir, mimming);
+                    host.AnswerCreatureTarget((NWCreature)field.FindCreature(2, 1));
+                    if (host.PendingTarget != null) {
+                        checks.Add(DiffCheck.Fail(key, "C# Displacement requested a second target"));
+                        return;
+                    }
+                    string cs = before + ">" + pending + ">" + DisplacementState(field, caster, gymir, mimming);
+                    checks.Add(java == cs && cs == expected
+                        ? DiffCheck.Pass(key, "Java+C# charges/landing/caster/Mimming/state/HP/resistance/resisted " + java)
+                        : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs + ", expected " + expected));
+                } finally {
+                    host.CancelTarget();
+                    gymir.CheckTile(false);
+                    gymir.LeaveField();
+                    caster.CheckTile(false);
+                    caster.LeaveField();
+                    caster.Items.Clear();
+                }
+            }
+        }
+
+        private static string DisplacementState(NWField field, Player caster, NWCreature gymir, Item mimming)
+        {
+            int x = gymir.PosX, y = gymir.PosY;
+            Item wand = caster.FindItem("Wand_Displacement");
+            string landing = "invalid";
+            if (gymir.CurrentField == field && field.FindCreature(x, y) == gymir) {
+                if (x == 2 && y == 1 && !gymir.CanMove(field, x, y)) {
+                    landing = "mountain";
+                } else if (field.FindCreature(2, 1) == null && gymir.CanMove(field, x, y)
+                           && field.GetTile(x, y).BackBase == PlaceID.pid_Floor) {
+                    landing = "floor";
+                }
+            }
+            bool casterStayed = caster.CurrentField == field && caster.PosX == 0 && caster.PosY == 0
+                && field.FindCreature(0, 0) == caster;
+            return (wand == null ? "-" : wand.Bonus.ToString(CultureInfo.InvariantCulture))
+                + "/" + landing + "/" + casterStayed.ToString().ToLowerInvariant()
+                + "/" + (gymir.FindItem("Mimming") == mimming).ToString().ToLowerInvariant()
+                + "/" + gymir.State + "/" + gymir.HPCur
+                + "/" + gymir.GetAbility(AbilityID.Resist_DisplacementRay)
+                + "/" + (!gymir.HasAffect(EffectID.eid_Displacement)).ToString().ToLowerInvariant();
         }
 
         private static void CompareSecondLife(string stdout, NWGameSpace game, List<DiffCheck> checks)

@@ -243,6 +243,7 @@ Automated results (2026-12-29)
 | aspenth:runesword             | PASS   | The magic weapon flag passes the gate at zero bonus |
 | aspenth:demonbane             | PASS   | The magic weapon flag passes the gate at zero bonus |
 | second-life                   | PASS   | Potion leaves a vial. First lethal hit spends protection at 7 HP. Second lethal hit kills the Viking. |
+| displacement:gymir            | PASS   | A charge is spent at the creature prompt. Answering moves Gymir to walkable floor with Mimming and 300 HP despite DisplacementRay resistance. |
 | cs:player-metadata            | PASS   | Load fixture slot8 → name/hp/items/pos |
 | cs:item-spawn                 | PASS   | Potion_Curing GenItem |
 | cs:save-load-roundtrip        | PASS   | snapshot match after Save+Load |

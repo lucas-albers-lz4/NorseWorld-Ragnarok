@@ -8,8 +8,8 @@ seven Java/C# turn-eligibility cases, three speed traces, three recovery
 traces, four shop price traces, two movement traces, two melee calculations,
 four shooting traces, three resistance traces, four targeting traces,
 seven travel requests, seven Recharging traces, five Aspenth weapon
-eligibility checks, one Second Life trace and C# metadata / item /
-save-load operations.
+eligibility checks, one Second Life trace, one Displacement trace and C#
+metadata / item / save-load operations.
 
 The recovery traces start at strength 12, HP 7 of 10 and MP 0 of 5.
 Read current HP/MP before and after each of four direct recovery calls.
@@ -140,9 +140,25 @@ changing HP. After the next lethal hit the Viking is dead and carries
 no vial. The trace omits the random corpse timer, crafting and
 player-specific death handling.
 
+The Displacement trace prepares the Jotenheim field at (5,5) on the
+Midgard layer as floor, with a mountain foreground at (2,1). Place Gymir
+on the mountain, alive at 300 HP with Mimming and DisplacementRay
+resistance 100. Place a Viking player at (0,0) with one charge in an
+identified normal Displacement wand. Call the player's item use without
+a supplied target and require a pending creature request. Answer through
+the player effect entry point with the occupant at (2,1). Before using
+the wand, at the prompt and after answering, read carried wand charges,
+Gymir's terrain, whether the caster still occupies (0,0), whether Gymir
+still has Mimming, life state, HP and resistance. The charge is spent
+at the prompt. Answering moves Gymir to walkable floor in the same field
+and clears his original tile. His DisplacementRay resistance stays at
+100 and still makes HasAffect return false. Landing coordinates, mouse
+targeting, generated castle layout and the ensuing fight are outside the
+comparison.
+
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 64 checks, including two known text differences.
+fresh private report with all 65 checks, including two known text differences.
 
 See also: ../../ab-test-java-vs-cs.txt

@@ -105,6 +105,66 @@ public class DumpJavaConstants {
         rechargeUse(reader, "blessed-confused-arrow", "Arrow", 2, true, ItemState.is_Blessed);
         rechargeUse(reader, "repeated-wishing", "Wand_Wishing", 14, false,
                 ItemState.is_Normal, ItemState.is_Blessed, ItemState.is_Cursed);
+        System.out.println("displacement:gymir=" + displacement(game));
+    }
+
+    private static String displacement(NWGameSpace game) {
+        NWCreature caster = game.getPlayer();
+        NWCreature gymir = new NWCreature(game, null);
+        NWField field = game.getField(GlobalVars.Layer_Midgard, 5, 5);
+        field.fillBackground(PlaceID.pid_Floor);
+        field.fillForeground(PlaceID.pid_Undefined);
+        field.getTile(2, 1).Foreground = PlaceID.pid_Mountain;
+        caster.setCLSID(GlobalVars.nwrBase.findEntryBySign("Viking").GUID);
+        caster.setGlobalPos(GlobalVars.Layer_Midgard, 5, 5, true);
+        caster.setPos(0, 0);
+        field.getTile(0, 0).CreaturePtr = caster;
+        gymir.setCLSID(GlobalVars.nwrBase.findEntryBySign("Gymir").GUID);
+        gymir.setGlobalPos(GlobalVars.Layer_Midgard, 5, 5, true);
+        gymir.setPos(2, 1);
+        gymir.checkTile(true);
+        gymir.setState(CreatureState.csAlive);
+        gymir.HPCur = gymir.HPMax = 300;
+        gymir.setAbility(AbilityID.Resist_DisplacementRay, 100);
+        Item mimming = give(gymir, "Mimming", 0);
+        Item wand = give(caster, "Wand_Displacement", 1);
+
+        String before = displacementState(field, caster, gymir, mimming);
+        caster.useItem(wand, null);
+        NWMainWindow window = GlobalVars.nwrWin;
+        TargetObj request = window.takeTarget();
+        if (request == null || request.Source != wand || request.EffID != EffectID.eid_Displacement
+                || request.InvMode != InvokeMode.im_Use || request.Ext.isValid()
+                || !request.Ext.isRequire(EffectParams.ep_Creature))
+            throw new IllegalStateException("Expected an unanswered Displacement creature request");
+        String pending = displacementState(field, caster, gymir, mimming);
+        request.Ext.setParam(EffectParams.ep_Creature, field.findCreature(2, 1));
+        caster.useEffect(request.EffID, request.Source, request.InvMode, request.Ext);
+        request.dispose();
+        if (window.takeTarget() != null)
+            throw new IllegalStateException("Displacement requested a second target");
+        return before + ">" + pending + ">" + displacementState(field, caster, gymir, mimming);
+    }
+
+    private static String displacementState(NWField field, NWCreature caster, NWCreature gymir, Item mimming) {
+        int x = gymir.getPosX(), y = gymir.getPosY();
+        Item wand = caster.findItem("Wand_Displacement");
+        String landing = "invalid";
+        if (gymir.getCurrentField() == field && field.findCreature(x, y) == gymir) {
+            if (x == 2 && y == 1 && !gymir.canMove(field, x, y)) {
+                landing = "mountain";
+            } else if (field.findCreature(2, 1) == null && gymir.canMove(field, x, y)
+                    && field.getTile(x, y).getBackBase() == PlaceID.pid_Floor) {
+                landing = "floor";
+            }
+        }
+        boolean casterStayed = caster.getCurrentField() == field && caster.getPosX() == 0 && caster.getPosY() == 0
+                && field.findCreature(0, 0) == caster;
+        return (wand == null ? "-" : wand.Bonus) + "/" + landing + "/" + casterStayed
+                + "/" + (gymir.findItem("Mimming") == mimming)
+                + "/" + gymir.getState().name().substring(2) + "/" + gymir.HPCur
+                + "/" + gymir.getAbility(AbilityID.Resist_DisplacementRay)
+                + "/" + !gymir.hasAffect(EffectID.eid_Displacement);
     }
 
     private static String secondLife(NWGameSpace game) {

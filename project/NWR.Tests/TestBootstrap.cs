@@ -65,6 +65,11 @@ namespace NWR.Tests
             AnswerTarget(EffectParams.ep_Item, item);
         }
 
+        public void AnswerCreatureTarget(NWR.Creatures.NWCreature creature)
+        {
+            AnswerTarget(EffectParams.ep_Creature, creature);
+        }
+
         public void AnswerLand(int land)
         {
             AnswerTarget(EffectParams.ep_Land, land);
