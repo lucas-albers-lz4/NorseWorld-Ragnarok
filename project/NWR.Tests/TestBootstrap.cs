@@ -72,7 +72,7 @@ namespace NWR.Tests
             NWResourceManager.Load();
             locale.SetLang("English");
             GlobalVars.nwrHost = new TestHost();
-            GlobalVars.Debug_DevMode = false;
+            GlobalVars.DisableGameplayOverrides();
             return new NWGameSpace(null);
         }
     }

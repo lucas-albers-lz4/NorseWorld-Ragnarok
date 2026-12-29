@@ -8,8 +8,19 @@ Env overrides:
   NWR_FUZZ_MIN_STEPS=3
   NWR_FUZZ_MAX_STEPS=8
 
-Replay a failure: set NWR_FUZZ_SEED to the recorded per-sequence seed is not enough —
-use the failure's "seed" field as RandomHelper/seq seed; easiest is re-run with the
-same masterSeed and inspect the failure entry's steps string.
+Replay the recorded per-sequence seed with the original step bounds
+in a disposable staged game. For example, the lycanthropy regression:
 
-fuzz-report.json — pass/fail counts + up to 20 minimal failing sequences.
+  NWR_FUZZ_REPLAY_SEED=291773425 NWR_FUZZ_MIN_STEPS=15 NWR_FUZZ_MAX_STEPS=35 mono NWR.Tests.exe sequence-fuzz
+
+Run the longer batch in an isolated copy from the repository root:
+
+  NWR_FUZZ_SEED=69 NWR_FUZZ_N=500 NWR_FUZZ_MIN_STEPS=15 NWR_FUZZ_MAX_STEPS=35 python3 dev_info/validate_gameplay.py --headless-only
+
+The replay seed overrides the sequence count and skips master seed draws.
+It controls operation selection and scopes the pinned BSLib random engine
+to each sequence. Code that reseeds itself and fresh world generation
+can still vary. Record the exact revision, fixture and original operation
+trace when reporting a failure.
+
+fuzz-report.json contains counts and up to 20 failing operation prefixes.

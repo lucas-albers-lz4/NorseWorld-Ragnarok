@@ -53,6 +53,7 @@
     <Compile Include="NullDerefCharacterizationTests.cs" />
     <Compile Include="Combat\CombatAttackInfoTests.cs" />
     <Compile Include="Effects\ProwlingEffectsTests.cs" />
+    <Compile Include="Effects\LycanthropyEffectsTests.cs" />
     <Compile Include="Quests\QuestCoreTests.cs" />
     <Compile Include="Quests\QuestHandinTests.cs" />
     <Compile Include="Quests\QuestValidationTests.cs" />

@@ -25,9 +25,17 @@ namespace NWR.Effects
 {
     public sealed class EffectsList : EntityList<Effect>
     {
+        private int fClearVersion;
+
         public EffectsList(object owner, bool ownsObjects)
             : base(owner)
         {
+        }
+
+        public override void Clear()
+        {
+            base.Clear();
+            fClearVersion++;
         }
 
         public override int Add(Effect effect)
@@ -71,10 +79,17 @@ namespace NWR.Effects
         public void Execute()
         {
             try {
+                int clearVersion = fClearVersion;
                 for (int i = Count - 1; i >= 0; i--) {
                     Effect eff = this[i];
 
                     eff.Execute();
+
+                    // Lycanthropy clears the old effects and adds Prowling. Even a valid
+                    // index now refers to a new effect whose first tick is next turn.
+                    if (clearVersion != fClearVersion) {
+                        return;
+                    }
 
                     if (eff.Action != EffectAction.ea_Instant) {
                         if (eff.Duration > 0) {

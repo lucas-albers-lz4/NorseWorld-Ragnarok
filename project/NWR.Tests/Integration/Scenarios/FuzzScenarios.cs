@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Reflection;
 using BSLib;
 using NWR.Creatures;
 using NWR.Database;
@@ -15,9 +16,32 @@ using ZRLib.Core;
 
 namespace NWR.Tests.Integration.Scenarios
 {
+    // BSLib 30a4d1f resets RandSeed to zero in Randomize(). Scope its actual
+    // RNG to a single serial test and put the original object back on exit.
+    internal sealed class SeededEngine : IDisposable
+    {
+        private static readonly FieldInfo Engine = typeof(RandomHelper).GetField("RandomEngine",
+            BindingFlags.NonPublic | BindingFlags.Static);
+        private readonly Random previous;
+
+        public SeededEngine(int seed)
+        {
+            if (Engine == null || Engine.FieldType != typeof(Random)) {
+                throw new InvalidOperationException("Cannot seed BSLib. Check the pinned RandomHelper revision.");
+            }
+            previous = (Random)Engine.GetValue(null);
+            Engine.SetValue(null, new Random(seed));
+        }
+
+        public void Dispose()
+        {
+            Engine.SetValue(null, previous);
+        }
+    }
+
     /// <summary>
     /// Seeded random operation sequences (#15). Reloads slot8 per sequence; records
-    /// minimal failing sequences with seed for replay.
+    /// failing operation prefixes with seed for replay.
     /// </summary>
     public static class FuzzScenarios
     {
@@ -68,8 +92,13 @@ namespace NWR.Tests.Integration.Scenarios
             int sequenceCount = ParseEnvInt("NWR_FUZZ_N", 1000);
             int minSteps = ParseEnvInt("NWR_FUZZ_MIN_STEPS", 3);
             int maxSteps = ParseEnvInt("NWR_FUZZ_MAX_STEPS", 8);
-            if (maxSteps < minSteps) {
-                maxSteps = minSteps;
+            string replay = Environment.GetEnvironmentVariable("NWR_FUZZ_REPLAY_SEED");
+            int? replaySeed = string.IsNullOrEmpty(replay) ? (int?)null : int.Parse(replay, CultureInfo.InvariantCulture);
+            if (replaySeed.HasValue) {
+                sequenceCount = 1;
+            }
+            if (sequenceCount <= 0 || minSteps <= 0 || maxSteps < minSteps) {
+                throw new ArgumentException("Supply a positive sequence count and 0 < minSteps <= maxSteps");
             }
 
             NWGameSpace game = HarnessBootstrap.Init(repoRoot);
@@ -85,47 +114,45 @@ namespace NWR.Tests.Integration.Scenarios
             var failures = new List<FailureRec>();
 
             for (int i = 0; i < sequenceCount; i++) {
-                int seqSeed = master.Next();
+                int seqSeed = replaySeed ?? master.Next();
                 var seqRng = new Random(seqSeed);
-                RandomHelper.RandSeed = seqSeed;
-                RandomHelper.Randomize();
-
-                SaveLoadScenarios.CopyFixtureToSlot(repoRoot, "slot8", SaveLoadScenarios.TestSlot);
-                game.LoadGame(SaveLoadScenarios.TestSlot);
-                try {
-                    if (File.Exists(HarnessBootstrap.LogPath)) {
-                        File.WriteAllText(HarnessBootstrap.LogPath, "");
-                    }
-                } catch (Exception) {
-                    // ignore log truncate races
-                }
-
                 int steps = minSteps + seqRng.Next(maxSteps - minSteps + 1);
                 var ops = new List<string>();
-                try {
-                    for (int s = 0; s < steps; s++) {
-                        string opDesc = ExecuteRandomOp(game, seqRng, usableItems, equipItems);
-                        ops.Add(opDesc);
-                        CheckInvariants(game, s);
+                using (new SeededEngine(seqSeed)) {
+                    try {
+                        File.WriteAllText(HarnessBootstrap.LogPath, "");
+                        SaveLoadScenarios.CopyFixtureToSlot(repoRoot, "slot8", SaveLoadScenarios.TestSlot);
+                        game.LoadGame(SaveLoadScenarios.TestSlot);
+                        LogAssert.RequireLogMarkers(HarnessBootstrap.LogPath,
+                            "playerLoad(): ok", "terrainsLoad(): ok", "journalLoad(): ok");
+                        for (int step = 0; step < steps; step++) {
+                            var op = (FuzzOp)seqRng.Next(Enum.GetValues(typeof(FuzzOp)).Length);
+                            ops.Add(op.ToString()); // Keep the attempted action even if it throws.
+                            ops[step] = ExecuteRandomOp(game, seqRng, usableItems, equipItems, op);
+                            CheckInvariants(game, step);
+                        }
+                        pass++;
+                    } catch (Exception ex) {
+                        fail++;
+                        if (failures.Count < 20) {
+                            failures.Add(new FailureRec {
+                                Index = i,
+                                Seed = seqSeed,
+                                Steps = string.Join(" | ", ops.ToArray()),
+                                Error = Truncate(ex.Message)
+                            });
+                            Console.WriteLine("FAIL sequence " + i + " seed=" + seqSeed + ": " + ex.Message);
+                        }
                     }
-                    pass++;
-                } catch (Exception ex) {
-                    fail++;
-                    failures.Add(new FailureRec {
-                        Index = i,
-                        Seed = seqSeed,
-                        Steps = string.Join(" | ", ops.ToArray()),
-                        Error = Truncate(ex.Message)
-                    });
-                    if (failures.Count >= 20) {
-                        // Cap recorded failures; keep running to exercise harness stability
-                    }
+                }
+                if (replaySeed.HasValue) {
+                    Console.WriteLine("Replay seed=" + seqSeed + ": " + string.Join(" | ", ops.ToArray()));
                 }
             }
 
-            WriteReport(repoRoot, masterSeed, sequenceCount, minSteps, maxSteps, pass, fail, failures);
+            WriteReport(repoRoot, masterSeed, replaySeed, sequenceCount, minSteps, maxSteps, pass, fail, failures);
             Console.WriteLine("fuzz sequences=" + sequenceCount + " pass=" + pass + " fail=" + fail
-                + " seed=" + masterSeed);
+                + " seed=" + (replaySeed ?? masterSeed));
 
             if (fail > 0) {
                 throw new InvalidOperationException(
@@ -133,10 +160,8 @@ namespace NWR.Tests.Integration.Scenarios
             }
         }
 
-        private static string ExecuteRandomOp(NWGameSpace game, Random rng, List<string> usable, List<string> equip)
+        private static string ExecuteRandomOp(NWGameSpace game, Random rng, List<string> usable, List<string> equip, FuzzOp op)
         {
-            Array values = Enum.GetValues(typeof(FuzzOp));
-            FuzzOp op = (FuzzOp)values.GetValue(rng.Next(values.Length));
             Player p = game.Player;
 
             switch (op) {
@@ -169,12 +194,25 @@ namespace NWR.Tests.Integration.Scenarios
                     return "WaitTurns(" + n + ")";
                 }
                 case FuzzOp.SaveLoad: {
+                    if (p.Prowling) {
+                        try {
+                            game.SaveGame(SaveLoadScenarios.TestSlot);
+                        } catch (InvalidOperationException ex) {
+                            if (ex.Message == NWGameSpace.ProwlingSaveMessage) {
+                                return "SaveLoad(rejected while prowling)";
+                            }
+                            throw;
+                        }
+                        throw new InvalidOperationException("Saved a temporary beast form");
+                    }
                     PlayerSnapshot before = PlayerSnapshot.Capture(p);
                     game.SaveGame(SaveLoadScenarios.TestSlot);
                     game.LoadGame(SaveLoadScenarios.TestSlot);
                     PlayerSnapshot after = PlayerSnapshot.Capture(game.Player);
-                    if (before.Name != after.Name || before.LayerID != after.LayerID) {
-                        throw new InvalidOperationException("SaveLoad identity mismatch");
+                    before.AssertMatches(after, "SaveLoad");
+                    if (before.EffectCount != after.EffectCount) {
+                        throw new InvalidOperationException("SaveLoad effect count changed from " +
+                            before.EffectCount + " to " + after.EffectCount);
                     }
                     return "SaveLoad";
                 }
@@ -361,7 +399,7 @@ namespace NWR.Tests.Integration.Scenarios
             return null;
         }
 
-        private static void WriteReport(string repoRoot, int seed, int n, int minSteps, int maxSteps,
+        private static void WriteReport(string repoRoot, int seed, int? replaySeed, int n, int minSteps, int maxSteps,
             int pass, int fail, List<FailureRec> failures)
         {
             string path = ReportPath(repoRoot);
@@ -370,7 +408,11 @@ namespace NWR.Tests.Integration.Scenarios
             jb.BeginObject();
             jb.Property("generated", DateTime.UtcNow.ToString("o", CultureInfo.InvariantCulture));
             jb.Property("issue", 15);
-            jb.Property("masterSeed", seed);
+            if (replaySeed.HasValue) {
+                jb.Property("replaySeed", replaySeed.Value);
+            } else {
+                jb.Property("masterSeed", seed);
+            }
             jb.Property("sequences", n);
             jb.Property("minSteps", minSteps);
             jb.Property("maxSteps", maxSteps);

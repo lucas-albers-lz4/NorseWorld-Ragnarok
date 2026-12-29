@@ -2136,6 +2136,10 @@ namespace NWR.GUI
                         break;
 
                     case EventID.event_Save:
+                        if (player.Prowling) {
+                            ShowMessage(NWGameSpace.ProwlingSaveMessage);
+                            break;
+                        }
                         fFilesWindow.FilesMode = FilesWindow.FWMODE_SAVE;
                         fFilesWindow.Show();
                         break;
@@ -2809,6 +2813,9 @@ namespace NWR.GUI
         /// <param name="args"> the command line arguments </param>
         public static void Main(string[] args)
         {
+            if (Array.IndexOf(args, "--normal-play") >= 0) {
+                GlobalVars.DisableGameplayOverrides();
+            }
             InitEnvironment(StaticData.Rs_GameName);
             if (!InstanceExists) {
                 GlobalVars.nwrWin = new NWMainWindow();

@@ -12,6 +12,48 @@ namespace NWR.Tests.Effects
     [TestFixture]
     public class ProwlingEffectsTests
     {
+        [Test]
+        public void ReloadDuringProwlingRestoresPlayerControl()
+        {
+            string root = FindRepoRoot();
+            NWGameSpace game = HarnessBootstrap.Init(root);
+            const int slot = SaveLoadScenarios.TestSlot;
+            SaveLoadScenarios.CopyFixtureToSlot(root, "slot8", slot);
+            game.LoadGame(slot);
+            var player = game.Player;
+            var saved = PlayerSnapshot.Capture(player);
+            int turn = player.Turn;
+            player.ProwlingBegin(EffectID.eid_Lycanthropy);
+            Assert.IsTrue(player.Prowling);
+            Assert.AreEqual(TurnState.Skip, game.TurnState);
+            player.RequestProwlingEnd();
+            game.LoadGame(slot);
+            Assert.IsFalse(player.Prowling);
+            Assert.IsNull(player.ProwlImage);
+            Assert.AreEqual(TurnState.Wait, game.TurnState);
+            saved.AssertMatches(PlayerSnapshot.Capture(player), "reload during prowling");
+            TestWorld.RunTurns(game, 1);
+            Assert.AreEqual(turn + 1, player.Turn);
+            Assert.IsFalse(File.ReadAllText(HarnessBootstrap.LogPath).Contains("ProwlImage is null"));
+        }
+
+        [Test]
+        public void ProwlingSaveDoesNotTruncateExistingSlot()
+        {
+            string root = FindRepoRoot();
+            NWGameSpace game = HarnessBootstrap.Init(root);
+            const int slot = SaveLoadScenarios.TestSlot;
+            SaveLoadScenarios.CopyFixtureToSlot(root, "slot8", slot);
+            game.LoadGame(slot);
+            game.Player.ProwlingBegin(EffectID.eid_Insanity);
+            Assert.Throws<System.InvalidOperationException>(() => game.SaveGame(slot));
+            foreach (string ext in new[] { "rgp", "rgt", "rgj" }) {
+                string name = "rgame_8." + ext;
+                CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SaveLoadScenarios.FixtureDir(root, "slot8"), name)),
+                    File.ReadAllBytes(Path.Combine(root, "save", name)));
+            }
+        }
+
         private static string FindRepoRoot()
         {
             string dir = Directory.GetCurrentDirectory();

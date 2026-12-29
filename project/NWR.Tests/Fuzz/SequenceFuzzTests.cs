@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using BSLib;
 using NUnit.Framework;
 using NWR.Tests.Integration.Scenarios;
 
@@ -9,16 +10,36 @@ namespace NWR.Tests.Fuzz
     public class SequenceFuzzTests
     {
         [Test]
+        public void EngineSeedControlsDrawsAndRestoresOuterStream()
+        {
+            var expected = new Random(15);
+            using (new SeededEngine(15)) {
+                Assert.AreEqual(expected.Next(100000), RandomHelper.GetRandom(100000));
+                using (new SeededEngine(69)) {
+                    Assert.AreEqual(new Random(69).Next(100000), RandomHelper.GetRandom(100000));
+                }
+                Assert.AreEqual(expected.Next(100000), RandomHelper.GetRandom(100000));
+            }
+        }
+
+        [Test]
         public void SequenceFuzz_DefaultSeed_Completes()
         {
             // Full N=1000 is in --all via sequence-fuzz; unit smoke uses smaller N.
-            Environment.SetEnvironmentVariable("NWR_FUZZ_N", "50");
-            Environment.SetEnvironmentVariable("NWR_FUZZ_SEED", "15");
+            string[] keys = { "NWR_FUZZ_N", "NWR_FUZZ_SEED", "NWR_FUZZ_REPLAY_SEED",
+                "NWR_FUZZ_MIN_STEPS", "NWR_FUZZ_MAX_STEPS" };
+            string[] saved = Array.ConvertAll(keys, Environment.GetEnvironmentVariable);
             try {
+                foreach (string key in keys) {
+                    Environment.SetEnvironmentVariable(key, null);
+                }
+                Environment.SetEnvironmentVariable("NWR_FUZZ_N", "50");
                 FuzzScenarios.SequenceFuzz(FindRepoRoot());
                 Assert.IsTrue(File.Exists(FuzzScenarios.ReportPath(FindRepoRoot())));
             } finally {
-                Environment.SetEnvironmentVariable("NWR_FUZZ_N", null);
+                for (int i = 0; i < keys.Length; i++) {
+                    Environment.SetEnvironmentVariable(keys[i], saved[i]);
+                }
             }
         }
 

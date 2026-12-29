@@ -25,7 +25,7 @@ namespace NWR.Harness
             locale.SetLang("English");
 
             GlobalVars.nwrHost = new HeadlessHost(NWResourceManager.GetAppPath());
-            GlobalVars.Debug_DevMode = false;
+            GlobalVars.DisableGameplayOverrides();
 
             NWGameSpace game = new NWGameSpace(null);
             if (GlobalVars.nwrGame == null || GlobalVars.nwrGame.LayersCount == 0) {

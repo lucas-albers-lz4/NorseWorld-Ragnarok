@@ -13,6 +13,10 @@ namespace NWR.Tests.Integration
             @"loadGame\.io\(\)",
             @"terrainsLoad\(\): fail",
             @"playerLoad\(\): fail",
+            @"journalLoad\(\): fail",
+            @"Journal\.(load|save)\(\):",
+            @"EffectsList\.execute\(\):",
+            @"NWGameSpace\.(doGameTurn|processGameStep)\(\):",
             @"Critical error"
         };
 

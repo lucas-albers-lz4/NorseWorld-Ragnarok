@@ -186,6 +186,13 @@ namespace NWR.Game
         public static int iid_Flute;
         public static int iid_Torch;
 
+        public static void DisableGameplayOverrides()
+        {
+            Debug_DevMode = false;
+            Debug_Divinity = false;
+            Debug_Fury = false;
+        }
+
         public static bool Debug_ShowFPS = false;
         public static bool Debug_DevMode = true;
         public static bool Debug_Divinity = true;

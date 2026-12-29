@@ -3851,6 +3851,11 @@ namespace NWR.Creatures
         public override void LoadFromStream(BinaryReader  stream, FileVersion version)
         {
             try {
+                // A reused creature may still have a temporary beast brain.
+                // These fields belong to the previous form, never to the stream.
+                Prowling = false;
+                ProwlImage = null;
+                fProwlSource = EffectID.eid_None;
                 base.LoadFromStream(stream, version);
                 CLSID = CLSID;
 
@@ -3881,6 +3886,7 @@ namespace NWR.Creatures
                 DBMax = StreamUtils.ReadInt(stream);
 
                 fEffects.LoadFromStream(stream, version);
+                fProwlingEndPending = false;
                 int num = fEffects.Count;
                 for (int i = 0; i < num; i++) {
                     fEffects[i].Owner = this;

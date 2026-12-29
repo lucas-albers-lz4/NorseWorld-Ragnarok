@@ -1060,6 +1060,7 @@ namespace NWR.Game
                 fPlayer.TransferTo(fPlayer.LayerID, fPlayer.Field.X, fPlayer.Field.Y, fPlayer.PosX, fPlayer.PosY, StaticData.MapArea, true, false);
                 GlobalVars.nwrHost.ProgressDone();
                 fFileIndex = index;
+                fTurnState = TurnState.Wait;
 
                 // Quest registry is not serialized; rebuild and sync stages from inventories.
                 GenMainQuests();
@@ -1071,8 +1072,15 @@ namespace NWR.Game
             }
         }
 
+        public const string ProwlingSaveMessage = "Wait until you regain control before saving.";
+
         public void SaveGame(int index)
         {
+            // RGF 1.21 stores the leader formation, not the temporary beast
+            // brain or the original form. Reject this before opening any file.
+            if (fPlayer.Prowling) {
+                throw new InvalidOperationException(ProwlingSaveMessage);
+            }
             CheckPath();
 
             try {
