@@ -486,6 +486,7 @@ namespace NWR.Tests.Guide
         [Test]
         public void Withering_BlocksRejuvenationUntilCured()
         {
+            int curedHP;
             using (var game = Start()) {
                 var hero = game.Player;
                 hero.HPCur = 3;
@@ -499,13 +500,17 @@ namespace NWR.Tests.Guide
                 Assert.AreEqual(vials + 1, Count(hero, "Vial"));
                 hero.UseItem(Supply(hero, "Potion_Curing"), null);
                 Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Withered));
-                Assert.Less(hero.HPCur, hero.HPMax_Renamed);
+                curedHP = hero.HPCur;
+                Assert.That(curedHP, Is.InRange(4, hero.HPMax_Renamed));
                 game.SaveGame(Slot);
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
             using (var game = Start(false)) {
                 var hero = game.Player;
                 Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Withered));
+                Assert.AreEqual(curedHP, hero.HPCur);
+                // Normal Curing can heal every missing HP. Repeat the original injury for Rejuvenation.
+                hero.HPCur = 3;
                 TestWorld.ApplyEffect(hero, EffectID.eid_Poisoned);
                 Assert.IsNotNull(hero.Effects.FindEffectByID(EffectID.eid_Poisoned));
                 hero.UseItem(Supply(hero, "Potion_Rejuvenation", ItemState.is_Blessed), null);
