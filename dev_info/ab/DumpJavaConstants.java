@@ -108,6 +108,7 @@ public class DumpJavaConstants {
         System.out.println("food-resistance:dragons=" + dragonMeals(game));
         System.out.println("food-resistance:rings=" + dragonRingMeals(game));
         System.out.println("invulnerability:repeat-expire=" + invulnerability(game));
+        System.out.println("invulnerability:hill-giant-crush=" + hillGiantCrush(game));
         System.out.println("phasing:trap-and-rock=" + phasing(game));
         NWCreature reader = game.getPlayer();
         rechargeUse(reader, "blessed-arrow", "Arrow", 2, false, ItemState.is_Blessed);
@@ -411,6 +412,40 @@ public class DumpJavaConstants {
         target.getEffects().execute();
         trace.add(invulnerabilityTurns(target) + "/" + protectionState(attacker, target));
         return trace.toString();
+    }
+
+    private static String hillGiantCrush(NWGameSpace game) {
+        NWCreature target = new NWCreature(game, null);
+        target.LayerID = GlobalVars.Layer_Midgard;
+        target.getCurrentField().getTile(3, 3).Background = PlaceID.pid_Floor;
+        target.setPos(3, 3);
+        target.setCLSID(GlobalVars.cid_Viking);
+        target.setState(CreatureState.csAlive);
+        target.HPCur = target.HPMax = 100;
+        MeleeProbe giant = new MeleeProbe();
+        giant.setCLSID(GlobalVars.nwrBase.findEntryBySign("HillGiant").GUID);
+        giant.ToHit = 50;
+        giant.Strength = 12;
+        giant.DBMin = giant.DBMax = 20;
+        EffectID crush = EffectID.eid_Hillgiant_Crush;
+        EffectExt ext = new EffectExt();
+        ext.setParam(EffectParams.ep_Creature, target);
+
+        int meleeBefore = giant.damageAgainst(target);
+        EffectsFactory.e_MonsterSkill(crush, giant, null, ItemState.is_Normal, InvokeMode.im_ItSelf, ext);
+        String unprotected = meleeBefore + "/" + crushRange(100 - target.HPCur);
+        target.HPCur = 100;
+        target.useItem(give(target, "Potion_Invulnerability", 0), null);
+        int duration = invulnerabilityTurns(target);
+        int meleeProtected = giant.damageAgainst(target);
+        EffectsFactory.e_MonsterSkill(crush, giant, null, ItemState.is_Normal, InvokeMode.im_ItSelf, ext);
+        return unprotected + ">" + meleeProtected + "/" + crushRange(100 - target.HPCur)
+                + "/" + durationRange(duration) + "/" + (invulnerabilityTurns(target) == duration)
+                + "/" + (target.getState() == CreatureState.csAlive);
+    }
+
+    private static String crushRange(int damage) {
+        return damage >= 4 && damage <= 32 ? "4-32" : Integer.toString(damage);
     }
 
     private static String phasing(NWGameSpace game) {

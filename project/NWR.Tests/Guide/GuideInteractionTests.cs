@@ -75,6 +75,57 @@ namespace NWR.Tests.Guide
             Assert.IsNull(hero.FindItem("DeadBody"));
         }
 
+        // A Viking died after repeated crush messages on the return from
+        // Mimer's Well. Isolate the skill from AI, melee rolls and healing.
+        [Test]
+        public void HillGiantCrush_SpendsSecondLifeDespiteInvulnerabilityAfterReload()
+        {
+            using (new SeededEngine(69)) {
+                int duration;
+                using (var game = Start()) {
+                    var hero = game.Player;
+                    Assert.AreEqual(0, Count(hero, "Vial"));
+                    foreach (string sign in new[] { "Potion_Invulnerability", "Potion_SecondLife" }) {
+                        var potion = Supply(hero, sign);
+                        Quests.QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, potion.UID);
+                        Assert.IsNull(hero.FindItem(sign));
+                    }
+                    Assert.AreEqual(2, Count(hero, "Vial"));
+                    Assert.IsNotNull(hero.Effects.FindEffectByID(EffectID.eid_Immortal));
+                    duration = hero.Effects.FindEffectByID(EffectID.eid_Invulnerable).Duration;
+                    Assert.Greater(duration, 0);
+                    hero.HPCur = 1;
+                    game.SaveGame(Slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+
+                using (var game = Start(false))
+                using (var giant = new NWCreature(game, null))
+                using (var target = new EffectExt()) {
+                    var hero = game.Player;
+                    giant.InitEx(game.FindDataEntry("HillGiant").GUID, true, false);
+                    Assert.Greater(giant.GetSkill(SkillID.Sk_Hillgiant_Crush), 0);
+                    target.SetParam(EffectParams.ep_Creature, hero);
+                    Assert.AreEqual(1, hero.HPCur);
+                    Assert.AreEqual(2, Count(hero, "Vial"));
+                    Assert.AreEqual(duration, hero.Effects.FindEffectByID(EffectID.eid_Invulnerable).Duration);
+                    Assert.IsNotNull(hero.Effects.FindEffectByID(EffectID.eid_Immortal));
+
+                    giant.UseSkill(SkillID.Sk_Hillgiant_Crush, target);
+                    Assert.AreEqual(CreatureState.Alive, hero.State);
+                    Assert.AreEqual(1, hero.HPCur);
+                    Assert.AreEqual(duration, hero.Effects.FindEffectByID(EffectID.eid_Invulnerable).Duration);
+                    // Characterization. The physical skill bypasses the melee
+                    // calculation, even though the potion description covers physical attacks.
+                    Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Immortal));
+                    CollectionAssert.Contains(((TestHost)GlobalVars.nwrHost).Messages, BaseLocale.GetStr(RS.rs_SecondLife));
+                    giant.UseSkill(SkillID.Sk_Hillgiant_Crush, target);
+                    Assert.AreEqual(CreatureState.Dead, hero.State);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
         // Printed pp. 24–26 and 46. Supply both carcasses in the village.
         [Test]
         public void FireDragonMeals_StackWithAshesAndOutlastRingRemoval()

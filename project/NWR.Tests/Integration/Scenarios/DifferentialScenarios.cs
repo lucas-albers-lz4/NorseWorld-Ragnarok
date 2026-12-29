@@ -291,6 +291,7 @@ namespace NWR.Tests.Integration.Scenarios
             CompareDragonMeals(stdout, game, checks);
             CompareDragonRingMeals(stdout, game, checks);
             CompareInvulnerability(stdout, game, checks);
+            CompareHillGiantCrush(stdout, game, checks);
             ComparePhasing(stdout, game, checks);
             CompareWishing(stdout, game, checks);
             CompareDisplacement(stdout, game, checks);
@@ -682,6 +683,49 @@ namespace NWR.Tests.Integration.Scenarios
                     ? DiffCheck.Pass(key, "Java+C# duration/melee damage/potions/vials/effects " + java)
                     : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs + ", expected " + expected));
             }
+        }
+
+        private static void CompareHillGiantCrush(string stdout, NWGameSpace game, List<DiffCheck> checks)
+        {
+            const string key = "invulnerability:hill-giant-crush";
+            const string expected = "20/4-32>0/4-32/100-150/true/true";
+            string java = ParseStrKV(stdout, key);
+            using (var target = new NWCreature(game, null))
+            using (var giant = new MeleeProbe())
+            using (var ext = new EffectExt()) {
+                target.LayerID = GlobalVars.Layer_Midgard;
+                target.CurrentField.GetTile(3, 3).Background = PlaceID.pid_Floor;
+                target.SetPos(3, 3);
+                target.CLSID = GlobalVars.cid_Viking;
+                target.State = CreatureState.Alive;
+                target.HPCur = target.HPMax = 100;
+                giant.CLSID = GlobalVars.nwrDB.FindEntryBySign("HillGiant").GUID;
+                giant.ToHit = 50;
+                giant.Strength = 12;
+                giant.DBMin = giant.DBMax = 20;
+                const EffectID crush = EffectID.eid_Hillgiant_Crush;
+                ext.SetParam(EffectParams.ep_Creature, target);
+
+                int meleeBefore = giant.DamageAgainst(target);
+                EffectsFactory.e_MonsterSkill(crush, giant, null, ItemState.is_Normal, InvokeMode.im_ItSelf, ext);
+                string unprotected = meleeBefore + "/" + CrushRange(100 - target.HPCur);
+                target.HPCur = 100;
+                target.UseItem(Give(target, "Potion_Invulnerability", 0), null);
+                int duration = InvulnerabilityTurns(target);
+                int meleeProtected = giant.DamageAgainst(target);
+                EffectsFactory.e_MonsterSkill(crush, giant, null, ItemState.is_Normal, InvokeMode.im_ItSelf, ext);
+                string cs = unprotected + ">" + meleeProtected + "/" + CrushRange(100 - target.HPCur)
+                    + "/" + DurationRange(duration) + "/" + (InvulnerabilityTurns(target) == duration).ToString().ToLowerInvariant()
+                    + "/" + (target.State == CreatureState.Alive).ToString().ToLowerInvariant();
+                checks.Add(java == cs && cs == expected
+                    ? DiffCheck.Pass(key, "Java+C# melee/Crush before and during protection, duration/unchanged/alive " + java)
+                    : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs + ", expected " + expected));
+            }
+        }
+
+        private static string CrushRange(int damage)
+        {
+            return damage >= 4 && damage <= 32 ? "4-32" : damage.ToString(CultureInfo.InvariantCulture);
         }
 
         private static void ComparePhasing(string stdout, NWGameSpace game, List<DiffCheck> checks)

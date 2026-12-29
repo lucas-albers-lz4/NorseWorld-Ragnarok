@@ -38,6 +38,7 @@ public final class NWMainWindow {
             loadStr(RS.rs_MeatWasOld, "");
             loadStr(RS.rs_Unsavoury, "{0}");
             loadStr(RS.rs_YouAreInvulnerable, "");
+            loadStr(RS.rs_YouAreBeingCrushed, "");
             loadStr(RS.rs_YouTriggerPhaseTrap, "");
             loadStr(RS.rs_YouInVeryConfinedSpace, "");
             loadStr(RS.rs_YouFeelLessSubstantial, "");
