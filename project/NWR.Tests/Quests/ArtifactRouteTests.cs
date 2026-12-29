@@ -53,11 +53,26 @@ namespace NWR.Tests.Quests
             Assert.AreEqual(-1, field.Items.IndexOf(item));
         }
 
+        private static Item CollectAt(Player player, string sign, int x, int y)
+        {
+            QuestAcquisitionTests.WalkTo(player, x, y);
+            var items = player.CurrentField.Items;
+            for (int i = 0; i < items.Count; i++) {
+                var item = items[i];
+                if (item.Entry.Sign != sign || !item.Location.Equals(player.Location)) continue;
+                Collect(player, item);
+                return item;
+            }
+            throw new InvalidOperationException("Missing " + sign + " at " + player.Location);
+        }
+
         // Walk back from Thor to the Asgard stairs, then cross the bridges to the potions
         // and second wishing wand, using knowledge of the floor stock.
         private static void TravelToWell(NWGameSpace game)
         {
             Player player = game.Player;
+            Assert.IsFalse(GlobalVars.Debug_Swim);
+            Assert.IsFalse(GlobalVars.Debug_Fly);
             Assert.AreEqual(0, player.GetAbility(AbilityID.Ab_Swimming));
             Assert.AreEqual(GlobalVars.Layer_Asgard, player.LayerID);
             Act(game, CreatureAction.caItemRemove, player.FindItem("Ring_Invisibility").UID);
@@ -101,21 +116,72 @@ namespace NWR.Tests.Quests
             Act(game, CreatureAction.caItemWear, ring.UID);
             Assert.IsTrue(ring.InUse);
             Assert.IsFalse(player.HasAffect(EffectID.eid_Fire));
-            DrinkProtection(game);
 
-            // Stage travel to the unowned ship, without granting swimming.
-            var field = game.GetField(GlobalVars.Layer_Midgard, 5, 7);
-            var ship = (Item)field.Items.FindByCLSID(GlobalVars.iid_Skidbladnir);
-            Assert.IsNotNull(ship);
-            player.TransferTo(GlobalVars.Layer_Midgard, 5, 7, ship.PosX, ship.PosY, StaticData.MapArea, true, false);
-            Collect(player, ship);
-            Console.WriteLine("Collected Skidbladnir on turn {0}, strength {1}, charges {2}",
-                player.Turn, player.Strength, wand.Bonus);
+            RetrieveShip(game);
             FieldPlay.WalkToWell(game);
-
-            // The journey spends most of the first potion. Use another charge before the fight.
+            Assert.IsFalse(game.TimeStop);
+            // Renew protection before the fight and the return journey.
             QuestAcquisitionTests.Wish(player, wand, "potion of invulnerability", spendTurn: true);
             DrinkProtection(game);
+        }
+
+        private static void RetrieveShip(NWGameSpace game)
+        {
+            var player = game.Player;
+            var items = player.CurrentField.Items;
+            // Gather an extra wand and scrolls from the fortress before recalling to the village.
+            Item reserve = CollectAt(player, "Wand_Wishing", 58, 16);
+            Assert.AreEqual(2, reserve.Bonus);
+            QuestAcquisitionTests.WalkTo(player, 60, 5);
+            QuestAcquisitionTests.WalkTo(player, 37, 5);
+            // Check the recall tile, then stock up on Traveling for random destinations.
+            QuestAcquisitionTests.WalkTo(player, 40, 14);
+            var scrolls = new List<Item>();
+            for (int i = 0; i < items.Count; i++) {
+                if (items[i].Entry.Sign == "Scroll_TimeStop" || items[i].Entry.Sign == "Scroll_Traveling")
+                    scrolls.Add(items[i]);
+            }
+            foreach (var extra in scrolls) {
+                QuestAcquisitionTests.WalkTo(player, extra.PosX, extra.PosY);
+                Collect(player, extra);
+            }
+            Item scroll = CollectAt(player, "Scroll_Recall", 40, 14);
+            Assert.IsNull(player.Memory.Find("RecallPos"));
+            Act(game, CreatureAction.caItemUse, scroll.UID);
+            Assert.IsNull(player.FindItem("Scroll_Recall"));
+            Assert.AreEqual(GlobalVars.Land_Village, player.CurrentField.LandID);
+            Console.WriteLine("Recalled to village at {0} on turn {1}", player.Location, player.Turn);
+            Act(game, CreatureAction.caItemWear, player.FindItem("Ring_Invisibility").UID);
+            DrinkProtection(game);
+            FieldPlay.WalkToVortex(game);
+
+            // The arrival island has no land route to Skidbladnir. The second random
+            // destination on this seed is on the shore within two steps of the ship.
+            var field = game.GetField(GlobalVars.Layer_Midgard, 5, 7);
+            Assert.AreSame(field, player.CurrentField);
+            var ship = (Item)field.Items.FindByCLSID(GlobalVars.iid_Skidbladnir);
+            Assert.IsNotNull(ship);
+            Assert.IsTrue(player.GetStep(ship.Location).IsEmpty);
+            int copies = QuestAcquisitionTests.CountItems(player, "Scroll_Traveling");
+            Assert.GreaterOrEqual(copies, 2);
+            for (int i = 1; i <= 2; i++) {
+                var previous = player.Location;
+                Act(game, CreatureAction.caItemUse, player.FindItem("Scroll_Traveling").UID);
+                Assert.AreEqual(copies - i, QuestAcquisitionTests.CountItems(player, "Scroll_Traveling"));
+                Assert.AreSame(field, player.CurrentField);
+                Assert.AreNotEqual(previous, player.Location);
+                Console.WriteLine("Traveling to {0} on turn {1}", player.Location, player.Turn);
+            }
+            QuestAcquisitionTests.WalkTo(player, ship.PosX, ship.PosY);
+            Assert.IsTrue(game.TimeStop);
+            Collect(player, ship);
+            Console.WriteLine("Collected Skidbladnir on turn {0}, strength {1}, charges across wands {2}",
+                player.Turn, player.Strength, WishingCharges(player));
+            for (int i = 0; i < 2; i++) {
+                QuestAcquisitionTests.Wish(player, reserve, "potion of invulnerability", spendTurn: true);
+                DrinkProtection(game);
+            }
+            Act(game, CreatureAction.caItemRemove, player.FindItem("Ring_Invisibility").UID);
         }
 
         private static void DrinkProtection(NWGameSpace game)

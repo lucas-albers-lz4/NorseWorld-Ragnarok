@@ -193,7 +193,7 @@ namespace NWR.Tests.Quests
             host.Answer(name);
         }
 
-        private static int CountItems(Player player, string sign)
+        internal static int CountItems(Player player, string sign)
         {
             int count = 0;
             for (int i = 0; i < player.Items.Count; i++) {

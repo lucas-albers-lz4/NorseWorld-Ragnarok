@@ -110,6 +110,52 @@ namespace NWR.Tests.Integration
                 out unused);
         }
 
+        public static void WalkToVortex(NWGameSpace game)
+        {
+            var hero = game.Player;
+            var layer = hero.CurrentField.Layer;
+            var field = game.GetField(GlobalVars.Layer_Midgard, 4, 4);
+            var vortex = field.FindGate(74, 3);
+            Assert.IsNotNull(vortex);
+            Assert.AreEqual(PlaceID.pid_Vortex, field.GetTile(74, 3).ForeBase);
+            var goal = field.GetLayerTileCoords(vortex.Location);
+            var moves = hero.Movements;
+            int start = hero.Turn;
+            int width = StaticData.FieldWidth, height = StaticData.FieldHeight;
+            while (hero.CurrentField != layer.GetField(5, 7)) {
+                RequireControl(game);
+                Assert.Less(hero.Turn - start, 270, "Journey to Slaeter Sea");
+                Assert.AreSame(layer, hero.CurrentField.Layer);
+                int unused;
+                var here = hero.CurrentField.GetLayerTileCoords(hero.Location);
+                int dir = Search(here, layer.Width, layer.Height, Order, (x, y) => {
+                    if (x / width < 2 || x / width > 4 || y / height < 2 || y / height > 4) return false;
+                    var next = layer.GetField(x / width, y / height);
+                    int tx = x % width, ty = y % height;
+                    int fore = next.GetTile(tx, ty).ForeBase;
+                    if (x == goal.X && y == goal.Y) return true;
+                    return fore != PlaceID.pid_Vortex && fore != PlaceID.pid_VortexStrange &&
+                        !next.IsTrap(tx, ty) && next.FindCreature(tx, ty) == null && next.IsValidMove(tx, ty, moves);
+                }, (x, y) => x == goal.X && y == goal.Y ? 0 : -1, out unused);
+                Assert.AreNotEqual(Directions.DtNone, dir, "No path to the vortex");
+                int turn = hero.Turn;
+                // Stop time one step before entering the vortex so the Norseman
+                // cannot take the ship while the Viking crosses the water.
+                if (Math.Abs(here.X - goal.X) <= 1 && Math.Abs(here.Y - goal.Y) <= 1 && !game.TimeStop) {
+                    var scroll = hero.FindItem("Scroll_TimeStop");
+                    Assert.IsNotNull(scroll);
+                    game.DoPlayerAction(CreatureAction.caItemUse, scroll.UID);
+                } else game.DoPlayerAction(CreatureAction.caMove, dir);
+                game.ProcessGameStep();
+                RequireSurvival(hero, turn);
+                Assert.AreEqual(turn + 1, hero.Turn);
+            }
+            Assert.IsTrue(game.TimeStop);
+            Assert.IsNull(hero.FindItem("Scroll_TimeStop"));
+            Assert.AreEqual(vortex.TargetPos, hero.Location);
+            Console.WriteLine("Walked through vortex in {0} turns, HP {1}", hero.Turn - start, hero.HPCur);
+        }
+
         // The ship and Mimer's Well are in the same column of Midgard fields.
         // Follow the land route north, avoiding vortices, traps and moving actors.
         public static void WalkToWell(NWGameSpace game)
@@ -161,6 +207,7 @@ namespace NWR.Tests.Integration
             queue.Enqueue(start);
             // Model a launch on water without changing the hero's abilities.
             var walking = hero.Movements;
+            walking.Exclude(Movements.mkSwim);
             var sailing = hero.Movements;
             sailing.Include(Movements.mkSwim);
             int nearest = start, best = int.MaxValue;
@@ -249,6 +296,7 @@ namespace NWR.Tests.Integration
                 Assert.AreEqual(turn + 1, hero.Turn);
             }
             Assert.AreSame(bridge, hero.CurrentField);
+            Assert.Greater(launches, 0);
             Assert.IsFalse(game.BifrostCollapsed);
             Assert.IsTrue(game.IsRagnarok, "Failed to reach Heimdall");
             Console.WriteLine("Reached Heimdall in {0} turns with {1} ship launches", hero.Turn - start, launches);
