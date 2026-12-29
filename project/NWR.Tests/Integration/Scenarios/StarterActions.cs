@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using NUnit.Framework;
 using NWR.Creatures;
 using NWR.Effects;
@@ -9,31 +10,54 @@ using ZRLib.Core;
 
 namespace NWR.Tests.Integration.Scenarios
 {
-    // Run on the actual turn-zero save from the new-game SDL route. Keep the
-    // branch in memory so the launcher's original checkpoint stays playable.
+    // Branch from the real SDL start. Slots 0 through 9 belong to the launcher.
     internal static class StarterActions
     {
         public static void Run(string root, string hero)
         {
-            using (new SeededEngine(47))
-            using (var game = HarnessBootstrap.Init(root)) {
-                game.LoadGame(0);
-                var player = game.Player;
-                Assert.AreEqual(hero, player.Entry.Sign);
-                Assert.AreEqual(0, player.Turn);
-                switch (hero) {
-                    case "Woodsman": ShootArrow(game); break;
-                    case "Sage": IdentifyItem(player); break;
-                    case "Alchemist": DrinkSpeedPotion(game); break;
-                    case "Conjurer": SetRecall(player); break;
-                    default: throw new ArgumentException("No starter action for " + hero);
+            using (new SeededEngine(47)) {
+                int slot = 10;
+                while (Directory.GetFileSystemEntries(Path.Combine(root, "save"), "rgame_" + slot + ".*").Length > 0)
+                    slot++;
+
+                Action<NWGameSpace> verify;
+                string snapshot;
+                using (var game = Load(root, 0)) {
+                    var player = game.Player;
+                    Assert.AreEqual(hero, player.Entry.Sign);
+                    Assert.AreEqual(0, player.Turn);
+                    switch (hero) {
+                        case "Woodsman": verify = ShootArrow(game); break;
+                        case "Sage": verify = IdentifyItem(player); break;
+                        case "Alchemist": verify = DrinkSpeedPotion(game); break;
+                        case "Conjurer": verify = SetRecall(player); break;
+                        default: throw new ArgumentException("No starter action for " + hero);
+                    }
+                    Assert.AreEqual(CreatureState.Alive, player.State);
+                    snapshot = PlayerSnapshot.Describe(player);
+                    game.SaveGame(slot);
                 }
-                Assert.AreEqual(CreatureState.Alive, player.State);
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                using (var game = Load(root, slot)) {
+                    Assert.AreEqual(snapshot, PlayerSnapshot.Describe(game.Player), "After " + hero + " action");
+                    verify(game);
+                    Assert.AreEqual(CreatureState.Alive, game.Player.State);
+                }
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                Console.WriteLine("OK  {0} action persisted in save/rgame_{1}.*", hero, slot);
             }
         }
 
-        private static void ShootArrow(NWGameSpace game)
+        private static NWGameSpace Load(string root, int slot)
+        {
+            var game = HarnessBootstrap.Init(root);
+            game.LoadGame(slot);
+            LogAssert.RequireLogMarkers(HarnessBootstrap.LogPath, "playerLoad(): ok",
+                "terrainsLoad(): ok", "journalLoad(): ok");
+            return game;
+        }
+
+        private static Action<NWGameSpace> ShootArrow(NWGameSpace game)
         {
             var player = game.Player;
             var arrows = player.FindItem("Arrow");
@@ -48,10 +72,16 @@ namespace NWR.Tests.Integration.Scenarios
             Assert.AreEqual(count - 1, arrows.Count);
             Assert.IsTrue(arrows.InUse);
             Assert.AreSame(arrows, player.FindItem("Arrow"));
-            Console.WriteLine("OK  Woodsman fired one arrow, {0} still equipped", arrows.Count);
+            return loaded => {
+                var remaining = loaded.Player.FindItem("Arrow");
+                Assert.AreEqual(count - 1, remaining.Count);
+                Assert.IsTrue(remaining.InUse);
+                Assert.AreSame(loaded.Player.FindItem("LongBow"), loaded.Player.PrimaryWeapon);
+                Console.WriteLine("OK  Woodsman fired one arrow, {0} still equipped", remaining.Count);
+            };
         }
 
-        private static void IdentifyItem(Player player)
+        private static Action<NWGameSpace> IdentifyItem(Player player)
         {
             Item scroll = null, target = null;
             for (int i = 0; i < player.Items.Count; i++) {
@@ -67,24 +97,41 @@ namespace NWR.Tests.Integration.Scenarios
             Assert.AreEqual(-1, player.Items.IndexOf(scroll));
             Assert.IsTrue(target.Identified);
             Assert.IsNotNull(player.Memory.Find(target.Entry.Sign));
-            Console.WriteLine("OK  Sage identified {0} with the starting scroll", target.Entry.Sign);
+            int index = player.Items.IndexOf(target);
+            string sign = target.Entry.Sign;
+            int refs = ((Knowledge)player.Memory.Find(sign)).RefsCount;
+            return loaded => {
+                var saved = loaded.Player.Items[index];
+                Assert.AreEqual(sign, saved.Entry.Sign);
+                Assert.IsTrue(saved.Identified);
+                var knowledge = (Knowledge)loaded.Player.Memory.Find(sign);
+                Assert.IsNotNull(knowledge);
+                Assert.AreEqual(saved.CLSID, knowledge.ID);
+                Assert.AreEqual(refs, knowledge.RefsCount);
+                Console.WriteLine("OK  Sage identified {0} and retained the knowledge", sign);
+            };
         }
 
-        private static void SetRecall(Player player)
+        private static Action<NWGameSpace> SetRecall(Player player)
         {
             Assert.AreEqual(5, player.MPCur);
             Assert.IsNull(player.Memory.Find("RecallPos"));
             player.UseSpell(EffectID.eid_SetRecall, null);
+            CheckMarker(player);
+            return loaded => CheckMarker(loaded.Player);
+        }
+
+        private static void CheckMarker(Player player)
+        {
             Assert.AreEqual(4, player.MPCur);
             var marker = (RecallPos)player.Memory.Find("RecallPos");
             Assert.IsNotNull(marker);
             Assert.AreEqual(player.LayerID, marker.Layer);
             Assert.AreEqual(player.Field, marker.Field);
             Assert.AreEqual(player.Location, marker.Pos);
-            Console.WriteLine("OK  Conjurer spent one MP and marked the starting tile");
         }
 
-        private static void DrinkSpeedPotion(NWGameSpace game)
+        private static Action<NWGameSpace> DrinkSpeedPotion(NWGameSpace game)
         {
             Player player = game.Player;
             var potion = player.FindItem("Potion_Speed");
@@ -101,13 +148,23 @@ namespace NWR.Tests.Integration.Scenarios
             int duration = effect.Duration;
             Assert.Greater(duration, 1);
             Assert.LessOrEqual(duration, 100);
-            TestWorld.RunTurns(game, duration - 1);
-            Assert.AreSame(effect, player.Effects.FindEffectByID(id));
-            Assert.AreEqual(1, effect.Duration);
-            TestWorld.RunTurns(game, 1);
-            Assert.IsNull(player.Effects.FindEffectByID(id));
-            Assert.AreEqual(speed, player.Speed);
-            Console.WriteLine("OK  Alchemist consumed speed potion and returned to speed {0} after {1} waits", speed, duration);
+            int magnitude = effect.Magnitude;
+            return loaded => {
+                var saved = loaded.Player;
+                var restored = saved.Effects.FindEffectByID(id);
+                Assert.IsNotNull(restored, "speed effect lost on reload");
+                Assert.AreEqual(duration, restored.Duration);
+                Assert.AreEqual(magnitude, restored.Magnitude);
+                Assert.AreEqual(speed + magnitude, saved.Speed);
+                // Magnitude decays during the effect. Check the timer independently.
+                TestWorld.RunTurns(loaded, duration - 1);
+                Assert.AreSame(restored, saved.Effects.FindEffectByID(id));
+                Assert.AreEqual(1, restored.Duration);
+                TestWorld.RunTurns(loaded, 1);
+                Assert.IsNull(saved.Effects.FindEffectByID(id));
+                Assert.AreEqual(speed, saved.Speed);
+                Console.WriteLine("OK  Alchemist speed returned to {0} after {1} waits", speed, duration);
+            };
         }
     }
 }
