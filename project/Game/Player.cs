@@ -1024,6 +1024,7 @@ namespace NWR.Game
         public override void TransferTo(int layerID, int fX, int fY, int pX, int pY, ExtRect area, bool obligatory, bool controlled)
         {
             try {
+                ResolveTransferField(layerID, ref fX, ref fY);
                 NWField field = Space.GetField(layerID, fX, fY);
                 if (field == null) {
                     throw new Exception("Field not found: " + layerID + " " + fX + "," + fY);

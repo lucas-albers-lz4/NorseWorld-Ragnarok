@@ -16,6 +16,8 @@ namespace NWR.Tests.Integration
             @"loadPlayer(\.io)?\(\):",
             @"journalLoad\(\): fail",
             @"Journal\.(load|save)\(\):",
+            @"Effect\.invokeEffect\(\):",
+            @"(Player|NWCreature)\.transferTo\(\)",
             @"EffectsList\.execute\(\):",
             @"NWGameSpace\.(doGameTurn|processGameStep)\(\):",
             @"Critical error"

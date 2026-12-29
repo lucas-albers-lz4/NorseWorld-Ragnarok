@@ -7,6 +7,7 @@ using NWR.Creatures.Brain.Goals;
 using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
+using NWR.Items;
 using NWR.Tests.Integration.Scenarios;
 using NWR.Universe;
 using ZRLib.Core;
@@ -18,6 +19,87 @@ namespace NWR.Tests.Integration
     {
         private const int Slot = SaveLoadScenarios.TestSlot;
         private static readonly string Root = AppDomain.CurrentDomain.BaseDirectory;
+
+        private static void UseTravelItem(NWGameSpace game, Item item)
+        {
+            var player = game.Player;
+            var origin = player.CurrentField;
+            int x = player.PosX, y = player.PosY, turn = player.Turn;
+            game.DoPlayerAction(CreatureAction.caItemUse, item.UID);
+            Assert.IsNull(((TestHost)GlobalVars.nwrHost).PendingTarget);
+            game.ProcessGameStep();
+            Assert.AreEqual(turn + 1, player.Turn);
+            Assert.AreEqual(CreatureState.Alive, player.State);
+            Assert.AreNotSame(player, origin.FindCreature(x, y));
+            if (origin != player.CurrentField) Assert.AreEqual(-1, origin.Creatures.IndexOf(player));
+            Assert.AreSame(player, player.CurrentField.FindCreature(player.PosX, player.PosY));
+            Assert.IsTrue(player.CurrentField.Visited);
+            Assert.IsTrue(player.CanMove(player.CurrentField, player.PosX, player.PosY));
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
+        private static void ReadTraveling(ItemState state, bool drinkMead)
+        {
+            using (new SeededEngine(58)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                string snapshot;
+                using (var game = Load()) {
+                    var player = game.Player;
+                    var village = player.CurrentField;
+                    var scroll = TestWorld.SpawnItem(player, "Scroll_Traveling", 1, true);
+                    scroll.State = state;
+                    if (drinkMead) {
+                        var mead = TestWorld.SpawnItem(player, "Potion_Mead", 1, true);
+                        mead.State = ItemState.is_Normal;
+                        game.DoPlayerAction(CreatureAction.caItemUse, mead.UID);
+                        game.ProcessGameStep();
+                        Assert.AreEqual(1, player.Turn);
+                        Assert.IsNull(player.FindItem("Potion_Mead"));
+                    }
+                    Assert.AreEqual(drinkMead, player.Confused);
+                    UseTravelItem(game, scroll);
+                    Assert.IsNull(player.FindItem("Scroll_Traveling"));
+                    if (drinkMead || state == ItemState.is_Cursed) {
+                        // This seed takes the random branch out of the village.
+                        Assert.AreNotSame(village, player.CurrentField);
+                        Assert.AreEqual(drinkMead ? GlobalVars.Land_Caves : GlobalVars.Land_Alfheim,
+                            player.CurrentField.LandID);
+                    } else {
+                        Assert.AreSame(village, player.CurrentField);
+                    }
+                    Console.WriteLine("Traveling {0}, mead {1}: {2} {3} {4}", state, drinkMead,
+                        player.LayerID, player.Field, player.Location);
+                    snapshot = PlayerSnapshot.Describe(player);
+                    game.SaveGame(Slot);
+                }
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                using (var game = Load()) {
+                    var player = game.Player;
+                    Assert.AreEqual(snapshot, PlayerSnapshot.Describe(player));
+                    Assert.IsNull(player.FindItem("Scroll_Traveling"));
+                    Assert.AreSame(player, player.CurrentField.FindCreature(player.PosX, player.PosY));
+                }
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
+        public void Traveling_NormalStaysInVillage()
+        {
+            ReadTraveling(ItemState.is_Normal, false);
+        }
+
+        [Test]
+        public void Traveling_CursedChangesField()
+        {
+            ReadTraveling(ItemState.is_Cursed, false);
+        }
+
+        [Test]
+        public void Traveling_AfterMeadChangesField()
+        {
+            ReadTraveling(ItemState.is_Normal, true);
+        }
 
         internal static void LaunchShip(NWGameSpace game, int direction)
         {

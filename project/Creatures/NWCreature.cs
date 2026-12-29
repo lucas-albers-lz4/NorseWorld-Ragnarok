@@ -4175,32 +4175,31 @@ namespace NWR.Creatures
             PrepareItems();
         }
 
+        // The player also needs the destination field before moving, for party travel.
+        protected void ResolveTransferField(int layerID, ref int fX, ref int fY)
+        {
+            if (fX < 0 || fY < 0) {
+                NWLayer layer = Space.GetLayerByID(layerID);
+                fX = RandomHelper.GetRandom(layer.W);
+                fY = RandomHelper.GetRandom(layer.H);
+            }
+        }
+
         public virtual void TransferTo(int layerID, int fX, int fY, int pX, int pY, ExtRect area, bool obligatory, bool controlled)
         {
             try {
-                if (fX < 0 || fY < 0 || pX < 0 || pY < 0) {
+                ResolveTransferField(layerID, ref fX, ref fY);
+                if (pX < 0 || pY < 0) {
                     NWLayer lr = Space.GetLayerByID(layerID);
-                    int tries = 10;
-                    bool res;
-                    do {
-                        if (fX < 0 || fY < 0) {
-                            fX = RandomHelper.GetRandom(lr.W);
-                            fY = RandomHelper.GetRandom(lr.H);
+                    NWField field = lr.GetField(fX, fY);
+                    for (int tries = 0; tries < 10; tries++) {
+                        ExtPoint pos = SearchRndLocation(field, area);
+                        if (!pos.IsEmpty) {
+                            pX = pos.X;
+                            pY = pos.Y;
+                            break;
                         }
-
-                        if (pX < 0 || pY < 0) {
-                            NWField fld = lr.GetField(fX, fY);
-                            ExtPoint pos = SearchRndLocation(fld, area);
-                            res = (!pos.IsEmpty);
-                            if (res) {
-                                pX = pos.X;
-                                pY = pos.Y;
-                            }
-                        } else {
-                            res = true;
-                        }
-                        tries--;
-                    } while (!res && tries > 0);
+                    }
                 }
 
                 if (pX < 0 || pY < 0) {
