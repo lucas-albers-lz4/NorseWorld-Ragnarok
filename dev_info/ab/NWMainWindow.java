@@ -7,6 +7,7 @@ import nwr.effects.EffectExt;
 import nwr.effects.EffectID;
 import nwr.effects.InvokeMode;
 import nwr.engine.SoundEngine;
+import nwr.gui.IInputAcceptProc;
 
 /**
  * Message sink for the headless v0.11 effect probes. Compiled only into the
@@ -14,6 +15,7 @@ import nwr.engine.SoundEngine;
  */
 public final class NWMainWindow {
     private TargetObj pendingTarget;
+    private IInputAcceptProc pendingInput;
     private int messageCount;
 
     private static final class Messages extends jzrlib.core.BaseLocale {
@@ -70,6 +72,22 @@ public final class NWMainWindow {
         TargetObj result = pendingTarget;
         pendingTarget = null;
         return result;
+    }
+
+    public void hideInventory() { }
+
+    public void showInput(String caption, IInputAcceptProc accept) {
+        if (pendingInput != null) throw new IllegalStateException("Unanswered text input");
+        pendingInput = accept;
+    }
+
+    public boolean hasInput() { return pendingInput != null; }
+
+    public void answer(String input) {
+        if (pendingInput == null) throw new IllegalStateException("No pending text input");
+        IInputAcceptProc accept = pendingInput;
+        pendingInput = null;
+        accept.invoke(input);
     }
 
     public void doEvent(EventID event, Object sender, Object receiver, Object data) { }

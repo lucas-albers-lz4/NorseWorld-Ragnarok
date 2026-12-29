@@ -1,4 +1,6 @@
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Collections;
 
 import nwr.core.types.AbilityID;
 import nwr.core.types.AttackKind;
@@ -119,6 +121,13 @@ public class DumpJavaConstants {
         System.out.println("temple:release-last=" + temple(new NWGameSpace(null), "SSR", false));
         System.out.println("temple:kill-then-sacrifice=" + temple(new NWGameSpace(null), "RKSS", false));
         System.out.println("temple:kill-then-release=" + temple(new NWGameSpace(null), "RKSR", false));
+        NWGameSpace wishGame = new NWGameSpace(null);
+        if (!new nwr.core.Locale().setLang("English"))
+            throw new IllegalStateException("Cannot load the Java English item names");
+        System.out.println("wish:wand-lifecycle=" + wish(wishGame, true,
+                "amulet of Sertrud Eye", "Mjollnir", "unknown wishing test item"));
+        System.out.println("wish:multiword-quantity=" + wish(wishGame, false, "3 green lump"));
+        System.out.println("wish:invalid-multiword-quantity=" + wish(wishGame, false, "3 green unknown"));
     }
 
     private static String temple(NWGameSpace game, String choices, boolean deliver) throws ReflectiveOperationException {
@@ -473,6 +482,45 @@ public class DumpJavaConstants {
     private static String protectionState(MeleeProbe attacker, NWCreature target) {
         return attacker.damageAgainst(target) + "/" + carriedCount(target, "Potion_Invulnerability")
                 + "/" + carriedCount(target, "Vial") + "/" + target.getEffects().getCount();
+    }
+
+    private static String wish(NWGameSpace game, boolean exhaust, String... answers) {
+        Player hero = game.getPlayer();
+        NWField field = game.getField(GlobalVars.Layer_Midgard, 0, 0);
+        field.getTile(2, 2).Background = PlaceID.pid_Floor;
+        hero.setGlobalPos(GlobalVars.Layer_Midgard, 0, 0, true);
+        hero.setPos(2, 2);
+        hero.setCLSID(GlobalVars.cid_Viking);
+        hero.setState(CreatureState.csAlive);
+        Item wand = give(hero, "Wand_Wishing", answers.length);
+        wand.setIdentified(false);
+        java.util.StringJoiner trace = new java.util.StringJoiner(">");
+        trace.add(wishState(hero));
+        for (String answer : answers) {
+            hero.useItem(wand, null);
+            trace.add(wishState(hero));
+            GlobalVars.nwrWin.answer(answer);
+            trace.add(wishState(hero));
+        }
+        if (exhaust) {
+            hero.useItem(wand, null);
+            trace.add(wishState(hero));
+        }
+        hero.getItems().clear();
+        return trace.toString();
+    }
+
+    private static String wishState(Player hero) {
+        Item wand = hero.findItem("Wand_Wishing");
+        ArrayList<String> awards = new ArrayList<>();
+        for (int i = 0; i < hero.getItems().getCount(); i++) {
+            Item item = hero.getItems().getItem(i);
+            if (item != wand) awards.add(item.getEntry().Sign + ":" + item.Count);
+        }
+        Collections.sort(awards);
+        String charges = wand == null ? "gone/-" : wand.Bonus + "/" + wand.getIdentified();
+        return charges + "/" + GlobalVars.nwrWin.hasInput() + "/"
+                + (awards.isEmpty() ? "-" : String.join(",", awards));
     }
 
     private static int carriedCount(NWCreature creature, String sign) {

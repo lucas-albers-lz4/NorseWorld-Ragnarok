@@ -8,7 +8,7 @@ seven Java/C# turn-eligibility cases, three speed traces, three recovery
 traces, four shop price traces, two movement traces, one Phasing trace,
 two melee calculations, four shooting traces, three resistance traces,
 four targeting traces, seven travel requests, seven Recharging traces,
-five Aspenth weapon eligibility checks, one Second Life trace, two dragon
+three Wishing traces, five Aspenth weapon eligibility checks, one Second Life trace, two dragon
 meal traces, one Invulnerability trace, one Displacement trace, five Temple
 decision traces, a Gungnir hand-in and C# metadata / item / save-load
 operations.
@@ -125,6 +125,24 @@ on one wishing wand starting at 14 charges. The trace compares exact
 inventory values through 17 charges. SDL cancellation, random charge
 rolls and world turns are outside these checks.
 
+The Wishing traces give a bare Viking on Midgard floor one normal,
+unidentified wand. Record carried charges, identification, whether the
+text prompt is pending, and awarded item signs and counts. With three
+charges, request the amulet of Sertrud Eye, Mjollnir and an unknown item
+in that order. Both engines identify the wand and spend a charge when
+the prompt opens. The first answer gives one Eye. Mjollnir gives one
+BlackSword. The unknown name grants nothing. Another activation removes
+the zero-charge wand without opening a prompt.
+
+With a fresh one-charge wand, request `3 green lump`. Both engines grant
+three GreenLump. Repeat with `3 green unknown`. Both spend the charge.
+Java v0.11 reads only the first word after the count and grants three
+GreenLump. C# uses the entire name and grants nothing. This known
+difference has exact inventory expectations for each engine. The Java
+probe uses the distribution's English item names. The text input stub
+captures and invokes the game's callback. The traces omit native input,
+message text, random award properties, world turns and save/load.
+
 The private Java helper classpath substitutes a headless window for the
 SDL window. It loads message templates, accepts event notifications from
 item use and damage and captures the item request from the Java player.
@@ -225,7 +243,7 @@ save/load. The C# route fixtures cover those operations separately.
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 75 checks, including two known text differences
-and the known worn ring difference.
+fresh private report with all 78 checks, including two known text
+differences, worn ring resistance and invalid Wishing quantity input.
 
 See also: ../../ab-test-java-vs-cs.txt

@@ -20,7 +20,7 @@ using ZRLib.Core;
 namespace NWR.Tests.Integration.Scenarios
 {
     /// <summary>
-    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement, phasing, melee, shooting, resistance, targeting, travel requests, recharging, weapon eligibility against Aspenth, Second Life, dragon meals, Invulnerability, Displacement and Temple captive decisions.
+    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement, phasing, melee, shooting, resistance, targeting, travel requests, recharging, wishing, weapon eligibility against Aspenth, Second Life, dragon meals, Invulnerability, Displacement and Temple captive decisions.
     /// The remaining gameplay snapshots run only on C#.
     /// </summary>
     public static class DifferentialScenarios
@@ -292,6 +292,7 @@ namespace NWR.Tests.Integration.Scenarios
             CompareDragonRingMeals(stdout, game, checks);
             CompareInvulnerability(stdout, game, checks);
             ComparePhasing(stdout, game, checks);
+            CompareWishing(stdout, game, checks);
             CompareDisplacement(stdout, game, checks);
             CompareTemple(stdout, game, checks, "sacrifice-all", "SSS",
                 "start/0/0/0/0>sacrificed/0/0/0/0>sacrificed/0/0/0/0>sacrificed/0/0/1/1", deliver: true);
@@ -766,6 +767,86 @@ namespace NWR.Tests.Integration.Scenarios
         {
             return attacker.DamageAgainst(target) + "/" + CarriedCount(target, "Potion_Invulnerability")
                 + "/" + CarriedCount(target, "Vial") + "/" + target.Effects.Count;
+        }
+
+        private static void CompareWishing(string stdout, NWGameSpace game, List<DiffCheck> checks)
+        {
+            Player hero = game.Player;
+            hero.CLSID = GlobalVars.cid_Viking;
+            hero.SetGlobalPos(GlobalVars.Layer_Midgard, 0, 0, true);
+            hero.SetPos(2, 2);
+            hero.CurrentField.GetTile(2, 2).Background = PlaceID.pid_Floor;
+            hero.State = CreatureState.Alive;
+
+            const string eye = "Amulet_SertrudEye:1";
+            const string eyeAndSword = eye + ",BlackSword:1";
+            const string lifecycle = "3/false/false/->2/true/true/->2/true/false/" + eye
+                + ">1/true/true/" + eye + ">1/true/false/" + eyeAndSword
+                + ">0/true/true/" + eyeAndSword + ">0/true/false/" + eyeAndSword
+                + ">gone/-/false/" + eyeAndSword;
+            const string quantity = "1/false/false/->0/true/true/->0/true/false/";
+            try {
+                CheckWish(stdout, checks, "wand-lifecycle", lifecycle, lifecycle,
+                    WishTrace(hero, true, "amulet of Sertrud Eye", "Mjollnir", "unknown wishing test item"));
+                CheckWish(stdout, checks, "multiword-quantity", quantity + "GreenLump:3", quantity + "GreenLump:3",
+                    WishTrace(hero, false, "3 green lump"));
+                CheckWish(stdout, checks, "invalid-multiword-quantity", quantity + "GreenLump:3", quantity + "-",
+                    WishTrace(hero, false, "3 green unknown"));
+            } finally {
+                hero.LeaveField();
+            }
+        }
+
+        private static void CheckWish(string stdout, List<DiffCheck> checks, string scenario,
+                                      string expectedJava, string expectedCsharp, string cs)
+        {
+            string key = "wish:" + scenario;
+            string java = ParseStrKV(stdout, key);
+            string detail = "charges/identified/prompt/awards " + java;
+            if (expectedJava != expectedCsharp) {
+                detail = "KNOWN_DIFF quantity with an invalid name, Java " + java + " vs C# " + cs;
+            }
+            checks.Add(java == expectedJava && cs == expectedCsharp
+                ? DiffCheck.Pass(key, detail)
+                : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs
+                    + ", expected Java " + expectedJava + " and C# " + expectedCsharp));
+        }
+
+        private static string WishTrace(Player hero, bool exhaust, params string[] answers)
+        {
+            var host = (TestHost)GlobalVars.nwrHost;
+            Item wand = Give(hero, "Wand_Wishing", answers.Length);
+            wand.Identified = false;
+            try {
+                var trace = new List<string> { WishState(hero, host) };
+                foreach (string answer in answers) {
+                    hero.UseItem(wand, null);
+                    trace.Add(WishState(hero, host));
+                    host.Answer(answer);
+                    trace.Add(WishState(hero, host));
+                }
+                if (exhaust) {
+                    hero.UseItem(wand, null);
+                    trace.Add(WishState(hero, host));
+                }
+                return string.Join(">", trace);
+            } finally {
+                hero.Items.Clear();
+            }
+        }
+
+        private static string WishState(Player hero, TestHost host)
+        {
+            Item wand = hero.FindItem("Wand_Wishing");
+            var awards = new List<string>();
+            for (int i = 0; i < hero.Items.Count; i++) {
+                Item item = hero.Items[i];
+                if (item != wand) awards.Add(item.Entry.Sign + ":" + item.Count);
+            }
+            awards.Sort(StringComparer.Ordinal);
+            string charges = wand == null ? "gone/-" : wand.Bonus + "/" + wand.Identified.ToString().ToLowerInvariant();
+            return charges + "/" + (host.PendingInput != null).ToString().ToLowerInvariant() + "/"
+                + (awards.Count == 0 ? "-" : string.Join(",", awards));
         }
 
         private static int CarriedCount(NWCreature creature, string sign)
