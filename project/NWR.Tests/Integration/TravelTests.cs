@@ -480,7 +480,11 @@ namespace NWR.Tests.Integration
                     CheckDisk(player, x, y, 1);
                     TestWorld.RunTurns(game, 1);
                     CheckDisk(player, x, y, 2);
+                    // The random landing in Grynr Halls can be beside a FireDragon.
+                    // Isolate disk departure from its breath on the arrival turn.
+                    player.SetAbility(AbilityID.Resist_Heat, 1);
                     FieldPlay.CrossToHalls(game);
+                    Assert.AreSame(player, player.CurrentField.FindCreature(player.PosX, player.PosY));
                 }
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
