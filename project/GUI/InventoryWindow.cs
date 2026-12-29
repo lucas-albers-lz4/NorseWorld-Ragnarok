@@ -283,6 +283,7 @@ namespace NWR.GUI
         private void OnBtnPay(object sender)
         {
             GlobalVars.nwrGame.Player.PayDebt(Collocutor);
+            UpdateEquipmentLists();
         }
 
         private void DropInvItem(Item aItem, bool aUnequip)

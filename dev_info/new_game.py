@@ -280,3 +280,53 @@ def temple(driver, dev, pixels):
         step(f"save {slot}")
     subprocess.run(["mono", "NWR.Tests.exe", "verify-temple"], check=True, timeout=30)
     print("OK  Releasing Agnar summoned Vidur. Sacrificing him instead dropped Gungnir.")
+
+
+def shops(driver, dev):
+    import shutil
+    shutil.copytree(dev / "fixtures/save/slot8", Path("dev_info/fixtures/save/slot8"))
+    subprocess.run(["mono", "NWR.Tests.exe", "prepare-shops"], check=True, timeout=45)
+    shutil.copytree("save", driver.folder / "seed")
+
+    def step(line):
+        return driver.command(line, False)
+
+    def checkpoint(slot):
+        step("shot")
+        step("click 552 442")
+        step(f"save {slot}")
+
+    def pay(slot, paid):
+        step("relaunch")
+        step(f"load {slot}")
+        step("key i")
+        step("shot")
+        step("click 445 441")
+        checkpoint(paid)
+
+    step("load 8")
+    step("key i")
+    step("drag 130 256 463 176")  # Eye costs more than the initial purse.
+    checkpoint(6)
+    step("key i")
+    step("drag 439 76 142 333")  # Sell the fortress scroll.
+    step("shot")
+    step("drag 130 256 463 176")
+    checkpoint(9)
+    pay(9, 7)
+
+    step("relaunch")
+    step("load 5")
+    step("key i")
+    step("drag 130 316 463 176")  # Iron shield at the village smithy.
+    checkpoint(4)
+    pay(4, 3)
+    step("key i")
+    step("drag 432 56 120 150")  # Equip the purchased shield after the paid save.
+    checkpoint(2)
+    before, after = read_player(3), read_player(2)
+    if (after["armor"] != before["armor"] + 4 or after["turn"] != before["turn"] + 1 or
+            not any(i["sign"] == "IronShield" and i["equipped"] for i in after["items"])):
+        raise RuntimeError("Expected one turn to equip the paid shield for four armor")
+    subprocess.run(["mono", "NWR.Tests.exe", "verify-shops"], check=True, timeout=45)
+    print("OK  Bazaar and smithy purchases, debt on reload, both purses and smithy exits")

@@ -198,7 +198,7 @@ namespace NWR.Tests.Integration
             return count;
         }
 
-        public static Action<NWGameSpace> BuyArmor(NWGameSpace game, bool needBow, bool optional = false)
+        internal static Item FindArmor(NWGameSpace game, bool needBow, bool optional = false)
         {
             var hero = game.Player;
             var scroll = hero.FindItem("Scroll_Enchantment");
@@ -206,11 +206,18 @@ namespace NWR.Tests.Integration
             int reserve = 0;
             if (needBow && hero.FindItem("LongBow") == null) reserve += BowBudget;
             if (needBow && hero.FindItem("Arrow") == null) reserve += ArrowBudget;
-            Item armor = FindStock(game, "armor", item => {
+            return FindStock(game, "armor", item => {
                 int upgrade = ArmorGain(hero, item);
                 // Only some armor kinds apply the enchantment bonus to defense.
                 return upgrade > 0 && scroll != null && item.DefenceBonus ? upgrade + 5 : upgrade;
             }, reserve, optional);
+        }
+
+        public static Action<NWGameSpace> BuyArmor(NWGameSpace game, bool needBow, bool optional = false)
+        {
+            var hero = game.Player;
+            var scroll = hero.FindItem("Scroll_Enchantment");
+            Item armor = FindArmor(game, needBow, optional);
             if (armor == null) return null;
             var part = armor.EquipmentKind;
             var old = hero.GetItemByEquipmentKind(part);

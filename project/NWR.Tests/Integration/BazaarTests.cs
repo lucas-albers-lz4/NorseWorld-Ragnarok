@@ -112,6 +112,16 @@ namespace NWR.Tests.Integration
             return till;
         }
 
+        internal static Item VisitShop(NWGameSpace game)
+        {
+            Assert.IsNull(game.GetField(GlobalVars.Layer_GodsFortress, 0, 0).FindCreature(33, 14));
+            game.Player.TransferTo(GlobalVars.Layer_GodsFortress, 0, 0, 33, 14, StaticData.MapArea, true, false);
+            var scroll = CollectScroll(game);
+            Assert.IsNull(game.GetField(GlobalVars.Layer_Svartalfheim3, 2, 2).FindCreature(11, 3));
+            game.Player.TransferTo(GlobalVars.Layer_Svartalfheim3, 2, 2, 11, 3, StaticData.MapArea, true, false);
+            return scroll;
+        }
+
         [Test]
         public void SellEnchantmentAndBuyThreeEyes()
         {
@@ -121,12 +131,7 @@ namespace NWR.Tests.Integration
             using (var game = HarnessBootstrap.Init(root)) {
                 SaveLoadScenarios.CopyFixtureToSlot(root, "slot8", slot);
                 game.LoadGame(slot);
-                Assert.IsNull(game.GetField(GlobalVars.Layer_GodsFortress, 0, 0).FindCreature(33, 14));
-                game.Player.TransferTo(GlobalVars.Layer_GodsFortress, 0, 0, 33, 14, StaticData.MapArea, true, false);
-                var scroll = CollectScroll(game);
-                Assert.IsNull(game.GetField(GlobalVars.Layer_Svartalfheim3, 2, 2).FindCreature(11, 3));
-                game.Player.TransferTo(GlobalVars.Layer_Svartalfheim3, 2, 2, 11, 3, StaticData.MapArea, true, false);
-                till = BuyEyes(game, scroll);
+                till = BuyEyes(game, VisitShop(game));
                 game.SaveGame(slot);
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }

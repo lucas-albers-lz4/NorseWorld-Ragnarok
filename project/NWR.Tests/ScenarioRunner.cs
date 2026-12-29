@@ -42,6 +42,14 @@ namespace NWR.Tests
         public static int Run(string[] args)
         {
             string repoRoot = ResolveRepoRoot(args);
+            if (args.Length == 1 && args[0] == "prepare-shops") {
+                ShopScenarios.Prepare(repoRoot);
+                return 0;
+            }
+            if (args.Length == 1 && args[0] == "verify-shops") {
+                ShopScenarios.Verify(repoRoot);
+                return 0;
+            }
             if (args.Length == 2 && (args[0] == "forest-route" || args[0] == "shop-forest-route")) {
                 TravelTests.ForestRoute(args[1], 0, requireXP: false, shop: args[0] == "shop-forest-route");
                 return 0;

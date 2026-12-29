@@ -90,6 +90,7 @@
     <Compile Include="Integration\Scenarios\EdgeCaseScenarios.cs" />
     <Compile Include="Integration\Scenarios\FuzzScenarios.cs" />
     <Compile Include="Integration\Scenarios\DialogScenarios.cs" />
+    <Compile Include="Integration\Scenarios\ShopScenarios.cs" />
     <Compile Include="Integration\Scenarios\StarterActions.cs" />
     <Compile Include="Integration\DialogScript.cs" />
     <Compile Include="Integration\Dsl\TestsScenarioEnv.cs" />
