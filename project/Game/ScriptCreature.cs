@@ -38,6 +38,16 @@ namespace NWR.Game
             return fCreature.TransferItem(target, sign);
         }
 
+        public bool sacrificeVictim()
+        {
+            return fCreature.SacrificeVictim();
+        }
+
+        public bool freeVictim()
+        {
+            return fCreature.FreeVictim();
+        }
+
         public bool isFieldCleared()
         {
             return fCreature.FieldCleared;

@@ -60,6 +60,8 @@
     <Compile Include="Effects\LycanthropyEffectsTests.cs" />
     <Compile Include="Quests\QuestAcquisitionTests.cs" />
     <Compile Include="Quests\ArtifactRouteTests.cs" />
+    <Compile Include="Quests\SacrificeRouteTests.cs" />
+    <Compile Include="Quests\VidurRouteTests.cs" />
     <Compile Include="Quests\QuestCoreTests.cs" />
     <Compile Include="Quests\QuestHandinTests.cs" />
     <Compile Include="Quests\QuestValidationTests.cs" />

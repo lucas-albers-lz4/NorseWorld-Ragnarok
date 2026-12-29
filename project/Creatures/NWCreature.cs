@@ -4461,6 +4461,12 @@ namespace NWR.Creatures
             }
         }
 
+        private bool IsCaptive()
+        {
+            return State == CreatureState.Alive && (CLSID == GlobalVars.cid_Agnar ||
+                CLSID == GlobalVars.cid_Haddingr || CLSID == GlobalVars.cid_Ketill);
+        }
+
         /// 
         /// <summary>
         /// <b>Need for scripting</b>.
@@ -4468,6 +4474,10 @@ namespace NWR.Creatures
         /// </summary>
         public bool SacrificeVictim()
         {
+            if (!IsCaptive()) {
+                return false;
+            }
+
             Player player = Space.Player;
 
             Space.SetVolatileState(CLSID, VolatileState.Destroyed);
@@ -4490,6 +4500,10 @@ namespace NWR.Creatures
         /// </summary>
         public bool FreeVictim()
         {
+            if (!IsCaptive()) {
+                return false;
+            }
+
             Player player = Space.Player;
 
             InitEx(GlobalVars.cid_Norseman, true, false);
