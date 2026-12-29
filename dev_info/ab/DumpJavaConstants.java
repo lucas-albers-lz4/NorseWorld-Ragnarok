@@ -12,6 +12,7 @@ import nwr.effects.EffectAction;
 import nwr.effects.EffectID;
 import nwr.effects.EffectExt;
 import nwr.effects.EffectsFactory;
+import nwr.effects.EffectsData;
 import nwr.effects.EffectParams;
 import nwr.effects.InvokeMode;
 import nwr.game.NWGameSpace;
@@ -68,10 +69,55 @@ public class DumpJavaConstants {
         for (String sign : new String[] { "Ocarina", "GlassOcarina", "Skidbladnir", "Scroll_Traveling" }) {
             System.out.println("target:" + sign + "=" + target(sign, 0) + "," + target(sign, 1));
         }
+        GlobalVars.Layer_Midgard = GlobalVars.nwrBase.findEntryBySign("Layer_Midgard").GUID;
+        GlobalVars.Layer_Svartalfheim3 = GlobalVars.nwrBase.findEntryBySign("Layer_Caves3").GUID;
+        GlobalVars.Layer_Crossroads = GlobalVars.nwrBase.findEntryBySign("Layer_Crossroads").GUID;
+        GlobalVars.dbLayers = new nwr.core.IntList();
+        GlobalVars.dbLayers.add(GlobalVars.nwrBase.findEntryBySign("Layer_Asgard").GUID);
+        travel("normal", "Scroll_Traveling", "Layer_Caves2", ItemState.is_Normal, false);
+        travel("cursed", "Scroll_Traveling", "Layer_Caves2", ItemState.is_Cursed, false);
+        travel("blessed", "Scroll_Traveling", "Layer_Caves2", ItemState.is_Blessed, false);
+        travel("confused", "Scroll_Traveling", "Layer_Caves2", ItemState.is_Normal, true);
+        travel("blessed-confused", "Scroll_Traveling", "Layer_Caves2", ItemState.is_Blessed, true);
+        travel("to-bazaar", "Scroll_Transport", "Layer_GodsFortress", ItemState.is_Normal, false);
+        travel("to-village", "Scroll_Transport", "Layer_Caves3", ItemState.is_Normal, false);
         GlobalVars.nwrWin = new nwr.main.NWMainWindow();
         System.out.println("recharge:empty=" + recharge("none", 0));
         System.out.println("recharge:charged=" + recharge("none", 2));
         System.out.println("recharge:confused=" + recharge("Confusion", 2));
+    }
+
+    // Stop at the first transfer request, before any world or map callbacks.
+    private static final class TransferRequest extends RuntimeException {
+        TransferRequest(String trace) { super(trace); }
+    }
+
+    private static final class TravelProbe extends NWCreature {
+        TravelProbe() { super(null, null); }
+
+        @Override public boolean isPlayer() { return true; }
+
+        @Override public void transferTo(int layer, int fx, int fy, int px, int py, jzrlib.core.Rect area,
+                                         boolean obligatory, boolean controlled) {
+            throw new TransferRequest(layer + "/" + fx + "/" + fy + "/" + px + "/" + py
+                    + "/" + (obligatory ? 1 : 0) + "/" + (controlled ? 1 : 0));
+        }
+    }
+
+    private static void travel(String scenario, String sign, String origin, ItemState state, boolean confused) {
+        TravelProbe reader = new TravelProbe();
+        reader.LayerID = GlobalVars.nwrBase.findEntryBySign(origin).GUID;
+        if (confused) addEffects(reader, "Confusion");
+        Item scroll = give(reader, sign, 0);
+        scroll.State = state;
+        EffectID id = scroll.getEntry().Effects[0].EffID;
+        try {
+            EffectsData.dbEffectProcs[id.getValue()].Proc.invoke(id, reader, scroll, state, InvokeMode.im_Use, null);
+        } catch (TransferRequest request) {
+            System.out.println("travel:" + scenario + "=" + id + "/" + request.getMessage());
+            return;
+        }
+        throw new IllegalStateException("No travel request for " + scenario);
     }
 
     private static Item give(NWCreature c, String sign, int bonus) {

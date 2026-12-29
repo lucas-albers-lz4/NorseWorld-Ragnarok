@@ -18,7 +18,7 @@ using ZRLib.Core;
 namespace NWR.Tests.Integration.Scenarios
 {
     /// <summary>
-    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement, melee, shooting, resistance, targeting and recharging.
+    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement, melee, shooting, resistance, targeting, travel requests and recharging.
     /// The remaining gameplay snapshots run only on C#.
     /// </summary>
     public static class DifferentialScenarios
@@ -240,6 +240,21 @@ namespace NWR.Tests.Integration.Scenarios
                     : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs));
             }
 
+            // Keep the random-layer branch deterministic without comparing RNGs.
+            var layers = GlobalVars.dbLayers;
+            try {
+                GlobalVars.dbLayers = new IntList { GlobalVars.Layer_Asgard };
+                CompareTravel(stdout, checks, "normal", "Scroll_Traveling", "Layer_Caves2", ItemState.is_Normal, false);
+                CompareTravel(stdout, checks, "cursed", "Scroll_Traveling", "Layer_Caves2", ItemState.is_Cursed, false);
+                CompareTravel(stdout, checks, "blessed", "Scroll_Traveling", "Layer_Caves2", ItemState.is_Blessed, false);
+                CompareTravel(stdout, checks, "confused", "Scroll_Traveling", "Layer_Caves2", ItemState.is_Normal, true);
+                CompareTravel(stdout, checks, "blessed-confused", "Scroll_Traveling", "Layer_Caves2", ItemState.is_Blessed, true);
+                CompareTravel(stdout, checks, "to-bazaar", "Scroll_Transport", "Layer_GodsFortress", ItemState.is_Normal, false);
+                CompareTravel(stdout, checks, "to-village", "Scroll_Transport", "Layer_Caves3", ItemState.is_Normal, false);
+            } finally {
+                GlobalVars.dbLayers = layers;
+            }
+
             foreach (string scenario in new[] { "empty", "charged", "confused" }) {
                 string key = "recharge:" + scenario;
                 string java = ParseStrKV(stdout, key);
@@ -247,6 +262,49 @@ namespace NWR.Tests.Integration.Scenarios
                 checks.Add(java == cs
                     ? DiffCheck.Pass(key, "Java+C# wishing/fire/whip/flute/arrow " + java)
                     : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs));
+            }
+        }
+
+        // Stop at the first transfer request, before any world or map callbacks.
+        private sealed class TransferRequest : Exception
+        {
+            public TransferRequest(string trace) : base(trace) { }
+        }
+
+        private sealed class TravelProbe : NWCreature
+        {
+            public TravelProbe() : base(null, null) { }
+
+            public override bool IsPlayer { get { return true; } }
+
+            public override void TransferTo(int layer, int fx, int fy, int px, int py, ExtRect area,
+                                            bool obligatory, bool controlled)
+            {
+                throw new TransferRequest(layer + "/" + fx + "/" + fy + "/" + px + "/" + py
+                    + "/" + (obligatory ? 1 : 0) + "/" + (controlled ? 1 : 0));
+            }
+        }
+
+        private static void CompareTravel(string stdout, List<DiffCheck> checks, string scenario, string sign,
+                                          string origin, ItemState state, bool confused)
+        {
+            string key = "travel:" + scenario;
+            string java = ParseStrKV(stdout, key);
+            using (var reader = new TravelProbe()) {
+                reader.LayerID = GlobalVars.nwrDB.FindEntryBySign(origin).GUID;
+                if (confused) AddEffects(reader, "Confusion");
+                Item scroll = Give(reader, sign, 0);
+                scroll.State = state;
+                var id = scroll.Entry.Effects[0].EffID;
+                try {
+                    EffectsData.dbEffectProcs[(int)id].Proc(id, reader, scroll, state, InvokeMode.im_Use, null);
+                    checks.Add(DiffCheck.Fail(key, "No C# travel request"));
+                } catch (TransferRequest request) {
+                    string cs = id + "/" + request.Message;
+                    checks.Add(java == cs
+                        ? DiffCheck.Pass(key, "Java+C# effect/layer/field/tile/obligatory/controlled " + java)
+                        : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs));
+                }
             }
         }
 

@@ -9,6 +9,7 @@ using NWR.Game;
 using NWR.Game.Types;
 using NWR.Items;
 using NWR.Tests.Integration.Scenarios;
+using NWR.Tests.Quests;
 using NWR.Universe;
 using ZRLib.Core;
 
@@ -155,6 +156,44 @@ namespace NWR.Tests.Integration
         public void Traveling_AfterMeadChangesField()
         {
             ReadTraveling(ItemState.is_Normal, true);
+        }
+
+        [Test]
+        public void Traveling_MeadOverridesBlessing()
+        {
+            ReadTraveling(ItemState.is_Blessed, true);
+        }
+
+        [Test]
+        public void Transport_OutsideBazaarOnSameLayerReturnsToVillage()
+        {
+            using (new SeededEngine(58)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                string snapshot;
+                using (var game = Load()) {
+                    var player = game.Player;
+                    var village = player.CurrentField;
+                    player.TransferTo(GlobalVars.Layer_GodsFortress, 0, 0, 33, 14, StaticData.MapArea, true, false);
+                    var scroll = QuestAcquisitionTests.CollectAt(player, "Scroll_Transport", 38, 14);
+                    Assert.AreEqual(ItemState.is_Normal, scroll.State);
+                    player.TransferTo(GlobalVars.Layer_Svartalfheim3, 0, 0, -1, -1, StaticData.MapArea, true, false);
+                    Assert.AreSame(game.GetField(GlobalVars.Layer_Svartalfheim3, 0, 0), player.CurrentField);
+                    Assert.AreNotEqual(GlobalVars.Field_Bazaar, player.CurrentField.EntryID);
+                    UseTravelItem(game, scroll);
+                    Assert.AreSame(village, player.CurrentField);
+                    Assert.IsNull(player.FindItem("Scroll_Transport"));
+                    snapshot = PlayerSnapshot.Describe(player);
+                    game.SaveGame(Slot);
+                }
+                using (var game = Load()) {
+                    var player = game.Player;
+                    Assert.AreEqual(snapshot, PlayerSnapshot.Describe(player));
+                    Assert.AreEqual(GlobalVars.Land_Village, player.CurrentField.LandID);
+                    Assert.AreSame(player, player.CurrentField.FindCreature(player.PosX, player.PosY));
+                    Assert.IsNull(player.FindItem("Scroll_Transport"));
+                }
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
         }
 
         // Seed 5 selects Mimer's Well. It has no legal landing at zero

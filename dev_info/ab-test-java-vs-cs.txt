@@ -161,7 +161,11 @@ Current checks include
  12. Compare the Recharging handler on empty and charged wishing wands
      and a charged wand under Confusion. A headless message sink stands
      in for the Java SDL window. See fixtures/ab/README.txt.
- 13. C# ops (same as issue minimums): player metadata, item spawn, save/load
+ 13. Intercept the first transfer requested by Traveling under five
+     state and Confusion combinations and by Transport from two layers.
+     Both use the registered handler of the scroll's first database
+     effect. See fixtures/ab/README.txt for the single-layer control.
+ 14. C# ops (same as issue minimums): player metadata, item spawn, save/load
      snapshots recorded in the report (Java interactive A/B still manual above)
 
 Setup
@@ -211,6 +215,13 @@ Automated results (2026-12-28)
 | recharge:empty                | PASS   | Wishing/Fire/whip/flute/arrow bonuses 1/3/4/5/6 |
 | recharge:charged              | PASS   | 3/3/4/5/6 |
 | recharge:confused             | PASS   | 0/0/0/0/6 |
+| travel:normal                 | PASS   | Deep Caves (0,0), controlled |
+| travel:cursed                 | PASS   | Asgard, random field, uncontrolled |
+| travel:blessed                | PASS   | Crossroads (0,0), controlled |
+| travel:confused               | PASS   | Same request as cursed |
+| travel:blessed-confused       | PASS   | Same request as cursed |
+| travel:to-bazaar              | PASS   | Gods Fortress to Bazaar (2,2) |
+| travel:to-village             | PASS   | Crypt (0,0) to Midgard (2,2) |
 | cs:player-metadata            | PASS   | Load fixture slot8 → name/hp/items/pos |
 | cs:item-spawn                 | PASS   | Potion_Curing GenItem |
 | cs:save-load-roundtrip        | PASS   | snapshot match after Save+Load |
@@ -244,7 +255,7 @@ Known discrepancies / limits
 - The target checks end before effect invocation. Java v0.11 bytecode
   for e_OcarinaUse unboxes ep_Land from a non-null EffectExt even for
   an untrained user. The parameter check requests no land in that case
-  and getParam returns null when absent (#99). No Java travel was attempted.
+  and getParam returns null when absent (#99). No Java landing was attempted.
 - In a separate Java v0.11 probe, assign two normal rings to a Viking,
   Ring_Ashes and Ring_Insulation. Call setInUse(true) on each, then
   setInUse(false) in the same order. To bypass window sound, override

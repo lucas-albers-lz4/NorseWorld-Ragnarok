@@ -7,7 +7,8 @@ differential-report.json — per-check pass/fail from language SHA, RGF constant
 seven Java/C# turn-eligibility cases, three speed traces, three recovery
 traces, four shop price traces, two movement traces, two melee calculations,
 four shooting traces, three resistance traces, four targeting traces,
-three Recharging traces and C# metadata / item / save-load operations.
+seven travel requests, three Recharging traces and C# metadata / item /
+save-load operations.
 
 The recovery traces start at strength 12, HP 7 of 10 and MP 0 of 5.
 Read current HP/MP before and after each of four direct recovery calls.
@@ -72,6 +73,19 @@ field reports whether the parameters are now valid. This checks which
 inputs the effect needs. No menu selection, visited lands, item costs
 or movement are tested.
 
+The travel traces use fresh NWCreature subclasses that report IsPlayer
+and stop the registered scroll handler at its first TransferTo call.
+Read the effect ID, destination layer ID, field X/Y, tile X/Y, obligatory
+and controlled flags. A coordinate of -1 requests random placement.
+For Traveling start on Deep Caves (0,0). Test normal, cursed and blessed,
+then repeat normal and blessed with Confusion of duration and magnitude 1.
+Limit the random layer list to Asgard in both engines. Confusion overrides
+the blessing. For normal Transport start at Gods Fortress (0,0) and
+Crypt (0,0) separately. The latter requests the village even away
+from the Bazaar field on that layer. No distribution, landing, terrain
+updates, scroll consumption or save is compared. TravelTests covers
+actual C# movement and reload.
+
 For each recharge trace give a bare Sage an identified wishing wand
 (empty or two charges), fire wand, barbed whip, wooden flute and arrow.
 Set the last four bonuses to 3, 4, 5 and 6. Use one identified normal
@@ -90,6 +104,6 @@ items and effect lists. Neither probe checks the displayed text.
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 47 checks, including two known text differences.
+fresh private report with all 54 checks, including two known text differences.
 
 See also: ../../ab-test-java-vs-cs.txt
