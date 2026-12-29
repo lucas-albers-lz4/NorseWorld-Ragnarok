@@ -99,8 +99,8 @@ namespace NWR.Creatures
         public NWCreature LastAttacker;
         public int LayerID;
 
-        public bool Ghost;
-        public int GhostIdx;
+        internal Guid GhostId { get; set; }
+        public bool Ghost { get { return GhostId != Guid.Empty; } }
         public bool Illusion;
         public bool Prowling;
         public byte[] ProwlImage;
@@ -4048,6 +4048,18 @@ namespace NWR.Creatures
                     }
                 }
 
+                // A Prowling image is a 1.21 snapshot of this same actor.
+                if (!fRestoringProwlImage) GhostId = Guid.Empty;
+                if (version.Revision >= NWGameSpace.GhostRevision) {
+                    byte marker = stream.ReadByte();
+                    if (marker == 1) {
+                        GhostId = new Guid(stream.ReadBytes(16));
+                        if (!Ghost) throw new InvalidDataException("Empty ghost identity");
+                    } else if (marker != 0) {
+                        throw new InvalidDataException("Invalid ghost marker");
+                    }
+                }
+
                 InitBody();
                 InitBrain();
 
@@ -4135,6 +4147,11 @@ namespace NWR.Creatures
                         stream.Write(ProwlImage.Length);
                         stream.Write(ProwlImage);
                     }
+                }
+
+                if (version.Revision >= NWGameSpace.GhostRevision) {
+                    stream.Write(Ghost);
+                    if (Ghost) stream.Write(GhostId.ToByteArray());
                 }
 
                 NWBrainEntity brain = (NWBrainEntity)fBrain;

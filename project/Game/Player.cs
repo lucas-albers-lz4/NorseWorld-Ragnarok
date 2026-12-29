@@ -863,7 +863,7 @@ namespace NWR.Game
             result.CopyTotalLocation(this);
 
             result.LastDir = Directions.DtNone;
-            result.Ghost = true;
+            result.GhostId = Guid.NewGuid();
 
             return result;
         }

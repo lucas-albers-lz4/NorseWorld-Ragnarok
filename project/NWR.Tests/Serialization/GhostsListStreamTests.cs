@@ -66,13 +66,212 @@ namespace NWR.Tests.Serialization
                     Assert.AreEqual(CreatureState.Alive, game.Player.State);
                     Assert.AreEqual(0, game.Player.Turn);
                     Assert.AreEqual(GlobalVars.Land_Village, game.Player.CurrentField.LandID);
-                    foreach (var ext in new[] { "rgp", "rgj", "rgt" }) {
-                        var file = "rgame_" + slot + "." + ext;
-                        CollectionAssert.AreEqual(
-                            File.ReadAllBytes(Path.Combine(SaveLoadScenarios.FixtureDir(root, "slot8"), file)),
-                            File.ReadAllBytes(Path.Combine(root, "save", file)), file);
+                    CheckOriginalSlot(root, slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            } finally {
+                File.Delete(path);
+            }
+        }
+
+        private static void CheckOriginalSlot(string root, int slot)
+        {
+            foreach (var ext in new[] { "rgp", "rgj", "rgt" }) {
+                var file = "rgame_" + slot + "." + ext;
+                CollectionAssert.AreEqual(
+                    File.ReadAllBytes(Path.Combine(SaveLoadScenarios.FixtureDir(root, "slot8"), file)),
+                    File.ReadAllBytes(Path.Combine(root, "save", file)), file);
+            }
+        }
+
+        private static GhostsList StagePair(NWGameSpace game)
+        {
+            game.LoadGame(SaveLoadScenarios.TestSlot);
+            var forest = game.GetField(GlobalVars.Layer_Midgard, 4, 4);
+            var list = GlobalVars.nwrHost.GhostsList;
+            for (int i = 0; i < 2; i++) {
+                var pt = forest.SearchFreeLocation();
+                game.Player.TransferTo(GlobalVars.Layer_Midgard, 4, 4, pt.X, pt.Y, StaticData.MapArea, true, false);
+                list.Add(game.Player.CreateGhost());
+            }
+            Assert.AreNotEqual(list.GetGhost(0).Location, list.GetGhost(1).Location);
+            return list;
+        }
+
+        private static int Revision(string path)
+        {
+            using (var reader = new BinaryReader(File.OpenRead(path))) {
+                var header = new FileHeader();
+                header.Read(reader);
+                return header.Version.Revision;
+            }
+        }
+
+        [Test]
+        public void ForestGhostsSurviveReloadAndLeaveNoCorpsesInEitherOrder()
+        {
+            const int slot = SaveLoadScenarios.TestSlot;
+            string root = System.AppDomain.CurrentDomain.BaseDirectory;
+            string path = Path.GetTempFileName();
+            try {
+                SaveLoadScenarios.CopyFixtureToSlot(root, "slot8", slot);
+                using (new SeededEngine(58))
+                using (var game = HarnessBootstrap.Init(root)) {
+                    var list = StagePair(game);
+                    // Reproduce the populated 1.0 writer before migration.
+                    using (var writer = new BinaryWriter(File.Create(path))) {
+                        GhostsList.RGL_Header.Write(writer);
+                        StreamUtils.WriteInt(writer, list.GhostCount);
+                        for (int i = 0; i < list.GhostCount; i++) {
+                            list.GetGhost(i).SaveToStream(writer, GhostsList.RGL_Header.Version);
+                        }
                     }
                     LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+
+                byte[] legacy = File.ReadAllBytes(path);
+                BSLib.ExtPoint ordinaryTile;
+                using (new SeededEngine(58))
+                using (var game = HarnessBootstrap.Init(root)) {
+                    var list = GlobalVars.nwrHost.GhostsList;
+                    list.Load(path);
+                    Assert.AreEqual(2, list.GhostCount);
+                    game.InitBegin();
+                    game.SelectHero("Viking", "Survivor");
+                    game.InitEnd();
+                    var forest = game.GetField(GlobalVars.Layer_Midgard, 4, 4);
+                    var first = list.GetGhost(0);
+                    var actor = (NWCreature)forest.FindCreature(first.PosX, first.PosY);
+                    Assert.IsTrue(actor.Ghost);
+                    // Same name, species and empty inventory as the ghosts.
+                    var ordinary = actor.Clone(false);
+                    ordinary.Items.Clear();
+                    ordinaryTile = ordinary.Location;
+                    Assert.IsFalse(ordinary.Ghost);
+                    game.SaveGame(9);
+                    list.Save(path);
+                    Assert.AreEqual(1, Revision(path));
+                    Assert.AreEqual(25, Revision(NWGameSpace.GetSaveFile(NWGameSpace.SAVEFILE_TERRAINS, 9)));
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+
+                using (new SeededEngine(58))
+                using (var game = HarnessBootstrap.Init(root)) {
+                    var list = GlobalVars.nwrHost.GhostsList;
+                    list.Load(path);
+                    var a = list.GetGhost(0).Location;
+                    var b = list.GetGhost(1).Location;
+                    foreach (int first in new[] { 0, 1 }) {
+                        list.Load(path);
+                        game.LoadGame(9);
+                        var forest = game.GetField(GlobalVars.Layer_Midgard, 4, 4);
+                        var actors = new[] { (NWCreature)forest.FindCreature(a.X, a.Y), (NWCreature)forest.FindCreature(b.X, b.Y) };
+                        foreach (var actor in actors) {
+                            Assert.IsNotNull(actor);
+                            Assert.IsTrue(actor.Ghost, actor.Name);
+                            Assert.AreEqual(30, actor.HPCur);
+                            Assert.AreEqual(0, actor.Items.Count);
+                        }
+                        Assert.AreEqual(actors[0].Name, actors[1].Name);
+                        RemoveActor(game, actors[first], false);
+                        Assert.AreEqual(1, list.GhostCount);
+                        Assert.AreEqual(first == 0 ? b : a, list.GetGhost(0).Location);
+                        RemoveActor(game, actors[1 - first], false);
+                        Assert.AreEqual(0, list.GhostCount);
+                    }
+
+                    // The first entry was removed elsewhere. A new death now
+                    // occupies the other stale index, at the same original tile.
+                    list.Load(path);
+                    list.Delete(0);
+                    game.LoadGame(slot);
+                    Assert.IsFalse(game.Player.Ghost);
+                    game.Player.TransferTo(GlobalVars.Layer_Midgard, 4, 4, a.X, a.Y, StaticData.MapArea, true, false);
+                    var unrelated = game.Player.CreateGhost();
+                    list.Add(unrelated);
+                    game.LoadGame(9);
+                    var changed = game.GetField(GlobalVars.Layer_Midgard, 4, 4);
+                    var survivor = (NWCreature)changed.FindCreature(b.X, b.Y);
+                    RemoveActor(game, (NWCreature)changed.FindCreature(a.X, a.Y), false);
+                    Assert.AreEqual(2, list.GhostCount);
+                    RemoveActor(game, survivor, false);
+                    Assert.AreEqual(1, list.GhostCount);
+                    Assert.AreSame(unrelated, list.GetGhost(0));
+
+                    // A second load of an unmigrated list has no durable IDs.
+                    File.WriteAllBytes(path, legacy);
+                    list.Load(path);
+                    game.LoadGame(9);
+                    var original = game.GetField(GlobalVars.Layer_Midgard, 4, 4);
+                    RemoveActor(game, (NWCreature)original.FindCreature(a.X, a.Y), false);
+                    Assert.AreEqual(2, list.GhostCount);
+
+                    File.Delete(path);
+                    list.Load(path);
+                    game.LoadGame(9);
+                    var missing = game.GetField(GlobalVars.Layer_Midgard, 4, 4);
+                    var orphan = (NWCreature)missing.FindCreature(a.X, a.Y);
+                    RemoveActor(game, (NWCreature)missing.FindCreature(ordinaryTile.X, ordinaryTile.Y), true);
+                    RemoveActor(game, orphan, false);
+                    Assert.AreEqual(0, list.GhostCount);
+                    game.LoadGame(slot);
+                    Assert.AreEqual(CreatureState.Alive, game.Player.State);
+                    CheckOriginalSlot(root, slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            } finally {
+                File.Delete(path);
+            }
+        }
+
+        private static void RemoveActor(NWGameSpace game, NWCreature actor, bool leavesCorpse)
+        {
+            Assert.IsNotNull(actor);
+            var field = actor.CurrentField;
+            Assert.AreEqual(!leavesCorpse, actor.Ghost);
+            actor.Death("Staged forest death", null);
+            game.PrepareFieldTurn(field, true);
+            Assert.AreEqual(-1, field.Creatures.IndexOf(actor));
+            bool found = false;
+            for (int i = 0; i < field.Items.Count; i++) {
+                var item = field.Items[i];
+                if (item.CLSID == GlobalVars.iid_DeadBody && item.Contents[0] == actor) found = true;
+            }
+            Assert.AreEqual(leavesCorpse, found);
+        }
+
+        [Test]
+        public void InvalidGhostIdentitiesCannotPartiallyLoadOrOverwriteAList()
+        {
+            string root = System.AppDomain.CurrentDomain.BaseDirectory;
+            string path = Path.GetTempFileName();
+            try {
+                SaveLoadScenarios.CopyFixtureToSlot(root, "slot8", SaveLoadScenarios.TestSlot);
+                using (new SeededEngine(58))
+                using (var game = HarnessBootstrap.Init(root)) {
+                    var list = StagePair(game);
+                    list.Save(path);
+                    byte[] valid = File.ReadAllBytes(path);
+                    list.Add(list.GetGhost(0));
+                    list.Save(path);
+                    CollectionAssert.AreEqual(valid, File.ReadAllBytes(path));
+
+                    var duplicate = (byte[])valid.Clone();
+                    System.Array.Copy(valid, valid.Length - 32, duplicate, valid.Length - 16, 16);
+                    var empty = (byte[])valid.Clone();
+                    System.Array.Clear(empty, empty.Length - 16, 16);
+                    var truncated = new byte[valid.Length - 1];
+                    System.Array.Copy(valid, truncated, truncated.Length);
+                    foreach (var corrupt in new[] { duplicate, empty, truncated }) {
+                        File.WriteAllBytes(path, corrupt);
+                        list.Load(path);
+                        Assert.AreEqual(0, list.GhostCount);
+                        list.Save(path); // GUI shutdown after an unreadable list
+                        CollectionAssert.AreEqual(corrupt, File.ReadAllBytes(path));
+                    }
+                    File.WriteAllBytes(path, valid);
+                    list.Load(path);
+                    Assert.AreEqual(2, list.GhostCount);
                 }
             } finally {
                 File.Delete(path);

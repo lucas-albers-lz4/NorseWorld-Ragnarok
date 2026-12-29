@@ -496,6 +496,25 @@ are needed, the writer uses the earlier revision for the current world.
 Older readers cannot load 1.24. An older save cannot recover a past
 delivery if the item has already changed hands.
 
+RGT 1.25 is used when a field contains a generated ghost. After each
+creature's 1.23 Prowling data comes a byte, 0 for an ordinary actor or
+1 followed by 16 bytes (Guid.ToByteArray) for a ghost. The event and
+delivery bytes remain present. A zero delivery mask is valid in 1.25.
+RGT 1.24 still requires at least one delivery bit. Older readers cannot
+load 1.25. Older terrain files remain readable, but they never recorded
+ghost identity, so a lost ghost cannot be recovered from them. No RGP
+or journal change.
+
+A populated Ragnarok.Ghosts.rgl now uses RGL 1.1. The original records
+are followed by one 16-byte ID per entry in list order. Empty lists
+stay at 1.0. Loading a 1.0 list assigns fresh IDs in memory. The next
+normal list save (GUI shutdown) makes them persistent. An interruption before
+that write or a rewrite by a legacy reader loses the link to the saved
+world. The actor remains a ghost and leaves no corpse. A death removes
+only the matching ID from the current list. No match leaves it untouched.
+An unreadable list is logged and skipped, including the automatic write
+back to that path at shutdown.
+
 Preparing additional save fixtures
 ----------------------------------
 Keep the bundled 1.21 fixtures unchanged. Use a disposable game copy
