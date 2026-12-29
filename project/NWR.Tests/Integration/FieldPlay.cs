@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 using NWR.Creatures;
+using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
 using NWR.Universe;
@@ -432,9 +433,15 @@ namespace NWR.Tests.Integration
                     Assert.Fail("Still pursuing {0} (HP {1}, armor {2}) after {3} melee attacks. Hero ToHit {4}, strength {5}",
                         target.Entry.Sign, target.HPCur, target.ArmorClass, attacks, hero.ToHit, hero.Strength);
                 }
-                if (fightFume && targets[0].Entry.Sign == "WeirdFume" && hero.FindItem("Arrow") == null) {
-                    RecoverArrows(game);
-                    continue;
+                if (fightFume && targets[0].Entry.Sign == "WeirdFume") {
+                    if (hero.FindItem("LongBow") == null) {
+                        FireAtFume(game, targets);
+                        continue;
+                    }
+                    if (hero.FindItem("Arrow") == null) {
+                        RecoverArrows(game);
+                        continue;
+                    }
                 }
                 if (fightFume && action == CreatureAction.caAttackMelee && target.Entry.Sign == "WeirdFume") {
                     // A flying creature can occupy a tile that stops projectiles.
@@ -451,6 +458,58 @@ namespace NWR.Tests.Integration
                 RequireSurvival(hero, turn);
                 Assert.Greater(hero.Turn, turn, "No progress on turn " + turn);
             }
+        }
+
+        // A fire ray always covers the first two tiles. Approach an unobstructed
+        // line of fire and keep Oldman clear of the ray, including any overshoot.
+        private static void FireAtFume(NWGameSpace game, List<NWCreature> targets)
+        {
+            var hero = game.Player;
+            var field = hero.CurrentField;
+            var wand = hero.FindItem("Wand_Fire");
+            Assert.IsNotNull(wand);
+            Assert.Greater(wand.Bonus, 0);
+            int turn = hero.Turn, index;
+            int dir = Search(hero, Order, false, (x, y) => {
+                for (int i = 0; i < targets.Count; i++) {
+                    var foe = targets[i];
+                    int dx = foe.PosX - x, dy = foe.PosY - y;
+                    int distance = Math.Max(Math.Abs(dx), Math.Abs(dy));
+                    if (distance < 1 || distance > 2 || dx % distance != 0 || dy % distance != 0) continue;
+                    dx /= distance;
+                    dy /= distance;
+                    if (field.IsBarrier(foe.PosX, foe.PosY) || field.IsBarrier(x + dx, y + dy)) continue;
+                    // Fire starts one tile out and rolls a magnitude of 1 to 3.
+                    bool safe = true;
+                    for (int d = 1; d <= 4; d++) {
+                        int tx = x + dx * d, ty = y + dy * d;
+                        if (!field.IsValid(tx, ty) || field.IsBarrier(tx, ty)) break;
+                        var other = field.FindCreature(tx, ty) as NWCreature;
+                        if (other != null && other != hero && !targets.Contains(other)) safe = false;
+                    }
+                    if (safe) return i;
+                }
+                return -1;
+            }, out index, avoidTraps: true, allowWait: true);
+            if (dir == Directions.DtPlace) {
+                var foe = targets[index];
+                var host = (TestHost)GlobalVars.nwrHost;
+                int charges = wand.Bonus, hp = foe.HPCur;
+                Assert.IsNull(host.PendingTarget);
+                game.DoPlayerAction(CreatureAction.caItemUse, wand.UID);
+                Assert.IsNotNull(host.PendingTarget);
+                Assert.AreSame(wand, host.PendingTarget.Source);
+                Assert.AreEqual(EffectID.eid_Fire, host.PendingTarget.EffID);
+                host.AnswerDirection(Directions.GetDirByCoords(hero.PosX, hero.PosY, foe.PosX, foe.PosY));
+                Assert.IsNull(host.PendingTarget);
+                Assert.AreEqual(charges - 1, wand.Bonus);
+                Assert.IsTrue(foe.State == CreatureState.Dead || foe.HPCur < hp);
+                Console.WriteLine("Fire on turn {0}, WeirdFume {1}, HP {2} to {3}, charges {4}",
+                    turn, foe.State, hp, foe.HPCur, wand.Bonus);
+            } else game.DoPlayerAction(dir == Directions.DtNone ? CreatureAction.caWait : CreatureAction.caMove, dir);
+            game.ProcessGameStep();
+            RequireSurvival(hero, turn);
+            Assert.AreEqual(turn + 1, hero.Turn);
         }
 
         // Recover shots that survived impact, one action at a time. Flying enemies

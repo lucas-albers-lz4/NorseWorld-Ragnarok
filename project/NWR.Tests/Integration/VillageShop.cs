@@ -25,7 +25,8 @@ namespace NWR.Tests.Integration
 
         // Building.Refresh can change stock and the till while walking. Reconsider
         // the destination each turn. InventoryWindow offers the entire shop floor.
-        private static Item FindStock(NWGameSpace game, string goal, Func<Item, int> score, int reserve = 0)
+        private static Item FindStock(NWGameSpace game, string goal, Func<Item, int> score,
+            int reserve = 0, bool optional = false)
         {
             var hero = game.Player;
             var village = hero.CurrentField;
@@ -51,6 +52,7 @@ namespace NWR.Tests.Integration
                     cost = price;
                 }
                 if (choice != null && destination.Area.Contains(hero.PosX, hero.PosY)) return choice;
+                if (optional && choice == null) return null;
                 if (turn == 180) break;
                 // Stock can disappear en route. Wait outside for the next refresh.
                 FieldPlay.StepToShop(game, destination, turn > 40);
@@ -116,9 +118,30 @@ namespace NWR.Tests.Integration
             return fume != null && game.Player.ToHit <= 2 * fume.ArmorClass;
         }
 
+        private static bool CanRechargeFire(Player hero)
+        {
+            var wand = hero.FindItem("Wand_Fire");
+            var scroll = hero.FindItem("Scroll_Recharging");
+            return hero.FindItem("LongBow") == null && wand != null && wand.Bonus == 0 &&
+                scroll != null && scroll.State == ItemState.is_Normal;
+        }
+
         public static void PrepareForFume(NWGameSpace game)
         {
             var hero = game.Player;
+            if (CanRechargeFire(hero)) {
+                // The wand needs no free hand. Spend any remaining shield budget on defense.
+                if (hero.Money >= 300) BuyArmor(game, false, optional: true);
+                var ring = hero.FindItem("Ring_Agility");
+                if (ring != null && !ring.InUse && hero.CanBeUsed(ring)) Equip(game, ring, true);
+                var scroll = hero.FindItem("Scroll_Recharging");
+                var wand = hero.FindItem("Wand_Fire");
+                UseScrollOn(game, scroll, EffectID.eid_Recharging, wand);
+                Assert.Greater(wand.Bonus, 0);
+                Console.WriteLine("Recharged starting fire wand to {0} on turn {1}, armor {2}",
+                    wand.Bonus, hero.Turn, hero.ArmorClass);
+                return;
+            }
             bool buyBow = hero.FindItem("LongBow") == null;
             if (hero.FindItem("Arrow") == null) {
                 // Skip single spent arrows that landed in the shop. A low-skill
@@ -135,23 +158,30 @@ namespace NWR.Tests.Integration
         }
 
         // Answer the same item prompt as InventoryWindow. Do not supply a scroll.
-        private static void EnchantArmor(NWGameSpace game, Item scroll, Item armor)
+        private static void UseScrollOn(NWGameSpace game, Item scroll, EffectID effect, Item target)
         {
             var hero = game.Player;
             var host = (TestHost)GlobalVars.nwrHost;
-            int turn = hero.Turn, before = hero.ArmorClass, bonus = armor.Bonus;
+            int turn = hero.Turn, count = scroll.Count;
             FieldPlay.RequireControl(game);
             Assert.IsNull(host.PendingTarget);
             game.DoPlayerAction(CreatureAction.caItemUse, scroll.UID);
             Assert.IsNotNull(host.PendingTarget);
-            Assert.AreEqual(EffectID.eid_Enchantment, host.PendingTarget.EffID);
+            Assert.AreEqual(effect, host.PendingTarget.EffID);
             Assert.AreSame(scroll, host.PendingTarget.Source);
-            host.AnswerItemTarget(armor);
+            host.AnswerItemTarget(target);
             Assert.IsNull(host.PendingTarget);
             game.ProcessGameStep();
             FieldPlay.RequireSurvival(hero, turn);
             Assert.AreEqual(turn + 1, hero.Turn);
-            Assert.AreEqual(-1, hero.Items.IndexOf(scroll));
+            Assert.AreEqual(count - 1, hero.Items.IndexOf(scroll) < 0 ? 0 : scroll.Count);
+        }
+
+        private static void EnchantArmor(NWGameSpace game, Item scroll, Item armor)
+        {
+            var hero = game.Player;
+            int before = hero.ArmorClass, bonus = armor.Bonus;
+            UseScrollOn(game, scroll, EffectID.eid_Enchantment, armor);
             Assert.Greater(armor.Bonus, bonus);
             Assert.AreEqual(before + armor.Bonus - bonus, hero.ArmorClass);
             Console.WriteLine("Enchanted worn {0} with starting scroll, armor now {1}", armor.Entry.Sign, hero.ArmorClass);
@@ -168,10 +198,11 @@ namespace NWR.Tests.Integration
             return count;
         }
 
-        public static Action<NWGameSpace> BuyArmor(NWGameSpace game, bool needBow)
+        public static Action<NWGameSpace> BuyArmor(NWGameSpace game, bool needBow, bool optional = false)
         {
             var hero = game.Player;
             var scroll = hero.FindItem("Scroll_Enchantment");
+            if (CanRechargeFire(hero)) needBow = false;
             int reserve = 0;
             if (needBow && hero.FindItem("LongBow") == null) reserve += BowBudget;
             if (needBow && hero.FindItem("Arrow") == null) reserve += ArrowBudget;
@@ -179,7 +210,8 @@ namespace NWR.Tests.Integration
                 int upgrade = ArmorGain(hero, item);
                 // Only some armor kinds apply the enchantment bonus to defense.
                 return upgrade > 0 && scroll != null && item.DefenceBonus ? upgrade + 5 : upgrade;
-            }, reserve);
+            }, reserve, optional);
+            if (armor == null) return null;
             var part = armor.EquipmentKind;
             var old = hero.GetItemByEquipmentKind(part);
             int before = hero.ArmorClass, gain = ArmorGain(hero, armor);
