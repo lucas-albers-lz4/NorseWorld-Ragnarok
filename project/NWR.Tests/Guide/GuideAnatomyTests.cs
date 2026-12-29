@@ -121,6 +121,80 @@ namespace NWR.Tests.Guide
             }
         }
 
+        // Advance only the wounded player. Another fume attack would change
+        // the comparison. The fixture has no other regeneration sources.
+        private static int HealingPerTurn(Player player)
+        {
+            player.HPCur = 3;
+            player.DoTurn();
+            return player.HPCur - 3;
+        }
+
+        [Test]
+        public void WishForRegeneration_ExtraFingerStacksHealingUntilRingsAreRemoved()
+        {
+            int baseline, single, both;
+            using (new SeededEngine(48))
+            using (var game = LoadGame(fromFixture: true)) {
+                var player = game.Player;
+                player.Strength = 20;
+                Assert.IsTrue(player.FindItem("Ring_SoulTrapping").InUse);
+                for (int i = 0; i < 8; i++) player.WearItem(SupplyRing(player, "Ring_Ashes"));
+                baseline = HealingPerTurn(player);
+                var first = SupplyRing(player, "Ring_Regeneration");
+                player.WearItem(first);
+                Assert.IsTrue(first.InUse);
+                single = HealingPerTurn(player);
+                Assert.Greater(single, baseline);
+
+                var wand = TestWorld.SpawnItem(player, "Wand_Wishing", 1, true);
+                wand.State = ItemState.is_Normal;
+                wand.Bonus = 1;
+                var host = (TestHost)GlobalVars.nwrHost;
+                player.UseItem(wand, null);
+                Assert.IsNotNull(host.PendingInput);
+                host.Answer(first.Entry.Name);
+                Assert.AreEqual(0, wand.Bonus);
+                Assert.IsNull(host.PendingInput);
+                Item second = null;
+                for (int i = 0; i < player.Items.Count; i++) {
+                    var item = player.Items[i];
+                    if (item.CLSID != first.CLSID || item == first) continue;
+                    Assert.IsNull(second, "One wish should supply one extra ring");
+                    second = item;
+                }
+                Assert.IsNotNull(second);
+                Assert.IsFalse(player.CanBeUsed(second));
+                Envelop(PlaceFume(game), player, 5, RS.rs_FingerGrow);
+                player.WearItem(second);
+                Assert.IsTrue(second.InUse);
+                CheckAnatomy(player, BodypartType.bp_Finger, 11, RS.rs_Fingers);
+                both = HealingPerTurn(player);
+                Console.WriteLine("Regeneration at strength 20: {0}, {1}, {2} HP per turn", baseline, single, both);
+                Assert.Greater(both, single);
+                game.SaveGame(Slot);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+
+            using (var game = LoadGame(fromFixture: false)) {
+                var player = game.Player;
+                var rings = player.Body.Parts.Select(part => part.Item as Item)
+                    .Where(item => item != null && item.Entry.Sign == "Ring_Regeneration").ToArray();
+                Assert.AreEqual(2, rings.Length);
+                var spent = player.FindItem("Wand_Wishing");
+                Assert.IsNotNull(spent);
+                Assert.AreEqual(0, spent.Bonus);
+                player.UseItem(spent, null);
+                Assert.IsNull(((TestHost)GlobalVars.nwrHost).PendingInput);
+                Assert.AreEqual(both, HealingPerTurn(player));
+                player.RemoveItem(rings[0]);
+                Assert.AreEqual(single, HealingPerTurn(player));
+                player.RemoveItem(rings[1]);
+                Assert.AreEqual(baseline, HealingPerTurn(player));
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
         // Strategy Guide p. 48. Growth changes the number of eyes shown in Diagnosis.
         [Test]
         public void WeirdFumeEyeGrowth_RemainsInDiagnosisAfterReload()
