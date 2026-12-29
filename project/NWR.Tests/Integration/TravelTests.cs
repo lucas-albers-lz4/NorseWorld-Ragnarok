@@ -12,6 +12,7 @@ using NWR.Tests.Integration.Scenarios;
 using NWR.Tests.Quests;
 using NWR.Universe;
 using ZRLib.Core;
+using ZRLib.Map;
 
 namespace NWR.Tests.Integration
 {
@@ -939,6 +940,38 @@ namespace NWR.Tests.Integration
         public void Sailing_PreviousWorldHasDryLandAtLaunchTile()
         {
             ReloadShip(populated: true);
+        }
+
+        private static void CheckVillageSight(NWGameSpace game, bool circular)
+        {
+            AssertPosition(game, 2, 34, 12, 1);
+            var field = game.Player.CurrentField;
+            Assert.IsTrue(field.GetTile(35, 13).HasState(BaseTile.TS_SEEN), "ahead");
+            Assert.AreEqual(circular, field.GetTile(33, 11).HasState(BaseTile.TS_SEEN), "behind");
+            Assert.AreEqual(Directions.DtSouthEast, game.Player.LastDir);
+        }
+
+        [Test]
+        public void Reload_PreservesFacingAndDirectionalSightAfterWalking()
+        {
+            using (new SeededEngine(69)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                using (var game = Load()) {
+                    ((TestHost)GlobalVars.nwrHost).CircularFOV = false;
+                    Walk(game, Directions.DtSouthEast, 1);
+                    CheckVillageSight(game, false);
+                    game.SaveGame(Slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                foreach (bool circular in new[] { false, true }) {
+                    using (var game = HarnessBootstrap.Init(Root)) {
+                        ((TestHost)GlobalVars.nwrHost).CircularFOV = circular;
+                        game.LoadGame(Slot);
+                        CheckVillageSight(game, circular);
+                        LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                    }
+                }
+            }
         }
 
         [Test]

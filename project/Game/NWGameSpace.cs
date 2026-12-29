@@ -1227,7 +1227,7 @@ namespace NWR.Game
 
                 prefixes.Apply();
                 fPlayer.RestorePassengers();
-                fPlayer.TransferTo(fPlayer.LayerID, fPlayer.Field.X, fPlayer.Field.Y, fPlayer.PosX, fPlayer.PosY, StaticData.MapArea, true, false);
+                fPlayer.RestorePosition();
                 GlobalVars.nwrHost.ProgressDone();
                 fFileIndex = index;
                 fTurnState = HasForcedTurns() ? TurnState.Skip : TurnState.Wait;

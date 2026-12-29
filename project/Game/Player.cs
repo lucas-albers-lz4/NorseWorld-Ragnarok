@@ -47,6 +47,7 @@ namespace NWR.Game
 
         private short fSatiety;
         private bool fLaunchingShip;
+        private int? fSavedFacing;
 
         public Craft Craft
         {
@@ -874,10 +875,28 @@ namespace NWR.Game
             }
         }
 
+        internal void RestorePosition()
+        {
+            if (LastDir >= Directions.DtFlatFirst && LastDir <= Directions.DtFlatLast) {
+                fSavedFacing = LastDir;
+            }
+            try {
+                TransferTo(LayerID, Field.X, Field.Y, PosX, PosY, StaticData.MapArea, true, false);
+            } finally {
+                fSavedFacing = null;
+            }
+        }
+
         public override void SetPos(int posX, int posY)
         {
             try {
                 base.SetPos(posX, posY);
+                // Placing the hero back on the saved tile produces DtPlace,
+                // which has no sight directions. Consume the facing before tile effects.
+                if (fSavedFacing.HasValue) {
+                    if (LastDir == Directions.DtPlace) LastDir = fSavedFacing.Value;
+                    fSavedFacing = null;
+                }
 
                 if (!Prowling) {
                     ((LeaderBrain)fBrain).Dir = LastDir;
