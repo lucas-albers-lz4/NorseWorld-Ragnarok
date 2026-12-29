@@ -16,6 +16,9 @@ namespace NWR.Harness
         public int PosX;
         public int PosY;
         public int EffectCount;
+        public int ArmorClass;
+        public int DBMin;
+        public int DBMax;
 
         public static PlayerSnapshot Capture(Player player)
         {
@@ -27,12 +30,20 @@ namespace NWR.Harness
                 LayerID = player.LayerID,
                 PosX = player.PosX,
                 PosY = player.PosY,
-                EffectCount = player.Effects.Count
+                EffectCount = player.Effects.Count,
+                ArmorClass = player.ArmorClass,
+                DBMin = player.DBMin,
+                DBMax = player.DBMax
             };
         }
 
         public void AssertMatches(PlayerSnapshot other, string label)
         {
+            if (ArmorClass != other.ArmorClass || DBMin != other.DBMin || DBMax != other.DBMax) {
+                throw new InvalidOperationException(string.Format(
+                    "{0} equipment stats changed: armor {1} -> {2}, damage {3}-{4} -> {5}-{6}",
+                    label, ArmorClass, other.ArmorClass, DBMin, DBMax, other.DBMin, other.DBMax));
+            }
             if (Name != other.Name || HPCur != other.HPCur || HPMax != other.HPMax ||
                 ItemCount != other.ItemCount || LayerID != other.LayerID ||
                 PosX != other.PosX || PosY != other.PosY) {

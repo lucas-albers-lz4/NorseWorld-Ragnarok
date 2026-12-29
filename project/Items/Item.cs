@@ -906,7 +906,14 @@ namespace NWR.Items
             Bonus = StreamUtils.ReadInt(stream);
             fIdentified = StreamUtils.ReadBoolean(stream);
             State = (ItemState)StreamUtils.ReadByte(stream);
-            InUse = StreamUtils.ReadBoolean(stream);
+            // The creature stream already includes equipment bonuses. Only
+            // speed modifiers and item-sourced effects need rebuilding.
+            fInUse = StreamUtils.ReadBoolean(stream);
+            if (fInUse && Owner is NWCreature) {
+                var creature = (NWCreature)Owner;
+                creature.SpeedMod += GetAttribute(ItemAttribute.ia_Mdf_Speed);
+                ApplyEffects(creature, InvokeMode.im_UseBegin, null);
+            }
             fWeight = StreamUtils.ReadFloat(stream);
         }
 

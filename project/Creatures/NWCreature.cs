@@ -2669,7 +2669,7 @@ namespace NWR.Creatures
             int num = fEffects.Count;
             for (int i = 0; i < num; i++) {
                 Effect eff = fEffects[i];
-                if (eff.Source.Equals(source) && eff.CLSID == (int)effectID) {
+                if (eff.CLSID == (int)effectID && object.Equals(eff.Source, source)) {
                     fEffects.Delete(i);
                     break;
                 }
@@ -3886,6 +3886,7 @@ namespace NWR.Creatures
                     fEffects[i].Owner = this;
                 }
 
+                SpeedMod = 0; // Rebuild from equipment even when reusing this creature.
                 fItems.LoadFromStream(stream, version);
                 int num2 = fItems.Count;
                 for (int i = 0; i < num2; i++) {

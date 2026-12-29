@@ -1,7 +1,9 @@
 using System.IO;
 using NUnit.Framework;
 using NWR.Game;
+using NWR.Game.Types;
 using NWR.Items;
+using NWR.Effects;
 using ZRLib.Core;
 
 namespace NWR.Tests.Serialization
@@ -15,6 +17,69 @@ namespace NWR.Tests.Serialization
             GlobalVars.nwrGame = null;
             NWGameSpace game = TestHost.CreateGameSpace(null);
             Assert.Greater(game.LayersCount, 0);
+        }
+
+        [Test]
+        public void EquippedItemsRestoreOnceAndCanBeRemoved()
+        {
+            var game = TestHost.CreateGameSpace(null);
+            var player = game.Player;
+            string fixture = Path.Combine(NWResourceManager.GetAppPath(), "dev_info/fixtures/save/slot8/rgame_8.rgp");
+            using (var reader = new BinaryReader(File.OpenRead(fixture))) {
+                var header = new FileHeader();
+                header.Read(reader);
+                player.LoadFromStream(reader, header.Version);
+                Assert.AreEqual(reader.BaseStream.Length, reader.BaseStream.Position);
+            }
+
+            // Stored totals in the original village fixture include the mace.
+            Assert.AreEqual(4, player.ArmorClass);
+            Assert.AreEqual(17, player.DBMin);
+            Assert.AreEqual(33, player.DBMax);
+            var mace = player.Items.FindByCLSID(game.FindDataEntry("Mace").GUID);
+            Assert.IsTrue(mace.InUse);
+            mace.InUse = false;
+            Assert.AreEqual(3, player.ArmorClass);
+            Assert.AreEqual(15, player.DBMin);
+            Assert.AreEqual(25, player.DBMax);
+            mace.InUse = true;
+
+            int id = game.FindDataEntry("Ring_Invisibility").GUID;
+            var ring = new Item(game, player) { CLSID = id, Count = 1 };
+            player.AddItem(ring);
+            ring.InUse = true;
+            // Timed effects deserialize before item effects, and have no source.
+            player.AddEffect(EffectID.eid_Prowling, ItemState.is_Normal, EffectAction.ea_Persistent, 10, "");
+            var amulet = new Item(game, player) { CLSID = game.FindDataEntry("Amulet_Might").GUID, Count = 1 };
+            player.AddItem(amulet);
+            int strength = player.Strength;
+            amulet.InUse = true;
+            Assert.Greater(player.Strength, strength);
+            int equippedStrength = player.Strength;
+            int armor = player.ArmorClass;
+            using (var stream = new MemoryStream())
+            using (var writer = new BinaryWriter(stream))
+            using (var reader = new BinaryReader(stream)) {
+                player.SaveToStream(writer, NWGameSpace.RGF_Version);
+                writer.Flush();
+                for (int i = 0; i < 2; ++i) {
+                    player.SpeedMod = 99;
+                    stream.Position = 0;
+                    player.LoadFromStream(reader, NWGameSpace.RGF_Version);
+                    Assert.AreEqual(stream.Length, stream.Position);
+                    Assert.AreEqual(0, player.SpeedMod);
+                    Assert.AreEqual(equippedStrength, player.Strength);
+                    Assert.AreEqual(armor, player.ArmorClass);
+                }
+            }
+            player.Items.FindByCLSID(amulet.CLSID).InUse = false;
+            Assert.AreEqual(strength, player.Strength);
+            ring = player.Items.FindByCLSID(id);
+            Assert.AreSame(ring, player.Effects.FindEffectByID(EffectID.eid_Invisibility).Source);
+            ring.InUse = false;
+            Assert.IsNull(player.Effects.FindEffectByID(EffectID.eid_Invisibility));
+            Assert.IsNotNull(player.Effects.FindEffectByID(EffectID.eid_Prowling));
+            Assert.AreEqual(4, player.ArmorClass);
         }
 
         [Test]
