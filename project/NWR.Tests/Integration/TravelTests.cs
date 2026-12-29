@@ -56,7 +56,12 @@ namespace NWR.Tests.Integration
         }
 
         [Test]
-        public void WalkToOldman_HostilesBlockRewardAcrossReload()
+        public void WalkToOldman_ReloadClearAndReturn()
+        {
+            PlayOldmanRoute();
+        }
+
+        internal static void PlayOldmanRoute()
         {
             using (new SeededEngine(69)) {
                 SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
@@ -84,6 +89,13 @@ namespace NWR.Tests.Integration
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
                 using (NWGameSpace game = Load()) {
                     AssertWaitingForClearance(game);
+                    var elder = game.FindCreature(GlobalVars.cid_Oldman);
+                    FieldPlay.ClearAndReturn(game, elder, 350);
+                    var reward = DialogScenarios.OldmanReward(Root);
+                    Assert.IsTrue(DialogScript.Check(elder, game.Player, DialogScenarios.RequiredText(reward, "Condition")));
+                    DialogScenarios.RequireSwords(elder, game.Player, 1, 0);
+                    game.SaveGame(Slot);
+                    Console.WriteLine("Oldman offset {0} {1}", elder.PosX - game.Player.PosX, elder.PosY - game.Player.PosY);
                 }
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }

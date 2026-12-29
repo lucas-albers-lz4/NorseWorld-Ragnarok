@@ -74,16 +74,7 @@ namespace NWR.Tests.Integration.Scenarios
             if (Directory.Exists(Path.Combine(repoRoot, "save"))) {
                 throw new InvalidOperationException("Prepare the visit only in a fresh play session");
             }
-            NWGameSpace game = HarnessBootstrap.Init(repoRoot);
-            SaveLoadScenarios.CopyFixtureToSlot(repoRoot, "slot8", SaveLoadScenarios.TestSlot);
-            game.LoadGame(SaveLoadScenarios.TestSlot);
-            NWCreature oldman = PlaceOldman(game);
-            if (oldman.PosX != game.Player.PosX - 1 || oldman.PosY != game.Player.PosY) {
-                throw new InvalidOperationException("Expected Oldman immediately west of the player");
-            }
-            ClearHostileCreatures(oldman);
-            game.SaveGame(SaveLoadScenarios.TestSlot);
-            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            TravelTests.PlayOldmanRoute();
         }
 
         private static NWCreature PlaceOldman(NWGameSpace game)

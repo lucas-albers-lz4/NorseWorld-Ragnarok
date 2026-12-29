@@ -111,7 +111,13 @@ def run(driver, hero):
 def oldman(driver, dev, pixels):
     import shutil
     shutil.copytree(dev / "fixtures/save/slot8", Path("dev_info/fixtures/save/slot8"))
-    subprocess.run(["mono", "NWR.Tests.exe", "prepare-oldman"], check=True, timeout=30)
+    result = subprocess.run(["mono", "NWR.Tests.exe", "prepare-oldman"], check=True,
+                            stdout=subprocess.PIPE, text=True, timeout=30)
+    print(result.stdout, end="")
+    offset = next(line for line in result.stdout.splitlines() if line.startswith("Oldman offset "))
+    dx, dy = map(int, offset.split()[2:])
+    if max(abs(dx), abs(dy)) != 1:
+        raise RuntimeError(f"Oldman is out of dialogue range at offset {dx}, {dy}")
     shutil.copytree("save", driver.folder / "seed")
 
     def step(line):
@@ -120,7 +126,7 @@ def oldman(driver, dev, pixels):
     def visit(slot):
         step(f"load {slot}")
         step("key space")
-        step("click 288 352")
+        step(f"click {320 + dx * 32} {352 + dy * 32}")
         step("move 160 380")
         return step("shot")
 
