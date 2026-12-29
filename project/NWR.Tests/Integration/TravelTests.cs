@@ -1,5 +1,6 @@
 using System;
 using NUnit.Framework;
+using NWR.Creatures;
 using NWR.Game;
 using NWR.Game.Types;
 using NWR.Tests.Integration.Scenarios;
@@ -51,6 +52,71 @@ namespace NWR.Tests.Integration
                     Assert.IsTrue(game.GetField(GlobalVars.Layer_Midgard, 2, 3).Visited);
                 }
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
+        public void WalkToOldman_HostilesBlockRewardAcrossReload()
+        {
+            using (new SeededEngine(69)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                using (NWGameSpace game = Load()) {
+                    NWCreature elder = game.FindCreature(GlobalVars.cid_Oldman);
+                    Assert.IsNotNull(elder);
+                    Assert.AreSame(game.GetField(GlobalVars.Layer_Midgard, 3, 4), elder.CurrentField);
+                    Walk(game, "366666663666632222");
+                    AssertPosition(game, 3, 47, 0, 18);
+                    Walk(game, "236663966666636636636666633333");
+                    Assert.AreSame(game.GetField(GlobalVars.Layer_Midgard, 3, 3), game.Player.CurrentField);
+                    Walk(game, "63336333633");
+                    Assert.AreSame(elder.CurrentField, game.Player.CurrentField);
+                    Assert.AreEqual(59, game.Player.Turn);
+                    Walk(game, "36363336666666");
+                    var archer = (NWCreature)game.Player.CurrentField.FindCreature(26, 4);
+                    Assert.IsNotNull(archer);
+                    Assert.AreEqual("Archer", archer.Entry.Sign);
+                    game.DoPlayerAction(CreatureAction.caAttackMelee, Directions.DtNorthEast);
+                    game.ProcessGameStep();
+                    Walk(game, "6363");
+                    AssertWaitingForClearance(game);
+                    game.SaveGame(Slot);
+                }
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                using (NWGameSpace game = Load()) {
+                    AssertWaitingForClearance(game);
+                }
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        private static void AssertWaitingForClearance(NWGameSpace game)
+        {
+            Player player = game.Player;
+            NWCreature elder = game.FindCreature(GlobalVars.cid_Oldman);
+            Assert.IsNotNull(elder);
+            Assert.AreEqual(78, player.Turn);
+            Assert.AreEqual(CreatureState.Alive, player.State);
+            Assert.Greater(player.HPCur, 0);
+            Assert.AreSame(elder.CurrentField, player.CurrentField);
+            Assert.AreEqual(CreatureState.Alive, elder.State);
+            Assert.IsTrue(player.IsNear(elder.Location));
+            DialogScenarios.RequireSwords(elder, player, 1, 0);
+            var reward = DialogScenarios.OldmanReward(Root);
+            Assert.IsTrue(DialogScript.Check(elder, player, DialogScenarios.RequiredText(reward.ParentNode, "Condition")));
+            Assert.IsFalse(DialogScript.Check(elder, player, DialogScenarios.RequiredText(reward, "Condition")));
+        }
+
+        // Numeric keypad replay. Require each movement to vacate the previous tile.
+        private static void Walk(NWGameSpace game, string keypad)
+        {
+            foreach (char key in keypad) {
+                switch (key) {
+                    case '6': Walk(game, Directions.DtEast, 1); break;
+                    case '2': Walk(game, Directions.DtSouth, 1); break;
+                    case '3': Walk(game, Directions.DtSouthEast, 1); break;
+                    case '9': Walk(game, Directions.DtNorthEast, 1); break;
+                    default: throw new ArgumentException("Unknown movement key " + key);
+                }
             }
         }
 

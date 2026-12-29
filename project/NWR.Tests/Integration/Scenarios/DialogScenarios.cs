@@ -96,7 +96,7 @@ namespace NWR.Tests.Integration.Scenarios
             return oldman;
         }
 
-        public static void OldmanDemonBane(string repoRoot)
+        internal static XmlNode OldmanReward(string repoRoot)
         {
             var dialog = new XmlDocument();
             dialog.Load(Path.Combine(repoRoot, "languages", "ru_dlg_oldman.xml"));
@@ -104,6 +104,12 @@ namespace NWR.Tests.Integration.Scenarios
             if (reward == null) {
                 throw new InvalidOperationException("Missing Oldman DemonBane reward topic");
             }
+            return reward;
+        }
+
+        public static void OldmanDemonBane(string repoRoot)
+        {
+            XmlNode reward = OldmanReward(repoRoot);
             string offer = RequiredText(reward.ParentNode, "Condition");
             string cleared = RequiredText(reward, "Condition");
             string transfer = RequiredText(reward, "Action");
@@ -152,7 +158,7 @@ namespace NWR.Tests.Integration.Scenarios
             Console.WriteLine("oldman-demonbane: exactly one reward after reload and replay");
         }
 
-        private static string RequiredText(XmlNode topic, string element)
+        internal static string RequiredText(XmlNode topic, string element)
         {
             XmlNode node = topic[element];
             if (node == null || string.IsNullOrWhiteSpace(node.InnerText)) {
@@ -173,7 +179,7 @@ namespace NWR.Tests.Integration.Scenarios
             return count;
         }
 
-        private static void RequireSwords(NWCreature oldman, Player player, int npcCount, int playerCount)
+        internal static void RequireSwords(NWCreature oldman, Player player, int npcCount, int playerCount)
         {
             int npc = Swords(oldman), pc = Swords(player);
             if (npc != npcCount || pc != playerCount) {
