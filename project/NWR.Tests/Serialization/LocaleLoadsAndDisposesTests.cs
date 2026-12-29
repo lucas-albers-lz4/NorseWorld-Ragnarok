@@ -10,6 +10,23 @@ namespace NWR.Tests.Serialization
     public class LocaleLoadsAndDisposesTests
     {
         [Test]
+        public void LockedEnglishDatabaseDoesNotLeaveAnUntranslatedWorld()
+        {
+            string path = Path.Combine(NWResourceManager.GetAppPath(), Locale.LANGS_FOLDER, "en_db.xml");
+            using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None)) {
+                var error = Assert.Throws<System.InvalidOperationException>(() => TestHost.CreateGameSpace(null));
+                StringAssert.Contains("English", error.Message);
+                Assert.IsNull(GlobalVars.nwrGame);
+                Assert.IsNull(GlobalVars.nwrDB);
+                Assert.IsNull(GameSpace.Instance);
+            }
+
+            var game = TestBootstrap.EnsureGame(null);
+            Assert.Greater(game.LayersCount, 0);
+            Assert.AreEqual("viking", game.FindDataEntry("Viking").Name);
+        }
+
+        [Test]
         public void LooseResourcesRemainReadableAcrossArchiveChanges()
         {
             string archive = Path.Combine(NWResourceManager.GetAppPath(), "Ragnarok.rfa");

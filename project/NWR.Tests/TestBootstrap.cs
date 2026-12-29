@@ -145,6 +145,10 @@ namespace NWR.Tests
             var game = new NWGameSpace(null);
             // The locale applies translations to the database owned by this game.
             if (!locale.SetLang("English")) {
+                // EnsureGame would otherwise reuse this fully built, untranslated world.
+                game.Dispose();
+                GlobalVars.nwrGame = null;
+                GlobalVars.nwrDB = null;
                 throw new InvalidOperationException("Failed to initialize the English locale");
             }
             return game;
