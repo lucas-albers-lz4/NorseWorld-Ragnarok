@@ -4,11 +4,14 @@ The immediate goal is to catch broken mechanics before the UI changes. See [test
 
 ```sh
 python3 dev_info/validate_gameplay.py --fixtures QuestValidationTests WorldStateTests
+python3 dev_info/validate_gameplay.py --fixtures SacrificeRouteTests VidurRouteTests EitriRouteTests
+python3 dev_info/validate_gameplay.py --fixtures CombinedDeliveryTests RagnarokOutcomeTests PursuitTests
+python3 dev_info/validate_gameplay.py --fixtures TravelTests OldmanDemonBaneTests
 ./dev_info/fetch-java-dist.sh                 # once per checkout for the full suite
 python3 dev_info/validate_gameplay.py --all-heroes
 ```
 
-Use `--fixtures` with exact class names to run only the specified engine tests without Java or SDL. Omit `--all-heroes` for faster feedback with Viking as the fresh start. Use `--headless-only` for the engine and Java checks or `--gui-only --all-heroes` for the eight SDL routes. Two private displays and one headless worker can run concurrently. Each has its own game, build outputs and saves. The printed directory holds per-route logs and temporary sessions. Preserve failed saves, screenshots, commands and logs before temporary storage expires.
+Use `--fixtures` with exact class names to run only the specified engine tests without Java or SDL. Omit `--all-heroes` for faster feedback with Viking as the fresh start. Use `--headless-only` for the engine and Java checks or `--gui-only --all-heroes` for the nine SDL routes. Two private displays and one headless worker can run concurrently. Each has its own game, build outputs and saves. The printed directory holds per-route logs and temporary sessions. Preserve failed saves, screenshots, commands and logs before temporary storage expires.
 
 ## Starting characters
 
@@ -29,16 +32,18 @@ To repeat one row, run `python3 dev_info/play_session.py --new-game --hero Woods
 
 ## Other routes
 
-A full local run on 2026-12-28 passed all nine jobs with **111 Tier B tests, 19 Tier C scenarios and eight SDL routes**. A separate run hit eight intermittent null references in the equipment and spell fixtures. All 14 tests in those fixtures then passed 12 consecutive runs. Track recurrence in [#92](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/92). The NPC transformation failure below is outside the suite.
+A full local run on 2026-12-28 passed all ten jobs with **125 Tier B tests, 19 Tier C scenarios and nine SDL routes**. A separate run hit eight intermittent null references in the equipment and spell fixtures. All 14 tests in those fixtures then passed 12 consecutive runs. Track recurrence in [#92](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/92). The NPC transformation failure below is outside the suite.
 
 | Route | Evidence from the local run | Scope |
 | --- | --- | --- |
-| Midgard SDL | Pass. Save, quit, load, remove and restore mace, request Trade from the guardsman | Fixture slot 8. Checks displayed stats and a response, no purchase |
+| Midgard SDL | Pass. Save, quit, load, request Trade from the guardsman, remove and restore mace | Fixture slot 8. Checks displayed stats and a response, no purchase |
 | Basic audio | Pass. Inventory opens with silent output at volume 0 and a signal at 255. Settings survive restart | SDL disk output, music muted. No listening, sound identification or spell coverage |
 | Village combat | Pass. Walk west, take damage, kill a rat in melee, earn XP, reload wounded and survive another turn | Seeded ambush in the fixture, debug invulnerability and fury off |
-| Oldman and DemonBane | Pass. Jint runs the dialogue scripts. The Russian SDL conversation awards one sword. Reload hides the finished topic and preserves one sword | Existing Oldman moved near the player, hostile creatures cleared in setup |
+| Oldman and DemonBane | Pass. Walk three field boundaries, fight, meet Oldman with the reward locked, reload, clear the forest and return. Russian SDL dialogue awards one sword. Reload hides the finished topic and preserves one sword | [Seed 69](../project/NWR.Tests/Integration/TravelTests.cs), fixed village save. [Combat driver](../project/NWR.Tests/Integration/FieldPlay.cs) sees the entire field. Turn 78 at first meeting, 253 at return. No teleports, forced kills or extra gear. Short Jint control still stages the encounter |
 | Field crossing | Pass. Walk 17 turns in the village, save and reload, step south into the forest, save and reload, return north on turn 19 | [Seeded slot 8](../project/NWR.Tests/Integration/TravelTests.cs). No teleport. Check both fields, tile occupancy, position and survival |
-| Quest acquisition | Pass. Capture Thokk, solve the five-pit puzzle, recover Mimming from Gymir and retrieve Gjall from Aspenth | Four separate [controlled encounters](strategy-guide-tests.md) with real rewards. Some travel, equipment, protection and stats supplied |
+| Quest acquisition | Pass. Capture Thokk, solve the five-pit puzzle, recover Mimming from Gymir and retrieve Gjall from Aspenth, obtain Gungnir by either route and exchange an enchanted anvil for the Dwarven Arm | Separate [controlled encounters](strategy-guide-tests.md) with real rewards for all six. Some travel, materials, equipment, protection and stats supplied |
+| Temple SDL | Pass. Release Agnar or sacrifice him. Reload and check for Vidur carrying Gungnir or the spear on the ground. Clicking a resolved dialogue row must be safe | English conversation. Two prior sacrifices and travel supplied in a shared checkpoint |
+| Combined deliveries and battle | Pass. Six deliveries in one world. Reload after Gjall, then wait for victory and all five attackers to fall. Separate tests verify the last casualty, defeat and reporting the result only once | [Seed 59](../project/NWR.Tests/Quests/CombinedDeliveryTests.cs). Items, travel and protection supplied. Combat and deaths occur in the simulation |
 | Equipment | Pass. Two-handed weapon versus shield, full fingers, cursed removal and restored slots. Compare Ashes on Bifrost and Insulation in Niflheim before and after reload, then remove each ring | [Engine tests](../project/NWR.Tests/Combat/EquipmentSlotTests.cs) stage the hazards and verify the fatal message |
 | World state | Pass. Sound Gjall personally or through Heimdall. Reload the started battle, check bridge flags, reject a missing event byte and clear previous creature states | [Terrain tests](../project/NWR.Tests/Serialization/WorldStateTests.cs) include old saves. Only worlds with active events use terrain 1.22 |
 | Remedies | Six tests pass. Normal and blessed curing, lethal final ticks, petrification and phase trap escape | Conditions and items supplied. Engine controls only |
@@ -48,7 +53,7 @@ A full local run on 2026-12-28 passed all nine jobs with **111 Tier B tests, 19 
 | Java v0.11 | Seven matching creature turn-eligibility results. The 19 report entries also include language files, save headers and C# checks | Two known text differences. No Java world turns or quest comparison |
 | Random sequences | 1,000 short sequences at master seed 15 and a separate 500 longer sequences at seed 69 | See [replay instructions](fixtures/fuzz/README.txt) for limits and controls |
 
-The six [delivery tests](../project/NWR.Tests/Quests/QuestValidationTests.cs) cover Gjall → Heimdall, Mjollnir → Thor, DwarvenArm → Tyr, Mimming → Freyr, Gungnir → Odin and the soul-trapping ring containing Thokk → Hela. Each starts from the same saved village. No run has established victory or all six deliveries in one world.
+The six [delivery tests](../project/NWR.Tests/Quests/QuestValidationTests.cs) cover Gjall → Heimdall, Mjollnir → Thor, DwarvenArm → Tyr, Mimming → Freyr, Gungnir → Odin and the soul-trapping ring containing Thokk → Hela. Each starts from the same saved village. The combined test visits all six original recipients in order from Hela through Thor, Tyr, Freyr and Odin to Heimdall. It checks inventory ownership and the journal after each transfer and after reload. Victory took 34 additional turns in the integration run. The test allows 100. A complete unassisted victory from a new game remains unverified.
 
 ## Open failure outside the passing suite
 
@@ -86,8 +91,8 @@ The four unfinished handlers and passive mana recovery are tracked in [#91](http
 
 ## Next milestones
 
-1. Extend the fixed village crossing to fresh starts. Pick a walkable route from the generated terrain and check both sides after reload.
-2. Find Oldman in the forest, verify the reward stays unavailable with hostiles present, clear the field through combat and collect DemonBane once. Keep checkpoints before combat and after reward.
-3. Cover the remaining acquisitions independently. Compare Gungnir outcomes for releases and sacrifices, then test the anvil exchange with Eitri for the Dwarven Arm. Remove setup assists from one complete route.
-4. Repeat the route with different classes using the actions above. Carry a single world through all six deliveries and test the victory condition. Keep the shorter tests to isolate regressions.
+1. Replace the staged Eitri encounter with travel through Nidavellir and use existing materials. Check which items require payment.
+2. Find the prerequisites for the five Eyes, then collect them without grants. Preserve shorter controls for the puzzle and hand-in.
+3. Generalize the forest walk to newly generated terrain and multiple classes. Check starting actions and the persistence of earned progress.
+4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.

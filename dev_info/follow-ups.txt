@@ -10,6 +10,14 @@ Persistence and quest checks
 ----------------------------
 See strategy-guide-tests.md for acquisition tests and the route backlog.
 
+Thor and Mjollnir (#93), 2026-12-28
+------------------------------------
+https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/93
+A private battle trace recorded 286 throws against Jormungand with a
+zero hit chance. Check attack selection against Java and a positive
+ranged control before changing combat rules. A passing equipped victory
+alone does not show whether Thor used an effective attack.
+
 NPC transformation save gap (#89), 2026-12-28
 ---------------------------------------------
 https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/89

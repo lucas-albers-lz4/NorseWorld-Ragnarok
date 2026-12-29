@@ -21,7 +21,9 @@ It skips Java, integration scenarios and SDL. Unknown names fail the run,
 even when another requested fixture passes. Inspect headless.log for each
 method. Run the full suite before integrating mechanics changes.
 
-The default runs Tier B/C including Java plus Midgard, Oldman and Viking.
+The default runs Tier B/C including Java plus Midgard, Oldman, temple and
+Viking. With --all-heroes the runner tests six fresh starts in place of
+Viking alone, for nine SDL routes and one headless job.
 See gameplay-test-matrix.md for expected results and coverage limits.
 The runner creates a temporary directory and keeps logs and sessions
 for investigation. Each job builds and runs in a separate copy.
@@ -60,6 +62,7 @@ Virtual sessions also require xvfb, xauth, xdotool and ffmpeg.
   python3 dev_info/play_session.py --smoke
   python3 dev_info/play_session.py --midgard
   python3 dev_info/play_session.py --oldman
+  python3 dev_info/play_session.py --temple
   python3 dev_info/play_session.py --new-game --hero Conjurer
   python3 dev_info/play_session.py --virtual --fixture slot8
 
@@ -115,8 +118,13 @@ inventories need visual inspection. Only the human run covers audible sound.
 
 --midgard extends the slot8 equipment check with guardsman dialogue
 and SDL disk audio for opening Inventory at zero and full volume.
---oldman creates its own slot8 checkpoint and uses the Russian dialogue.
-Repeat it with --oldman so the language and setup match.
+--oldman walks from slot8 to the forest in the engine, reloads beside
+Oldman and uses movement and melee to clear the field. The driver sees
+all enemies. SDL then runs the Russian conversation, saves and checks
+the completed quest on restart. Repeat with --oldman to match the setup.
+--temple starts beside the last captive after two staged sacrifices.
+The English SDL route plays release and sacrifice from that checkpoint.
+A fresh process checks both saves for the boss and spear location.
 --new-game selects the requested class (default Viking) in a new world.
 It uses an independent process to read the saved state as JSON. To
 inspect a save from a staged session run this inside its game directory:
@@ -134,9 +142,9 @@ Bootstrap order (critical):
 
   1. new Locale()
   2. NWResourceManager.Load()
-  3. locale.SetLang("English")
-  4. GlobalVars.nwrHost = TestHost or HeadlessHost
-  5. new NWGameSpace(null)
+  3. GlobalVars.nwrHost = TestHost or HeadlessHost
+  4. new NWGameSpace(null)
+  5. locale.SetLang("English") after the game creates the database
 
 NWR.exe must live beside resources/ and languages/ at repo root (same as play-cs.sh).
 
