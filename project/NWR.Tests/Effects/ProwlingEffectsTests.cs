@@ -1,6 +1,7 @@
 using System.IO;
 using NUnit.Framework;
 using NWR.Creatures;
+using NWR.Creatures.Brain;
 using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
@@ -15,12 +16,33 @@ namespace NWR.Tests.Effects
         [Test]
         public void ProwlingExpiresInAnotherField_PreservesOccupantAndSingleRegistration()
         {
+            CheckThokkExpiry(false);
+        }
+
+        [Test]
+        public void SavedWerewolf_ExpiresLikeUninterruptedThokkInAnotherField()
+        {
+            CheckThokkExpiry(true);
+        }
+
+        private static int TerrainRevision(int slot)
+        {
+            using (var reader = new BinaryReader(File.OpenRead(NWGameSpace.GetSaveFile(NWGameSpace.SAVEFILE_TERRAINS, slot)))) {
+                var header = new FileHeader();
+                header.Read(reader);
+                return header.Version.Revision;
+            }
+        }
+
+        private static void CheckThokkExpiry(bool reload)
+        {
             string root = FindRepoRoot();
             const int slot = SaveLoadScenarios.TestSlot;
             SaveLoadScenarios.CopyFixtureToSlot(root, "slot8", slot);
             BSLib.ExtPoint start, landing;
             int count;
-            using (var game = HarnessBootstrap.Init(root)) {
+            var game = HarnessBootstrap.Init(root);
+            try {
                 game.LoadGame(slot);
                 var thokk = game.FindCreature(GlobalVars.cid_Thokk);
                 Assert.IsNotNull(thokk);
@@ -42,8 +64,32 @@ namespace NWR.Tests.Effects
                 Assert.AreSame(thokk, destination.FindCreature(landing.X, landing.Y));
                 count = destination.Creatures.Count;
 
-                thokk.Stamina = 0; // Prevent an AI move after expiry.
                 thokk.Effects.FindEffectByID(EffectID.eid_Prowling).Duration = 1;
+                if (reload) {
+                    int layer = destination.Layer.EntryID;
+                    var coords = destination.Coords;
+                    var image = thokk.ProwlImage;
+                    Assert.IsTrue(thokk.Prowling);
+                    Assert.IsNotNull(image);
+                    game.SaveGame(slot);
+                    Assert.AreEqual(23, TerrainRevision(slot));
+                    game.Dispose();
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+
+                    game = HarnessBootstrap.Init(root);
+                    game.LoadGame(slot);
+                    origin = game.Player.CurrentField;
+                    rat = (NWCreature)origin.FindCreature(start.X, start.Y);
+                    Assert.AreEqual("Rat", rat.Entry.Sign);
+                    destination = game.GetField(layer, coords.X, coords.Y);
+                    thokk = (NWCreature)destination.FindCreature(landing.X, landing.Y);
+                    Assert.AreEqual(GlobalVars.cid_Werewolf, thokk.CLSID);
+                    Assert.AreEqual(1, thokk.Effects.FindEffectByID(EffectID.eid_Prowling).Duration);
+                    Assert.IsTrue(thokk.Prowling);
+                    CollectionAssert.AreEqual(image, thokk.ProwlImage);
+                }
+
+                thokk.Stamina = 0; // Prevent an AI move after expiry.
                 thokk.DoTurn();
 
                 Assert.AreEqual(GlobalVars.cid_Thokk, thokk.CLSID);
@@ -56,21 +102,86 @@ namespace NWR.Tests.Effects
                 Assert.AreEqual(-1, origin.Creatures.IndexOf(thokk));
                 Assert.IsFalse(thokk.Prowling);
                 Assert.IsNull(thokk.ProwlImage);
-                // Save only after expiry. Mid-transformation NPC saves still
-                // lack the original form (#89).
+                Assert.IsNull(thokk.Effects.FindEffectByID(EffectID.eid_Prowling));
                 game.SaveGame(slot);
+                Assert.AreEqual(21, TerrainRevision(slot));
+            } finally {
+                game.Dispose();
             }
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
-            using (var game = HarnessBootstrap.Init(root)) {
-                game.LoadGame(slot);
-                var rat = (NWCreature)game.Player.CurrentField.FindCreature(start.X, start.Y);
+            using (var restored = HarnessBootstrap.Init(root)) {
+                restored.LoadGame(slot);
+                var rat = (NWCreature)restored.Player.CurrentField.FindCreature(start.X, start.Y);
                 Assert.IsNotNull(rat);
                 Assert.AreEqual("Rat", rat.Entry.Sign);
-                var thokk = game.FindCreature(GlobalVars.cid_Thokk);
+                var thokk = restored.FindCreature(GlobalVars.cid_Thokk);
                 Assert.IsNotNull(thokk);
                 Assert.AreSame(thokk, thokk.CurrentField.FindCreature(landing.X, landing.Y));
                 Assert.AreEqual(count, thokk.CurrentField.Creatures.Count);
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
+        public void SavedInsanity_UsesTemporaryBrainAndPreservesWorldEvents()
+        {
+            CheckGuardEffect(EffectID.eid_Insanity, InvokeMode.im_ItSelf);
+        }
+
+        [Test]
+        public void DirectProwlingEffect_RestoresGuardsmanAfterReload()
+        {
+            CheckGuardEffect(EffectID.eid_Prowling, InvokeMode.im_Use);
+        }
+
+        private static void CheckGuardEffect(EffectID effect, InvokeMode mode)
+        {
+            string root = FindRepoRoot();
+            const int slot = SaveLoadScenarios.TestSlot;
+            SaveLoadScenarios.CopyFixtureToSlot(root, "slot8", slot);
+            BSLib.ExtPoint tile;
+            using (var game = HarnessBootstrap.Init(root)) {
+                game.LoadGame(slot);
+                var guard = TestWorld.PlaceCreatureNearPlayer(game, GlobalVars.cid_Guardsman);
+                Assert.IsInstanceOf<WarriorBrain>(guard.Brain);
+                tile = guard.Location;
+                guard.UseEffect(effect, null, mode, null);
+                Assert.IsTrue(guard.Prowling);
+                Assert.IsInstanceOf<BeastBrain>(guard.Brain);
+                guard.Effects.FindEffectByID(EffectID.eid_Prowling).Duration = 1;
+                game.IsRagnarok = true;
+                game.BifrostCollapsed = true;
+                game.SaveGame(slot);
+            }
+            using (var game = HarnessBootstrap.Init(root)) {
+                game.LoadGame(slot);
+                Assert.IsTrue(game.IsRagnarok);
+                Assert.IsTrue(game.BifrostCollapsed);
+                var guard = (NWCreature)game.Player.CurrentField.FindCreature(tile.X, tile.Y);
+                Assert.AreEqual(GlobalVars.cid_Guardsman, guard.CLSID);
+                Assert.IsTrue(guard.Prowling);
+                Assert.IsInstanceOf<BeastBrain>(guard.Brain);
+                guard.Stamina = 0;
+                guard.DoTurn();
+                Assert.IsFalse(guard.Prowling);
+                Assert.IsInstanceOf<WarriorBrain>(guard.Brain);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
+        public void MissingNpcImage_DoesNotTruncateExistingSlot()
+        {
+            string root = FindRepoRoot();
+            const int slot = SaveLoadScenarios.TestSlot;
+            SaveLoadScenarios.CopyFixtureToSlot(root, "slot8", slot);
+            using (var game = HarnessBootstrap.Init(root)) {
+                game.LoadGame(slot);
+                var thokk = game.FindCreature(GlobalVars.cid_Thokk);
+                thokk.ProwlingBegin(EffectID.eid_Lycanthropy);
+                thokk.ProwlImage = null;
+                Assert.Throws<InvalidDataException>(() => game.SaveGame(slot));
+                AssertFixtureUnchanged(root);
             }
         }
 
@@ -174,6 +285,11 @@ namespace NWR.Tests.Effects
             game.LoadGame(slot);
             game.Player.ProwlingBegin(EffectID.eid_Insanity);
             Assert.Throws<System.InvalidOperationException>(() => game.SaveGame(slot));
+            AssertFixtureUnchanged(root);
+        }
+
+        private static void AssertFixtureUnchanged(string root)
+        {
             foreach (string ext in new[] { "rgp", "rgt", "rgj" }) {
                 string name = "rgame_8." + ext;
                 CollectionAssert.AreEqual(File.ReadAllBytes(Path.Combine(SaveLoadScenarios.FixtureDir(root, "slot8"), name)),

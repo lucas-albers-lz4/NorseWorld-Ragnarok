@@ -60,6 +60,7 @@ namespace NWR.Game
         // RGP and RGT opt into their own 1.22 trailers independently.
         private const ushort QuickeningRevision = 22;
         private const ushort WorldEventsRevision = 22;
+        internal const ushort ProwlingRevision = 23;
         private const byte RagnarokStarted = 1;
         private const byte BridgeCollapsed = 2;
         private const byte OutcomeReported = 4;
@@ -1158,6 +1159,26 @@ namespace NWR.Game
 
         public const string ProwlingSaveMessage = "Wait until you regain control before saving.";
 
+        // Preflight every active image before truncating any of the three files.
+        private bool HasProwlingNpcs()
+        {
+            bool found = false;
+            foreach (NWLayer layer in fLayers) {
+                for (int y = 0; y < layer.H; y++) {
+                    for (int x = 0; x < layer.W; x++) {
+                        var creatures = layer.GetField(x, y).Creatures;
+                        for (int i = 0; i < creatures.Count; i++) {
+                            var creature = creatures[i];
+                            if (!creature.Prowling) continue;
+                            creature.ValidateProwlImage();
+                            found = true;
+                        }
+                    }
+                }
+            }
+            return found;
+        }
+
         public void SaveGame(int index)
         {
             // RGF 1.21 stores the leader formation, not the temporary beast
@@ -1165,6 +1186,7 @@ namespace NWR.Game
             if (fPlayer.Prowling) {
                 throw new InvalidOperationException(ProwlingSaveMessage);
             }
+            bool saveProwling = HasProwlingNpcs();
             CheckPath();
 
             try {
@@ -1203,7 +1225,9 @@ namespace NWR.Game
                             if (fOutcomeReported) events |= OutcomeReported;
                         }
                         if (BifrostCollapsed) events |= BridgeCollapsed;
-                        if (events != 0) {
+                        if (saveProwling) {
+                            header.Version.Revision = ProwlingRevision;
+                        } else if (events != 0) {
                             header.Version.Revision = WorldEventsRevision;
                         }
                         header.Write(dos);
@@ -1217,7 +1241,7 @@ namespace NWR.Game
                         }
 
                         SaveVolatiles(dos, header.Version);
-                        if (events != 0) {
+                        if (header.Version.Revision >= WorldEventsRevision) {
                             dos.Write(events);
                         }
                     }

@@ -3881,11 +3881,27 @@ namespace NWR.Creatures
             return result;
         }
 
+        // RGT 1.23 embeds the same 1.21 snapshot ProwlingEnd reads in memory.
+        // Bound the allocation before reading an image from a save.
+        private const int MaxProwlImageSize = 1024 * 1024;
+
+        internal void ValidateProwlImage()
+        {
+            ValidateProwlImage(fProwlSource, ProwlImage == null ? 0 : ProwlImage.Length);
+        }
+
+        private static void ValidateProwlImage(EffectID source, int size)
+        {
+            if ((source != EffectID.eid_Lycanthropy && source != EffectID.eid_Insanity && source != EffectID.eid_Prowling) ||
+                    size <= 0 || size > MaxProwlImageSize) {
+                throw new InvalidDataException("Invalid NPC Prowling state");
+            }
+        }
+
         public override void LoadFromStream(BinaryReader  stream, FileVersion version)
         {
             try {
                 // A reused creature may still have a temporary beast brain.
-                // These fields belong to the previous form, never to the stream.
                 Prowling = false;
                 ProwlImage = null;
                 fProwlSource = EffectID.eid_None;
@@ -3942,6 +3958,18 @@ namespace NWR.Creatures
                 Hear = StreamUtils.ReadByte(stream);
                 Smell = StreamUtils.ReadByte(stream);
                 LastDir = (StreamUtils.ReadByte(stream));
+
+                // Insanity keeps the same CLSID but temporarily uses a beast brain.
+                if (version.Revision >= NWGameSpace.ProwlingRevision) {
+                    fProwlSource = (EffectID)stream.ReadByte();
+                    if (fProwlSource != EffectID.eid_None) {
+                        int size = stream.ReadInt32();
+                        ValidateProwlImage(fProwlSource, size);
+                        ProwlImage = stream.ReadBytes(size);
+                        if (ProwlImage.Length != size) throw new EndOfStreamException();
+                        Prowling = true;
+                    }
+                }
 
                 InitBody();
                 InitBrain();
@@ -4023,6 +4051,14 @@ namespace NWR.Creatures
                 StreamUtils.WriteByte(stream, Hear);
                 StreamUtils.WriteByte(stream, Smell);
                 StreamUtils.WriteByte(stream, (byte)(LastDir));
+
+                if (version.Revision >= NWGameSpace.ProwlingRevision) {
+                    stream.Write((byte)(Prowling ? fProwlSource : EffectID.eid_None));
+                    if (Prowling) {
+                        stream.Write(ProwlImage.Length);
+                        stream.Write(ProwlImage);
+                    }
+                }
 
                 NWBrainEntity brain = (NWBrainEntity)fBrain;
                 if (brain != null) {
