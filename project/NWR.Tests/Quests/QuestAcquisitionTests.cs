@@ -99,6 +99,41 @@ namespace NWR.Tests.Quests
         }
 
         [Test]
+        public void GymirCastle_SkipsOccupiedFloorAndPerimeter()
+        {
+            using (var game = HarnessBootstrap.Init(Root)) {
+                var field = game.GetField(GlobalVars.Layer_Midgard, 5, 5);
+                // Seed only the site choice. Whole-world generation reseeds the RNG.
+                int x, y;
+                using (new SeededEngine(103)) {
+                    x = RandomHelper.GetBoundedRnd(5, StaticData.FieldWidth - 5);
+                    y = RandomHelper.GetBoundedRnd(2, StaticData.FieldHeight - 8);
+                }
+                int ratId = game.FindDataEntry("Rat").GUID;
+                var floor = field.AddCreature(x + 2, y + 3, ratId);
+                var edge = field.AddCreature(x + 5, y + 5, ratId);
+                foreach (var rat in new[] { floor, edge }) {
+                    field.GetTile(rat.PosX, rat.PosY).Background = PlaceID.pid_Grass;
+                    field.GetTile(rat.PosX, rat.PosY).Foreground = PlaceID.pid_Undefined;
+                    Assert.AreSame(rat, field.FindCreature(rat.PosX, rat.PosY));
+                }
+
+                NWCreature gymir;
+                using (new SeededEngine(103)) gymir = UniverseBuilder.Gen_GymirCastle(field);
+                Assert.IsNotNull(gymir);
+                Assert.AreSame(gymir, field.FindCreature(gymir.PosX, gymir.PosY));
+                Assert.AreSame(gymir, gymir.FindItem("Mimming").Owner);
+                Assert.AreEqual(3, field.Creatures.Count);
+                CheckCastle(field, gymir.PosX, gymir.PosY);
+                foreach (var rat in new[] { floor, edge }) {
+                    Assert.AreSame(rat, field.FindCreature(rat.PosX, rat.PosY));
+                    Assert.AreEqual(PlaceID.pid_Grass, field.GetTile(rat.PosX, rat.PosY).BackBase);
+                    Assert.AreEqual(PlaceID.pid_Undefined, field.GetTile(rat.PosX, rat.PosY).ForeBase);
+                }
+            }
+        }
+
+        [Test]
         public void DefeatGymir_PickUpMimming_ReloadAndDeliverToFreyr()
         {
             using (new SeededEngine(58)) {

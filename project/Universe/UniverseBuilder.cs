@@ -1181,6 +1181,38 @@ namespace NWR.Universe
             }
         }
 
+        public static NWCreature Gen_GymirCastle(NWField field)
+        {
+            // The field is already populated. Keep the rolled site when possible,
+            // otherwise scan the same bounds once without consuming more rolls.
+            const int left = 5, top = 2;
+            const int columns = StaticData.FieldWidth - 5 - left + 1;
+            const int rows = StaticData.FieldHeight - 8 - top + 1;
+            int firstX = RandomHelper.GetBoundedRnd(0, columns - 1);
+            int firstY = RandomHelper.GetBoundedRnd(0, rows - 1);
+            for (int dy = 0; dy < rows; dy++) {
+                int y = top + (firstY + dy) % rows;
+                for (int dx = 0; dx < columns; dx++) {
+                    int x = left + (firstX + dx) % columns;
+                    if (CastleSiteOccupied(field, x, y)) continue;
+                    Build_GymirCastle(field, x, y);
+                    return field.AddCreature(x + 2, y + 3, GlobalVars.cid_Gymir);
+                }
+            }
+            Logger.Write("No unoccupied site for Gymir's castle");
+            return null;
+        }
+
+        private static bool CastleSiteOccupied(NWField field, int x, int y)
+        {
+            for (int row = y; row < y + 6; row++) {
+                for (int col = x; col < x + 5; col++) {
+                    if (field.FindCreature(col, row) != null) return true;
+                }
+            }
+            return false;
+        }
+
         public static void Build_GymirCastle(NWField field, int x, int y)
         {
             ExtRect walls = ExtRect.Create(1, 1, 3, 4);

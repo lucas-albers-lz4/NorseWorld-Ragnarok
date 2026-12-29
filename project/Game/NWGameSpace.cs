@@ -1600,10 +1600,7 @@ namespace NWR.Game
         {
             // generate the "Gymir Castle"
             NWField fld = GetField(GlobalVars.Layer_Midgard, 5, 5);
-            int aX = RandomHelper.GetBoundedRnd(5, StaticData.FieldWidth - 5);
-            int aY = RandomHelper.GetBoundedRnd(2, StaticData.FieldHeight - 8);
-            UniverseBuilder.Build_GymirCastle(fld, aX, aY);
-            fld.AddCreature(aX + 2, aY + 3, GlobalVars.cid_Gymir);
+            UniverseBuilder.Gen_GymirCastle(fld);
 
             fld = GetField(GlobalVars.Layer_Midgard, 5, 3);
             UniverseBuilder.Build_Jotenheim_Jarnvidr(fld);
