@@ -308,11 +308,35 @@ public class DumpJavaConstants {
         boolean heroReceived = hero.getItems().findByCLSID(id) == spear && field.getItems().findByCLSID(id) == null;
         Method defaultAction = NWCreature.class.getDeclaredMethod("doDefaultAction");
         defaultAction.setAccessible(true);
+        Item bag = give(hero, "RedBag", 0);
+        // InventoryWindow requires a live screen. Stage its putToBag and
+        // getFromBag list operations, then exercise the real quest checks.
+        spear.setInUse(false);
+        hero.getItems().extract(spear);
+        bag.getContents().add(spear);
+        defaultAction.invoke(odin);
+        QuestItemState packed = game.checkQuestItem(id, odinId);
+        boolean retained = bag.getContents().findByCLSID(id) == spear
+                && hero.getItems().findByCLSID(id) == null && odin.getItems().findByCLSID(id) == null;
+        bag.getContents().extract(spear);
+        hero.getItems().add(spear);
+        QuestItemState unpacked = game.checkQuestItem(id, odinId);
+        boolean exposed = hero.getItems().findByCLSID(id) == spear && bag.getContents().findByCLSID(id) == null;
         defaultAction.invoke(odin);
         QuestItemState delivered = game.checkQuestItem(id, odinId);
         boolean odinReceived = odin.getItems().findByCLSID(id) == spear && hero.getItems().findByCLSID(id) == null;
+        defaultAction.invoke(odin);
+        QuestItemState repeated = game.checkQuestItem(id, odinId);
+        int spears = 0;
+        for (int i = 0; i < odin.getItems().getCount(); i++) {
+            Item item = odin.getItems().getItem(i);
+            if (item.getCLSID() == id) spears += item.Count;
+        }
+        boolean stable = spears == 1 && odin.getItems().findByCLSID(id) == spear
+                && hero.getItems().findByCLSID(id) == null && field.getItems().findByCLSID(id) == null;
         return questState(before) + ">" + questState(pickedUp) + "/" + heroReceived
-                + ">" + questState(delivered) + "/" + odinReceived;
+                + ">" + questState(packed) + "/" + retained + ">" + questState(unpacked) + "/" + exposed
+                + ">" + questState(delivered) + "/" + odinReceived + ">" + questState(repeated) + "/" + stable;
     }
 
     private static String questState(QuestItemState state) {

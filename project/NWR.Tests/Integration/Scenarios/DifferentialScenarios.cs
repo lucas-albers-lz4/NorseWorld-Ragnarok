@@ -506,7 +506,7 @@ namespace NWR.Tests.Integration.Scenarios
                                                 List<DiffCheck> checks)
         {
             const string key = "temple:odin-hand-in";
-            const string expected = "None>Founded/true>Completed/true";
+            const string expected = "None>Founded/true>None/true>Founded/true>Completed/true>Completed/true";
             int id = GlobalVars.iid_Gungnir, odinId = GlobalVars.cid_Odin;
             NWCreature odin = game.AddCreatureEx(GlobalVars.Layer_Svartalfheim3, 1, 2, 10, 11, odinId);
             if (odin == null || field.FindCreature(10, 11) != odin) {
@@ -521,14 +521,39 @@ namespace NWR.Tests.Integration.Scenarios
             hero.PickupItem(spear);
             QuestItemState pickedUp = game.CheckQuestItem(id, odinId);
             bool heroReceived = hero.Items.FindByCLSID(id) == spear && field.Items.FindByCLSID(id) == null;
-            typeof(NWCreature).GetMethod("DoDefaultAction", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(odin, null);
+            MethodInfo defaultAction = typeof(NWCreature).GetMethod("DoDefaultAction", BindingFlags.Instance | BindingFlags.NonPublic);
+            Item bag = Give(hero, "RedBag", 0);
+            if (!hero.PutInBag(bag, spear))
+                throw new InvalidOperationException("Expected Gungnir to fit in the Red Bag");
+            defaultAction.Invoke(odin, null);
+            QuestItemState packed = game.CheckQuestItem(id, odinId);
+            bool retained = bag.Contents.FindByCLSID(id) == spear && spear.Owner == bag
+                && hero.Items.FindByCLSID(id) == null && odin.Items.FindByCLSID(id) == null;
+            if (!hero.TakeFromBag(bag, spear))
+                throw new InvalidOperationException("Expected to unpack Gungnir");
+            QuestItemState unpacked = game.CheckQuestItem(id, odinId);
+            bool exposed = hero.Items.FindByCLSID(id) == spear && spear.Owner == hero
+                && bag.Contents.FindByCLSID(id) == null;
+            defaultAction.Invoke(odin, null);
             QuestItemState delivered = game.CheckQuestItem(id, odinId);
-            bool odinReceived = odin.Items.FindByCLSID(id) == spear && hero.Items.FindByCLSID(id) == null;
+            bool odinReceived = odin.Items.FindByCLSID(id) == spear && spear.Owner == odin && hero.Items.FindByCLSID(id) == null;
+            defaultAction.Invoke(odin, null);
+            QuestItemState repeated = game.CheckQuestItem(id, odinId);
+            int spears = 0;
+            for (int i = 0; i < odin.Items.Count; i++) {
+                Item item = odin.Items[i];
+                if (item.CLSID == id) spears += item.Count;
+            }
+            bool stable = spears == 1 && odin.Items.FindByCLSID(id) == spear && spear.Owner == odin
+                && hero.Items.FindByCLSID(id) == null && field.Items.FindByCLSID(id) == null;
             string cs = before + ">" + pickedUp + "/" + heroReceived.ToString().ToLowerInvariant()
-                + ">" + delivered + "/" + odinReceived.ToString().ToLowerInvariant();
+                + ">" + packed + "/" + retained.ToString().ToLowerInvariant()
+                + ">" + unpacked + "/" + exposed.ToString().ToLowerInvariant()
+                + ">" + delivered + "/" + odinReceived.ToString().ToLowerInvariant()
+                + ">" + repeated + "/" + stable.ToString().ToLowerInvariant();
             string java = ParseStrKV(stdout, key);
             checks.Add(java == cs && cs == expected
-                ? DiffCheck.Pass(key, "Java+C# quest state and transfer of the same spear " + java)
+                ? DiffCheck.Pass(key, "Java+C# packed, unpacked, delivered and repeated same spear " + java)
                 : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs + ", expected " + expected));
         }
 
