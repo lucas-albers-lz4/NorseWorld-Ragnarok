@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using NUnit.Framework;
 using NWR.Game;
+using NWR.Game.Types;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
 
@@ -20,6 +21,26 @@ namespace NWR.Tests.Serialization
                 header.Read(reader);
                 return header.Version.Revision;
             }
+        }
+
+        [Test]
+        public void LoadingAnotherWorld_ReplacesSparseCreatureStates()
+        {
+            var game = HarnessBootstrap.Init(Root);
+            SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+            game.LoadGame(Slot);
+            int rat = game.FindDataEntry("Rat").GUID;
+            int thor = GlobalVars.cid_Thor;
+            game.SetVolatileState(rat, VolatileState.None);
+            game.SetVolatileState(thor, VolatileState.Created);
+            game.SaveGame(Slot);
+
+            game.SetVolatileState(rat, VolatileState.Extincted);
+            game.SetVolatileState(thor, VolatileState.Destroyed);
+            Assert.AreEqual(VolatileState.Extincted, game.GetVolatileState(rat));
+            game.LoadGame(Slot);
+            Assert.AreEqual(VolatileState.None, game.GetVolatileState(rat));
+            Assert.AreEqual(VolatileState.Created, game.GetVolatileState(thor));
         }
 
         [Test]

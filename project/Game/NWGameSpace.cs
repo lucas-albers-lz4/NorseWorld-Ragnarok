@@ -1052,6 +1052,8 @@ namespace NWR.Game
                             GlobalVars.nwrHost.ProgressLabel(BaseLocale.GetStr(RS.rs_LevelsLoading) + " (" + Convert.ToString(i + 1) + "/" + Convert.ToString(num2) + ")");
                         }
                         
+                        // Saves omit entries in the default state. Discard the previous world first.
+                        ClearVolatiles();
                         if (header.Version.Revision >= 3) {
                             if (header.Version.Revision <= 14) {
                                 IntList oldExtincted = new IntList();
