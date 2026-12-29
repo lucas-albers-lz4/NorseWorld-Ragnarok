@@ -432,6 +432,10 @@ namespace NWR.Tests.Integration
                     Assert.Fail("Still pursuing {0} (HP {1}, armor {2}) after {3} melee attacks. Hero ToHit {4}, strength {5}",
                         target.Entry.Sign, target.HPCur, target.ArmorClass, attacks, hero.ToHit, hero.Strength);
                 }
+                if (fightFume && targets[0].Entry.Sign == "WeirdFume" && hero.FindItem("Arrow") == null) {
+                    RecoverArrows(game);
+                    continue;
+                }
                 if (fightFume && action == CreatureAction.caAttackMelee && target.Entry.Sign == "WeirdFume") {
                     // A flying creature can occupy a tile that stops projectiles.
                     if (!field.IsBarrier(target.PosX, target.PosY)) {
@@ -449,6 +453,49 @@ namespace NWR.Tests.Integration
             }
         }
 
+        // Recover shots that survived impact, one action at a time. Flying enemies
+        // can leave arrows on impassable tiles. Search only reachable, safe ground.
+        private static void RecoverArrows(NWGameSpace game)
+        {
+            var hero = game.Player;
+            var field = hero.CurrentField;
+            int turn = hero.Turn;
+            // Strength contributes to ranged accuracy and carrying capacity.
+            var potion = hero.FindItem("Potion_Strength");
+            if (potion != null && potion.State == ItemState.is_Normal && hero.Strength < 18) {
+                int before = hero.Strength, count = potion.Count;
+                game.DoPlayerAction(CreatureAction.caItemUse, potion.UID);
+                Assert.AreEqual(before + 1, hero.Strength);
+                Assert.AreEqual(count - 1, hero.Items.IndexOf(potion) < 0 ? 0 : potion.Count);
+                Console.WriteLine("Drank Strength on turn {0}, strength {1} to {2}", turn, before, hero.Strength);
+            } else {
+                int index;
+                int dir = Search(hero, Order, false, (x, y) => {
+                    for (int i = 0; i < field.Items.Count; i++) {
+                        var item = field.Items[i];
+                        if (item.PosX == x && item.PosY == y && item.Entry.Sign == "Arrow" &&
+                            item.State == ItemState.is_Normal && hero.CanTake(item, false)) return i;
+                    }
+                    return -1;
+                }, out index, avoidTraps: true, allowWait: true);
+                Assert.AreNotEqual(Directions.DtNone, dir, "No reachable arrows on turn " + turn);
+                if (dir == Directions.DtPlace) {
+                    var arrows = field.Items[index];
+                    Assert.AreEqual(hero.Location, arrows.Location);
+                    int count = arrows.Count;
+                    game.DoPlayerAction(CreatureAction.caItemPickup, arrows.UID);
+                    Assert.AreEqual(-1, field.Items.IndexOf(arrows));
+                    Assert.AreSame(hero, arrows.Owner);
+                    Assert.AreSame(arrows, hero.FindItem("Arrow"));
+                    Assert.AreEqual(count, arrows.Count);
+                    Console.WriteLine("Recovered Arrow x{0} on turn {1}", count, turn);
+                } else game.DoPlayerAction(CreatureAction.caMove, dir);
+            }
+            game.ProcessGameStep();
+            RequireSurvival(hero, turn);
+            Assert.AreEqual(turn + 1, hero.Turn);
+        }
+
         // One action per iteration. Recompute the target after changing gear.
         private static void ShootFume(NWGameSpace game, NWCreature target, int dir)
         {
@@ -456,7 +503,7 @@ namespace NWR.Tests.Integration
             var bow = hero.FindItem("LongBow");
             var arrows = hero.FindItem("Arrow");
             Assert.IsNotNull(bow);
-            Assert.IsNotNull(arrows, "Out of arrows against WeirdFume, HP " + target.HPCur);
+            Assert.IsNotNull(arrows);
             if (!bow.InUse) {
                 var weapon = hero.PrimaryWeapon;
                 var shield = hero.GetItemByEquipmentKind(BodypartType.bp_LHand);
