@@ -121,6 +121,53 @@ namespace NWR.Tests.Combat
             Assert.IsTrue(player.CanBeUsed(player.FindItem("Mace")));
         }
 
+        private static void Enchant(Player player, Item target)
+        {
+            var scroll = Supply(player, "Scroll_Enchantment");
+            var ext = new EffectExt();
+            ext.SetParam(EffectParams.ep_Item, target);
+            int bonus = target.Bonus;
+            player.UseItem(scroll, ext);
+            Assert.AreEqual(-1, player.Items.IndexOf(scroll));
+            Assert.Greater(target.Bonus, bonus);
+        }
+
+        [Test]
+        public void EnchantEquippedShield_ReloadAndRemoveRestoresOriginalArmor()
+        {
+            using (new SeededEngine(69)) {
+                var game = Start();
+                var player = game.Player;
+                int baseline = player.ArmorClass;
+                var shield = Supply(player, "Shield_3");
+                Enchant(player, shield);
+                Assert.AreEqual(baseline, player.ArmorClass, "shield in pack");
+                player.WearItem(shield);
+                Assert.IsTrue(shield.InUse);
+                Assert.AreEqual(baseline + shield.GetAttribute(ItemAttribute.ia_Defense), player.ArmorClass);
+
+                int before = player.ArmorClass;
+                Enchant(player, shield);
+                int expected = baseline + shield.GetAttribute(ItemAttribute.ia_Defense);
+                Assert.Greater(expected, before);
+                int enchanted = player.ArmorClass;
+                using (var loaded = Reload(game)) {
+                    player = loaded.Player;
+                    shield = player.FindItem("Shield_3");
+                    Assert.IsTrue(shield.InUse);
+                    Assert.IsNotNull(player.Body.GetOccupiedPart(shield));
+                    Assert.AreEqual(enchanted, player.ArmorClass);
+                    player.RemoveItem(shield);
+                    Console.WriteLine("Armor before {0}, enchanted {1} (expected {2}), after removal {3}",
+                        baseline, enchanted, expected, player.ArmorClass);
+                    Assert.AreEqual(baseline, player.ArmorClass, "removed after reload");
+                    Assert.AreEqual(expected, enchanted);
+                    player.WearItem(shield);
+                    Assert.AreEqual(expected, player.ArmorClass, "worn again");
+                }
+            }
+        }
+
         // Strategy Guide pp. 3, 40, 46 and 48. The fixture has ten fingers.
         [Test]
         public void FullHands_RejectEleventhRingBeforeAndAfterReload()

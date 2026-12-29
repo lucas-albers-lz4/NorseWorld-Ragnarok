@@ -983,6 +983,7 @@ namespace NWR.Effects
                         }
 
                         if (extItem.Kind != ItemKind.ik_Ring || (extItem.Kind == ItemKind.ik_Ring && (sign.Equals("Ring_Agility") || sign.Equals("Ring_Protection")))) {
+                            int defense = extItem.GetAttribute(ItemAttribute.ia_Defense);
                             switch (state) {
                                 case ItemState.is_Normal:
                                     extItem.Bonus += RandomHelper.GetBoundedRnd(5, 15);
@@ -993,6 +994,12 @@ namespace NWR.Effects
                                 case ItemState.is_Cursed:
                                     extItem.Bonus += RandomHelper.GetBoundedRnd(1, 5);
                                     break;
+                            }
+                            // InUse applied the old defense. Removal will subtract
+                            // the new one, even after saving and reloading.
+                            if (extItem.InUse && extItem.Owner is NWCreature) {
+                                var wearer = (NWCreature)extItem.Owner;
+                                wearer.ArmorClass += extItem.GetAttribute(ItemAttribute.ia_Defense) - defense;
                             }
                         }
                         break;
