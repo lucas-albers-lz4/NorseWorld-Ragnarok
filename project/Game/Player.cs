@@ -1054,7 +1054,8 @@ namespace NWR.Game
                         for (int i = 1; i < num; i++) {
                             NWCreature member = party.Members[i];
 
-                            ExtPoint pt = member.GetNearestPlace(Location, 4, true);
+                            // The member is still on the previous map. Check the landing tile here.
+                            ExtPoint pt = field.GetNearestPlace(PosX, PosY, 4, true, member.Movements);
                             if (!pt.IsEmpty) {
                                 member.TransferTo(layerID, fX, fY, pt.X, pt.Y, area, obligatory, true);
                             } else {

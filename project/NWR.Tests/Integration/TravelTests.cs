@@ -101,6 +101,68 @@ namespace NWR.Tests.Integration
             ReadTraveling(ItemState.is_Normal, true);
         }
 
+        private static NWCreature CheckEscort(Player player)
+        {
+            var party = ((LeaderBrain)player.Brain).Members;
+            Assert.AreEqual(2, party.Count);
+            var guard = party[1];
+            Assert.AreEqual(GlobalVars.cid_Guardsman, guard.CLSID);
+            Assert.AreSame(player.CurrentField, guard.CurrentField);
+            Assert.AreSame(guard, player.CurrentField.FindCreature(guard.PosX, guard.PosY));
+            Assert.IsTrue(guard.CanMove(player.CurrentField, guard.PosX, guard.PosY),
+                "Escort on impassable terrain at " + guard.Location);
+            return guard;
+        }
+
+        [Test]
+        public void GlassOcarina_UntrainedTripWithGuard_ThenChooseVillageAfterReload()
+        {
+            using (new SeededEngine(58)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                string snapshot;
+                using (var game = Load()) {
+                    var player = game.Player;
+                    var village = player.CurrentField;
+                    var guard = (NWCreature)village.FindCreature(34, 11);
+                    player.RecruitMercenary(guard, guard, false);
+                    var instrument = TestWorld.SpawnItem(player, "GlassOcarina", 1, true);
+                    instrument.State = ItemState.is_Normal;
+                    Assert.AreEqual(0, player.GetAbility(AbilityID.Ab_MusicalAcuity));
+                    UseTravelItem(game, instrument);
+                    Assert.AreEqual(GlobalVars.Layer_Muspelheim, player.LayerID);
+                    Assert.AreEqual(-1, village.Creatures.IndexOf(guard));
+                    Assert.AreSame(guard, CheckEscort(player));
+                    Assert.AreSame(instrument, player.FindItem("GlassOcarina"));
+                    Assert.AreEqual(1, player.GetAbility(AbilityID.Ab_MusicalAcuity));
+                    snapshot = PlayerSnapshot.Describe(player);
+                    game.SaveGame(Slot);
+                }
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                using (var game = Load()) {
+                    var player = game.Player;
+                    Assert.AreEqual(snapshot, PlayerSnapshot.Describe(player));
+                    Assert.AreSame(player, player.CurrentField.FindCreature(player.PosX, player.PosY));
+                    var guard = CheckEscort(player);
+                    Assert.AreEqual(1, player.GetAbility(AbilityID.Ab_MusicalAcuity));
+                    var instrument = player.FindItem("GlassOcarina");
+                    Assert.IsNotNull(instrument);
+                    var host = (TestHost)GlobalVars.nwrHost;
+                    game.DoPlayerAction(CreatureAction.caItemUse, instrument.UID);
+                    Assert.IsNotNull(host.PendingTarget);
+                    Assert.AreSame(instrument, host.PendingTarget.Source);
+                    host.AnswerLand(GlobalVars.Land_Village);
+                    Assert.IsNull(host.PendingTarget);
+                    game.ProcessGameStep();
+                    Assert.AreEqual(2, player.Turn);
+                    Assert.AreEqual(GlobalVars.Land_Village, player.CurrentField.LandID);
+                    Assert.AreSame(player, player.CurrentField.FindCreature(player.PosX, player.PosY));
+                    Assert.AreSame(guard, CheckEscort(player));
+                    Assert.AreSame(instrument, player.FindItem("GlassOcarina"));
+                }
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
         internal static void LaunchShip(NWGameSpace game, int direction)
         {
             var player = game.Player;

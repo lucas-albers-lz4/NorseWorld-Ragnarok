@@ -2954,7 +2954,7 @@ namespace NWR.Effects
                 }
 
                 if (((Item)source).CLSID == GlobalVars.iid_GlassOcarina) {
-                    int land_id = (ext == null) ? -1 : (int)ext.GetParam(EffectParams.ep_Land);
+                    int land_id = (!music || ext == null) ? -1 : (int)ext.GetParam(EffectParams.ep_Land);
 
                     if (!music || land_id > 0) {
                         int id = creature.LayerID;
