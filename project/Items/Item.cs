@@ -522,10 +522,11 @@ namespace NWR.Items
                 for (int i = 0; i < num; i++) {
                     ItemEntry.EffectEntry eff = fEntry.Effects[i];
 
-                    EffectExt ext;
-                    if (invokeMode < InvokeMode.im_UseBegin || invokeMode >= InvokeMode.im_ItSelf) {
-                        ext = extData;
-                    } else {
+                    EffectExt ext = extData;
+                    // Skill potions specify the skill in the item entry, even
+                    // when drinking them does not require a target.
+                    if (invokeMode == InvokeMode.im_UseBegin || invokeMode == InvokeMode.im_UseEnd ||
+                        (invokeMode == InvokeMode.im_Use && eff.EffID == EffectID.eid_ChangeSkill)) {
                         ext = new EffectExt();
                         ext.SetParam(EffectParams.ep_ItemExt, eff.ExtData);
                     }

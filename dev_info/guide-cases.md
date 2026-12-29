@@ -20,7 +20,7 @@ Select topics together to take their union. A run uses the [isolated harness](te
 
 ## Professions, learned skills and powers
 
-[Class switching research](class-progression.md) separates total XP, profession training and the starting kit. CLASS-01 stages XP two points below the next level in each new world. SKILL-01 through SKILL-03 supply potions. SKILL-04 stages travel and controls two Knowledge rolls using scrolls collected in Gods Fortress. Their acquisition paths remain separate.
+[Class switching research](class-progression.md) separates total XP, profession training and the starting kit. CLASS-01 stages XP two points below the next level in each new world. SKILL-01 through SKILL-03 and SKILL-06 supply potions. SKILL-04 stages travel and controls two Knowledge rolls using scrolls collected in Gods Fortress. Their acquisition paths remain separate.
 
 | ID | Pages | Topics | Experiment and observable result | Evidence |
 | --- | --- | --- | --- | --- |
@@ -33,6 +33,7 @@ Select topics together to take their union. A run uses the [isolated harness](te
 | SKILL-03 | 34,42,47,61 | powers magic locations | Learn music, reload and choose a visited village on the glass ocarina. | GuideProgressionTests.MusicPotion_AllowsChoosingAVisitedLandAfterReload |
 | SKILL-04 | 27-31,47 | skills classes | Read two fortress Knowledge scrolls with controlled rolls. Swimming rises from 0 to 1 to 2. Reload, stop time, dive into Mimer’s Well without a ship and surface. | GuideProgressionTests.KnowledgeTwice_VikingLearnsSwimmingAndEntersWellAfterReload |
 | SKILL-05 | 47-48 | skills powers polymorph | Compare learning a power with borrowing it from a monster form. Revert and check skill access and costs again. | Compare |
+| SKILL-06 | 34,47 | skills powers | Drink a supplied Animation potion and reload. Check one turn spent, a vial, and the Viking’s Animation skill rising from zero to one. | GuideProgressionTests.AnimationPotion_GrantsItsConfiguredSkillAndLeavesAVialAfterReload |
 | SPELL-01 | 30,33,47 | spells skills | Insufficient MP preserves a recall mark. A scroll uses it after reload. | RecallTests.SetRecall_InsufficientManaPreservesLastMarker_ScrollUsesItAfterReload |
 | SPELL-02 | 33,47 | spells powers | Compare Illusory Self at five and six MP after raising and restoring capacity. | RecallTests.RaiseThenRestoreMagic_EnablesIllusorySelfAtSixMP |
 | SPELL-03 | 33,47 | spells classes | Wait 100 turns from zero MP, then drink Restore Magic. Record current regeneration behavior. | RecallTests.SetRecall_OneHundredWaitsLeaveManaEmpty_RestoreMagicRefillsIt |

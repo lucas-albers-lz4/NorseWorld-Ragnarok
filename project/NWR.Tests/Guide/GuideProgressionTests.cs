@@ -43,6 +43,33 @@ namespace NWR.Tests.Guide
             Assert.IsNotNull(player.FindItem("Vial"));
         }
 
+        // Fuzz replay 100851357. The potion supplies its skill ID through
+        // the item database, without a target or a skill-selection prompt.
+        [Test]
+        public void AnimationPotion_GrantsItsConfiguredSkillAndLeavesAVialAfterReload()
+        {
+            SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+            using (new SeededEngine(58)) {
+                using (var game = Load()) {
+                    var hero = game.Player;
+                    Assert.AreEqual(0, hero.GetSkill(SkillID.Sk_Animation));
+                    Assert.IsNull(hero.FindItem("Vial"));
+                    SupplyAndDrink(game, "Potion_Animation");
+                    Assert.AreEqual(1, hero.GetSkill(SkillID.Sk_Animation));
+                    game.SaveGame(Slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = Load()) {
+                    var hero = game.Player;
+                    Assert.AreEqual(1, hero.Turn);
+                    Assert.AreEqual(1, hero.GetSkill(SkillID.Sk_Animation));
+                    Assert.IsNull(hero.FindItem("Potion_Animation"));
+                    Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Vial"));
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
         private static void CheckStartingSpecialty(Player player, string hero, string armor,
             int alchemy, int writing, int spellcasting)
         {
