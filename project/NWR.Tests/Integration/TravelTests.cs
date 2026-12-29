@@ -101,6 +101,111 @@ namespace NWR.Tests.Integration
             ReadTraveling(ItemState.is_Normal, true);
         }
 
+        // Seed 5 selects Mimer's Well. It has no legal landing at zero
+        // swimming. The same spell can reach water with swimming enabled.
+        private static void TravelToWell(bool swimmer)
+        {
+            using (new SeededEngine(5)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                string snapshot;
+                using (var game = Load()) {
+                    var player = game.Player;
+                    var village = player.CurrentField;
+                    var guard = (NWCreature)village.FindCreature(34, 11);
+                    player.RecruitMercenary(guard, guard, false);
+                    Assert.AreEqual(0, player.GetAbility(AbilityID.Ab_Swimming));
+                    var scroll = TestWorld.SpawnItem(player, "Scroll_Traveling", 1, true);
+                    scroll.State = ItemState.is_Cursed;
+                    if (swimmer) player.SetAbility(AbilityID.Ab_Swimming, 100);
+                    game.DoPlayerAction(CreatureAction.caItemUse, scroll.UID);
+                    game.ProcessGameStep();
+                    Assert.AreEqual(1, player.Turn);
+                    Assert.IsNull(player.FindItem("Scroll_Traveling"));
+                    Assert.AreSame(village, guard.CurrentField);
+                    Assert.AreSame(guard, village.FindCreature(guard.PosX, guard.PosY));
+                    if (swimmer) {
+                        Assert.AreEqual(GlobalVars.Land_MimerWell, player.CurrentField.LandID);
+                        Assert.AreEqual(PlaceID.pid_Water, player.CurrentField.GetTile(player.PosX, player.PosY).BackBase);
+                    } else {
+                        AssertPosition(game, 2, 33, 11, 1);
+                        Assert.IsFalse(game.GetField(GlobalVars.Layer_MimerWell, 0, 0).Visited);
+                        CollectionAssert.Contains(((TestHost)GlobalVars.nwrHost).Messages,
+                            BaseLocale.GetStr(RS.rs_NothingHappens));
+                    }
+                    Assert.IsTrue(player.CanMove(player.CurrentField, player.PosX, player.PosY));
+                    snapshot = PlayerSnapshot.Describe(player);
+                    game.SaveGame(Slot);
+                }
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                using (var game = Load()) {
+                    var player = game.Player;
+                    Assert.AreEqual(snapshot, PlayerSnapshot.Describe(player));
+                    Assert.AreSame(player, player.CurrentField.FindCreature(player.PosX, player.PosY));
+                    Assert.IsTrue(player.CanMove(player.CurrentField, player.PosX, player.PosY));
+                }
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
+        public void CursedTraveling_CannotStrandNonSwimmerInWellRock()
+        {
+            TravelToWell(false);
+        }
+
+        [Test]
+        public void CursedTraveling_SwimmerReachesWellWithoutEscort()
+        {
+            TravelToWell(true);
+        }
+
+        [Test]
+        public void GlassOcarina_NoLandingLeavesPlayerAndGuardInVillage()
+        {
+            using (new SeededEngine(5)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                using (var game = Load()) {
+                    var player = game.Player;
+                    var village = player.CurrentField;
+                    var guard = (NWCreature)village.FindCreature(34, 11);
+                    player.RecruitMercenary(guard, guard, false);
+                    // Supply the visit and musical training to target the well without swimming.
+                    game.GetField(GlobalVars.Layer_MimerWell, 0, 0).Visited = true;
+                    player.SetAbility(AbilityID.Ab_MusicalAcuity, 1);
+                    var instrument = TestWorld.SpawnItem(player, "GlassOcarina", 1, true);
+                    game.DoPlayerAction(CreatureAction.caItemUse, instrument.UID);
+                    var host = (TestHost)GlobalVars.nwrHost;
+                    Assert.IsNotNull(host.PendingTarget);
+                    host.AnswerLand(GlobalVars.Land_MimerWell);
+                    game.ProcessGameStep();
+                    AssertPosition(game, 2, 33, 11, 1);
+                    Assert.AreSame(guard, CheckEscort(player));
+                    Assert.AreSame(instrument, player.FindItem("GlassOcarina"));
+                    CollectionAssert.Contains(host.Messages, BaseLocale.GetStr(RS.rs_NothingHappens));
+                }
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
+        public void RandomLanding_OnlyLegalTileIsTheOriginCorner()
+        {
+            using (new SeededEngine(5)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                using (var game = Load()) {
+                    var player = game.Player;
+                    var field = game.GetField(GlobalVars.Layer_Midgard, 2, 3);
+                    Assert.IsNull(field.FindCreature(0, 0));
+                    field.GetTile(0, 0).Background = player.CurrentField.GetTile(33, 11).Background;
+                    field.GetTile(0, 0).Foreground = PlaceID.pid_Undefined;
+                    Assert.IsTrue(player.CanMove(field, 0, 0));
+                    player.TransferTo(player.LayerID, 2, 3, -1, -1, BSLib.ExtRect.Create(0, 0, 0, 0), true, false);
+                    AssertPosition(game, 3, 0, 0, 0);
+                }
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
         private static NWCreature CheckEscort(Player player)
         {
             var party = ((LeaderBrain)player.Brain).Members;

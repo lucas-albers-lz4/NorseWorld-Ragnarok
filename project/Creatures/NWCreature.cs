@@ -3302,6 +3302,28 @@ namespace NWR.Creatures
             return ((AbstractMap)map).IsValidMove(aX, aY, ms);
         }
 
+        private bool CanLand(NWField field, int x, int y)
+        {
+            if (field.FindCreature(x, y) != null) return false;
+            if (field.LandID == GlobalVars.Land_Crossroads) {
+                return field.GetTile(x, y).ForeBase == PlaceID.pid_cr_Disk;
+            }
+            return CanMove(field, x, y);
+        }
+
+        // Random sampling can miss sparse destinations. ExtPoint.Empty also
+        // represents (0,0), so report success independently of the coordinates.
+        private bool FindLanding(NWField field, ExtRect area, out int x, out int y)
+        {
+            for (y = Math.Max(0, area.Top); y <= Math.Min(field.Height - 1, area.Bottom); y++) {
+                for (x = Math.Max(0, area.Left); x <= Math.Min(field.Width - 1, area.Right); x++) {
+                    if (CanLand(field, x, y)) return true;
+                }
+            }
+            x = y = -1;
+            return false;
+        }
+
         public ExtPoint SearchRndLocation(AbstractMap map, ExtRect area)
         {
             try {
@@ -3312,20 +3334,7 @@ namespace NWR.Creatures
                     int x = RandomHelper.GetBoundedRnd(area.Left, area.Right);
                     int y = RandomHelper.GetBoundedRnd(area.Top, area.Bottom);
 
-                    if (fld.FindCreature(x, y) == null) {
-                        // WARN: this check not removal to other place
-                        if (fld.LandID == GlobalVars.Land_Crossroads) {
-                            int fore = fld.GetTile(x, y).ForeBase;
-                            if (fore == PlaceID.pid_cr_Disk) {
-                                return new ExtPoint(x, y);
-                            }
-                        } else {
-                            if (CanMove(map, x, y)) {
-                                return new ExtPoint(x, y);
-                            }
-                        }
-                    }
-
+                    if (CanLand(fld, x, y)) return new ExtPoint(x, y);
                     tries--;
                 }
 
@@ -4190,9 +4199,9 @@ namespace NWR.Creatures
             try {
                 ResolveTransferField(layerID, ref fX, ref fY);
                 if (pX < 0 || pY < 0) {
-                    NWLayer lr = Space.GetLayerByID(layerID);
-                    NWField field = lr.GetField(fX, fY);
-                    for (int tries = 0; tries < 10; tries++) {
+                    NWField field = Space.GetField(layerID, fX, fY);
+                    // Keep the original ten attempts and final retry.
+                    for (int tries = 0; tries < 11; tries++) {
                         ExtPoint pos = SearchRndLocation(field, area);
                         if (!pos.IsEmpty) {
                             pX = pos.X;
@@ -4200,16 +4209,14 @@ namespace NWR.Creatures
                             break;
                         }
                     }
-                }
-
-                if (pX < 0 || pY < 0) {
-                    NWLayer lr = Space.GetLayerByID(layerID);
-                    NWField fld = (lr != null) ? lr.GetField(fX, fY) : null;
-                    if (fld != null) {
-                        ExtPoint pos = SearchRndLocation(fld, area);
-                        if (!pos.IsEmpty) {
-                            pX = pos.X;
-                            pY = pos.Y;
+                    if (pX < 0 || pY < 0) {
+                        if (IsPlayer) {
+                            // A non-swimmer cannot land anywhere in Mimer's Well.
+                            // Keep the player on the source tile if the search fails.
+                            if (!FindLanding(field, area, out pX, out pY)) {
+                                Space.ShowText(this, BaseLocale.GetStr(RS.rs_NothingHappens));
+                                return;
+                            }
                         } else {
                             pX = Math.Max(0, area.Left);
                             pY = Math.Max(0, area.Top);

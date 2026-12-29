@@ -1045,11 +1045,8 @@ namespace NWR.Game
 
                 base.TransferTo(layerID, fX, fY, pX, pY, area, obligatory, controlled);
 
-                /*if (globalMove) {
-                    // ???
-                }*/
-
-                if (partyMove) {
+                // A random landing can fail before the player leaves the old field.
+                if (partyMove && CurrentField == field) {
                     try {
                         LeaderBrain party = (LeaderBrain)fBrain;
                         int num = party.Members.Count;
