@@ -155,7 +155,9 @@ namespace NWR.Items
                     result = null;
                 } else {
                     if (fContents == null) {
-                        fContents = new EntityList<LocatedEntity>(null);
+                        // EntityList passes its owner to each restored child.
+                        // Leave corpse and ship occupants on their own load paths.
+                        fContents = new EntityList<LocatedEntity>(Entry.Sign == "RedBag" ? this : null);
                     }
                     result = fContents;
                 }

@@ -558,6 +558,29 @@ namespace NWR.Game
             }
         }
 
+        public bool PutInBag(Item bag, Item item)
+        {
+            // A pickup may have failed or merged the item into a stack.
+            if (bag.Entry.Sign != "RedBag" || bag == item || bag.Owner is Item ||
+                Items.IndexOf(item) < 0 || IsActiveShip(item)) return false;
+            item.InUse = false;
+            if (item.InUse) return false;
+            Items.Extract(item);
+            item.Owner = bag;
+            bag.Contents.Add(item);
+            return true;
+        }
+
+        public bool TakeFromBag(Item bag, Item item)
+        {
+            if (bag.Entry.Sign != "RedBag" || bag.Contents.IndexOf(item) < 0) return false;
+            bag.Contents.Extract(item);
+            item.Owner = this;
+            // Keep this exact item available for an immediate drop or sale.
+            Items.Add(item);
+            return true;
+        }
+
         public override void RemoveItem(Item aItem)
         {
             base.RemoveItem(aItem);

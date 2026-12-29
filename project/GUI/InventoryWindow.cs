@@ -467,9 +467,7 @@ namespace NWR.GUI
             int idx = fEquipList.SelIndex;
             if (idx >= 0 && idx < fEquipList.Items.Count) {
                 Item item = (Item)fEquipList.Items.GetItem(idx).Data;
-                if (fContainer != null) {
-                    GetFromBag(item, GlobalVars.nwrGame.Player.Items);
-                }
+                if (fContainer != null && !GlobalVars.nwrGame.Player.TakeFromBag(fContainer, item)) return;
                 DropInvItem(item, true);
                 UpdateEquipmentLists();
             }
@@ -483,16 +481,10 @@ namespace NWR.GUI
                 if (fContainer == null) {
                     GlobalVars.nwrGame.DoPlayerAction(CreatureAction.caItemRemove, item.UID);
                 } else {
-                    GetFromBag(item, GlobalVars.nwrGame.Player.Items);
+                    GlobalVars.nwrGame.Player.TakeFromBag(fContainer, item);
                 }
                 UpdateEquipmentLists();
             }
-        }
-
-        private void GetFromBag(Item aItem, EntityList<Item> aToList)
-        {
-            fContainer.Contents.Extract(aItem);
-            aToList.Add(aItem);
         }
 
         private void OutToEquip()
@@ -501,9 +493,8 @@ namespace NWR.GUI
             if (idx >= 0 && idx < fOutList.Items.Count) {
                 Item item = (Item)fOutList.Items.GetItem(idx).Data;
                 if (!item.Equals(fContainer)) {
-                    TakeInvItem(item, true);
-                    if (fContainer != null) {
-                        PutToBag(item, GlobalVars.nwrGame.Player.CurrentField.Items);
+                    if (TakeInvItem(item, fContainer == null) && fContainer != null) {
+                        GlobalVars.nwrGame.Player.PutInBag(fContainer, item);
                     }
                     UpdateEquipmentLists();
                 }
@@ -529,7 +520,7 @@ namespace NWR.GUI
                     if (fContainer == null) {
                         GlobalVars.nwrGame.DoPlayerAction(CreatureAction.caItemWear, item.UID);
                     } else {
-                        PutToBag(item, GlobalVars.nwrGame.Player.Items);
+                        GlobalVars.nwrGame.Player.PutInBag(fContainer, item);
                     }
                     UpdateEquipmentLists();
                 }
@@ -546,14 +537,6 @@ namespace NWR.GUI
                     UpdateEquipmentLists();
                 }
             }
-        }
-
-        private void PutToBag(Item aItem, EntityList<Item> aFromList)
-        {
-            if (GlobalVars.nwrGame.Player.IsActiveShip(aItem)) return;
-            aItem.InUse = false;
-            aFromList.Extract(aItem);
-            fContainer.Contents.Add(aItem);
         }
 
         private void RestoreSelections()

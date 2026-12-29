@@ -4,6 +4,7 @@ using NUnit.Framework;
 using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
+using NWR.Items;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
 
@@ -21,6 +22,63 @@ namespace NWR.Tests.Serialization
                 var header = new FileHeader();
                 header.Read(reader);
                 return header.Version.Revision;
+            }
+        }
+
+        [Test]
+        public void RedBag_UseInsideAndUnpackAfterReloadConsumeEachPotionOnce()
+        {
+            using (new SeededEngine(58)) {
+                using (var game = HarnessBootstrap.Init(Root)) {
+                    SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                    game.LoadGame(Slot);
+                    var hero = game.Player;
+                    var bag = TestWorld.SpawnItem(hero, "RedBag", 1, true);
+                    var mead = TestWorld.SpawnItem(hero, "Potion_Mead", 1, true);
+                    mead.State = ItemState.is_Normal;
+                    Assert.IsFalse(hero.PutInBag(bag, bag));
+                    var stock = hero.CurrentField.Items[0];
+                    Assert.IsFalse(hero.PutInBag(bag, stock));
+                    Assert.AreSame(stock, hero.CurrentField.Items[0]);
+                    Assert.AreEqual(0, bag.Contents.Count);
+                    Assert.IsTrue(hero.PutInBag(bag, mead));
+                    Assert.IsFalse(hero.PutInBag(bag, mead));
+                    Assert.AreSame(bag, mead.Owner);
+                    Assert.IsTrue(hero.PutInBag(bag, hero.FindItem("Potion_Curing")));
+                    Assert.AreEqual(2, bag.Contents.Count);
+                    Assert.IsNull(hero.FindItem("Potion_Mead"));
+                    Assert.IsNull(hero.FindItem("Potion_Curing"));
+                    game.SaveGame(Slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = HarnessBootstrap.Init(Root)) {
+                    game.LoadGame(Slot);
+                    var hero = game.Player;
+                    var bag = hero.FindItem("RedBag");
+                    Assert.AreEqual(2, bag.Contents.Count);
+                    var mead = (Item)bag.Contents[0];
+                    var cure = (Item)bag.Contents[1];
+                    Assert.AreSame(bag, mead.Owner);
+                    Assert.AreSame(bag, cure.Owner);
+                    Assert.IsFalse(hero.Confused);
+                    game.DoPlayerAction(CreatureAction.caItemUse, mead.UID);
+                    game.ProcessGameStep();
+                    Assert.IsTrue(hero.Confused);
+                    Assert.AreEqual(1, bag.Contents.Count);
+                    Assert.AreSame(cure, bag.Contents[0]);
+
+                    Assert.IsTrue(hero.TakeFromBag(bag, cure));
+                    Assert.IsFalse(hero.TakeFromBag(bag, cure));
+                    Assert.AreEqual(0, bag.Contents.Count);
+                    Assert.AreSame(hero, cure.Owner);
+                    Assert.AreSame(cure, hero.FindItem("Potion_Curing"));
+                    game.DoPlayerAction(CreatureAction.caItemUse, cure.UID);
+                    game.ProcessGameStep();
+                    Assert.IsFalse(hero.Confused);
+                    Assert.IsNull(hero.FindItem("Potion_Curing"));
+                    Assert.AreEqual(2, hero.Turn);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
             }
         }
 

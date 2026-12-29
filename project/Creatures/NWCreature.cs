@@ -4251,6 +4251,8 @@ namespace NWR.Creatures
             bool fin_remove = false;
 
             ItemsList itemContainer = item.ItemContainer;
+            // InventoryWindow also lets the player use items inside an open bag.
+            Item bag = item.Owner as Item;
             Space.DoEvent(EventID.event_ItemUse, this, null, item);
             switch (item.Kind) {
                 case ItemKind.ik_DeadBody:
@@ -4329,7 +4331,7 @@ namespace NWR.Creatures
 
             CheckActionAbility(CreatureAction.caItemUse, item);
 
-            if (itemContainer.IndexOf(item) >= 0) {
+            if ((bag != null ? bag.Contents.IndexOf(item) : itemContainer.IndexOf(item)) >= 0) {
                 if (!item.Identified) {
                     item.Identified = true;
                 }
@@ -4338,7 +4340,8 @@ namespace NWR.Creatures
                         item.Count = (ushort)(item.Count - 1);
                     }
                     if (!item.Countable || (item.Countable && item.Count == 0)) {
-                        itemContainer.Remove(item);
+                        if (bag != null) bag.Contents.Remove(item);
+                        else itemContainer.Remove(item);
                     }
                 }
             }

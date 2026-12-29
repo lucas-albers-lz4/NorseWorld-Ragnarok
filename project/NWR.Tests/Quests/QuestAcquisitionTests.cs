@@ -704,17 +704,14 @@ namespace NWR.Tests.Quests
             Assert.AreEqual(GlobalVars.Land_Village, player.CurrentField.LandID);
             Item bag = player.FindItem("RedBag");
             Assert.IsNotNull(bag);
-            player.Items.Extract(hammer);
-            hammer.Owner = bag;
-            bag.Contents.Add(hammer);
+            Assert.IsTrue(player.PutInBag(bag, hammer));
             Assert.AreSame(hammer, bag.Contents.FindByCLSID(id), "put hammer in bag");
             Assert.IsNull(player.Items.FindByCLSID(id));
             NWCreature thor = TestWorld.PlaceCreatureNearPlayer(game, GlobalVars.cid_Thor);
             TestWorld.RunTurns(game, 1);
             Assert.IsNull(thor.Items.FindByCLSID(id));
             Assert.AreSame(hammer, bag.Contents.FindByCLSID(id), "bag.Contents");
-            bag.Contents.Extract(hammer);
-            player.AddItem(hammer);
+            Assert.IsTrue(player.TakeFromBag(bag, hammer));
             Assert.AreSame(hammer, player.Items.FindByCLSID(id), "unpacked hammer");
             // Thor can move out of range on his first turn. Repeat the
             // encounter from the same initial separation with the item exposed.
