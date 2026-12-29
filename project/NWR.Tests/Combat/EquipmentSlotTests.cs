@@ -6,6 +6,7 @@ using NWR.Game.Types;
 using NWR.Items;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
+using ZRLib.Core;
 
 namespace NWR.Tests.Combat
 {
@@ -40,6 +41,55 @@ namespace NWR.Tests.Combat
             game.LoadGame(Slot);
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             return game;
+        }
+
+        // Guide pp. 40, 54 and 56. Compare the same hero with the matching
+        // resistance ring on and off, isolating the climate from enemy turns.
+        private static void CheckClimate(string sign, bool bridge, int message)
+        {
+            var game = Start();
+            var player = game.Player;
+            Item ring = Supply(player, sign);
+            player.WearItem(ring);
+            Assert.IsTrue(ring.InUse);
+            if (bridge) {
+                player.TransferTo(GlobalVars.Layer_Midgard, 1, 6, 46, 1, StaticData.MapArea, true, false);
+                Assert.AreEqual(GlobalVars.Land_Bifrost, player.CurrentField.LandID);
+            } else {
+                // Exclude incidental hazards from a random landing in Niflheim.
+                var field = game.GetField(GlobalVars.Layer_Niflheim, 0, 0);
+                Assert.IsNull(field.FindCreature(40, 8));
+                var tile = field.GetTile(40, 8);
+                tile.Background = PlaceID.pid_Floor;
+                tile.Foreground = PlaceID.pid_Undefined;
+                player.TransferTo(GlobalVars.Layer_Niflheim, 0, 0, 40, 8, StaticData.MapArea, true, false);
+                Assert.AreEqual(GlobalVars.Layer_Niflheim, player.LayerID);
+            }
+            player.DoTurn();
+            Assert.AreEqual(CreatureState.Alive, player.State, "protected before reload");
+            player = Reload(game).Player;
+            player.DoTurn();
+            Assert.AreEqual(CreatureState.Alive, player.State, "protected after reload");
+            player.RemoveItem(player.FindItem(sign));
+            var messages = ((TestHost)GlobalVars.nwrHost).Messages;
+            messages.Clear();
+            using (new SeededEngine(1)) {
+                player.DoTurn();
+            }
+            Assert.AreEqual(CreatureState.Dead, player.State);
+            CollectionAssert.Contains(messages, BaseLocale.Format(message, new object[] { player.Name }));
+        }
+
+        [Test]
+        public void AshesProtectsOnBifrost_UntilRemoved()
+        {
+            CheckClimate("Ring_Ashes", true, RS.rs_BifrostFlameDeath);
+        }
+
+        [Test]
+        public void InsulationProtectsInNiflheim_UntilRemoved()
+        {
+            CheckClimate("Ring_Insulation", false, RS.rs_NiflheimFrostDeath);
         }
 
         [Test]

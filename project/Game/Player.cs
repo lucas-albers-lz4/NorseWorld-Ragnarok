@@ -366,7 +366,7 @@ namespace NWR.Game
                                     Death(BaseLocale.GetStr(RS.rs_FrozeToDeath), null);
                                 }
                             } else {
-                                GlobalVars.nwrHost.ShowText(this, BaseLocale.GetStr(RS.rs_NiflheimFrostDeath));
+                                GlobalVars.nwrHost.ShowText(this, BaseLocale.Format(RS.rs_NiflheimFrostDeath, new object[] { Name }));
                                 Death(BaseLocale.GetStr(RS.rs_TurnedToIce), null);
                             }
                             return;
@@ -379,7 +379,7 @@ namespace NWR.Game
                                     GlobalVars.nwrHost.ShowText(this, BaseLocale.GetStr(RS.rs_YouBurntByFlamesOfBifrost));
                                 }
                             } else {
-                                GlobalVars.nwrHost.ShowText(this, BaseLocale.GetStr(RS.rs_BifrostFlameDeath));
+                                GlobalVars.nwrHost.ShowText(this, BaseLocale.Format(RS.rs_BifrostFlameDeath, new object[] { Name }));
                             }
                             Death(BaseLocale.GetStr(RS.rs_ConsumedByFire), null);
                             return;
