@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using BSLib;
 using NUnit.Framework;
+using NWR.Game;
+using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
 
 namespace NWR.Tests.Fuzz
@@ -19,6 +21,27 @@ namespace NWR.Tests.Fuzz
                     Assert.AreEqual(new Random(69).Next(100000), RandomHelper.GetRandom(100000));
                 }
                 Assert.AreEqual(expected.Next(100000), RandomHelper.GetRandom(100000));
+            }
+        }
+
+        [Test]
+        public void RandomLandingUsesTheCurrentEngineStream()
+        {
+            string root = FindRepoRoot();
+            var game = HarnessBootstrap.Init(root);
+            SaveLoadScenarios.CopyFixtureToSlot(root, "slot8", SaveLoadScenarios.TestSlot);
+            game.LoadGame(SaveLoadScenarios.TestSlot);
+            var field = game.GetField(GlobalVars.Layer_Asgard, 1, 0);
+            ExtPoint expected;
+            int next;
+            using (new SeededEngine(59)) {
+                expected = game.Player.SearchRndLocation(field, field.AreaRect);
+                next = RandomHelper.GetRandom(1000000);
+            }
+            using (new SeededEngine(59)) {
+                game.Player.TransferTo(GlobalVars.Layer_Asgard, 1, 0, -1, -1, field.AreaRect, true, false);
+                Assert.AreEqual(expected, game.Player.Location);
+                Assert.AreEqual(next, RandomHelper.GetRandom(1000000));
             }
         }
 

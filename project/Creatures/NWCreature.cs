@@ -4190,8 +4190,6 @@ namespace NWR.Creatures
         {
             try {
                 if (fX < 0 || fY < 0 || pX < 0 || pY < 0) {
-                    RandomHelper.Randomize();
-
                     NWLayer lr = Space.GetLayerByID(layerID);
                     int tries = 10;
                     bool res;
