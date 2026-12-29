@@ -151,6 +151,18 @@ namespace NWR.Tests.Integration
             CaveScout.RetrieveSpear(game, climbBack: false);
         }
 
+        private static void EatIfHungry(NWGameSpace game, int threshold)
+        {
+            var hero = game.Player;
+            int rations = CountItems(hero, "FoodRation"), food = hero.Satiety;
+            if (food < threshold && rations > 0) {
+                Act(game, CreatureAction.caItemUse, hero.FindItem("FoodRation").UID);
+                Assert.AreEqual(rations - 1, CountItems(hero, "FoodRation"));
+                Assert.Greater(hero.Satiety, food);
+                Console.WriteLine("Ate on turn {0}, satiety {1} to {2}", hero.Turn, food, hero.Satiety);
+            }
+        }
+
         private static void ToBazaar(NWGameSpace game, bool useWishes = true)
         {
             var hero = game.Player;
@@ -171,13 +183,7 @@ namespace NWR.Tests.Integration
                 Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Fever));
                 Console.WriteLine("Cured fever on turn " + hero.Turn);
             }
-            int rations = CountItems(hero, "FoodRation"), food = hero.Satiety;
-            if (food < 450 && rations > 0) {
-                Act(game, CreatureAction.caItemUse, hero.FindItem("FoodRation").UID);
-                Assert.AreEqual(rations - 1, CountItems(hero, "FoodRation"));
-                Assert.Greater(hero.Satiety, food);
-                Console.WriteLine("Ate on turn {0}, satiety {1} to {2}", hero.Turn, food, hero.Satiety);
-            }
+            EatIfHungry(game, 450);
             CaveScout.ApproachEastWall(game);
             int doses = CountItems(hero, "Potion_Phasing"), vials = CountItems(hero, "Vial");
             Assert.Greater(doses, 0);
@@ -277,6 +283,8 @@ namespace NWR.Tests.Integration
             var hero = game.Player;
             Walk(hero, Point(3, 7, 42, 1));
             Relocate(hero, 7, 2);
+            // The long walk to the second crossing can outlast the remaining food.
+            if (!useProtection) EatIfHungry(game, 300);
             Walk(hero, Point(2, 7, 74, 1));
             Relocate(hero, 24, 3);
             if (useProtection) DrinkProtection(game);

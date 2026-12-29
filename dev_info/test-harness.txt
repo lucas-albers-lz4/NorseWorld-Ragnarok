@@ -253,7 +253,8 @@ Phasing. Drink carried Curing, Constitution if available and Speed on
 the way to the Temple. The driver uses known gates and captive paths,
 scripts sacrifices and stock identification, then explores east for a
 one-potion crossing. Pay for Ashes, Relocation, Traveling and Blessing.
-It uses the same black disk and Vid River route. World generation,
+On the Vid River route, eat a carried ration if satiety is below
+300 after the first Relocation crossing. World generation,
 available stock and enemy actions can prevent completion.
 
 Typical slots 15, 16, 17, 19 and 21 reload after the cloak, Phasing,
