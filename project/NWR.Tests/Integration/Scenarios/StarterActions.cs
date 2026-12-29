@@ -274,7 +274,12 @@ namespace NWR.Tests.Integration.Scenarios
 
             // Observe passive recovery with the Conjurer's original kit (#91).
             for (int waited = 1; waited <= 100; waited++) {
+                // A lethal hit replaces Turn with a corpse timer. Report the
+                // combat interruption before testing further mana recovery.
+                int turn = player.Turn;
                 TestWorld.RunTurns(game, 1);
+                FieldPlay.RequireSurvival(player, turn);
+                Assert.AreEqual(turn + 1, player.Turn, "Wait " + waited);
                 Assert.AreEqual(4, player.MPCur, "MP after wait " + waited);
             }
             Assert.AreEqual(101, player.Turn);
