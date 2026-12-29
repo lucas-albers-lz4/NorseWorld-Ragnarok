@@ -1170,7 +1170,8 @@ namespace NWR.Universe
                 barrier = IsBarrier(tx, ty);
             } else {
                 barrier = !creature.CanMove(this, tx, ty);
-                if (!barrier && creature.IsSeen(tx, ty, false)) {
+                // A chase may end at an occupied tile. Other actors still block the route.
+                if (!barrier && tile.PathStatus != PathSearch.tps_Finish && creature.IsSeen(tx, ty, false)) {
                     barrier = (FindCreature(tx, ty) != null);
                 }
             }

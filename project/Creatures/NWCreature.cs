@@ -3173,9 +3173,10 @@ namespace NWR.Creatures
                     }
 
                     if (result.IsEmpty) {
-                        PathSearch.PSResult res = PathSearch.Search(map, src, target, this);
+                        // ZRLib returns the source in Step after backtracking. Path starts at the next tile.
+                        PathSearch.PSResult res = PathSearch.Search(map, src, target, this, true);
                         if (res != null) {
-                            result = res.Step;
+                            result = res.Path[0];
                         }
                     }
                 }

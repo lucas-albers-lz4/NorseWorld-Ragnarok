@@ -65,6 +65,7 @@
     <Compile Include="Quests\EitriRouteTests.cs" />
     <Compile Include="Quests\CombinedDeliveryTests.cs" />
     <Compile Include="Quests\RagnarokOutcomeTests.cs" />
+    <Compile Include="Creatures\PursuitTests.cs" />
     <Compile Include="Quests\QuestCoreTests.cs" />
     <Compile Include="Quests\QuestHandinTests.cs" />
     <Compile Include="Quests\QuestValidationTests.cs" />
