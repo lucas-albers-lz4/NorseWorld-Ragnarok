@@ -136,11 +136,13 @@ def main():
                        help="attempt Oldman's reward on saved turn-zero starts without supplying gear or travel")
     group.add_argument("--shop-forest-starts", nargs="+", type=Path, metavar="DIR",
                        help="buy and equip village stock before attempting Oldman's reward")
+    group.add_argument("--scout-caves", nargs="+", type=Path, metavar="DIR",
+                       help="search for the cave stairs and collect visible loot from saved turn-zero starts")
     group.add_argument("--gui-only", action="store_true")
     group.add_argument("--headless-only", action="store_true")
     group.add_argument("--fixtures", nargs="+", metavar="CLASS", help="run only named Tier B classes, without Java or SDL")
     args = parser.parse_args()
-    sources = args.replay_starts or args.forest_starts or args.shop_forest_starts
+    sources = args.replay_starts or args.forest_starts or args.shop_forest_starts or args.scout_caves
     if (args.headless_only or args.fixtures or sources) and args.all_heroes:
         parser.error("--all-heroes requires the GUI tests")
     if args.extra_fuzz_seed is not None:
@@ -163,7 +165,11 @@ def main():
     tempfile.tempdir = str(directory)
     if sources:
         scenario = "forest-route" if args.forest_starts else "starter-action"
-        status = replay_starts(directory, sources, "shop-forest-route" if args.shop_forest_starts else scenario)
+        if args.shop_forest_starts:
+            scenario = "shop-forest-route"
+        elif args.scout_caves:
+            scenario = "scout-caves"
+        status = replay_starts(directory, sources, scenario)
         if args.compact and not status:
             compact_sessions(directory)
         return status

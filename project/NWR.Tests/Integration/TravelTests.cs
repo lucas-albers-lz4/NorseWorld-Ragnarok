@@ -893,6 +893,39 @@ namespace NWR.Tests.Integration
             }
         }
 
+        internal static void ScoutCaves(string hero)
+        {
+            int arrival = FreeSlots(2);
+            int slot = arrival + 1;
+            using (new SeededEngine(69)) {
+                string snapshot;
+                float weight;
+                int remaining;
+                using (var game = Load(0)) {
+                    CheckStart(game, hero);
+                    CaveScout.Descend(game);
+                    game.SaveGame(arrival);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                    CaveScout.Collect(game);
+                    remaining = CaveScout.GroundCount(game.Player);
+                    snapshot = PlayerSnapshot.Describe(game.Player);
+                    weight = game.Player.TotalWeight;
+                    game.SaveGame(slot);
+                }
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                using (var game = Load(slot)) {
+                    var player = game.Player;
+                    Assert.AreEqual(snapshot, PlayerSnapshot.Describe(player));
+                    Assert.AreEqual(weight, player.TotalWeight, 0.001);
+                    Assert.AreEqual(remaining, CaveScout.GroundCount(player));
+                    Assert.AreSame(player, player.CurrentField.FindCreature(player.PosX, player.PosY));
+                    Console.WriteLine("OK  {0} reloaded slot {1} on turn {2}, HP {3}, XP {4}, weight {5}",
+                        hero, slot, player.Turn, player.HPCur, player.Experience, weight);
+                }
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
         private static void CheckStart(NWGameSpace game, string hero)
         {
             var player = game.Player;

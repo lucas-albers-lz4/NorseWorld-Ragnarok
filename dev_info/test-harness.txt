@@ -179,6 +179,28 @@ This command reuses existing worlds. Use --all-heroes to test generation.
 After checking the Sage or Conjurer reload, the engine tries an empty
 starting wand if available. This last action leaves the checkpoint intact.
 
+For a cave journey with limited map knowledge, use the same inputs.
+
+  python3 dev_info/validate_gameplay.py --compact --scout-caves "$validation_dir"
+
+Start with seed 69 in slot 0. The scout knows the southeast search area
+from Midgard (2,2) through (4,4) and favors the stairs field (4,4).
+It remembers terrain observed with TS_SEEN and treats undiscovered traps
+as their background terrain. It tries blind steps at unknown boundaries.
+It does not look up enemies or choose loot by identity. The first goal
+underground is a reachable item sighting in the arrival field, including
+possible combat drops. The log reports the actual item on arrival.
+Inventory weight limits apply. The route checks for a full pickup, one
+turn spent, increased quantity and the matching change in carried weight.
+
+Slot 10 saves cave arrival. The same engine continues without reloading.
+Slot 11 saves the pickup. A fresh engine compares player data, weight,
+tile occupancy and remaining ground quantity. Existing slots are skipped.
+A death, forced turn, partial pickup or exhausted search fails that start.
+The search allows 600 actions above ground and 150 below. Each search
+allows eight waits and stops trying a tile after six blocked moves, even
+if those moves were melee. A failure alone cannot prove inaccessibility.
+
 To attempt the forest quest instead, supply the same turn-zero inputs.
 
   python3 dev_info/validate_gameplay.py --compact --forest-starts "$validation_dir"

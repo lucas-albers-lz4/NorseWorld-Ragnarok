@@ -58,6 +58,15 @@ namespace NWR.Tests
                 StarterActions.PrepareMana(repoRoot, int.Parse(args[1]));
                 return 0;
             }
+            if (args.Length == 2 && args[0] == "scout-caves") {
+                try {
+                    TravelTests.ScoutCaves(args[1]);
+                    return 0;
+                } catch (Exception ex) {
+                    Console.WriteLine("FAIL scout-caves " + args[1] + ": " + ex);
+                    return 1;
+                }
+            }
             if (args.Length == 2 && args[0] == "starter-action") {
                 StarterActions.Run(repoRoot, args[1]);
                 return 0;
