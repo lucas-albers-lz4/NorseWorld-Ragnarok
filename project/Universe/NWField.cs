@@ -809,20 +809,25 @@ namespace NWR.Universe
             NWTile tile = (NWTile)GetTile(posX, posY);
             tile.Foreground = tileID;
 
-            Gate gate = new Gate(fSpace, this);
+            // Terraforming can replace a destroyed stair on this square.
+            // Update the exit together with the visible terrain.
+            Gate gate = FindGate(posX, posY);
+            if (gate == null) {
+                gate = new Gate(fSpace, this);
+                Features.Add(gate);
+            }
             gate.CLSID = tileID;
             gate.SetPos(posX, posY);
             gate.TargetLayer = targetLayer;
             gate.TargetField = targetField.Clone();
             gate.TargetPos = targetPos.Clone();
-            Features.Add(gate);
         }
 
         public Gate FindGate(int tx, int ty)
         {
             var features = Features;
-            int num = features.Count;
-            for (int i = 0; i < num; i++) {
+            // Older saves appended replacements in creation order.
+            for (int i = features.Count - 1; i >= 0; i--) {
                 GameEntity feat = features[i];
                 if (feat is Gate) {
                     Gate gate = (Gate)feat;
