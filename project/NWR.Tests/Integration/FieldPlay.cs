@@ -31,7 +31,7 @@ namespace NWR.Tests.Integration
             return step;
         }
 
-        private static readonly int[] PitOrder = {
+        private static readonly int[] NorthFirst = {
             Directions.DtNorth, Directions.DtEast, Directions.DtNorthEast, Directions.DtSouthEast,
             Directions.DtSouth, Directions.DtWest, Directions.DtSouthWest, Directions.DtNorthWest
         };
@@ -40,7 +40,7 @@ namespace NWR.Tests.Integration
         public static int StepToPit(Player hero)
         {
             int unused;
-            return Search(hero, PitOrder, true, (x, y) =>
+            return Search(hero, NorthFirst, true, (x, y) =>
                 hero.CurrentField.GetTile(x, y).ForeBase == PlaceID.pid_SmallPit ? 0 : -1, out unused);
         }
 
@@ -108,6 +108,41 @@ namespace NWR.Tests.Integration
             }, (x, y) => Math.Abs(goal.X - x) <= 1 && Math.Abs(goal.Y - y) <= 1 &&
                 x / StaticData.FieldWidth == elder.Field.X && y / StaticData.FieldHeight == elder.Field.Y ? 0 : -1,
                 out unused);
+        }
+
+        // The ship and Mimer's Well are in the same column of Midgard fields.
+        // Follow the land route north, avoiding vortices, traps and moving actors.
+        public static void WalkToWell(NWGameSpace game)
+        {
+            var hero = game.Player;
+            var layer = hero.CurrentField.Layer;
+            var realm = game.GetField(GlobalVars.Layer_Midgard, 5, 2);
+            var gate = game.MimerWellEntrance;
+            Assert.AreSame(game.GetField(GlobalVars.Layer_Midgard, 5, 7), hero.CurrentField);
+            int start = hero.Turn;
+            int width = StaticData.FieldWidth, height = StaticData.FieldHeight;
+            while (hero.CurrentField != realm || !hero.Location.Equals(gate.Location)) {
+                RequireControl(game);
+                Assert.Less(hero.Turn - start, 120, "Journey to Mimer's Well");
+                Assert.AreSame(layer, hero.CurrentField.Layer);
+                Assert.AreEqual(5, hero.Field.X);
+                int unused;
+                var here = new BSLib.ExtPoint(hero.PosX, hero.Field.Y * height + hero.PosY);
+                int dir = Search(here, width, layer.Height, NorthFirst, (x, y) => {
+                    var field = layer.GetField(5, y / height);
+                    int ty = y % height;
+                    int fore = field.GetTile(x, ty).ForeBase;
+                    return fore != PlaceID.pid_Vortex && fore != PlaceID.pid_VortexStrange &&
+                        !field.IsTrap(x, ty) && field.FindCreature(x, ty) == null && hero.CanMove(field, x, ty);
+                }, (x, y) => x == gate.PosX && y == 2 * height + gate.PosY ? 0 : -1, out unused);
+                Assert.AreNotEqual(Directions.DtNone, dir, "No path to the well");
+                int turn = hero.Turn;
+                game.DoPlayerAction(CreatureAction.caMove, dir);
+                game.ProcessGameStep();
+                RequireSurvival(hero, turn);
+                Assert.AreEqual(turn + 1, hero.Turn);
+            }
+            Console.WriteLine("Walked to Mimer's Well in {0} turns, HP {1}", hero.Turn - start, hero.HPCur);
         }
 
         public static void StepToShop(NWGameSpace game, Building shop, bool askPassage)

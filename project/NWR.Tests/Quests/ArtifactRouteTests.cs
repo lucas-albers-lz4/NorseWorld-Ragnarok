@@ -55,7 +55,7 @@ namespace NWR.Tests.Quests
 
         // Walk back from Thor to the Asgard stairs, then cross the bridges to the potions
         // and second wishing wand, using knowledge of the floor stock.
-        private static void PrepareExpedition(NWGameSpace game)
+        private static void TravelToWell(NWGameSpace game)
         {
             Player player = game.Player;
             Assert.AreEqual(0, player.GetAbility(AbilityID.Ab_Swimming));
@@ -97,15 +97,11 @@ namespace NWR.Tests.Quests
             QuestAcquisitionTests.Wish(player, wand, "potion of invulnerability", spendTurn: true);
             QuestAcquisitionTests.Wish(player, wand, "ring of ashes", spendTurn: true);
             Item ring = player.FindItem("Ring_Ashes");
-            Item protection = player.FindItem("Potion_Invulnerability");
             Assert.IsNotNull(ring);
-            Assert.IsNotNull(protection);
             Act(game, CreatureAction.caItemWear, ring.UID);
             Assert.IsTrue(ring.InUse);
             Assert.IsFalse(player.HasAffect(EffectID.eid_Fire));
-            Act(game, CreatureAction.caItemUse, protection.UID);
-            Assert.IsNull(player.FindItem("Potion_Invulnerability"));
-            Assert.IsNotNull(player.Effects.FindEffectByID(EffectID.eid_Invulnerable));
+            DrinkProtection(game);
 
             // Stage travel to the unowned ship, without granting swimming.
             var field = game.GetField(GlobalVars.Layer_Midgard, 5, 7);
@@ -115,6 +111,27 @@ namespace NWR.Tests.Quests
             Collect(player, ship);
             Console.WriteLine("Collected Skidbladnir on turn {0}, strength {1}, charges {2}",
                 player.Turn, player.Strength, wand.Bonus);
+            FieldPlay.WalkToWell(game);
+
+            // The journey spends most of the first potion. Use another charge before the fight.
+            QuestAcquisitionTests.Wish(player, wand, "potion of invulnerability", spendTurn: true);
+            DrinkProtection(game);
+        }
+
+        private static void DrinkProtection(NWGameSpace game)
+        {
+            var player = game.Player;
+            var protection = player.FindItem("Potion_Invulnerability");
+            Assert.IsNotNull(protection);
+            var effect = player.Effects.FindEffectByID(EffectID.eid_Invulnerable);
+            int remaining = effect == null ? 0 : effect.Duration;
+            Act(game, CreatureAction.caItemUse, protection.UID);
+            Assert.IsNull(player.FindItem("Potion_Invulnerability"));
+            effect = player.Effects.FindEffectByID(EffectID.eid_Invulnerable);
+            Assert.IsNotNull(effect);
+            Assert.Greater(effect.Duration, remaining);
+            Console.WriteLine("Protection on turn {0} increased from {1} to {2} turns",
+                player.Turn, remaining, effect.Duration);
         }
 
         // Guide pp. 3, 58. Both routes stage travel. Only the control gets
@@ -136,21 +153,19 @@ namespace NWR.Tests.Quests
             Assert.IsNotNull(horn);
             Assert.AreEqual(QuestItemState.None, game.CheckQuestItem(id, GlobalVars.cid_Heimdall));
 
+            Gate entrance = game.MimerWellEntrance;
+            Assert.IsNotNull(entrance);
             if (earnGear) {
-                PrepareExpedition(game);
+                TravelToWell(game);
+                Act(game, CreatureAction.caItemUse, player.FindItem("Potion_Phasing").UID);
+                Assert.IsNull(player.FindItem("Potion_Phasing"));
+                Assert.IsNotNull(player.Effects.FindEffectByID(EffectID.eid_Phase));
             } else {
                 player.SetAbility(AbilityID.Ab_Swimming, 100);
                 player.Strength = 55;
                 player.AddEffect(EffectID.eid_Invulnerable, ItemState.is_Normal, EffectAction.ea_Persistent, 40, "");
-            }
-            Gate entrance = game.MimerWellEntrance;
-            Assert.IsNotNull(entrance);
-            player.TransferTo(GlobalVars.Layer_Midgard, 5, 2,
-                entrance.PosX, entrance.PosY, StaticData.MapArea, true, false);
-            if (earnGear) {
-                Act(game, CreatureAction.caItemUse, player.FindItem("Potion_Phasing").UID);
-                Assert.IsNull(player.FindItem("Potion_Phasing"));
-                Assert.IsNotNull(player.Effects.FindEffectByID(EffectID.eid_Phase));
+                player.TransferTo(GlobalVars.Layer_Midgard, 5, 2,
+                    entrance.PosX, entrance.PosY, StaticData.MapArea, true, false);
             }
             Act(game, CreatureAction.caMove, Directions.DtNadir);
             Assert.AreSame(well, player.CurrentField);
@@ -256,7 +271,7 @@ namespace NWR.Tests.Quests
                 for (int i = 0; i < player.Items.Count; i++) {
                     if (player.Items[i].Entry.Sign == "Wand_Wishing") charges += player.Items[i].Bonus;
                 }
-                Assert.AreEqual(3, charges);
+                Assert.AreEqual(2, charges);
                 Assert.AreEqual(QuestItemState.Completed, game.CheckQuestItem(GlobalVars.iid_Mjollnir, GlobalVars.cid_Thor));
                 Act(game, CreatureAction.caMove, Directions.DtZenith);
                 Assert.IsFalse(player.Sail);
