@@ -840,6 +840,25 @@ namespace NWR.Game
             }
         }
 
+        public void RequestVerticalMove(int direction, Action<string, Action> confirm)
+        {
+            // The interactive host asks before committing a move. Playback and
+            // AI commands already specify a committed action.
+            var field = fPlayer.CurrentField;
+            var pos = fPlayer.Location;
+            if (direction == Directions.DtNadir && !fPlayer.CanClimbHole &&
+                    field.GetTile(pos.X, pos.Y).ForeBase == PlaceID.pid_HoleDown &&
+                    field.FindGate(pos.X, pos.Y) != null) {
+                confirm(BaseLocale.GetStr(RS.rs_DescendWithoutRope), () => {
+                    if (fPlayer.CurrentField == field && fPlayer.Location.Equals(pos)) {
+                        DoPlayerAction(CreatureAction.caMove, direction);
+                    }
+                });
+                return;
+            }
+            DoPlayerAction(CreatureAction.caMove, direction);
+        }
+
         public void DoPlayerAction(CreatureAction action, int aExt)
         {
             NWField fld = fPlayer.CurrentField;
@@ -946,6 +965,14 @@ namespace NWR.Game
                         Item item = (Item)Instance.FindEntity(aExt);
                         if (item == null) {
                             throw new Exception("Assertion failure #6");
+                        }
+                        // A direction can be cancelled or point at a sealed level.
+                        // Leave the world waiting until the tool can actually be used.
+                        if (item.Entry.Sign == "Wand_Tunneling" && item.Bonus > 0 &&
+                                !fPlayer.RestrictedForm && !fPlayer.InWater) {
+                            fPlayer.UseEffect(EffectID.eid_Tunneling, item, InvokeMode.im_Use,
+                                new EffectExt { PendingToolUse = true });
+                            return;
                         }
                         fPlayer.UseItem(item, null);
                         break;

@@ -1218,6 +1218,7 @@ namespace NWR.Game
             rs_PerfectHealth = 1284,
             rs_GiveMeTheMoney = 1285,
             rs_GrynrTrapGlow = 1286,
+            rs_DescendWithoutRope = 1287,
 
             //
             // Bounds

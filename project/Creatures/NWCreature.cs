@@ -3618,6 +3618,8 @@ namespace NWR.Creatures
             TransferTo(field.Layer.EntryID, field.Coords.X, field.Coords.Y, x, y, field.AreaRect, true, true);
         }
 
+        internal bool CanClimbHole => HasMovement(Movements.mkFly) || fItems.FindByCLSID(GlobalVars.iid_LazlulRope) != null;
+
         private void MoveToGate(bool aUp)
         {
             if (CheckMove(new Movements(Movements.mkWalk, Movements.mkFly))) {
@@ -3646,7 +3648,7 @@ namespace NWR.Creatures
                         }
                     }
 
-                    if (fg == PlaceID.pid_HoleUp && !HasMovement(Movements.mkFly) && fItems.FindByCLSID(GlobalVars.iid_LazlulRope) == null) {
+                    if (fg == PlaceID.pid_HoleUp && !CanClimbHole) {
                         Space.ShowText(this, BaseLocale.GetStr(RS.rs_NoRope));
                     } else {
                         int newLayer = gate.TargetLayer;
@@ -3672,7 +3674,13 @@ namespace NWR.Creatures
                                 px = landing.X;
                                 py = landing.Y;
                             }
-                            UseGateExit(fld, px, py, aUp);
+                            if (this is Player hero && (fg == PlaceID.pid_HoleUp || fg == PlaceID.pid_HoleDown)) {
+                                if (!hero.TryCrossHole(fld, px, py)) {
+                                    Space.ShowText(this, BaseLocale.GetStr(aUp ? RS.rs_CannotGoUp : RS.rs_CannotGoDown));
+                                }
+                            } else {
+                                UseGateExit(fld, px, py, aUp);
+                            }
                         }
                     }
                 }

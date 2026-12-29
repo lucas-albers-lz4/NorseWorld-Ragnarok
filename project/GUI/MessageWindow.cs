@@ -28,6 +28,21 @@ namespace NWR.GUI
     {
         private readonly TextBox fTextBox;
 
+        private System.Action fConfirm;
+
+        public void Confirm(string question, System.Action onYes)
+        {
+            Text = question;
+            fConfirm = onYes;
+            Show();
+        }
+
+        protected override void DoHideEvent()
+        {
+            fConfirm = null;
+            base.DoHideEvent();
+        }
+
         private void OnBtnClose(object sender)
         {
             Hide();
@@ -51,7 +66,11 @@ namespace NWR.GUI
         protected override void DoKeyDownEvent(KeyEventArgs eventArgs)
         {
             base.DoKeyDownEvent(eventArgs);
-            if (eventArgs.Key == Keys.GK_RETURN) {
+            if (fConfirm != null && eventArgs.Key == Keys.GK_Y) {
+                var accept = fConfirm;
+                Hide();
+                accept();
+            } else if (eventArgs.Key == Keys.GK_RETURN || (fConfirm != null && eventArgs.Key == Keys.GK_N)) {
                 Hide();
             }
         }

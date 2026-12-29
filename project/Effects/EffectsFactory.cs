@@ -3609,8 +3609,9 @@ namespace NWR.Effects
                     Effect ef = member.Effects.FindEffectByID(EffectID.eid_Sail);
                     member.Effects.Remove(ef);
 
-                    ExtPoint pt = member.GetNearestPlace(player.Location, 2, true);
-                    if (!pt.IsEmpty) {
+                    var reserved = player.HoleLandings;
+                    ExtPoint pt = reserved != null ? reserved[i] : member.GetNearestPlace(player.Location, 2, true);
+                    if (reserved != null || !pt.IsEmpty) {
                         member.TransferTo(player.LayerID, player.Field.X, player.Field.Y, pt.X, pt.Y, StaticData.MapArea, true, true);
                     } else {
                         Logger.Write("EffectsFactory.unloadShip().getNearestPlace() failed");
@@ -4240,6 +4241,13 @@ namespace NWR.Effects
 
         public static void e_Tunneling(EffectID effectID, NWCreature creature, object source, ItemState state, InvokeMode invokeMode, EffectExt ext)
         {
+            // The vertical pair was committed before charging the wand.
+            // It has no planar animation or ray path.
+            if (ext?.GetParam(EffectParams.ep_Direction) is int dir &&
+                (dir == Directions.DtZenith || dir == Directions.DtNadir)) {
+                GlobalVars.nwrHost.ShowText(creature, WandRayMsg(effectID, source));
+                return;
+            }
             TunnelingRay ray = new TunnelingRay();
             try {
                 ray.Exec(creature, EffectID.eid_Tunneling, invokeMode, ext, WandRayMsg(EffectID.eid_Tunneling, source));

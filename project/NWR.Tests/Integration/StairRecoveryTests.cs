@@ -66,30 +66,11 @@ namespace NWR.Tests.Integration
             var pick = TestWorld.SpawnItem(hero, "PickAxe", 1, true);
             var wand = TestWorld.SpawnItem(hero, "Wand_Tunneling", 1, true);
             wand.State = pick.State = ItemState.is_Normal;
-            wand.Bonus = 3;
+            wand.Bonus = 2;
             Console.WriteLine("Stair {0} to {1} {2}", hero.Location, stair.TargetField, stair.TargetPos);
             Aim(game, pick, Directions.DtPlace);
             Assert.AreEqual(PlaceID.pid_Undefined, tile.ForeBase);
-            TryVerticalTools(game, Directions.DtNadir);
             CheckParty(hero);
-        }
-
-        // The map prompt supplies only planar directions. Inject the vertical
-        // direction to check the effect handlers on each side of the crossing.
-        private static void TryVerticalTools(NWGameSpace game, int direction)
-        {
-            var hero = game.Player;
-            var field = hero.CurrentField;
-            var tile = field.GetTile(hero.PosX, hero.PosY);
-            var wand = hero.FindItem("Wand_Tunneling");
-            int charges = wand.Bonus;
-            Aim(game, hero.FindItem("PickAxe"), direction);
-            Assert.AreEqual(PlaceID.pid_Undefined, tile.ForeBase);
-            Aim(game, wand, direction);
-            Assert.AreEqual(charges - 1, wand.Bonus);
-            Assert.AreEqual(PlaceID.pid_Undefined, tile.ForeBase);
-            QuestAcquisitionTests.Act(game, CreatureAction.caMove, direction);
-            Assert.AreSame(field, hero.CurrentField);
         }
 
         private static void PrepareLanding(NWGameSpace game)
@@ -245,20 +226,510 @@ namespace NWR.Tests.Integration
                     CheckEnd(hero, square, false);
                     Aim(game, hero.FindItem("PickAxe"), Directions.DtPlace);
                     Assert.AreEqual(PlaceID.pid_Undefined, hero.CurrentField.GetTile(square.X, square.Y).ForeBase);
-                    TryVerticalTools(game, Directions.DtZenith);
                     MakeHole(game, PlaceID.pid_HoleUp);
-                    Assert.AreEqual(1, hero.FindItem("Wand_Tunneling").Bonus);
+                    Assert.AreEqual(2, hero.FindItem("Wand_Tunneling").Bonus);
                     game.SaveGame(Slot);
                     LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
                 }
                 using (var game = TravelTests.Load()) {
                     var hero = game.Player;
-                    Assert.AreEqual(1, hero.FindItem("Wand_Tunneling").Bonus);
+                    Assert.AreEqual(2, hero.FindItem("Wand_Tunneling").Bonus);
                     hero.SetAbility(AbilityID.Ab_Levitation, 1);
                     QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtZenith);
                     Assert.AreSame(game.GetField(GlobalVars.Layer_Midgard, 4, 4), hero.CurrentField);
                     Assert.AreEqual(square, hero.Location);
+                    CheckParty(hero);
+                }
+            }
+        }
+
+        private static void Refuse(NWGameSpace game, Item wand, int direction)
+        {
+            var hero = game.Player;
+            int turn = hero.Turn, charges = wand.Bonus;
+            var field = hero.CurrentField;
+            var square = hero.Location;
+            int features = field.Features.Count;
+            var tile = field.GetTile(square.X, square.Y);
+            int foreground = tile.Foreground;
+            var host = (TestHost)GlobalVars.nwrHost;
+            game.DoPlayerAction(CreatureAction.caItemUse, wand.UID);
+            Assert.AreSame(wand, host.PendingTarget.Source);
+            game.ProcessGameStep();
+            Assert.AreEqual(turn, hero.Turn, "waiting for direction");
+            if (direction == Directions.DtNone) host.CancelTarget();
+            else host.AnswerDirection(direction);
+            game.ProcessGameStep();
+            Assert.AreEqual(turn, hero.Turn);
+            Assert.AreEqual(charges, wand.Bonus);
+            Assert.AreSame(field, hero.CurrentField);
+            Assert.AreEqual(square, hero.Location);
+            Assert.AreEqual(features, field.Features.Count);
+            Assert.AreEqual(foreground, tile.Foreground);
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
+        private static void CheckLink(NWField from, ExtPoint start, NWField to, ExtPoint end, int kind)
+        {
+            var gate = from.FindGate(start.X, start.Y);
+            Assert.IsNotNull(gate);
+            Assert.AreEqual(kind, gate.CLSID);
+            Assert.AreEqual(kind, from.GetTile(start.X, start.Y).ForeBase);
+            Assert.AreEqual(to.Layer.EntryID, gate.TargetLayer);
+            Assert.AreEqual(to.Coords, gate.TargetField);
+            Assert.AreEqual(end, gate.TargetPos);
+        }
+
+        [Test]
+        public void Tunneling_ReplacesDestroyedStairOnceAndSavesBothEnds()
+        {
+            using (new SeededEngine(58)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                ExtPoint square;
+                using (var game = TravelTests.Load()) {
+                    RemoveStair(game);
+                    PrepareLanding(game);
+                    var hero = game.Player;
+                    var forest = hero.CurrentField;
+                    square = hero.Location;
+                    int count = forest.Features.Count;
+                    var wand = hero.FindItem("Wand_Tunneling");
+                    Refuse(game, wand, Directions.DtNone);
+                    var below = game.GetField(GlobalVars.Layer_Svartalfheim1, 1, 0);
+                    var occupant = below.AddCreature(square.X, square.Y, game.FindDataEntry("Rat").GUID);
+                    Aim(game, wand, Directions.DtNadir);
+                    Assert.AreSame(occupant, below.FindCreature(square.X, square.Y));
+                    Assert.AreSame(forest, hero.CurrentField);
+                    Assert.AreEqual(square, hero.Location);
+                    Assert.AreEqual(count, forest.Features.Count);
                     CheckParty(hero, 1);
+                    Refuse(game, wand, Directions.DtNadir);
+                    game.SaveGame(Slot);
+                }
+                using (var game = TravelTests.Load()) {
+                    var hero = game.Player;
+                    CheckParty(hero, 1);
+                    Assert.AreEqual(square, hero.Location);
+                    var forest = game.GetField(GlobalVars.Layer_Midgard, 4, 4);
+                    var caves = game.GetField(GlobalVars.Layer_Svartalfheim1, 1, 0);
+                    Assert.AreSame(forest, hero.CurrentField);
+                    CheckLink(forest, square, caves, square, PlaceID.pid_HoleDown);
+                    CheckLink(caves, square, forest, square, PlaceID.pid_HoleUp);
+                }
+            }
+        }
+
+        private static ExtPoint Stand(Player hero, NWField from, NWField to = null)
+        {
+            for (int x = 8; x < from.Width - 1; x++) {
+                const int y = 10;
+                if (from.FindCreature(x, y) != null || from.FindGate(x, y) != null ||
+                    (to != null && to.FindGate(x, y) != null)) continue;
+                from.GetTile(x, y).Background = PlaceID.pid_Floor;
+                from.GetTile(x, y).Foreground = PlaceID.pid_Undefined;
+                hero.TransferTo(from.Layer.EntryID, from.Coords.X, from.Coords.Y, x, y, StaticData.MapArea, true, true);
+                Assert.AreSame(from, hero.CurrentField);
+                Assert.AreEqual(new ExtPoint(x, y), hero.Location);
+                return hero.Location;
+            }
+            throw new InvalidOperationException("No free shaft site");
+        }
+
+        private static void Open(NWGameSpace game, NWField from, NWField to, bool up)
+        {
+            var hero = game.Player;
+            var square = Stand(hero, from, to);
+            var target = to.GetTile(square.X, square.Y);
+            target.Background = PlaceID.pid_CaveFloor;
+            target.Foreground = PlaceID.pid_Undefined;
+            var wand = hero.FindItem("Wand_Tunneling");
+            int charges = wand.Bonus;
+            Aim(game, wand, up ? Directions.DtZenith : Directions.DtNadir);
+            Assert.AreEqual(charges - 1, wand.Bonus);
+            Assert.AreSame(from, hero.CurrentField);
+            Assert.AreEqual(square, hero.Location);
+            CheckLink(from, square, to, square, up ? PlaceID.pid_HoleUp : PlaceID.pid_HoleDown);
+            CheckLink(to, square, from, square, up ? PlaceID.pid_HoleDown : PlaceID.pid_HoleUp);
+        }
+
+        [Test]
+        public void Tunneling_MapsBothDirectionsIncludingTempleAndCrypt()
+        {
+            using (new SeededEngine(58)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                using (var game = TravelTests.Load()) {
+                    var wand = TestWorld.SpawnItem(game.Player, "Wand_Tunneling", 1, true);
+                    wand.Bonus = 6;
+                    int surface = GlobalVars.Layer_Midgard, first = GlobalVars.Layer_Svartalfheim1;
+                    int second = GlobalVars.Layer_Svartalfheim2, third = GlobalVars.Layer_Svartalfheim3;
+                    Open(game, game.GetField(surface, 3, 4), game.GetField(first, 0, 0), false);
+                    Open(game, game.GetField(first, 2, 2), game.GetField(surface, 5, 6), true);
+                    Open(game, game.GetField(first, 0, 1), game.GetField(second, 0, 1), false);
+                    Open(game, game.GetField(second, 1, 1), game.GetField(first, 1, 1), true);
+                    Open(game, game.GetField(second, 1, 2), game.GetField(third, 1, 2), false);
+                    Open(game, game.GetField(third, 0, 0), game.GetField(second, 0, 0), true);
+                    Assert.AreEqual(0, wand.Bonus);
+                }
+            }
+        }
+
+        [Test]
+        public void Tunneling_BoundariesAndProtectedEndpointsAreFreeToRefuse()
+        {
+            SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+            using (var game = TravelTests.Load()) {
+                var hero = game.Player;
+                var wand = TestWorld.SpawnItem(hero, "Wand_Tunneling", 1, true);
+                wand.Bonus = 3;
+                foreach (var field in new[] {
+                    game.GetField(GlobalVars.Layer_Midgard, 2, 4),
+                    game.GetField(GlobalVars.Layer_Midgard, 1, 6),
+                    game.GetField(GlobalVars.Layer_Asgard, 0, 0),
+                    game.GetField(GlobalVars.Layer_Asgard, 1, 0),
+                    game.GetField(GlobalVars.Layer_GodsFortress, 0, 0),
+                    game.GetField(GlobalVars.Layer_Svartalfheim3, 2, 2)
+                }) {
+                    Stand(hero, field);
+                    Refuse(game, wand, Directions.DtZenith);
+                    Refuse(game, wand, Directions.DtNadir);
+                }
+                Stand(hero, game.GetField(GlobalVars.Layer_Svartalfheim2, 2, 2));
+                Refuse(game, wand, Directions.DtNadir);
+                Stand(hero, game.GetField(GlobalVars.Layer_Svartalfheim3, 1, 1));
+                Refuse(game, wand, Directions.DtNadir);
+                var forest = game.GetField(GlobalVars.Layer_Midgard, 4, 4);
+                var caves = game.GetField(GlobalVars.Layer_Svartalfheim1, 1, 0);
+                var p = Stand(hero, forest, caves);
+                Refuse(game, wand, Directions.DtZenith);
+                var other = caves.GetTile(p.X, p.Y);
+                other.Background = PlaceID.pid_Floor;
+                foreach (ushort kind in new ushort[] { PlaceID.pid_StairsUp, PlaceID.pid_Vortex,
+                        PlaceID.pid_GStairsUp, PlaceID.pid_Well, PlaceID.pid_PitTrap }) {
+                    other.Foreground = kind;
+                    Refuse(game, wand, Directions.DtNadir);
+                    Assert.AreEqual(kind, other.ForeBase);
+                    Assert.IsNull(caves.FindGate(p.X, p.Y));
+                    other.Foreground = PlaceID.pid_Undefined;
+                    forest.GetTile(p.X, p.Y).Foreground = kind;
+                    Refuse(game, wand, Directions.DtNadir);
+                    forest.GetTile(p.X, p.Y).Foreground = PlaceID.pid_Undefined;
+                }
+                other.Background = PlaceID.pid_Space;
+                Refuse(game, wand, Directions.DtNadir);
+
+                // A broken hole below is reserved for its own surviving return.
+                var deeper = game.GetField(GlobalVars.Layer_Svartalfheim2, 1, 0);
+                other.Background = PlaceID.pid_CaveFloor;
+                caves.AddGate(PlaceID.pid_HoleDown, p.X, p.Y, deeper.Layer.EntryID, deeper.Coords, p);
+                deeper.AddGate(PlaceID.pid_HoleUp, p.X, p.Y, caves.Layer.EntryID, caves.Coords, p);
+                other.Foreground = PlaceID.pid_Undefined;
+                Refuse(game, wand, Directions.DtNadir);
+                CheckLink(deeper, p, caves, p, PlaceID.pid_HoleUp);
+                Assert.AreEqual(PlaceID.pid_Undefined, other.ForeBase);
+            }
+        }
+
+        [Test]
+        public void Tunneling_PlanarRayAndEmptyWandKeepNormalCosts()
+        {
+            SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+            using (var game = TravelTests.Load()) {
+                var hero = game.Player;
+                var wand = TestWorld.SpawnItem(hero, "Wand_Tunneling", 1, true);
+                wand.Bonus = 1;
+                var wall = hero.CurrentField.GetTile(hero.PosX - 1, hero.PosY);
+                wall.Foreground = PlaceID.pid_CaveWall;
+                Aim(game, wand, Directions.DtWest);
+                Assert.AreEqual(PlaceID.pid_Undefined, wall.ForeBase);
+                Assert.AreEqual(0, wand.Bonus);
+                QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, wand.UID);
+                Assert.IsNull(((TestHost)GlobalVars.nwrHost).PendingTarget);
+                Assert.IsNull(hero.FindItem("Wand_Tunneling"));
+            }
+        }
+
+        [Test]
+        public void Tunneling_ReopensOnlyTheMissingEndAndPreservesTheReturn()
+        {
+            using (new SeededEngine(58)) {
+                var p = Descend();
+                using (var game = TravelTests.Load()) {
+                    var hero = game.Player;
+                    var forest = game.GetField(GlobalVars.Layer_Midgard, 4, 4);
+                    var caves = hero.CurrentField;
+                    var back = forest.FindGate(p.X, p.Y);
+                    int count = caves.Features.Count;
+                    Aim(game, hero.FindItem("PickAxe"), Directions.DtPlace);
+                    var wand = hero.FindItem("Wand_Tunneling");
+                    // Digging onward would strand the still-active forest end.
+                    var below = game.GetField(GlobalVars.Layer_Svartalfheim2, 1, 0);
+                    below.GetTile(p.X, p.Y).Background = PlaceID.pid_CaveFloor;
+                    below.GetTile(p.X, p.Y).Foreground = PlaceID.pid_Undefined;
+                    Refuse(game, wand, Directions.DtNadir);
+                    var bag = TestWorld.SpawnItem(hero, "RedBag", 1, true);
+                    Assert.IsTrue(hero.PutInBag(bag, wand));
+                    Aim(game, wand, Directions.DtZenith);
+                    Assert.AreEqual(1, wand.Bonus);
+                    Assert.AreSame(bag, wand.Owner);
+                    Assert.AreSame(caves, hero.CurrentField);
+                    Assert.AreEqual(count, caves.Features.Count);
+                    Assert.AreSame(back, forest.FindGate(p.X, p.Y));
+                    CheckLink(caves, p, forest, p, PlaceID.pid_HoleUp);
+                    CheckLink(forest, p, caves, p, PlaceID.pid_HoleDown);
+                    game.SaveGame(Slot);
+                }
+                using (var game = TravelTests.Load()) {
+                    var hero = game.Player;
+                    var bag = hero.FindItem("RedBag");
+                    Assert.IsTrue(hero.TakeFromBag(bag, (Item)bag.Contents[0]));
+                    hero.SetAbility(AbilityID.Ab_Levitation, 1);
+                    QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtZenith);
+                    Assert.AreSame(game.GetField(GlobalVars.Layer_Midgard, 4, 4), hero.CurrentField);
+                    Assert.AreEqual(p, hero.Location);
+                    CheckParty(hero, 1);
+                }
+            }
+        }
+
+        [Test]
+        public void Tunneling_RockNeedsAnOpenLandingAndKeepsTheOriginalReturnStair()
+        {
+            SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+            using (new SeededEngine(58))
+            using (var game = TravelTests.Load()) {
+                RemoveStair(game);
+                var hero = game.Player;
+                var wand = hero.FindItem("Wand_Tunneling");
+                var forest = hero.CurrentField;
+                var p = hero.Location;
+                var old = game.GetField(GlobalVars.Layer_Svartalfheim1, 1, 2);
+                var oldEnd = forest.FindGate(p.X, p.Y).TargetPos;
+                var caves = game.GetField(GlobalVars.Layer_Svartalfheim1, 1, 0);
+                var rock = caves.GetTile(p.X, p.Y);
+                Console.WriteLine("Unmodified cave tile {0}/{1}", rock.BackBase, rock.ForeBase);
+                int bg = rock.Background, fg = rock.Foreground;
+                hero.DropItem(wand);
+                Aim(game, wand, Directions.DtNadir);
+                Assert.AreSame(forest, wand.Owner);
+                var end = forest.FindGate(p.X, p.Y).TargetPos;
+                Assert.AreNotEqual(p, end);
+                Assert.AreEqual(bg, rock.Background);
+                Assert.AreEqual(fg, rock.Foreground);
+                CheckLink(forest, p, caves, end, PlaceID.pid_HoleDown);
+                CheckLink(caves, end, forest, p, PlaceID.pid_HoleUp);
+                CheckLink(old, oldEnd, forest, p, PlaceID.pid_StairsUp);
+                hero.PickupItem(wand);
+                Aim(game, hero.FindItem("PickAxe"), Directions.DtPlace);
+                ((NWTile)caves.GetTile(end.X, end.Y)).FogID = PlaceID.pid_Fog;
+                Refuse(game, wand, Directions.DtNadir);
+                CheckLink(caves, end, forest, p, PlaceID.pid_HoleUp);
+                var sealedField = game.GetField(GlobalVars.Layer_Svartalfheim2, 0, 1);
+                Stand(hero, game.GetField(GlobalVars.Layer_Svartalfheim1, 0, 1), sealedField);
+                sealedField.FillBackground(PlaceID.pid_Rock);
+                int count = sealedField.Features.Count;
+                Refuse(game, wand, Directions.DtNadir);
+                Assert.AreEqual(count, sealedField.Features.Count);
+            }
+        }
+
+        [Test]
+        public void IceDragon_CanFlyBackThroughTempleHoleWithoutRope()
+        {
+            using (new SeededEngine(58)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                using (var game = TravelTests.Load()) {
+                    var hero = game.Player;
+                    var upper = game.GetField(GlobalVars.Layer_Svartalfheim2, 1, 2);
+                    var lower = game.GetField(GlobalVars.Layer_Svartalfheim3, 1, 2);
+                    Gate hole = null;
+                    for (int i = 0; i < upper.Features.Count; i++) {
+                        var gate = upper.Features[i] as Gate;
+                        if (gate != null && gate.CLSID == PlaceID.pid_HoleDown) hole = gate;
+                    }
+                    Assert.IsNotNull(hole);
+                    var wand = TestWorld.SpawnItem(hero, "Wand_Restoration", 1, true);
+                    wand.Bonus = 3;
+                    QuestAcquisitionTests.Act(game, CreatureAction.caItemWear, wand.UID);
+                    var potion = TestWorld.SpawnItem(hero, "Potion_Transformation", 1, true);
+                    potion.State = ItemState.is_Normal;
+                    using (new SeededEngine(2)) QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, potion.UID);
+                    Assert.AreEqual("IceDragon", hero.Entry.Sign);
+                    Assert.AreEqual(0, hero.GetAbility(AbilityID.Ab_Levitation));
+                    Assert.IsTrue(hero.HasMovement(Movements.mkFly));
+                    Assert.IsNull(hero.FindItem("LazlulRope"));
+                    hero.TransferTo(upper.Layer.EntryID, 1, 2, hole.PosX, hole.PosY, StaticData.MapArea, true, false);
+                    int turn = hero.Turn;
+                    game.RequestVerticalMove(Directions.DtNadir, (q, yes) => Assert.Fail(q));
+                    game.ProcessGameStep();
+                    Assert.AreSame(lower, hero.CurrentField);
+                    Assert.AreEqual(hole.TargetPos, hero.Location);
+                    game.RequestVerticalMove(Directions.DtZenith, (q, yes) => Assert.Fail(q));
+                    game.ProcessGameStep();
+                    Assert.AreSame(upper, hero.CurrentField);
+                    Assert.AreEqual(hole.Location, hero.Location);
+                    Assert.AreEqual(turn + 2, hero.Turn);
+                    Console.WriteLine("Native Temple flying return {0} to {1} and back", hole.Location, hole.TargetPos);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
+        [Test]
+        public void FloodedShaft_RequiresRoomForDisembarkingGuard()
+        {
+            using (new SeededEngine(58)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                using (var game = TravelTests.Load()) {
+                    var hero = game.Player;
+                    var square = StageShaft(game);
+                    var upper = hero.CurrentField;
+                    int x = square.X, y = square.Y;
+                    var caves = game.GetField(GlobalVars.Layer_Svartalfheim1, 1, 0);
+                    for (int tx = x - 5; tx <= x + 5; tx++)
+                    for (int ty = 0; ty <= y + 5; ty++) {
+                        if (tx == x && ty == y) continue;
+                        caves.GetTile(tx, ty).Foreground = PlaceID.pid_Tree;
+                    }
+                    var ship = TestWorld.SpawnItem(hero, "Skidbladnir", 1, true);
+                    Assert.IsNull(upper.FindCreature(x - 1, y));
+                    upper.GetTile(x - 1, y).Foreground = PlaceID.pid_Undefined;
+                    upper.GetTile(x - 1, y).Background = PlaceID.pid_Floor;
+                    hero.TransferTo(upper.Layer.EntryID, 4, 4, x - 1, y, StaticData.MapArea, true, false);
+                    upper.GetTile(x, y).Background = PlaceID.pid_Water;
+                    Aim(game, ship, Directions.DtEast);
+                    Assert.IsTrue(hero.Sail);
+                    Assert.AreEqual(square, hero.Location);
+                    Assert.AreEqual(1, ship.Contents.Count);
+                    game.DoPlayerAction(CreatureAction.caMove, Directions.DtNadir);
+                    var guard = ((LeaderBrain)hero.Brain).Members[1];
+                    Assert.AreSame(upper, hero.CurrentField);
+                    Assert.IsTrue(hero.Sail);
+                    Assert.AreSame(guard, ship.Contents[0]);
+                    game.ProcessGameStep();
+                    caves.GetTile(x + 1, y).Background = PlaceID.pid_Floor;
+                    caves.GetTile(x + 1, y).Foreground = PlaceID.pid_Undefined;
+                    game.DoPlayerAction(CreatureAction.caMove, Directions.DtNadir);
+                    Assert.AreSame(caves, hero.CurrentField);
+                    Assert.IsFalse(hero.Sail);
+                    Assert.AreEqual(0, ship.Contents.Count);
+                    Assert.AreSame(guard, caves.FindCreature(x + 1, y));
+                    game.ProcessGameStep();
+                    CheckParty(hero);
+                    game.SaveGame(Slot);
+                }
+                using (var game = TravelTests.Load()) {
+                    CheckParty(game.Player);
+                    Assert.IsFalse(game.Player.Sail);
+                    Assert.AreEqual(0, game.Player.FindItem("Skidbladnir").Contents.Count);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
+        private static ExtPoint StageShaft(NWGameSpace game)
+        {
+            RemoveStair(game);
+            PrepareLanding(game);
+            MakeHole(game, PlaceID.pid_HoleDown);
+            return game.Player.Location;
+        }
+
+        [Test]
+        public void Descent_WarnsBeforeCommittingUnlessAbleToClimb()
+        {
+            using (new SeededEngine(58)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                using (var game = TravelTests.Load()) {
+                    var hero = game.Player;
+                    var square = StageShaft(game);
+                    var rope = TestWorld.SpawnItem(hero, "LazlulRope", 1, true);
+                    var bag = TestWorld.SpawnItem(hero, "RedBag", 1, true);
+                    Assert.IsTrue(hero.PutInBag(bag, rope));
+                    int turn = hero.Turn;
+                    // Dismiss the warning once, then confirm a second request.
+                    Action accept = null;
+                    Action<string, Action> prompt = (question, yes) => {
+                        StringAssert.Contains("cannot climb back", question);
+                        accept = yes;
+                    };
+                    for (int i = 0; i < 2; i++) {
+                        accept = null;
+                        game.RequestVerticalMove(Directions.DtNadir, prompt);
+                        game.ProcessGameStep();
+                        Assert.IsNotNull(accept);
+                        Assert.AreEqual(turn, hero.Turn);
+                        CheckEnd(hero, square, true);
+                    }
+                    accept();
+                    game.ProcessGameStep();
+                    Assert.AreEqual(turn + 1, hero.Turn);
+                    CheckEnd(hero, square, false);
+                    CannotClimb(game, square);
+                    Assert.IsTrue(hero.TakeFromBag(bag, rope));
+                    QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtZenith);
+                    game.RequestVerticalMove(Directions.DtNadir, (q, yes) => Assert.Fail(q));
+                    game.ProcessGameStep();
+                    Assert.AreEqual(turn + 4, hero.Turn);
+                    Assert.AreSame(hero, rope.Owner);
+                    CheckEnd(hero, square, false);
+                    Assert.IsTrue(hero.PutInBag(bag, rope));
+                    hero.SetAbility(AbilityID.Ab_Levitation, 1);
+                    QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtZenith);
+                    game.RequestVerticalMove(Directions.DtNadir, (q, yes) => Assert.Fail(q));
+                    game.ProcessGameStep();
+                    Assert.AreEqual(turn + 6, hero.Turn);
+                    CheckEnd(hero, square, false);
+                }
+            }
+        }
+
+        [Test]
+        public void OccupiedHole_RefusesTrapsAndSplitPartyThenLandsBesideOccupant()
+        {
+            using (new SeededEngine(58)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                ExtPoint square;
+                using (var game = TravelTests.Load()) {
+                    var hero = game.Player;
+                    square = StageShaft(game);
+                    var caves = game.GetField(GlobalVars.Layer_Svartalfheim1, 1, 0);
+                    int x = square.X, y = square.Y;
+                    var resident = game.AddCreatureEx(caves.Layer.EntryID, 1, 0, x, y, game.FindDataEntry("Rat").GUID);
+                    Assert.AreSame(resident, caves.FindCreature(x, y));
+                    // No walkable landing for the party in the four-tile escort radius.
+                    for (int i = x - 5; i <= x + 5; i++)
+                    for (int j = 0; j <= y + 5; j++) {
+                        if (i == x && j == y) continue;
+                        var tile = caves.GetTile(i, j);
+                        tile.Background = PlaceID.pid_Floor;
+                        tile.Foreground = PlaceID.pid_Tree;
+                    }
+                    foreach (var terrain in new[] { PlaceID.pid_Tree, PlaceID.pid_TeleportTrap, PlaceID.pid_Undefined }) {
+                        caves.GetTile(x - 1, y).Foreground = (ushort)terrain;
+                        QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtNadir);
+                        Assert.AreSame(resident, caves.FindCreature(x, y));
+                        CheckEnd(hero, square, true);
+                    }
+                    caves.GetTile(x - 1, y).Foreground = PlaceID.pid_TeleportTrap;
+                    caves.GetTile(x + 1, y).Foreground = PlaceID.pid_Undefined;
+                    caves.GetTile(x + 2, y).Foreground = PlaceID.pid_Undefined;
+                    // Keep the occupant on the gate for the reload check.
+                    hero.AddEffect(EffectID.eid_TimeStop, ItemState.is_Normal, EffectAction.ea_Persistent, 3, "");
+                    game.DoPlayerAction(CreatureAction.caMove, Directions.DtNadir);
+                    Assert.AreSame(caves, hero.CurrentField);
+                    Assert.AreEqual(new ExtPoint(x + 1, y), hero.Location);
+                    Assert.AreSame(resident, caves.FindCreature(x, y));
+                    CheckParty(hero);
+                    game.ProcessGameStep();
+                    CheckParty(hero);
+                    game.SaveGame(Slot);
+                }
+                using (var game = TravelTests.Load()) {
+                    var hero = game.Player;
+                    CheckParty(hero);
+                    Assert.AreEqual(GlobalVars.Layer_Svartalfheim1, hero.LayerID);
+                    Assert.AreEqual("Rat", ((NWCreature)hero.CurrentField.FindCreature(square.X, square.Y)).Entry.Sign);
+                    Assert.IsTrue(hero.CurrentField.IsTrap(square.X - 1, square.Y));
                 }
             }
         }

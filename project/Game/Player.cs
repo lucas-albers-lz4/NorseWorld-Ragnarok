@@ -1174,6 +1174,64 @@ namespace NWR.Game
             }
         }
 
+        private static bool SafeHoleLanding(NWField field, int x, int y, NWCreature actor)
+        {
+            if (!field.IsValid(x, y) || field.FindCreature(x, y) != null || field.IsTrap(x, y)) return false;
+            var tile = (NWTile)field.GetTile(x, y);
+            return tile.BackBase != PlaceID.pid_Space && tile.BackBase != PlaceID.pid_Lava &&
+                tile.ForeBase != PlaceID.pid_LavaPool && tile.ForeBase != PlaceID.pid_Vortex &&
+                tile.ForeBase != PlaceID.pid_VortexStrange && tile.FogID != PlaceID.pid_Fog &&
+                field.IsValidMove(x, y, actor.Movements);
+        }
+
+        // Only live during the synchronous transfer. EnterPlace can unload
+        // passengers before TransferTo returns to the caller.
+        internal List<ExtPoint> HoleLandings { get; private set; }
+
+        // Reserve distinct landings before moving anyone. A failed transfer
+        // must not leave an escort behind or deploy one onto a trap.
+        internal bool TryCrossHole(NWField field, int x, int y)
+        {
+            if (!field.IsValid(x, y)) return false;
+            var members = (fBrain as LeaderBrain)?.Members;
+            int partySize = members == null ? 1 : members.Count;
+            var places = new List<ExtPoint>();
+            for (int radius = 0; radius <= 1; radius++)
+            for (int py = y - radius; py <= y + radius; py++)
+            for (int px = x - radius; px <= x + radius; px++) {
+                if (radius == 1 && px == x && py == y) continue;
+                if (!SafeHoleLanding(field, px, py, this)) continue;
+                bool stayAboard = Sail && field.GetTile(px, py).BackBase == PlaceID.pid_Water;
+                int count = stayAboard ? 1 : partySize;
+                int range = Sail ? 2 : 4;
+                places.Clear();
+                places.Add(new ExtPoint(px, py));
+                for (int i = 1; i < count; i++) {
+                    var candidates = new List<ExtPoint>();
+                    for (int tx = px - range; tx <= px + range; tx++)
+                    for (int ty = py - range; ty <= py + range; ty++) {
+                        var point = new ExtPoint(tx, ty);
+                        // A passenger loses the ship's swimming movement on landing.
+                        if (Sail && field.IsValid(tx, ty) && field.GetTile(tx, ty).BackBase == PlaceID.pid_Water) continue;
+                        if (!places.Contains(point) && SafeHoleLanding(field, tx, ty, members[i])) {
+                            candidates.Add(point);
+                        }
+                    }
+                    if (candidates.Count == 0) break;
+                    places.Add(RandomHelper.GetRandomItem(candidates));
+                }
+                if (places.Count < count) continue;
+                HoleLandings = places;
+                try {
+                    TransferTo(field.Layer.EntryID, field.Coords.X, field.Coords.Y, px, py, field.AreaRect, true, true);
+                    return true;
+                } finally {
+                    HoleLandings = null;
+                }
+            }
+            return false;
+        }
+
         public override void TransferTo(int layerID, int fX, int fY, int pX, int pY, ExtRect area, bool obligatory, bool controlled)
         {
             try {
@@ -1210,8 +1268,8 @@ namespace NWR.Game
                             NWCreature member = party.Members[i];
 
                             // The member is still on the previous map. Check the landing tile here.
-                            ExtPoint pt = field.GetNearestPlace(PosX, PosY, 4, true, member.Movements);
-                            if (!pt.IsEmpty) {
+                            ExtPoint pt = HoleLandings != null ? HoleLandings[i] : field.GetNearestPlace(PosX, PosY, 4, true, member.Movements);
+                            if (HoleLandings != null || !pt.IsEmpty) {
                                 member.TransferTo(layerID, fX, fY, pt.X, pt.Y, area, obligatory, true);
                             } else {
                                 Logger.Write("Player.transferTo().transferParty().getNearestPlace() failed");
@@ -1237,11 +1295,37 @@ namespace NWR.Game
             }
             bool paramsValid = Effect.InitParams(effectID, this, source, invokeMode, ref ext);
 
-            if (paramsValid) {
+            if (paramsValid && ext.PendingToolUse) {
+                ext.PendingToolUse = false;
+                UseAimedWand((Item)source, ext);
+            } else if (paramsValid) {
                 base.UseEffect(effectID, source, invokeMode, ext);
             } else {
                 GlobalVars.nwrHost.InitTarget(effectID, source, invokeMode, ext);
             }
+        }
+
+        private void UseAimedWand(Item wand, EffectExt ext)
+        {
+            // Recheck availability after the direction prompt, including use
+            // from an open bag or from the ground on the player's square.
+            if (Space.TurnState != TurnState.Wait || RestrictedForm || InWater || wand.Bonus <= 0) return;
+            var bag = wand.Owner as Item;
+            if (Items.IndexOf(wand) < 0 &&
+                !(bag != null && Items.IndexOf(bag) >= 0 && bag.Contents.IndexOf(wand) >= 0) &&
+                !(wand.Owner == CurrentField && wand.Location.Equals(Location) &&
+                  CurrentField.Items.IndexOf(wand) >= 0)) return;
+
+            int direction = (int)ext.GetParam(EffectParams.ep_Direction);
+            if ((direction == Directions.DtZenith || direction == Directions.DtNadir) &&
+                    !CurrentField.TryOpenShaft(PosX, PosY, direction == Directions.DtZenith)) {
+                Space.ShowText(this, BaseLocale.GetStr(RS.rs_NothingHappens));
+                return;
+            }
+
+            // Run normal identification, charge and action handling just once.
+            UseItem(wand, ext);
+            if (Space.TurnState == TurnState.Wait) Space.TurnState = TurnState.Done;
         }
 
         public void WaitTurn()

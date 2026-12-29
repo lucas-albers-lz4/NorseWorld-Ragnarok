@@ -3865,6 +3865,9 @@ You are struck down by an unseen force.</Text>
     <Text>A faint glow shines beneath the newly formed trap.</Text>
   </RS>
 
+  <RS ID="1287">
+    <Text>You cannot climb back up. Descend anyway? (Y/N)</Text>
+  </RS>
   <RS ID="1301">
     <Text>willow</Text>
   </RS>

@@ -823,6 +823,107 @@ namespace NWR.Universe
             gate.TargetPos = targetPos.Clone();
         }
 
+        // Follow the geography of Terraforming, never a destroyed stair's
+        // destination. Some original stairways connect non-aligned fields.
+        private NWField ShaftField(bool up)
+        {
+            int layer = Layer.EntryID;
+            int x = Coords.X, y = Coords.Y;
+            if (layer == GlobalVars.Layer_Midgard) {
+                if (up || x < 3 || x > 5 || y < 4 || y > 6) return null;
+                return Space.GetField(GlobalVars.Layer_Svartalfheim1, x - 3, y - 4);
+            }
+            if (layer == GlobalVars.Layer_Svartalfheim1) {
+                return up ? Space.GetField(GlobalVars.Layer_Midgard, x + 3, y + 4)
+                          : Space.GetField(GlobalVars.Layer_Svartalfheim2, x, y);
+            }
+            if (layer == GlobalVars.Layer_Svartalfheim2) {
+                return Space.GetField(up ? GlobalVars.Layer_Svartalfheim1 : GlobalVars.Layer_Svartalfheim3, x, y);
+            }
+            if (layer == GlobalVars.Layer_Svartalfheim3 && up) {
+                return Space.GetField(GlobalVars.Layer_Svartalfheim2, x, y);
+            }
+            return null;
+        }
+
+        private bool ClearShaftSite(int x, int y, int expected = PlaceID.pid_Undefined)
+        {
+            var tile = (NWTile)GetTile(x, y);
+            if (tile.ForeBase != expected || tile.CoveredGrynrPit || tile.FogID == PlaceID.pid_Fog) return false;
+            // Erasing a stair or hole leaves a reusable gate record. A
+            // hidden portal or scripted entrance must never be repurposed.
+            var gate = FindGate(x, y);
+            if (gate != null && gate.CLSID != PlaceID.pid_StairsDown && gate.CLSID != PlaceID.pid_StairsUp &&
+                gate.CLSID != PlaceID.pid_HoleDown && gate.CLSID != PlaceID.pid_HoleUp) return false;
+            int ground = tile.BackBase;
+            return ground == PlaceID.pid_Grass || ground == PlaceID.pid_Ground ||
+                ground == PlaceID.pid_Floor || ground == PlaceID.pid_CaveFloor ||
+                ground == PlaceID.pid_DungeonFloor || ground == PlaceID.pid_RnFloor;
+        }
+
+        private bool FindShaftEnd(int x, int y, out ExtPoint end)
+        {
+            end = new ExtPoint(x, y);
+            if (ClearShaftSite(x, y)) return true;
+
+            // As with Terraforming, solid rock may require an offset exit.
+            // Never redirect around an existing entrance, trap or quest tile.
+            var tile = GetTile(x, y);
+            if (tile.ForeBase != PlaceID.pid_CaveWall && tile.ForeBase != PlaceID.pid_DungeonWall &&
+                !(tile.ForeBase == PlaceID.pid_Undefined && tile.BackBase == PlaceID.pid_Rock)) return false;
+            int best = int.MaxValue;
+            for (int tx = 0; tx < Width; tx++) {
+                for (int ty = 0; ty < Height; ty++) {
+                    int distance = (tx - x) * (tx - x) + (ty - y) * (ty - y);
+                    if (distance >= best || !ClearShaftSite(tx, ty) ||
+                        FindGate(tx, ty) != null || FindCreature(tx, ty) != null) continue;
+                    best = distance;
+                    end = new ExtPoint(tx, ty);
+                }
+            }
+            return best != int.MaxValue;
+        }
+
+        // A destroyed hole can still have an active return gate, including
+        // an offset one. Reserve its square until the same passage is repaired.
+        private Gate SurvivingReturn(int x, int y)
+        {
+            var gate = FindGate(x, y);
+            if (gate == null || (gate.CLSID != PlaceID.pid_HoleDown && gate.CLSID != PlaceID.pid_HoleUp)) return null;
+            var other = Space.GetField(gate.TargetLayer, gate.TargetField.X, gate.TargetField.Y);
+            var pos = gate.TargetPos;
+            if (other == null || !other.IsValid(pos.X, pos.Y)) return null;
+            var back = other.FindGate(pos.X, pos.Y);
+            int inverse = gate.CLSID == PlaceID.pid_HoleUp ? PlaceID.pid_HoleDown : PlaceID.pid_HoleUp;
+            if (back == null || back.CLSID != inverse || other.GetTile(pos.X, pos.Y).ForeBase != inverse ||
+                back.TargetLayer != Layer.EntryID || !back.TargetField.Equals(Coords) ||
+                !back.TargetPos.Equals(x, y)) return null;
+            return back;
+        }
+
+        internal bool TryOpenShaft(int x, int y, bool up)
+        {
+            if (LandID == GlobalVars.Land_Bazaar || !IsValid(x, y) || !ClearShaftSite(x, y)) return false;
+            var other = ShaftField(up);
+            if (other == null || other.LandID == GlobalVars.Land_Bazaar || !other.IsValid(x, y)) return false;
+
+            ushort kind = (ushort)(up ? PlaceID.pid_HoleUp : PlaceID.pid_HoleDown);
+            ushort inverse = (ushort)(up ? PlaceID.pid_HoleDown : PlaceID.pid_HoleUp);
+            var back = SurvivingReturn(x, y);
+            if (back != null) {
+                if (back.Owner != other || back.CLSID != inverse ||
+                    !other.ClearShaftSite(back.PosX, back.PosY, inverse)) return false;
+                AddGate(kind, x, y, other.Layer.EntryID, other.Coords, back.Location);
+                return true;
+            }
+
+            if (!other.FindShaftEnd(x, y, out ExtPoint end) || other.SurvivingReturn(end.X, end.Y) != null)
+                return false;
+            AddGate(kind, x, y, other.Layer.EntryID, other.Coords, end);
+            other.AddGate(inverse, end.X, end.Y, Layer.EntryID, Coords, new ExtPoint(x, y));
+            return true;
+        }
+
         public Gate FindGate(int tx, int ty)
         {
             var features = Features;

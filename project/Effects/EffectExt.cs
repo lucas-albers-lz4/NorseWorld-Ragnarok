@@ -28,6 +28,7 @@ namespace NWR.Effects
         private readonly object[] fParams = new object[EffectParams.ep_Last + 1];
 
         public EffectParams ReqParams;
+        internal bool PendingToolUse;
 
         public EffectExt()
         {

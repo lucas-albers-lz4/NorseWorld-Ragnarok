@@ -929,9 +929,29 @@ namespace NWR.GUI
             base.Update(time);
         }
 
+        private static string ToolKey(UserAction action)
+        {
+            var control = StaticData.dbUserActions[(int)action];
+            return BaseLocale.GetStr(control.NameRes) + " [" + HotKeyToText(control.HotKey) + "]";
+        }
+
         private void DoUserAction(Keys key, ShiftStates shift)
         {
             try {
+                // The default vertical keys also bind Wait and Pickup All.
+                // While aiming, accept only the configured vertical keys or a map click.
+                if (fTargetData != null && fTargetData.Ext.PendingToolUse) {
+                    for (var action = UserAction.uaMoveUp; action <= UserAction.uaMoveDown; action++) {
+                        var binding = StaticData.dbUserActions[(int)action].HotKey;
+                        if (binding.Key != key || !binding.Shift.Equals(shift)) continue;
+                        int direction = action == UserAction.uaMoveUp ? Directions.DtZenith : Directions.DtNadir;
+                        fTargetData.Ext.SetParam(EffectParams.ep_Direction, direction);
+                        UseTarget();
+                        break;
+                    }
+                    return;
+                }
+
                 for (var ua = UserAction.uaFirst; ua <= UserAction.uaLast; ua++) {
                     UserActionRec uAct = StaticData.dbUserActions[(int)ua];
 
@@ -2272,8 +2292,9 @@ namespace NWR.GUI
                                     break;
                             }
 
-                            ShiftStates sh = (ShiftStates)extData;
-                            DoPlayerMove(dir, sh, false);
+                            // Modifiers may be part of the configured vertical key.
+                            // Only planar movement can be turned into a shot or melee.
+                            fGameSpace.RequestVerticalMove(dir, fMessageWindow.Confirm);
                             break;
                         }
 
@@ -2731,7 +2752,11 @@ namespace NWR.GUI
 
                         case EffectParams.ep_Direction:
                             fTargetData.Target = EffectTarget.et_Direction;
-                            ShowTextAux(BaseLocale.GetStr(StaticData.dbEffectTarget[(int)EffectTarget.et_Direction].Question));
+                            string question = BaseLocale.GetStr(StaticData.dbEffectTarget[(int)EffectTarget.et_Direction].Question);
+                            if (ext.PendingToolUse) {
+                                question += " " + ToolKey(UserAction.uaMoveUp) + " / " + ToolKey(UserAction.uaMoveDown);
+                            }
+                            ShowTextAux(question);
                             return;
 
                         case EffectParams.ep_Item:
