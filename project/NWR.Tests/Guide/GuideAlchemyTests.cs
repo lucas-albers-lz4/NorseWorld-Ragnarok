@@ -251,5 +251,97 @@ namespace NWR.Tests.Guide
                 AssertHealthyLog();
             }
         }
+
+        [Test]
+        public void SecondLife_SurvivesReloadAndPreventsExactlyOneFatalHit()
+        {
+            using (new SeededEngine(58)) {
+                int inventoryCount;
+                using (var game = LoadVillage()) {
+                    var player = game.Player;
+                    Assert.IsNull(player.FindItem("Vial"));
+                    Assert.IsNull(player.Effects.FindEffectByID(EffectID.eid_Immortal));
+                    var vial = Supply(player, "Vial");
+                    var corpse = SupplyCorpse(game, "LowerDwarf");
+                    var cure = player.FindItem("Potion_Curing");
+                    Assert.IsNotNull(cure);
+                    cure.State = ItemState.is_Blessed;
+                    var holyWater = Supply(player, "Potion_HolyWater", ItemState.is_Blessed);
+                    inventoryCount = player.Items.Count - 1;
+
+                    Assert.AreSame(vial, Mix(player, corpse, cure, holyWater));
+                    AssertInventoryItem(player, vial, "Potion_SecondLife", ItemState.is_Normal);
+                    AssertInventoryItem(player, cure, "Vial", ItemState.is_Normal);
+                    AssertInventoryItem(player, holyWater, "Vial", ItemState.is_Normal);
+                    Assert.IsNull(player.FindItem("DeadBody"));
+                    Assert.AreEqual(inventoryCount, player.Items.Count);
+
+                    int turn = player.Turn;
+                    game.DoPlayerAction(CreatureAction.caItemUse, vial.UID);
+                    game.ProcessGameStep();
+                    Assert.AreEqual(turn + 1, player.Turn);
+                    Assert.IsNull(player.FindItem("Potion_SecondLife"));
+                    Assert.AreEqual(inventoryCount, player.Items.Count);
+                    Assert.IsNotNull(player.Effects.FindEffectByID(EffectID.eid_Immortal));
+                    game.SaveGame(Slot);
+                    AssertHealthyLog();
+                }
+
+                using (var game = LoadVillage(false)) {
+                    var player = game.Player;
+                    var host = (TestHost)GlobalVars.nwrHost;
+                    Assert.AreEqual(CreatureState.Alive, player.State);
+                    Assert.IsNotNull(player.Effects.FindEffectByID(EffectID.eid_Immortal));
+                    Assert.IsNull(player.FindItem("Potion_SecondLife"));
+                    Assert.AreEqual(inventoryCount, player.Items.Count);
+                    var possessions = new Item[inventoryCount];
+                    int vials = 0;
+                    for (int i = 0; i < inventoryCount; i++) {
+                        var item = player.Items[i];
+                        possessions[i] = item;
+                        if (item.Entry.Sign == "Vial") {
+                            AssertInventoryItem(player, item, "Vial", ItemState.is_Normal);
+                            vials++;
+                        }
+                    }
+                    Assert.AreEqual(3, vials, "Two mixing vials and the vial returned by drinking");
+
+                    string deathMessage = BaseLocale.GetStr(RS.rs_KilledByArrowTrap);
+                    string protectionMessage = BaseLocale.GetStr(RS.rs_SecondLife);
+                    int health = player.HPCur;
+                    Assert.Greater(health, 1);
+                    player.ApplyDamage(health - 1, DamageKind.Physical, null, deathMessage);
+                    Assert.AreEqual(1, player.HPCur);
+                    Assert.IsNotNull(player.Effects.FindEffectByID(EffectID.eid_Immortal));
+
+                    // The remake cancels fatal damage at current HP.
+                    player.ApplyDamage(1, DamageKind.Physical, null, deathMessage);
+                    Assert.AreEqual(CreatureState.Alive, player.State);
+                    Assert.AreEqual(1, player.HPCur);
+                    Assert.IsNull(player.Effects.FindEffectByID(EffectID.eid_Immortal));
+                    CollectionAssert.Contains(host.Messages, protectionMessage);
+                    CollectionAssert.DoesNotContain(host.Messages, deathMessage);
+                    Assert.AreEqual(inventoryCount, player.Items.Count);
+                    foreach (var item in possessions) {
+                        Assert.AreSame(player, item.Owner, item.Entry.Sign);
+                        Assert.GreaterOrEqual(player.Items.IndexOf(item), 0, item.Entry.Sign);
+                    }
+
+                    var field = player.CurrentField;
+                    player.ApplyDamage(1, DamageKind.Physical, null, deathMessage);
+                    Assert.AreEqual(CreatureState.Dead, player.State);
+                    Assert.IsNull(player.Effects.FindEffectByID(EffectID.eid_Immortal));
+                    CollectionAssert.Contains(host.Messages, deathMessage);
+                    Assert.AreEqual(0, player.Items.Count);
+                    foreach (var item in possessions) {
+                        Assert.AreSame(field, item.Owner, item.Entry.Sign);
+                        Assert.GreaterOrEqual(field.Items.IndexOf(item), 0, item.Entry.Sign);
+                        Assert.AreEqual(player.PosX, item.PosX, item.Entry.Sign);
+                        Assert.AreEqual(player.PosY, item.PosY, item.Entry.Sign);
+                    }
+                    AssertHealthyLog();
+                }
+            }
+        }
     }
 }
