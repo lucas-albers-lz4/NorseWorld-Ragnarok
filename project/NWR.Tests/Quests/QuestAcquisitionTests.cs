@@ -320,7 +320,7 @@ namespace NWR.Tests.Quests
         public void ThreePurchasedEyesAndTwoWishedEyes_FillPitsAndDeliverHammer()
         {
             using (new SeededEngine(1)) {
-                using (var game = DeliverHammer(Start(), protection: false)) {
+                using (var game = DeliverHammer(Start(), viaCrossroads: false)) {
                     Assert.IsFalse(game.IsRagnarok);
                 }
             }
@@ -366,28 +366,42 @@ namespace NWR.Tests.Quests
                 player.Turn, remaining, effect.Duration);
         }
 
-        private static void Recharge(NWGameSpace game, Item wand, Item recharge)
+        private static void ReadOn(NWGameSpace game, Item scroll, EffectID effect, Item target)
         {
             var player = game.Player;
             var host = (TestHost)GlobalVars.nwrHost;
             int turn = player.Turn;
             FieldPlay.RequireControl(game);
-            Assert.AreEqual(4, wand.Bonus);
+            Assert.IsNotNull(scroll);
+            Assert.IsNotNull(target);
             Assert.IsNull(host.PendingTarget);
-            game.DoPlayerAction(CreatureAction.caItemUse, recharge.UID);
+            game.DoPlayerAction(CreatureAction.caItemUse, scroll.UID);
             Assert.IsNotNull(host.PendingTarget);
-            Assert.AreEqual(EffectID.eid_Recharging, host.PendingTarget.EffID);
-            Assert.AreSame(recharge, host.PendingTarget.Source);
-            host.AnswerItemTarget(wand);
+            Assert.AreEqual(effect, host.PendingTarget.EffID);
+            Assert.AreSame(scroll, host.PendingTarget.Source);
+            host.AnswerItemTarget(target);
             Assert.IsNull(host.PendingTarget);
             game.ProcessGameStep();
             FieldPlay.RequireSurvival(player, turn);
             Assert.AreEqual(turn + 1, player.Turn);
-            Assert.AreEqual(5, wand.Bonus);
-            Assert.IsNull(player.FindItem("Scroll_Recharging"));
+            Assert.AreEqual(-1, player.Items.IndexOf(scroll));
         }
 
-        internal static NWGameSpace DeliverHammer(NWGameSpace game, bool protection)
+        private static void LeaveBazaar(NWGameSpace game)
+        {
+            var player = game.Player;
+            Assert.AreEqual(GlobalVars.Field_Bazaar, player.CurrentField.EntryID);
+            var travel = player.FindItem("Scroll_Traveling");
+            Assert.IsNotNull(travel);
+            Assert.AreEqual(ItemState.is_Normal, travel.State);
+            ReadOn(game, player.FindItem("Scroll_Blessing"), EffectID.eid_Blessing, travel);
+            Assert.AreEqual(ItemState.is_Blessed, travel.State);
+            Act(game, CreatureAction.caItemUse, travel.UID);
+            Assert.IsNull(player.FindItem("Scroll_Traveling"));
+            FieldPlay.CrossToHalls(game);
+        }
+
+        internal static NWGameSpace DeliverHammer(NWGameSpace game, bool viaCrossroads)
         {
             var player = game.Player;
             // Stage travel to the Asgard stairs. Stay on the bridges over the void.
@@ -396,13 +410,21 @@ namespace NWR.Tests.Quests
             Assert.AreEqual(GlobalVars.Layer_GodsFortress, player.LayerID);
             WalkTo(player, 33, 14);
             var scroll = BazaarTests.CollectScroll(game);
-            var recharge = protection ? CollectAt(player, "Scroll_Recharging", 35, 14) : null;
+            Item recharge = null;
+            if (viaCrossroads) {
+                recharge = CollectAt(player, "Scroll_Recharging", 35, 14);
+                CollectAt(player, "Scroll_Blessing", 35, 14);
+                CollectAt(player, "Scroll_Traveling", 35, 14);
+            }
             var transport = CollectAt(player, "Scroll_Transport", 38, 14);
             WalkTo(player, 37, 5);
             WalkTo(player, 60, 5);
             WalkTo(player, 56, 16);
             var wand = PickUpWand(player, 56, stage: false);
-            if (protection) Recharge(game, wand, recharge);
+            if (viaCrossroads) {
+                ReadOn(game, recharge, EffectID.eid_Recharging, wand);
+                Assert.AreEqual(5, wand.Bonus);
+            }
             Act(game, CreatureAction.caItemUse, transport.UID);
             Assert.IsNull(player.FindItem("Scroll_Transport"));
             Assert.AreEqual(GlobalVars.Field_Bazaar, player.CurrentField.EntryID);
@@ -419,12 +441,14 @@ namespace NWR.Tests.Quests
                 Wish(player, wand, "amulet of Sertrud Eye", spendTurn: true);
                 Assert.AreEqual(total, CountItems(player, "Amulet_SertrudEye"));
             }
-            if (protection) {
+            if (viaCrossroads) {
                 Wish(player, wand, "potion of invulnerability", spendTurn: true);
                 DrinkProtection(game);
             }
             Assert.AreEqual(1, wand.Bonus);
 
+            if (viaCrossroads) LeaveBazaar(game);
+            else DescendFromSurface(game);
             game = SolvePits(game, checkQuickening: false);
             player = game.Player;
             int id = GlobalVars.iid_Mjollnir;
@@ -447,6 +471,16 @@ namespace NWR.Tests.Quests
             return game;
         }
 
+        // The two shorter controls still stage travel to the surface stairs.
+        private static void DescendFromSurface(NWGameSpace game)
+        {
+            var stairs = game.GetField(GlobalVars.Layer_GrynrHalls, 0, 0).FindGate(26, 11);
+            Assert.IsNotNull(stairs);
+            game.Player.TransferTo(GlobalVars.Layer_Midgard, 3, 5, stairs.TargetPos.X, stairs.TargetPos.Y,
+                StaticData.MapArea, true, false);
+            Act(game, CreatureAction.caMove, Directions.DtNadir);
+        }
+
         private static NWGameSpace SolvePits(NWGameSpace game, bool checkQuickening)
         {
             var player = game.Player;
@@ -454,13 +488,6 @@ namespace NWR.Tests.Quests
             int id = GlobalVars.iid_Mjollnir;
             List<ExtPoint> pits = OpenPits(halls);
             Assert.AreEqual(5, pits.Count);
-            // Stage the journey to the surface stairs. Descend and walk to each
-            // open pit using keypad movement, including bump attacks on blockers.
-            Gate stairs = halls.FindGate(26, 11);
-            Assert.IsNotNull(stairs);
-            player.TransferTo(GlobalVars.Layer_Midgard, 3, 5, stairs.TargetPos.X, stairs.TargetPos.Y,
-                StaticData.MapArea, true, false);
-            Act(game, CreatureAction.caMove, Directions.DtNadir);
             Assert.AreSame(halls, player.CurrentField);
             int start = player.Turn;
             for (int i = 0; i < 5; i++) {
@@ -531,6 +558,7 @@ namespace NWR.Tests.Quests
             var village = player.CurrentField.Coords;
             int startX = player.PosX, startY = player.PosY;
             ObtainEyes(game);
+            DescendFromSurface(game);
             game = SolvePits(game, checkQuickening: true);
             player = game.Player;
             int id = GlobalVars.iid_Mjollnir;

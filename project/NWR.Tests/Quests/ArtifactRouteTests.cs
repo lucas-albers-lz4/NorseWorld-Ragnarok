@@ -141,7 +141,7 @@ namespace NWR.Tests.Quests
             Assert.IsNotNull(ship);
             Assert.IsTrue(player.GetStep(ship.Location).IsEmpty);
             int copies = QuestAcquisitionTests.CountItems(player, "Scroll_Traveling");
-            Assert.AreEqual(9, copies);
+            Assert.AreEqual(8, copies, "One Traveling scroll was used to leave the Bazaar");
             for (int i = 1; i <= copies; i++) {
                 var stop = player.Effects.FindEffectByID(EffectID.eid_TimeStop);
                 Assert.IsNotNull(stop);
@@ -174,7 +174,7 @@ namespace NWR.Tests.Quests
             int source = earnGear ? TravelTests.ForestRoute("Viking", Slot) : Slot;
             NWGameSpace game = HarnessBootstrap.Init(Root);
             game.LoadGame(source);
-            if (earnGear) game = QuestAcquisitionTests.DeliverHammer(game, protection: true);
+            if (earnGear) game = QuestAcquisitionTests.DeliverHammer(game, viaCrossroads: true);
             Player player = game.Player;
             int id = GlobalVars.iid_Gjall;
             NWCreature aspenth = game.FindCreature(GlobalVars.cid_Aspenth);

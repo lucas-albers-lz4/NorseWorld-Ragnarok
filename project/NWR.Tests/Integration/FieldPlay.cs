@@ -110,6 +110,43 @@ namespace NWR.Tests.Integration
                 out unused);
         }
 
+        // Disks disappear when stepped off. Enter a white tile without a disk
+        // to leave for Grynr Halls, including the white side of a mixed tile.
+        public static void CrossToHalls(NWGameSpace game)
+        {
+            var hero = game.Player;
+            var field = hero.CurrentField;
+            Assert.AreEqual(GlobalVars.Land_Crossroads, field.LandID);
+            int start = hero.Turn;
+            while (hero.CurrentField == field) {
+                RequireControl(game);
+                Assert.Less(hero.Turn - start, 100, "Crossroads");
+                var disk = field.GetTile(hero.PosX, hero.PosY);
+                Assert.AreEqual(PlaceID.pid_cr_Disk_Pressed, disk.ForeBase);
+                int unused;
+                int dir = Search(hero.Location, StaticData.FieldWidth, StaticData.FieldHeight, Order,
+                    (x, y) => {
+                        var tile = field.GetTile(x, y);
+                        return (tile.ForeBase == PlaceID.pid_cr_Disk || tile.BackBase == PlaceID.pid_cr_w ||
+                            tile.BackBase == PlaceID.pid_cr_wl) && hero.CanMove(field, x, y);
+                    }, (x, y) => {
+                        var tile = field.GetTile(x, y);
+                        if (tile.ForeBase == PlaceID.pid_cr_Disk || tile.ForeBase == PlaceID.pid_cr_Disk_Pressed)
+                            return -1;
+                        return tile.BackBase == PlaceID.pid_cr_w || tile.BackBase == PlaceID.pid_cr_wl ? 0 : -1;
+                    }, out unused);
+                Assert.AreNotEqual(Directions.DtNone, dir, "No route across the disks");
+                int turn = hero.Turn;
+                game.DoPlayerAction(CreatureAction.caMove, dir);
+                game.ProcessGameStep();
+                RequireSurvival(hero, turn);
+                Assert.AreEqual(turn + 1, hero.Turn);
+                Assert.AreEqual(PlaceID.pid_Undefined, disk.ForeBase);
+            }
+            Assert.AreSame(game.GetField(GlobalVars.Layer_GrynrHalls, 0, 0), hero.CurrentField);
+            Console.WriteLine("Crossed to Grynr Halls in {0} turns, arrived on turn {1}", hero.Turn - start, hero.Turn);
+        }
+
         public static void WalkToVortex(NWGameSpace game)
         {
             var hero = game.Player;
