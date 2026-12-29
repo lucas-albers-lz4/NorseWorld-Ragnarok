@@ -20,7 +20,7 @@ using ZRLib.Core;
 namespace NWR.Tests.Integration.Scenarios
 {
     /// <summary>
-    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement, phasing, melee, shooting, resistance, targeting, travel requests, recharging, wishing, weapon eligibility against Aspenth, Second Life, dragon meals, Invulnerability, Displacement and Temple captive decisions.
+    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement, phasing, melee, shooting, resistance, targeting, travel requests, recharging, wishing, weapon eligibility against Aspenth, Second Life, dragon meals, Invulnerability, Hastening, Displacement and Temple captive decisions.
     /// The remaining gameplay snapshots run only on C#.
     /// </summary>
     public static class DifferentialScenarios
@@ -294,6 +294,9 @@ namespace NWR.Tests.Integration.Scenarios
             CompareHillGiantCrush(stdout, game, checks);
             ComparePhasing(stdout, game, checks);
             CompareWishing(stdout, game, checks);
+            CompareHaste(stdout, game, checks, "ally", Alignment.am_Lawful_Good, Reaction.Ally, 0);
+            CompareHaste(stdout, game, checks, "hostile", Alignment.am_Lawful_Evil, Reaction.Hostile, 0);
+            CompareHaste(stdout, game, checks, "resistant-hostile", Alignment.am_Lawful_Evil, Reaction.Hostile, 100);
             CompareDisplacement(stdout, game, checks);
             CompareTemple(stdout, game, checks, "sacrifice-all", "SSS",
                 "start/0/0/0/0>sacrificed/0/0/0/0>sacrificed/0/0/0/0>sacrificed/0/0/1/1", deliver: true);
@@ -435,6 +438,102 @@ namespace NWR.Tests.Integration.Scenarios
                 }
             }
             return living + "/" + carried + "/" + ground + "/" + atHero;
+        }
+
+        private static void CompareHaste(string stdout, NWGameSpace game, List<DiffCheck> checks, string scenario,
+                                         Alignment alignment, Reaction reaction, int resistance)
+        {
+            string key = "haste:" + scenario;
+            string inactive = "/" + reaction + "/none/0/0";
+            string applied = resistance == 0 ? "/" + reaction + "/30-50/3-10/0" : inactive;
+            string prefix = "1" + inactive + ">0" + inactive + ">0" + applied + ">0";
+            string javaLastTick = resistance == 0 ? "/" + reaction + "/1/1/0" : inactive;
+            string csLastTick = resistance == 0 ? "/" + reaction + "/1/0/0" : inactive;
+            string expectedJava = prefix + javaLastTick + ">0" + inactive;
+            string expectedCs = prefix + csLastTick + ">0" + inactive;
+            string java = ParseStrKV(stdout, key);
+
+            var field = game.GetField(GlobalVars.Layer_Midgard, 0, 2);
+            field.FillBackground(PlaceID.pid_Floor);
+            field.FillForeground(PlaceID.pid_Undefined);
+            var caster = game.Player;
+            caster.CLSID = GlobalVars.cid_Viking;
+            Alignment originalAlignment = caster.Alignment;
+            caster.Alignment = Alignment.am_Lawful_Good;
+            caster.SetGlobalPos(GlobalVars.Layer_Midgard, 0, 2, true);
+            caster.SetPos(10, 10);
+            ((NWTile)field.GetTile(10, 10)).CreaturePtr = caster;
+
+            using (var target = new NWCreature(game, null)) {
+                target.CLSID = GlobalVars.nwrDB.FindEntryBySign("Guardsman").GUID;
+                target.Alignment = alignment;
+                target.SetAbility(AbilityID.Resist_HasteningRay, resistance);
+                target.SetGlobalPos(GlobalVars.Layer_Midgard, 0, 2, true);
+                target.SetPos(11, 10);
+                target.State = CreatureState.Alive;
+                target.CheckTile(true);
+
+                Item wand = Give(caster, "Wand_Hastening", 1);
+                int casterSpeed = caster.Speed;
+                int targetSpeed = target.Speed;
+                var host = (TestHost)GlobalVars.nwrHost;
+                try {
+                    var trace = new List<string> { HasteState(caster, casterSpeed, target, targetSpeed, wand) };
+                    caster.UseItem(wand, null);
+                    var request = host.PendingTarget;
+                    if (request == null || request.Source != wand || request.EffID != EffectID.eid_Hastening
+                        || request.InvMode != InvokeMode.im_Use || request.Ext.Valid
+                        || !request.Ext.IsRequire(EffectParams.ep_Creature)) {
+                        checks.Add(DiffCheck.Fail(key, "Expected an unanswered C# Hastening creature request"));
+                        return;
+                    }
+                    trace.Add(HasteState(caster, casterSpeed, target, targetSpeed, wand));
+                    host.AnswerCreatureTarget((NWCreature)field.FindCreature(11, 10));
+                    if (host.PendingTarget != null) {
+                        checks.Add(DiffCheck.Fail(key, "C# Hastening requested a second target"));
+                        return;
+                    }
+                    trace.Add(HasteState(caster, casterSpeed, target, targetSpeed, wand));
+
+                    Effect speedup = target.Effects.FindEffectByID(EffectID.eid_Speedup);
+                    int duration = speedup == null ? 0 : speedup.Duration;
+                    for (int turn = 1; turn < Math.Min(duration, 50); turn++) target.Effects.Execute();
+                    trace.Add(HasteState(caster, casterSpeed, target, targetSpeed, wand));
+                    target.Effects.Execute();
+                    trace.Add(HasteState(caster, casterSpeed, target, targetSpeed, wand));
+                    string cs = string.Join(">", trace);
+                    string detail = resistance == 0
+                        ? "KNOWN_DIFF final tick speed rounding, Java " + java + " vs C# " + cs
+                        : "Java+C# charges/reaction/duration/target and caster speed changes " + java;
+                    checks.Add(java == expectedJava && cs == expectedCs
+                        ? DiffCheck.Pass(key, detail)
+                        : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs
+                            + ", expected Java " + expectedJava + " vs C# " + expectedCs));
+                } finally {
+                    host.CancelTarget();
+                    target.CheckTile(false);
+                    target.LeaveField();
+                    caster.CheckTile(false);
+                    caster.LeaveField();
+                    caster.Alignment = originalAlignment;
+                    caster.Items.Remove(wand);
+                }
+            }
+        }
+
+        private static string HasteState(Player caster, int casterSpeed, NWCreature target, int targetSpeed, Item wand)
+        {
+            string charges = caster.FindItem("Wand_Hastening") == wand ? wand.Bonus.ToString(CultureInfo.InvariantCulture) : "missing";
+            Effect speedup = target.Effects.FindEffectByID(EffectID.eid_Speedup);
+            string turns = "none";
+            int delta = target.Speed - targetSpeed;
+            string boost = delta.ToString(CultureInfo.InvariantCulture);
+            if (speedup != null) {
+                turns = speedup.Duration >= 30 && speedup.Duration <= 50 ? "30-50" : speedup.Duration.ToString(CultureInfo.InvariantCulture);
+                if (delta != speedup.Magnitude) boost = delta + "!=" + speedup.Magnitude;
+                else if (delta >= 3 && delta <= 10) boost = "3-10";
+            }
+            return charges + "/" + caster.GetReaction(target) + "/" + turns + "/" + boost + "/" + (caster.Speed - casterSpeed);
         }
 
         private static void CompareDisplacement(string stdout, NWGameSpace game, List<DiffCheck> checks)

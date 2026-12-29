@@ -190,6 +190,9 @@ Current checks include
  20. Contrast fixed melee damage with direct Hill Giant Crush damage
      before and after Invulnerability on a 100 HP Viking. Compare ranges,
      survival and the effect timer. See fixtures/ab/README.txt.
+ 21. Spend the final Hastening charge on a friendly guard, a hostile guard
+     or a resistant hostile guard. Compare prompt, reaction, speed gain
+     and expiry by ticking just the target's effects.
 
 Setup
 -----
@@ -262,6 +265,8 @@ Automated results (2026-12-29)
 | food-resistance:rings         | KNOWN  | C# rings add resistance while worn. Both engines keep the resistance from food after removing the rings. |
 | invulnerability:repeat-expire | PASS   | Each potion adds 100–150 ticks and leaves one vial. Calculated melee damage returns on the final tick. |
 | invulnerability:hill-giant-crush | PASS | Melee falls from 20 to zero. Crush still deals 4–32 physical damage in both engines (#106). |
+| haste:ally, haste:hostile     | KNOWN  | 3–10 extra speed initially. With one tick left Java retains +1, C# has +0. Both remove the effect on expiry. |
+| haste:resistant-hostile       | PASS   | A charge spent at the prompt. Resistance 100 prevents Speedup. |
 | displacement:gymir            | PASS   | A charge is spent at the creature prompt. Answering moves Gymir to walkable floor with Mimming and 300 HP despite DisplacementRay resistance. |
 | cs:player-metadata            | PASS   | Load fixture slot8 → name/hp/items/pos |
 | cs:item-spawn                 | PASS   | Potion_Curing GenItem |
@@ -327,10 +332,9 @@ Known discrepancies / limits
   immediately. This probe did not run a Java scroll or load a save.
 - Java getSaveFile() embeds a Windows-style path separator in the string
   (…\\save/rgame_N.rgp). C# uses Path.Combine (Linux-safe). The version check
-  compares the shared 1.21 baseline. Fork terrain saves with active Ragnarok
-  or a collapsed Bifrost use 1.22. A worn Quickening amulet independently
-  requires player format 1.22. The header comparison does not test either
-  extension. See test-harness.txt for compatibility.
+  compares the shared 1.21 baseline. It does not cover the fork's terrain
+  extensions or player format 1.23, which stores item prefixes and the
+  speed bonus of a worn Quickening amulet. See test-harness.txt.
 - Worldgen / RNG differ (Java threading vs C#); same seed ≠ same map.
 - C# --oldman walks from a saved village and clears the forest in the
   engine. SDL verifies the reward and reload. The Java quest remains open. See gameplay-test-matrix.md.

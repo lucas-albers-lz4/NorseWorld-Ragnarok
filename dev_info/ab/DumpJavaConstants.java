@@ -3,6 +3,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 
 import nwr.core.types.AbilityID;
+import nwr.core.types.AlignmentEx;
 import nwr.core.types.AttackKind;
 import nwr.core.types.CreatureState;
 import nwr.core.types.DamageKind;
@@ -116,6 +117,9 @@ public class DumpJavaConstants {
         rechargeUse(reader, "blessed-confused-arrow", "Arrow", 2, true, ItemState.is_Blessed);
         rechargeUse(reader, "repeated-wishing", "Wand_Wishing", 14, false,
                 ItemState.is_Normal, ItemState.is_Blessed, ItemState.is_Cursed);
+        haste(game, "ally", AlignmentEx.am_Lawful_Good, 0);
+        haste(game, "hostile", AlignmentEx.am_Lawful_Evil, 0);
+        haste(game, "resistant-hostile", AlignmentEx.am_Lawful_Evil, 100);
         System.out.println("displacement:gymir=" + displacement(game));
         System.out.println("temple:sacrifice-all=" + temple(new NWGameSpace(null), "SSS", true));
         System.out.println("temple:release-all=" + temple(new NWGameSpace(null), "RRR", false));
@@ -229,6 +233,85 @@ public class DumpJavaConstants {
             }
         }
         return living + "/" + carried + "/" + ground + "/" + atHero;
+    }
+
+    private static void haste(NWGameSpace game, String scenario, AlignmentEx alignment, int resistance) {
+        NWField field = game.getField(GlobalVars.Layer_Midgard, 0, 2);
+        field.fillBackground(PlaceID.pid_Floor);
+        field.fillForeground(PlaceID.pid_Undefined);
+        NWCreature caster = game.getPlayer();
+        caster.setCLSID(GlobalVars.nwrBase.findEntryBySign("Viking").GUID);
+        AlignmentEx originalAlignment = caster.Alignment;
+        caster.Alignment = AlignmentEx.am_Lawful_Good;
+        caster.setGlobalPos(GlobalVars.Layer_Midgard, 0, 2, true);
+        caster.setPos(10, 10);
+        field.getTile(10, 10).CreaturePtr = caster;
+
+        NWCreature target = new NWCreature(game, null);
+        target.setCLSID(GlobalVars.nwrBase.findEntryBySign("Guardsman").GUID);
+        target.Alignment = alignment;
+        target.setAbility(AbilityID.Resist_HasteningRay, resistance);
+        target.setGlobalPos(GlobalVars.Layer_Midgard, 0, 2, true);
+        target.setPos(11, 10);
+        target.setState(CreatureState.csAlive);
+        target.checkTile(true);
+
+        Item wand = give(caster, "Wand_Hastening", 1);
+        int casterSpeed = caster.getSpeed();
+        int targetSpeed = target.getSpeed();
+        NWMainWindow window = GlobalVars.nwrWin;
+        try {
+            java.util.StringJoiner trace = new java.util.StringJoiner(">");
+            trace.add(hasteState(caster, casterSpeed, target, targetSpeed, wand));
+            caster.useItem(wand, null);
+            TargetObj request = window.takeTarget();
+            try {
+                if (request == null || request.Source != wand || request.EffID != EffectID.eid_Hastening
+                        || request.InvMode != InvokeMode.im_Use || request.Ext.isValid()
+                        || !request.Ext.isRequire(EffectParams.ep_Creature)) {
+                    throw new IllegalStateException("Expected an unanswered Hastening creature request");
+                }
+                trace.add(hasteState(caster, casterSpeed, target, targetSpeed, wand));
+                request.Ext.setParam(EffectParams.ep_Creature, field.findCreature(11, 10));
+                caster.useEffect(request.EffID, request.Source, request.InvMode, request.Ext);
+            } finally {
+                if (request != null) request.dispose();
+            }
+            if (window.takeTarget() != null) {
+                throw new IllegalStateException("Hastening requested a second target");
+            }
+            trace.add(hasteState(caster, casterSpeed, target, targetSpeed, wand));
+
+            Effect speedup = target.getEffects().findEffectByID(EffectID.eid_Speedup);
+            int duration = speedup == null ? 0 : speedup.Duration;
+            for (int turn = 1; turn < Math.min(duration, 50); turn++) target.getEffects().execute();
+            trace.add(hasteState(caster, casterSpeed, target, targetSpeed, wand));
+            target.getEffects().execute();
+            trace.add(hasteState(caster, casterSpeed, target, targetSpeed, wand));
+            System.out.println("haste:" + scenario + "=" + trace);
+        } finally {
+            target.checkTile(false);
+            target.leaveField();
+            caster.checkTile(false);
+            caster.leaveField();
+            caster.Alignment = originalAlignment;
+            caster.getItems().remove(wand);
+        }
+    }
+
+    private static String hasteState(NWCreature caster, int casterSpeed, NWCreature target, int targetSpeed, Item wand) {
+        String charges = caster.findItem("Wand_Hastening") == wand ? Integer.toString(wand.Bonus) : "missing";
+        Effect speedup = target.getEffects().findEffectByID(EffectID.eid_Speedup);
+        String turns = "none";
+        int delta = target.getSpeed() - targetSpeed;
+        String boost = Integer.toString(delta);
+        if (speedup != null) {
+            turns = speedup.Duration >= 30 && speedup.Duration <= 50 ? "30-50" : Integer.toString(speedup.Duration);
+            if (delta != speedup.Magnitude) boost = delta + "!=" + speedup.Magnitude;
+            else if (delta >= 3 && delta <= 10) boost = "3-10";
+        }
+        return charges + "/" + caster.getReaction(target).name().substring(1) + "/" + turns
+                + "/" + boost + "/" + (caster.getSpeed() - casterSpeed);
     }
 
     private static String displacement(NWGameSpace game) {

@@ -9,9 +9,9 @@ traces, four shop price traces, two movement traces, one Phasing trace,
 two melee calculations, four shooting traces, three resistance traces,
 four targeting traces, seven travel requests, seven Recharging traces,
 three Wishing traces, five Aspenth weapon eligibility checks, one Second
-Life trace, two dragon meal traces, two Invulnerability traces, one
-Displacement trace, five Temple decision traces, a Gungnir hand-in and
-C# metadata / item / save-load operations.
+Life trace, two dragon meal traces, two Invulnerability traces, three
+Hastening traces, one Displacement trace, five Temple decision traces,
+a Gungnir hand-in and C# metadata / item / save-load operations.
 
 The recovery traces start at strength 12, HP 7 of 10 and MP 0 of 5.
 Read current HP/MP before and after each of four direct recovery calls.
@@ -214,6 +214,24 @@ through the protected hit. The trace bypasses AI and attack rolls and
 checks damage bounds without comparing the random rolls or simulating
 the failed return from Mimer's Well.
 
+Each Hastening trace stages a Lawful Good Viking and a Guardsman on
+Midgard floor. Stage the Guardsman as a Lawful Good ally with zero
+HasteningRay resistance, as a Lawful Evil hostile with zero resistance,
+or as a Lawful Evil hostile with 100 resistance. Use an identified
+normal wand of Hastening with one charge. Require a pending creature
+request and answer it with the Guardsman's tile occupant. Record charges,
+the Viking's reaction to the target, Speedup duration, and the target's
+and caster's speed changes before use, at the prompt, after answering,
+with one effect tick remaining and after the last tick. Both engines
+spend the charge at the prompt. The two susceptible targets gain 3–10
+speed for an effect duration of 30–50 ticks. The resistant target's
+speed stays at baseline. The caster's speed and reaction stay fixed
+in all three runs. With one tick left, Java retains +1 speed and C#
+returns to baseline because Java rounds 0.5 up and C# rounds it to even.
+The report gates both outcomes. The effect is absent after the final
+tick in both engines. These traces use direct effect-list ticks on the
+staged field.
+
 The Displacement trace prepares the Jotenheim field at (5,5) on the
 Midgard layer as floor, with a mountain foreground at (2,1). Place Gymir
 on the mountain, alive at 300 HP with Mimming and DisplacementRay
@@ -254,7 +272,8 @@ save/load. The C# route fixtures cover those operations separately.
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 79 checks, including two known text
-differences, worn ring resistance and invalid Wishing quantity input.
+fresh private report with all 82 checks, including two known text
+differences, worn ring resistance, invalid Wishing quantity input
+and Hastening decay rounding for each susceptible target.
 
 See also: ../../ab-test-java-vs-cs.txt
