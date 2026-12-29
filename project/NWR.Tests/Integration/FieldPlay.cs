@@ -19,10 +19,10 @@ namespace NWR.Tests.Integration
             Directions.DtSouthWest, Directions.DtNorthWest, Directions.DtNorth, Directions.DtWest
         };
 
-        private static int NextStep(Player hero, List<NWCreature> targets, out NWCreature nearest, bool avoidTraps = false)
+        private static int NextStep(Player hero, List<NWCreature> targets, out NWCreature nearest, bool avoidTraps = false, bool allowOccupied = false)
         {
             int index;
-            int step = Search(hero, Order, false, (x, y) => {
+            int step = Search(hero, Order, allowOccupied, (x, y) => {
                 for (int i = 0; i < targets.Count; i++) {
                     if (Math.Abs(targets[i].PosX - x) <= 1 && Math.Abs(targets[i].PosY - y) <= 1)
                         return i;
@@ -358,7 +358,7 @@ namespace NWR.Tests.Integration
             Assert.Greater(hero.Turn, turn);
         }
 
-        public static void Approach(NWGameSpace game, NWCreature npc, int limit, Func<bool> completed = null)
+        public static void Approach(NWGameSpace game, NWCreature npc, int limit, Func<bool> completed = null, bool allowOccupied = false)
         {
             var targets = new List<NWCreature> { npc };
             var hero = game.Player;
@@ -369,7 +369,7 @@ namespace NWR.Tests.Integration
                 if (hero.IsNear(npc.Location) || (completed != null && completed())) return;
                 if (i == limit) break;
                 NWCreature nearest;
-                int dir = NextStep(hero, targets, out nearest);
+                int dir = NextStep(hero, targets, out nearest, allowOccupied: allowOccupied);
                 RequireControl(game);
                 // Other actors can briefly block all paths to a moving recipient.
                 if (completed == null) Assert.AreNotEqual(Directions.DtNone, dir, "No path to " + npc.Entry.Sign);

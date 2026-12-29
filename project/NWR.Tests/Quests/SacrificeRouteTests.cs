@@ -30,7 +30,7 @@ namespace NWR.Tests.Quests
             return game;
         }
 
-        private static void Approach(Player hero, NWCreature npc)
+        private static void StageOdinVisit(Player hero, NWCreature npc)
         {
             NWField field = npc.CurrentField;
             var tile = npc.GetNearestPlace(1, true);
@@ -40,6 +40,41 @@ namespace NWR.Tests.Quests
             Assert.AreSame(field, hero.CurrentField);
         }
 
+        private static BSLib.ExtPoint EnterTemple(NWGameSpace game, out BSLib.ExtPoint entrance)
+        {
+            var hero = game.Player;
+            var caves = game.GetField(GlobalVars.Layer_Svartalfheim2, 1, 2);
+            var temple = game.GetField(GlobalVars.Layer_Svartalfheim3, 1, 2);
+            Assert.AreEqual(GlobalVars.Land_Temple, temple.LandID);
+            Gate hole = null;
+            for (int i = 0; i < caves.Features.Count; i++) {
+                var gate = caves.Features[i] as Gate;
+                if (gate != null && gate.CLSID == PlaceID.pid_HoleDown) hole = gate;
+            }
+            Assert.IsNotNull(hole);
+            entrance = hole.Location;
+            Assert.IsNull(caves.FindCreature(hole.PosX, hole.PosY));
+            hero.TransferTo(caves.Layer.EntryID, 1, 2, hole.PosX, hole.PosY, StaticData.MapArea, true, false);
+            int turn = hero.Turn;
+            game.DoPlayerAction(CreatureAction.caMove, Directions.DtNadir);
+            game.ProcessGameStep();
+            Assert.AreEqual(turn + 1, hero.Turn);
+            Assert.AreSame(temple, hero.CurrentField);
+            Assert.AreEqual(hole.TargetPos, hero.Location);
+            Assert.AreSame(hero, temple.FindCreature(hero.PosX, hero.PosY));
+            Console.WriteLine("Temple hole at {0} to {1}", hole.Location, hero.Location);
+
+            Assert.IsNull(hero.FindItem("LazlulRope"));
+            game.DoPlayerAction(CreatureAction.caMove, Directions.DtZenith);
+            game.ProcessGameStep();
+            Assert.AreEqual(turn + 2, hero.Turn);
+            Assert.AreSame(temple, hero.CurrentField);
+            Assert.AreEqual(hole.TargetPos, hero.Location);
+            CollectionAssert.Contains(((TestHost)GlobalVars.nwrHost).Messages, BaseLocale.GetStr(RS.rs_NoRope));
+            QuestAcquisitionTests.CollectAt(hero, "LazlulRope", hero.PosX, hero.PosY);
+            return hole.TargetPos;
+        }
+
         // Guide p. 57. Move between the original captives, then use the same
         // conversation topics and script calls as the NPC window.
         private static void Resolve(NWGameSpace game, int id, int phrase, bool last)
@@ -47,7 +82,8 @@ namespace NWR.Tests.Quests
             Player hero = game.Player;
             var victim = game.FindCreature(id);
             Assert.IsNotNull(victim);
-            Approach(hero, victim);
+            FieldPlay.Approach(game, victim, 150, allowOccupied: true);
+            Console.WriteLine("Reached {0} at {1} on turn {2}", victim.Entry.Sign, hero.Location, hero.Turn);
             var field = hero.CurrentField;
             Assert.AreEqual(GlobalVars.Layer_Svartalfheim3, hero.LayerID);
             var brain = (VictimBrain)victim.Brain;
@@ -84,6 +120,8 @@ namespace NWR.Tests.Quests
                 var game = HarnessBootstrap.Init(Root);
                 SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
                 game.LoadGame(Slot);
+                BSLib.ExtPoint entrance;
+                var exit = EnterTemple(game, out entrance);
                 Resolve(game, GlobalVars.cid_Ketill, RS.rs_Ketill_DrownHim, false);
                 Resolve(game, GlobalVars.cid_Agnar, RS.rs_Agnar_KickOutStump, false);
                 game = Reload(game);
@@ -104,8 +142,22 @@ namespace NWR.Tests.Quests
                 Assert.AreSame(reward, hero.Items.FindByCLSID(spear));
                 Assert.AreEqual(QuestItemState.Founded, game.CheckQuestItem(spear, odin));
 
+                QuestAcquisitionTests.WalkTo(hero, exit.X, exit.Y, 100);
+                var hole = temple.FindGate(exit.X, exit.Y);
+                Assert.AreEqual(PlaceID.pid_HoleUp, hole.CLSID);
+                Assert.IsNotNull(hero.FindItem("LazlulRope"));
+                int turn = hero.Turn;
+                game.DoPlayerAction(CreatureAction.caMove, Directions.DtZenith);
+                game.ProcessGameStep();
+                Assert.AreEqual(turn + 1, hero.Turn);
+                Assert.AreSame(game.GetField(GlobalVars.Layer_Svartalfheim2, 1, 2), hero.CurrentField);
+                Assert.AreEqual(entrance, hero.Location);
+                Assert.AreSame(hero, hero.CurrentField.FindCreature(hero.PosX, hero.PosY));
+                Assert.AreSame(hero, reward.Owner);
+                Console.WriteLine("Climbed out with Gungnir on turn {0}", hero.Turn);
+
                 var recipient = game.FindCreature(odin);
-                Approach(hero, recipient);
+                StageOdinVisit(hero, recipient);
                 TestWorld.RunTurns(game, 1);
                 Assert.AreSame(recipient, reward.Owner);
                 Assert.AreSame(reward, recipient.Items.FindByCLSID(spear));
