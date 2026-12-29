@@ -10,6 +10,55 @@ namespace NWR.Tests.Serialization
     public class LocaleLoadsAndDisposesTests
     {
         [Test]
+        public void LooseResourcesRemainReadableAcrossArchiveChanges()
+        {
+            string archive = Path.Combine(NWResourceManager.GetAppPath(), "Ragnarok.rfa");
+            CheckLooseResources();
+            if (File.Exists(archive)) {
+                // Never move, replace or delete an existing archive.
+                CheckLooseResources();
+                return;
+            }
+
+            byte[] marker = { 0x52, 0x46, 0x41 };
+            var created = new FileStream(archive, FileMode.CreateNew, FileAccess.Write);
+            try {
+                using (created) {
+                    created.Write(marker, 0, marker.Length);
+                }
+                CheckLooseResources();
+                CheckLooseResources();
+                CollectionAssert.AreEqual(marker, File.ReadAllBytes(archive));
+            } finally {
+                File.Delete(archive);
+                NWResourceManager.Load();
+            }
+            CheckLooseResources();
+        }
+
+        private static void CheckLooseResources()
+        {
+            NWResourceManager.Load();
+            const string database = "RDatabase.xml";
+            Assert.IsTrue(NWResourceManager.HasStream(database));
+            string path = Path.Combine(NWResourceManager.GetAppPath(), "resources", database);
+            using (Stream stream = NWResourceManager.LoadStream(database)) {
+                Assert.IsNotNull(stream);
+                Assert.IsFalse(stream.CanWrite);
+                Assert.AreEqual(new FileInfo(path).Length, stream.Length);
+                Assert.AreNotEqual(-1, stream.ReadByte());
+                Assert.IsTrue(NWResourceManager.HasStream(database), "Allow simultaneous readers");
+            }
+            using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None)) {
+                Assert.IsFalse(NWResourceManager.HasStream(database));
+                Assert.IsNull(NWResourceManager.LoadStream(database));
+            }
+            Assert.IsTrue(NWResourceManager.HasStream("/fields/Field_Asgard00.var"));
+            Assert.IsFalse(NWResourceManager.HasStream("/fields/__absent.var"));
+            Assert.IsNull(NWResourceManager.LoadStream("/fields/__absent.var"));
+        }
+
+        [Test]
         public void DatabaseLoadReleasesResourceBeforeAnotherWorldStarts()
         {
             NWResourceManager.Load();

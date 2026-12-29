@@ -185,13 +185,6 @@ namespace NWR.Tests
             string missingPath = Path.Combine(resourcesDir, "__nwr_null_deref_" + token + "_missing.xml");
             string presentPath = Path.Combine(resourcesDir, "__nwr_null_deref_" + token + "_present.xml");
             try {
-                // Guard: if Ragnarok.rfa exists beside the app, LoadStream
-                // reads the archive instead of the resources/ files, which
-                // would silently change what this test exercises. Fail loud.
-                string rfaPath = Path.Combine(NWResourceManager.GetAppPath(), "Ragnarok.rfa");
-                Assert.IsFalse(File.Exists(rfaPath),
-                    "Ragnorak.rfa present: resource loading is archive-based, test fixtures would not be read");
-
                 File.WriteAllText(missingPath, "<RDB><Version Release=\"4\" Revision=\"47\"></Version></RDB>");
                 File.WriteAllText(presentPath,
                     "<RDB><Version Release=\"4\" Revision=\"47\"></Version>" +
