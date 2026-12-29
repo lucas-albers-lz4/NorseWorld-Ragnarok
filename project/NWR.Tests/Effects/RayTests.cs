@@ -224,6 +224,49 @@ namespace NWR.Tests.Effects
             using (new SeededEngine(48)) PolymorphGuard("Rat", true);
         }
 
+        // #91 / G19. Probe two successive impacts before any recovery or movement.
+        // The command and the underlying ability currently behave differently.
+        [Test]
+        public void ReflectSpell_LeavesBothFireRaysOnHeroWhileRayReflectRedirectsDamage()
+        {
+            foreach (bool grantAbility in new[] { false, true }) {
+                using (new SeededEngine(91))
+                using (var game = Start())
+                using (var aim = new EffectExt()) {
+                    var hero = game.Player;
+                    hero.SetSkill(SkillID.Sk_Spellcasting, 5);
+                    hero.MPMax = hero.MPCur = 11;
+                    game.DoPlayerAction(CreatureAction.caSpellUse, (int)EffectID.eid_Reflect);
+                    Assert.AreEqual(0, hero.MPCur);
+                    Assert.AreEqual(0, hero.GetAbility(AbilityID.Ab_RayReflect));
+                    if (grantAbility) hero.SetAbility(AbilityID.Ab_RayReflect, 1);
+
+                    var field = hero.CurrentField;
+                    var guard = (NWCreature)field.FindCreature(hero.PosX + 1, hero.PosY);
+                    Assert.AreEqual(GlobalVars.cid_Guardsman, guard.CLSID);
+                    guard.HPMax = guard.HPCur = 100;
+                    hero.HPMax = hero.HPCur = 100;
+                    var hit = grantAbility ? guard : hero;
+                    var spared = grantAbility ? hero : guard;
+                    var behind = Rat(hero, 1);
+                    var wand = Item.CreateItem(guard, game.FindDataEntry("Wand_Fire").GUID, true);
+                    wand.State = ItemState.is_Normal;
+                    wand.Bonus = 2;
+                    aim.ReqParams = new EffectParams(EffectParams.ep_Direction);
+                    aim.SetParam(EffectParams.ep_Direction, Directions.DtWest);
+                    for (int i = 1; i <= 2; i++) {
+                        int hp = hit.HPCur, ratHP = behind.HPCur;
+                        guard.UseItem(wand, aim);
+                        Assert.AreEqual(2 - i, wand.Bonus);
+                        Assert.That(hp - hit.HPCur, Is.InRange(6, 21));
+                        Assert.AreEqual(100, spared.HPCur);
+                        Assert.That(ratHP - behind.HPCur, Is.InRange(6, 21));
+                    }
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
         [Test]
         public void FireWand_HitsAdjacentRatAndContinuesWithoutBurningCaster()
         {
