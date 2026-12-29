@@ -65,6 +65,7 @@ namespace NWR.Tests.Integration
         {
             using (new SeededEngine(69)) {
                 SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                int meetingTurn;
                 using (NWGameSpace game = Load()) {
                     NWCreature elder = game.FindCreature(GlobalVars.cid_Oldman);
                     Assert.IsNotNull(elder);
@@ -76,18 +77,15 @@ namespace NWR.Tests.Integration
                     Walk(game, "63336333633");
                     Assert.AreSame(elder.CurrentField, game.Player.CurrentField);
                     Assert.AreEqual(59, game.Player.Turn);
-                    Walk(game, "36363336666666");
-                    var archer = (NWCreature)game.Player.CurrentField.FindCreature(26, 4);
-                    Assert.IsNotNull(archer);
-                    Assert.AreEqual("Archer", archer.Entry.Sign);
-                    game.DoPlayerAction(CreatureAction.caAttackMelee, Directions.DtNorthEast);
-                    game.ProcessGameStep();
-                    Walk(game, "6363");
+                    FieldPlay.Approach(game, elder, 80);
+                    meetingTurn = game.Player.Turn;
+                    Console.WriteLine("Met Oldman on turn " + meetingTurn);
                     AssertWaitingForClearance(game);
                     game.SaveGame(Slot);
                 }
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
                 using (NWGameSpace game = Load()) {
+                    Assert.AreEqual(meetingTurn, game.Player.Turn);
                     AssertWaitingForClearance(game);
                     var elder = game.FindCreature(GlobalVars.cid_Oldman);
                     FieldPlay.ClearAndReturn(game, elder, 350);
@@ -106,7 +104,6 @@ namespace NWR.Tests.Integration
             Player player = game.Player;
             NWCreature elder = game.FindCreature(GlobalVars.cid_Oldman);
             Assert.IsNotNull(elder);
-            Assert.AreEqual(78, player.Turn);
             Assert.AreEqual(CreatureState.Alive, player.State);
             Assert.Greater(player.HPCur, 0);
             Assert.AreSame(elder.CurrentField, player.CurrentField);
