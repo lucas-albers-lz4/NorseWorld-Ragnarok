@@ -15,7 +15,7 @@ using ZRLib.Core;
 namespace NWR.Tests.Integration.Scenarios
 {
     /// <summary>
-    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility and speed effects.
+    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed and recovery.
     /// The remaining gameplay snapshots run only on C#.
     /// </summary>
     public static class DifferentialScenarios
@@ -163,19 +163,57 @@ namespace NWR.Tests.Integration.Scenarios
                     ? DiffCheck.Pass(key, "Java+C# " + java)
                     : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs));
             }
+
+            foreach (string scenario in new[] { "none", "Regeneration", "Regeneration,Withered" }) {
+                string key = "recovery:" + scenario;
+                string java = ParseStrKV(stdout, key);
+                using (var creature = new RecoveryProbe()) {
+                    string cs = creature.Trace(scenario);
+                    checks.Add(java == cs
+                        ? DiffCheck.Pass(key, "Java+C# HP/MP " + java)
+                        : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs));
+                }
+            }
         }
 
         // Match the Java probe's fresh effect list without a world, ticking or RNG.
         private static bool HasTurn(string scenario)
         {
             using (var creature = new NWCreature(null, null)) {
-                if (scenario != "none") {
-                    foreach (string name in scenario.Split(',')) {
-                        var id = (EffectID)Enum.Parse(typeof(EffectID), "eid_" + name);
-                        creature.Effects.Add(new Effect(null, creature, id, null, EffectAction.ea_Persistent, 1, 1));
-                    }
-                }
+                AddEffects(creature, scenario);
                 return creature.HasTurn();
+            }
+        }
+
+        private static void AddEffects(NWCreature creature, string scenario)
+        {
+            if (scenario == "none") return;
+            foreach (string name in scenario.Split(',')) {
+                var id = (EffectID)Enum.Parse(typeof(EffectID), "eid_" + name);
+                creature.Effects.Add(new Effect(null, creature, id, null, EffectAction.ea_Persistent, 1, 1));
+            }
+        }
+
+        // HP is a positive control for the recovery calls while MP is depleted.
+        // Match the Java probe without advancing effect durations or world turns.
+        private sealed class RecoveryProbe : NWCreature
+        {
+            public RecoveryProbe() : base(null, null) { }
+
+            public string Trace(string scenario)
+            {
+                Strength = 12;
+                HPMax = 10;
+                HPCur = 7;
+                MPMax = 5;
+                MPCur = 0;
+                AddEffects(this, scenario);
+                string result = HPCur + "/" + MPCur;
+                for (int i = 0; i < 4; i++) {
+                    Recovery();
+                    result += "," + HPCur + "/" + MPCur;
+                }
+                return result;
             }
         }
 

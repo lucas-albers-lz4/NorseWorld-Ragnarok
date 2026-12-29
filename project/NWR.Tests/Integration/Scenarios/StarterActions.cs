@@ -205,21 +205,38 @@ namespace NWR.Tests.Integration.Scenarios
 
         private static Action<NWGameSpace> SetRecall(Player player)
         {
+            Assert.AreEqual(1, player.GetSkill(SkillID.Sk_Spellcasting));
             Assert.AreEqual(5, player.MPCur);
             Assert.IsNull(player.Memory.Find("RecallPos"));
-            player.UseSpell(EffectID.eid_SetRecall, null);
-            CheckMarker(player);
-            return loaded => CheckMarker(loaded.Player);
-        }
+            var layer = player.LayerID;
+            var field = player.Field;
+            var origin = player.Location;
+            Action<Player> check = hero => {
+                Assert.AreEqual(5, hero.MPMax);
+                Assert.AreEqual(4, hero.MPCur);
+                var marker = (RecallPos)hero.Memory.Find("RecallPos");
+                Assert.IsNotNull(marker);
+                Assert.AreEqual(layer, marker.Layer);
+                Assert.AreEqual(field, marker.Field);
+                Assert.AreEqual(origin, marker.Pos);
+            };
 
-        private static void CheckMarker(Player player)
-        {
-            Assert.AreEqual(4, player.MPCur);
-            var marker = (RecallPos)player.Memory.Find("RecallPos");
-            Assert.IsNotNull(marker);
-            Assert.AreEqual(player.LayerID, marker.Layer);
-            Assert.AreEqual(player.Field, marker.Field);
-            Assert.AreEqual(player.Location, marker.Pos);
+            NWGameSpace game = player.Space;
+            game.DoPlayerAction(CreatureAction.caSpellUse, (int)EffectID.eid_SetRecall);
+            game.ProcessGameStep();
+            Assert.AreEqual(1, player.Turn);
+            check(player);
+
+            // Observe passive recovery with the Conjurer's original kit (#91).
+            for (int waited = 1; waited <= 100; waited++) {
+                TestWorld.RunTurns(game, 1);
+                Assert.AreEqual(4, player.MPCur, "MP after wait " + waited);
+            }
+            Assert.AreEqual(101, player.Turn);
+            return loaded => {
+                check(loaded.Player);
+                Console.WriteLine("OK  Conjurer kept four MP and the original marker after 100 waits and reload");
+            };
         }
 
         private static Action<NWGameSpace> DrinkSpeedPotion(NWGameSpace game)

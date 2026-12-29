@@ -22,6 +22,9 @@ public class DumpJavaConstants {
         System.out.println("speed:timed=" + speedTrace(false, true));
         System.out.println("speed:equipped=" + speedTrace(true, false));
         System.out.println("speed:both=" + speedTrace(true, true));
+        for (String scenario : new String[] { "none", "Regeneration", "Regeneration,Withered" }) {
+            System.out.println("recovery:" + scenario + "=" + new RecoveryProbe().trace(scenario));
+        }
         for (String scenario : args) {
             System.out.println("has-turn:" + scenario + "=" + hasTurn(scenario));
         }
@@ -49,12 +52,38 @@ public class DumpJavaConstants {
 
     private static boolean hasTurn(String scenario) {
         NWCreature creature = new NWCreature(null, null);
+        addEffects(creature, scenario);
+        return creature.hasTurn();
+    }
+
+    private static void addEffects(NWCreature creature, String scenario) {
         if (!scenario.equals("none")) {
             for (String name : scenario.split(",")) {
                 EffectID id = EffectID.valueOf("eid_" + name);
                 creature.getEffects().Add(new Effect(null, creature, id, null, EffectAction.ea_Persistent, 1, 1));
             }
         }
-        return creature.hasTurn();
+    }
+
+    // Exercise the protected recovery operation without ticking the world.
+    private static final class RecoveryProbe extends NWCreature {
+        RecoveryProbe() {
+            super(null, null);
+        }
+
+        String trace(String scenario) {
+            Strength = 12;
+            HPMax = 10;
+            HPCur = 7;
+            MPMax = 5;
+            MPCur = 0;
+            addEffects(this, scenario);
+            String result = HPCur + "/" + MPCur;
+            for (int i = 0; i < 4; i++) {
+                recovery();
+                result += "," + HPCur + "/" + MPCur;
+            }
+            return result;
+        }
     }
 }

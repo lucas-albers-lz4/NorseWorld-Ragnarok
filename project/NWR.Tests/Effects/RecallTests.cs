@@ -40,6 +40,44 @@ namespace NWR.Tests.Effects
             Assert.AreEqual(-1, player.Items.IndexOf(item), sign + " was not consumed");
         }
 
+        // Characterize #91 in a village world. Waiting and drinking the
+        // supplied potion both go through the normal player action loop.
+        [Test]
+        public void SetRecall_OneHundredWaitsLeaveManaEmpty_RestoreMagicRefillsIt()
+        {
+            using (new SeededEngine(47))
+            using (NWGameSpace game = Start()) {
+                Player player = game.Player;
+                Assert.IsFalse(GlobalVars.Debug_ManaRegen);
+                int start = player.Turn;
+                for (int cast = 1; cast <= 5; cast++) {
+                    game.DoPlayerAction(CreatureAction.caSpellUse, (int)EffectID.eid_SetRecall);
+                    game.ProcessGameStep();
+                    Assert.AreEqual(5 - cast, player.MPCur);
+                }
+                Assert.IsNotNull(player.Memory.Find("RecallPos"));
+                Assert.AreEqual(start + 5, player.Turn);
+                for (int waited = 1; waited <= 100; waited++) {
+                    TestWorld.RunTurns(game, 1);
+                    Assert.AreEqual(start + 5 + waited, player.Turn);
+                    Assert.AreEqual(0, player.MPCur, "MP after wait " + waited);
+                    Assert.AreEqual(5, player.MPMax);
+                }
+
+                Item potion = TestWorld.SpawnItem(player, "Potion_RestoreMagic", 1, true);
+                Assert.IsNotNull(potion);
+                potion.State = ItemState.is_Normal;
+                game.DoPlayerAction(CreatureAction.caItemUse, potion.UID);
+                game.ProcessGameStep();
+                Assert.AreEqual(start + 106, player.Turn);
+                Assert.AreEqual(CreatureState.Alive, player.State);
+                Assert.AreEqual(-1, player.Items.IndexOf(potion));
+                Assert.AreEqual(5, player.MPCur);
+                Assert.AreEqual(5, player.MPMax);
+            }
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
         // Strategy Guide p. 33 distinguishes capacity from recovery. The exact
         // potion deltas and Illusory Self cost come from the C# implementation.
         [Test]
