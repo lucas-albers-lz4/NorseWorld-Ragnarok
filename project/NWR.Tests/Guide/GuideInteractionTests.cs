@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using BSLib;
 using NUnit.Framework;
 using NWR.Creatures;
 using NWR.Effects;
@@ -180,29 +182,35 @@ namespace NWR.Tests.Guide
             Assert.IsNull(hero.FindItem("DeadBody"));
         }
 
+        private static int SaveProtectedViking()
+        {
+            using (var game = Start()) {
+                var hero = game.Player;
+                Assert.AreEqual(GlobalVars.cid_Viking, hero.CLSID);
+                Assert.AreEqual(0, Count(hero, "Vial"));
+                foreach (string sign in new[] { "Potion_Invulnerability", "Potion_SecondLife" }) {
+                    var potion = Supply(hero, sign);
+                    Quests.QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, potion.UID);
+                    Assert.IsNull(hero.FindItem(sign));
+                }
+                Assert.AreEqual(2, Count(hero, "Vial"));
+                Assert.IsNotNull(hero.Effects.FindEffectByID(EffectID.eid_Immortal));
+                int duration = hero.Effects.FindEffectByID(EffectID.eid_Invulnerable).Duration;
+                Assert.Greater(duration, 0);
+                hero.HPCur = 1;
+                game.SaveGame(Slot);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                return duration;
+            }
+        }
+
         // A Viking died after repeated crush messages on the return from
         // Mimer's Well. Isolate the skill from AI, melee rolls and healing.
         [Test]
         public void HillGiantCrush_SpendsSecondLifeDespiteInvulnerabilityAfterReload()
         {
             using (new SeededEngine(69)) {
-                int duration;
-                using (var game = Start()) {
-                    var hero = game.Player;
-                    Assert.AreEqual(0, Count(hero, "Vial"));
-                    foreach (string sign in new[] { "Potion_Invulnerability", "Potion_SecondLife" }) {
-                        var potion = Supply(hero, sign);
-                        Quests.QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, potion.UID);
-                        Assert.IsNull(hero.FindItem(sign));
-                    }
-                    Assert.AreEqual(2, Count(hero, "Vial"));
-                    Assert.IsNotNull(hero.Effects.FindEffectByID(EffectID.eid_Immortal));
-                    duration = hero.Effects.FindEffectByID(EffectID.eid_Invulnerable).Duration;
-                    Assert.Greater(duration, 0);
-                    hero.HPCur = 1;
-                    game.SaveGame(Slot);
-                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
-                }
+                int duration = SaveProtectedViking();
 
                 using (var game = Start(false))
                 using (var giant = new NWCreature(game, null))
@@ -228,6 +236,84 @@ namespace NWR.Tests.Guide
                     Assert.AreEqual(CreatureState.Dead, hero.State);
                     LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
                 }
+            }
+        }
+
+        [Test]
+        public void HillGiantAI_CrushesAdjacentVikingAndApproachesFromTwoTiles()
+        {
+            int duration;
+            using (new SeededEngine(69)) duration = SaveProtectedViking();
+            CheckHillGiantTurn(1, duration);
+            CheckHillGiantTurn(2, duration);
+        }
+
+        private static void CheckHillGiantTurn(int distance, int duration)
+        {
+            const int heroX = 5;
+            const int y = 8;
+            bool adjacent = distance == 1;
+            string attempt = "Hill Giant at distance " + distance;
+            using (new SeededEngine(69))
+            using (var game = Start(false)) {
+                var hero = game.Player;
+                var field = game.GetField(GlobalVars.Layer_Midgard, 1, 1);
+                // Use the same straight corridor in each reload so a step is unambiguous.
+                for (int x = heroX - 1; x <= heroX + 3; x++) {
+                    for (int row = y - 1; row <= y + 1; row++) {
+                        Assert.IsNull(field.FindCreature(x, row), attempt);
+                        Assert.IsNull(field.FindItem(x, row), attempt);
+                        var tile = field.GetTile(x, row);
+                        tile.Background = PlaceID.pid_Floor;
+                        tile.Foreground = (ushort)(row == y ? PlaceID.pid_Undefined : PlaceID.pid_WallN);
+                    }
+                }
+                hero.TransferTo(GlobalVars.Layer_Midgard, 1, 1, heroX, y, StaticData.MapArea, true, false);
+                var giant = game.AddCreatureEx(hero.LayerID, 1, 1, heroX + distance, y,
+                    game.FindDataEntry("HillGiant").GUID);
+                Assert.IsNotNull(giant, attempt);
+                Assert.AreSame(hero, giant.FindEnemy(), attempt);
+                Assert.AreEqual(new ExtPoint(heroX, y), hero.Location, attempt);
+                Assert.AreEqual(new ExtPoint(heroX + distance, y), giant.Location, attempt);
+                Assert.AreEqual(1, hero.HPCur, attempt);
+                hero.HPMax = 1; // Prevent turn recovery from masking a lethal 1-HP hit.
+
+                var protection = hero.Effects.FindEffectByID(EffectID.eid_Invulnerable);
+                var secondLife = hero.Effects.FindEffectByID(EffectID.eid_Immortal);
+                Assert.IsNotNull(protection, attempt);
+                Assert.AreEqual(duration, protection.Duration, attempt);
+                Assert.IsNotNull(secondLife, attempt);
+                Assert.IsNull(hero.LastAttacker, attempt);
+                int heroTurn = hero.Turn;
+                int giantTurn = giant.Turn;
+                var messages = ((TestHost)GlobalVars.nwrHost).Messages;
+                messages.Clear();
+                TestWorld.RunTurns(game, 1);
+
+                string crushText = BaseLocale.GetStr(RS.rs_YouAreBeingCrushed);
+                string secondLifeText = BaseLocale.GetStr(RS.rs_SecondLife);
+                int crushes = messages.Count(message => message == crushText);
+                int secondLifeUses = messages.Count(message => message == secondLifeText);
+                Console.WriteLine("{0}: Crush {1}, melee {2}, HP {3}, Second Life uses {4}, " +
+                    "Invulnerability {5}->{6}, giant ({7},{8}), player turn +{9}, giant ticks +{10}",
+                    attempt, crushes, hero.LastAttacker == giant, hero.HPCur, secondLifeUses, duration,
+                    protection.Duration, giant.PosX, giant.PosY, hero.Turn - heroTurn, giant.Turn - giantTurn);
+                Assert.AreEqual(adjacent ? 1 : 0, crushes, attempt);
+                Assert.AreEqual(adjacent ? 1 : 0, secondLifeUses, attempt);
+                Assert.IsNull(hero.LastAttacker, attempt);
+                Assert.AreEqual(CreatureState.Alive, hero.State, attempt);
+                Assert.AreEqual(1, hero.HPCur, attempt);
+                Assert.AreSame(adjacent ? null : secondLife,
+                    hero.Effects.FindEffectByID(EffectID.eid_Immortal), attempt);
+                Assert.AreSame(protection, hero.Effects.FindEffectByID(EffectID.eid_Invulnerable), attempt);
+                Assert.AreEqual(duration - 1, protection.Duration, attempt);
+                Assert.AreEqual(new ExtPoint(heroX, y), hero.Location, attempt);
+                Assert.AreEqual(new ExtPoint(heroX + 1, y), giant.Location, attempt);
+                Assert.AreEqual(heroTurn + 1, hero.Turn, attempt);
+                // Other creatures can cause additional scheduler passes in one player turn.
+                Assert.Greater(giant.Turn, giantTurn, attempt);
+                Assert.AreEqual(TurnState.Wait, game.TurnState, attempt);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
         }
 

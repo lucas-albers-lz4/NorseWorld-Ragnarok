@@ -93,6 +93,7 @@ The Weird Fume is adjacent and the engine seed selects the growth outcome. This 
 | FOE-07 | 19-22 | combat | Throw a knife or spear at range and one tile beyond. Check damage, turn, equipped stack and landing through reload. | PursuitTests.PlayerThrowsOneWeaponAtTheRangeLimitAndSpendsOneTurn |
 | FOE-08 | 6-12,13-17 | combat powers | Have the Wyvern AI target an adjacent rat and a rat at the same coordinates in another field. Only the local attack should hit. | RayTests.WyvernBrain_BreathHitsAdjacentCreatureAndRejectsForeignCoordinates |
 | FOE-09 | 34,46 | combat remedies powers | Combine Second Life with Invulnerability and reload at 1 HP. The Hill Giant's Crush spends Second Life despite active protection. A second Crush kills the Viking. Characterization for #106. | GuideInteractionTests.HillGiantCrush_SpendsSecondLifeDespiteInvulnerabilityAfterReload |
+| FOE-10 | 34,46 | combat remedies powers | Wait at 1 HP with Second Life and Invulnerability. An adjacent Hill Giant chooses Crush and spends Second Life. From two tiles away it advances without attacking. Characterization for #106. | GuideInteractionTests.HillGiantAI_CrushesAdjacentVikingAndApproachesFromTwoTiles |
 
 ## Magic items, artifacts, wands and wishes
 
