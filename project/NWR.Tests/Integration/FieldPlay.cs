@@ -8,7 +8,7 @@ using ZRLib.Core;
 
 namespace NWR.Tests.Integration
 {
-    // The driver sees the full field. Only normal move and melee actions affect it.
+    // The driver knows the map. Movement, waiting and melee use the normal action loop.
     internal static class FieldPlay
     {
         private static readonly int[] Order = {
@@ -16,7 +16,7 @@ namespace NWR.Tests.Integration
             Directions.DtSouthWest, Directions.DtNorthWest, Directions.DtNorth, Directions.DtWest
         };
 
-        private static int NextStep(Player hero, List<NWCreature> targets, out NWCreature nearest)
+        private static int NextStep(Player hero, List<NWCreature> targets, out NWCreature nearest, bool avoidTraps = false)
         {
             int index;
             int step = Search(hero, Order, false, (x, y) => {
@@ -25,7 +25,7 @@ namespace NWR.Tests.Integration
                         return i;
                 }
                 return -1;
-            }, out index);
+            }, out index, avoidTraps);
             nearest = targets[index];
             return step;
         }
@@ -43,17 +43,28 @@ namespace NWR.Tests.Integration
                 hero.CurrentField.GetTile(x, y).ForeBase == PlaceID.pid_SmallPit ? 0 : -1, out unused);
         }
 
+        private static int Search(Player hero, int[] order, bool allowCombat,
+            Func<int, int, int> rank, out int best, bool avoidTraps = false)
+        {
+            var field = hero.CurrentField;
+            int step = Search(hero.Location, StaticData.FieldWidth, StaticData.FieldHeight, order,
+                (x, y) => (allowCombat || field.FindCreature(x, y) == null) &&
+                    (!avoidTraps || !field.IsTrap(x, y)) && hero.CanMove(field, x, y),
+                rank, out best);
+            if (step == Directions.DtNone)
+                throw new InvalidOperationException("No reachable target on turn " + hero.Turn);
+            return step;
+        }
+
         // Search one distance at a time. Rank breaks ties, with -1 for non-goal tiles.
         // Recompute after each turn because opponents and destinations can move.
-        private static int Search(Player hero, int[] order, bool allowCombat,
-            Func<int, int, int> rank, out int best)
+        private static int Search(BSLib.ExtPoint start, int width, int height, int[] order,
+            Func<int, int, bool> passable, Func<int, int, int> rank, out int best)
         {
-            int width = StaticData.FieldWidth, height = StaticData.FieldHeight;
-            var field = hero.CurrentField;
             var queue = new Queue<int>();
             var first = new int[width, height];
-            queue.Enqueue(hero.PosY * width + hero.PosX);
-            first[hero.PosX, hero.PosY] = Directions.DtPlace;
+            queue.Enqueue(start.Y * width + start.X);
+            first[start.X, start.Y] = Directions.DtPlace;
             best = int.MaxValue;
             while (queue.Count > 0) {
                 int step = Directions.DtNone;
@@ -69,14 +80,32 @@ namespace NWR.Tests.Integration
                     foreach (int dir in order) {
                         int nx = x + Directions.Data[dir].DX, ny = y + Directions.Data[dir].DY;
                         if (nx < 0 || nx >= width || ny < 0 || ny >= height || first[nx, ny] != 0) continue;
-                        if ((!allowCombat && field.FindCreature(nx, ny) != null) || !hero.CanMove(field, nx, ny)) continue;
+                        if (!passable(nx, ny)) continue;
                         first[nx, ny] = first[x, y] == Directions.DtPlace ? dir : first[x, y];
                         queue.Enqueue(ny * width + nx);
                     }
                 }
                 if (step != Directions.DtNone) return step;
             }
-            throw new InvalidOperationException("No reachable target on turn " + hero.Turn);
+            return Directions.DtNone;
+        }
+
+        // Use layer coordinates to plan across field edges, but check each tile on
+        // its own field just as MoveTo does. The driver knows even undiscovered traps.
+        public static int ForestStep(Player hero, NWCreature elder)
+        {
+            var layer = hero.CurrentField.Layer;
+            var start = hero.CurrentField.GetLayerTileCoords(hero.Location);
+            var goal = elder.CurrentField.GetLayerTileCoords(elder.Location);
+            int unused;
+            return Search(start, layer.Width, layer.Height, Order, (x, y) => {
+                var field = layer.GetField(x / StaticData.FieldWidth, y / StaticData.FieldHeight);
+                if (field.LandID != GlobalVars.Land_Forest && field.LandID != GlobalVars.Land_Village) return false;
+                int tx = x % StaticData.FieldWidth, ty = y % StaticData.FieldHeight;
+                return field.FindCreature(tx, ty) == null && !field.IsTrap(tx, ty) && hero.CanMove(field, tx, ty);
+            }, (x, y) => Math.Abs(goal.X - x) <= 1 && Math.Abs(goal.Y - y) <= 1 &&
+                x / StaticData.FieldWidth == elder.Field.X && y / StaticData.FieldHeight == elder.Field.Y ? 0 : -1,
+                out unused);
         }
 
         public static void Approach(NWGameSpace game, NWCreature npc, int limit)
@@ -94,12 +123,14 @@ namespace NWR.Tests.Integration
                 int turn = hero.Turn;
                 game.DoPlayerAction(CreatureAction.caMove, dir);
                 game.ProcessGameStep();
+                RequireSurvival(hero, turn);
                 Assert.Greater(hero.Turn, turn, "No progress on turn " + turn);
             }
             Assert.Fail("Could not reach " + npc.Entry.Sign + " in " + limit + " moves");
         }
 
-        public static void ClearAndReturn(NWGameSpace game, NWCreature ally, int limit)
+        public static void ClearAndReturn(NWGameSpace game, NWCreature ally, int limit,
+            bool avoidTraps = false, bool requireXP = true)
         {
             Player hero = game.Player;
             int startXP = hero.Experience;
@@ -110,36 +141,64 @@ namespace NWR.Tests.Integration
                 Assert.AreSame(field, ally.CurrentField);
                 Assert.AreEqual(CreatureState.Alive, hero.State, "hero turn " + hero.Turn);
                 Assert.AreEqual(CreatureState.Alive, ally.State, "ally turn " + hero.Turn);
+                RequireControl(game);
                 var targets = new List<NWCreature>();
                 for (int j = 0; j < field.Creatures.Count; j++) {
                     var cr = field.Creatures[j];
-                    if (cr != hero && cr != ally && cr.State == CreatureState.Alive && ally.IsEnemy(cr))
+                    // FieldCleared counts hostile undead as well as living monsters.
+                    if (cr != hero && cr != ally && cr.State != CreatureState.Dead && ally.IsEnemy(cr)) {
                         targets.Add(cr);
+                    }
                 }
                 if (targets.Count == 0) targets.Add(ally);
                 NWCreature target;
-                int dir = NextStep(hero, targets, out target);
+                int dir = NextStep(hero, targets, out target, avoidTraps);
                 var action = CreatureAction.caMove;
                 if (dir == Directions.DtPlace) {
                     if (target == ally) {
-                        Assert.IsTrue(ally.FieldCleared);
-                        Assert.Greater(attacks, 0);
-                        Assert.Greater(hero.Experience, startXP);
+                        Assert.IsTrue(ally.FieldCleared, "Oldman still sees an enemy");
+                        // A generated encounter can be resolved by other creatures.
+                        // The fixed combat fixtures must still earn XP themselves.
+                        if (requireXP) {
+                            Assert.Greater(attacks, 0, "No melee attacks");
+                            Assert.Greater(hero.Experience, startXP, "No XP for clearing the forest");
+                        } else if (hero.Experience == startXP) {
+                            Console.WriteLine("Field cleared without new player XP. No personal kill verified.");
+                        }
                         Console.WriteLine("Returned to {0} on turn {1} after {2} melee attacks, HP {3}, XP {4}",
                             ally.Entry.Sign, hero.Turn, attacks, hero.HPCur, hero.Experience);
                         return;
                     }
                     dir = Directions.GetDirByCoords(hero.PosX, hero.PosY, target.PosX, target.PosY);
                     action = CreatureAction.caAttackMelee;
-                    attacks++;
                 }
-                if (i == limit) break;
+                if (i == limit) {
+                    Assert.Fail("Still pursuing {0} (HP {1}, armor {2}) after {3} total attacks. Hero ToHit {4}, strength {5}",
+                        target.Entry.Sign, target.HPCur, target.ArmorClass, attacks, hero.ToHit, hero.Strength);
+                }
                 int turn = hero.Turn;
+                if (action == CreatureAction.caAttackMelee) attacks++;
                 game.DoPlayerAction(action, dir);
                 game.ProcessGameStep();
+                RequireSurvival(hero, turn);
                 Assert.Greater(hero.Turn, turn, "No progress on turn " + turn);
             }
-            Assert.Fail("Did not clear the field and return within " + limit + " actions");
+        }
+
+        public static void RequireControl(NWGameSpace game)
+        {
+            Assert.AreEqual(TurnState.Wait, game.TurnState, "Forced turn " + game.Player.Turn);
+            Assert.IsTrue(game.Player.HasTurn(), "Player cannot act on turn " + game.Player.Turn);
+        }
+
+        public static void RequireSurvival(Player hero, int turn)
+        {
+            // Death replaces the turn counter with a negative corpse timer.
+            if (hero.State == CreatureState.Alive && hero.HPCur > 0) return;
+            var messages = ((TestHost)GlobalVars.nwrHost).Messages;
+            for (int i = Math.Max(0, messages.Count - 5); i < messages.Count; i++)
+                Console.WriteLine(messages[i]);
+            Assert.Fail("Hero {0} with {1} HP after turn {2}", hero.State, hero.HPCur, turn);
         }
     }
 }

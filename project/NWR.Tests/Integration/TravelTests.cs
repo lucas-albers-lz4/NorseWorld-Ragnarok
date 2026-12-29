@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using NUnit.Framework;
 using NWR.Creatures;
 using NWR.Game;
@@ -59,6 +60,123 @@ namespace NWR.Tests.Integration
         public void WalkToOldman_ReloadClearAndReturn()
         {
             PlayOldmanRoute();
+        }
+
+        [Test]
+        public void NavigateToOldman_EarnDemonBaneAndReload()
+        {
+            SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+            ForestRoute("Viking", Slot);
+        }
+
+        // The SDL replay supplies only the turn-zero save. Keep its checkpoints
+        // separate from both the launcher slots and any earlier replay.
+        internal static int ForestRoute(string hero, int startSlot, bool requireXP = true)
+        {
+            int meeting = 10;
+            string saves = Path.Combine(Root, "save");
+            while (Directory.GetFiles(saves, "rgame_" + meeting + ".*").Length > 0 ||
+                   Directory.GetFiles(saves, "rgame_" + (meeting + 1) + ".*").Length > 0) meeting++;
+            using (new SeededEngine(69)) {
+                string snapshot;
+                using (var game = Load(startSlot)) {
+                    var player = game.Player;
+                    Assert.AreEqual(hero, player.Entry.Sign);
+                    AssertPosition(game, 2, player.PosX, player.PosY, 0);
+                    Assert.IsFalse(GlobalVars.Debug_Divinity || GlobalVars.Debug_Fury || GlobalVars.Debug_Freeze);
+                    var elder = game.FindCreature(GlobalVars.cid_Oldman);
+                    Assert.IsNotNull(elder);
+                    Assert.AreEqual(GlobalVars.Layer_Midgard, elder.LayerID);
+                    Assert.AreEqual(GlobalVars.Land_Forest, elder.CurrentField.LandID);
+                    Console.WriteLine("{0} at {1},{2}, Oldman in field {3},{4} at {5},{6}", hero,
+                        player.PosX, player.PosY, elder.Field.X, elder.Field.Y, elder.PosX, elder.PosY);
+                    var ring = player.FindItem("Ring_Regeneration");
+                    if (ring != null && !ring.InUse && player.CanBeUsed(ring)) {
+                        FieldPlay.RequireControl(game);
+                        game.DoPlayerAction(CreatureAction.caItemWear, ring.UID);
+                        game.ProcessGameStep();
+                        Assert.IsTrue(ring.InUse);
+                        Assert.AreEqual(1, player.Turn);
+                        Console.WriteLine("Equipped the starting Ring of Regeneration");
+                    }
+                    WalkForest(game, elder);
+                    AssertWaitingForClearance(game);
+                    Console.WriteLine("Met Oldman on turn {0}, HP {1}, XP {2}", player.Turn, player.HPCur, player.Experience);
+                    snapshot = PlayerSnapshot.Describe(player);
+                    game.SaveGame(meeting);
+                }
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                var reward = DialogScenarios.OldmanReward(Root);
+                string offer = DialogScenarios.RequiredText(reward.ParentNode, "Condition");
+                using (var game = Load(meeting)) {
+                    var player = game.Player;
+                    Assert.AreEqual(snapshot, PlayerSnapshot.Describe(player), "At Oldman");
+                    AssertWaitingForClearance(game);
+                    var elder = game.FindCreature(GlobalVars.cid_Oldman);
+                    FieldPlay.ClearAndReturn(game, elder, 500, avoidTraps: true, requireXP: requireXP);
+                    Assert.IsTrue(player.IsNear(elder.Location));
+                    DialogScenarios.RequireSwords(elder, player, 1, 0);
+                    Assert.IsTrue(DialogScript.Check(elder, player, offer));
+                    Assert.IsTrue(DialogScript.Check(elder, player, DialogScenarios.RequiredText(reward, "Condition")));
+                    Assert.IsTrue(DialogScript.Check(elder, player, DialogScenarios.RequiredText(reward, "Action")));
+                    DialogScenarios.RequireSwords(elder, player, 0, 1);
+                    snapshot = PlayerSnapshot.Describe(player);
+                    game.SaveGame(meeting + 1);
+                }
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                using (var game = Load(meeting + 1)) {
+                    var player = game.Player;
+                    Assert.AreEqual(snapshot, PlayerSnapshot.Describe(player), "After reward");
+                    var elder = game.FindCreature(GlobalVars.cid_Oldman);
+                    Assert.IsNotNull(elder);
+                    Assert.AreSame(player.CurrentField, elder.CurrentField);
+                    Assert.IsTrue(player.IsNear(elder.Location));
+                    Assert.AreEqual(CreatureState.Alive, player.State);
+                    Assert.AreEqual(CreatureState.Alive, elder.State);
+                    DialogScenarios.RequireSwords(elder, player, 0, 1);
+                    Assert.IsFalse(DialogScript.Check(elder, player, offer));
+                    Console.WriteLine("OK  {0} earned DemonBane, retained {1} XP in slot {2}", hero, player.Experience, meeting + 1);
+                }
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                return meeting + 1;
+            }
+        }
+
+        private static void WalkForest(NWGameSpace game, NWCreature elder)
+        {
+            var player = game.Player;
+            int waits = 0;
+            for (int i = 0; i <= 250; i++) {
+                FieldPlay.RequireControl(game);
+                var previous = player.CurrentField;
+                if (previous == elder.CurrentField && player.IsNear(elder.Location)) {
+                    Console.WriteLine("Waited {0} turns for a path", waits);
+                    return;
+                }
+                if (i == 250) break;
+                int dir = FieldPlay.ForestStep(player, elder);
+                int turn = player.Turn;
+                // A merchant can close the shop doors around the hero.
+                if (dir == Directions.DtNone) {
+                    Assert.Less(waits, 50, "No route to Oldman on turn " + turn);
+                    waits++;
+                    game.DoPlayerAction(CreatureAction.caWait, 0);
+                } else {
+                    game.DoPlayerAction(CreatureAction.caMove, dir);
+                }
+                game.ProcessGameStep();
+                FieldPlay.RequireSurvival(player, turn);
+                Assert.AreEqual(CreatureState.Alive, elder.State, "Oldman turn " + player.Turn);
+                Assert.Greater(player.Turn, turn);
+                if (player.CurrentField != previous) {
+                    Assert.AreEqual(-1, previous.Creatures.IndexOf(player));
+                    Assert.AreSame(player, player.CurrentField.FindCreature(player.PosX, player.PosY));
+                    Assert.IsTrue(player.CurrentField.Visited);
+                    Console.WriteLine("Entered {0},{1} on turn {2}, HP {3}", player.Field.X, player.Field.Y,
+                        player.Turn, player.HPCur);
+                }
+            }
+            Assert.Fail("Did not reach Oldman within 250 moves");
         }
 
         internal static void PlayOldmanRoute()
@@ -129,10 +247,10 @@ namespace NWR.Tests.Integration
             }
         }
 
-        private static NWGameSpace Load()
+        private static NWGameSpace Load(int slot = Slot)
         {
             NWGameSpace game = HarnessBootstrap.Init(Root);
-            game.LoadGame(Slot);
+            game.LoadGame(slot);
             LogAssert.RequireLogMarkers(HarnessBootstrap.LogPath, "playerLoad(): ok",
                 "terrainsLoad(): ok", "journalLoad(): ok");
             return game;

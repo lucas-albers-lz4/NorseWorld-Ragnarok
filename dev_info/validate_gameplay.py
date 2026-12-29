@@ -48,7 +48,7 @@ def headless(directory, fixtures):
     return run("headless", ["./dev_info/run-tests.sh"], directory, game)
 
 
-def replay_starts(directory, sources):
+def replay_starts(directory, sources, scenario):
     """Build once and run each saved start in a fresh process. Keep the inputs intact."""
     game = prepare(argparse.Namespace(fixture=None, checkpoint=None))
     shutil.copy2(DEV / "run-tests.sh", game / "dev_info")
@@ -75,7 +75,7 @@ def replay_starts(directory, sources):
                     raise ValueError(f"Unknown hero {hero!r}")
                 for ext in PARTS:
                     shutil.copyfile(metadata.parent / "game/save" / f"rgame_0.{ext}", saves / f"rgame_0.{ext}")
-                passed += run(hero, ["mono", "NWR.Tests.exe", "starter-action", hero], case, game)
+                passed += run(hero, ["mono", "NWR.Tests.exe", scenario, hero], case, game)
             except (OSError, ValueError, KeyError) as exc:
                 print(f"FAIL {metadata}: {exc}", file=sys.stderr)
             finally:
@@ -114,18 +114,21 @@ def main():
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--replay-starts", nargs="+", type=Path, metavar="DIR",
                        help="retest saved starts from validation or new-game session directories without SDL")
+    group.add_argument("--forest-starts", nargs="+", type=Path, metavar="DIR",
+                       help="attempt Oldman's reward on saved turn-zero starts without supplying gear or travel")
     group.add_argument("--gui-only", action="store_true")
     group.add_argument("--headless-only", action="store_true")
     group.add_argument("--fixtures", nargs="+", metavar="CLASS", help="run only named Tier B classes, without Java or SDL")
     args = parser.parse_args()
-    if (args.headless_only or args.fixtures or args.replay_starts) and args.all_heroes:
+    sources = args.replay_starts or args.forest_starts
+    if (args.headless_only or args.fixtures or sources) and args.all_heroes:
         parser.error("--all-heroes requires the GUI tests")
     directory = Path(tempfile.mkdtemp(prefix="nwr-validation-")).resolve()
     print(f"Validation directory: {directory}", flush=True)
     os.environ["TMPDIR"] = str(directory)
     tempfile.tempdir = str(directory)
-    if args.replay_starts:
-        status = replay_starts(directory, args.replay_starts)
+    if sources:
+        status = replay_starts(directory, sources, "forest-route" if args.forest_starts else "starter-action")
         if args.compact and not status:
             compact_sessions(directory)
         return status
