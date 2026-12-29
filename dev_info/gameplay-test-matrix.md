@@ -461,6 +461,32 @@ Allowing forced turns during the walk let Svein reach the merchant on turn 2,692
 
 These private headless routes used selected timing, scripted dialogue, purchases, sacrifices and targeting, remote Oldman lookup on the delivery branch, and hidden knowledge of the map, gates, traps, stock, loot, enemies and HP. Svein earned the items without wishes, supplied gear or staged transfers.
 
+### Wave 29 • resupplying Svein before Mimer’s Well
+
+**From the village meal on turn 2,693.** Reloading with seed 69 restarted the random stream. Svein had 71 HP, 212 satiety and 388 coins. The scout left the shop while waiting for stock. A normal Strange Herb appeared at (55,9) on turn 2,742. Svein went back in and paid 54 on turn 2,746. Eating it raised satiety from 159 to 2,999. The Viking reloaded at 71 HP with 334 coins, an intact cloak and the completed Gungnir delivery. The shop check uses the building’s merchant to price goods. Checking the owner of a floor item after reload had missed stock.
+
+Svein walked to the forest vortex at (7,13) in field (4,4) and reached Slaeter’s Sea on turn 2,854. A second reload confirmed 2,892 satiety. On the uninterrupted leg from the village checkpoint he used Skidbladnir, reached the well, drank Phasing and descended on turn 2,951. He relaunched, waited until solid and died to Aspenth after turn 2,980 with Strength 18. He did not get Gjall.
+
+**From turn zero on a single random stream.** The route matched 90 earlier save components through Gods Fortress, including delivery to Odin on turn 2,479. Svein picked up and blessed Time Stop on the way to two Recall scrolls and Phasing. He recalled to the village on turn 2,543. The ration cost 12 on turn 2,632, sixty turns earlier than before. Eating it raised satiety from 73 to 272. The shop search stopped on turn 2,802 at 103 satiety with the blessed scroll still unused. A separate attempt to pack food before the first departure used the earlier seller lookup. It left with just the starter ration and stopped in the caves.
+
+These private headless runs used real purchases, kills, sacrifices, loot and consumables. They used no wishes or supplied items. Assists included scripted trade, targeting and dialogue, remote Oldman lookup, selected timing and hidden knowledge of stock, terrain, gates, traps, enemies and loot.
+
+**Assisted victory after a fortress reload.** Starting again from the same turn 2,497 fortress save with seed 69, Svein collected a Time Stop scroll and blessed it, gathered two Recall scrolls and Phasing, and blessed and drank eight Strength potions. Strength rose from 18 to 37. He recalled at 109 satiety. The merchant’s stock changed on the way to a ration. Svein paid 120 for WayBread on turn 2,624 and ate it on the next turn, raising satiety from 81 to 2,580.
+
+He reached Mimer’s Well on turn 2,819, drank Phasing and read the blessed Time Stop scroll for 123 turns. He descended, launched Skidbladnir and waited for Phasing to wear off. DemonBane killed Aspenth on turn 2,842. Svein took Gjall while afloat, surfaced, read the remaining Recall and sounded the horn himself in the village on turn 2,847. The battle in Asgard continued while local time was stopped. Victory came on turn 2,885.
+
+Reload retained Gjall, 71 HP, 2,320 satiety, 280 coins, 59 turns of Time Stop and the completed Gungnir delivery despite Odin’s death. All five attackers were destroyed. One more wait produced no duplicate outcome. The victory used the earlier route’s assists and a random stream restarted at the fortress. The group of changes does not isolate how much Strength or protection was necessary.
+
+**Removing the reload.** With the same eight doses from turn zero, Svein reached Strength 36 and recalled to (2,17) on turn 2,598 with 107 satiety. The ration disappeared from the stock scan on turn 2,643, while he was at (29,6). The scout paused alive on turn 2,675 with 30 satiety and all 400 coins. The earlier checkpoint win did not reproduce on this random stream.
+
+With seven doses from turn zero Svein also reached Strength 36. He bought a ration for 12 on turn 2,624 and WayBread for 120 on turn 2,822. He killed Aspenth on turn 3,058, took Gjall two turns later and sounded it in the village on turn 3,063. All five defenders fell. The game reported defeat on turn 3,099 while Svein still had 71 HP. He had delivered Gungnir but not Mimming. Neither uninterrupted attempt demonstrated victory.
+
+### Wave 29 • learning three powers from Alfheim’s pools
+
+[GuideAlchemyTests](../project/NWR.Tests/Guide/GuideAlchemyTests.cs) starts with the slot-8 Viking. A supplied cursed Traveling scroll reaches Alfheim on seed 58. Drink the starting cure to get an empty vial, wait one turn, then walk to the known banks. At (27,16) fill from the east. At (14,14) fill from the west and then the south. The Music, Diagnosis and Geology fills cost one turn each on turns 27, 42 and 44. Each drink costs another turn and leaves one vial. Reload with Musical Acuity, Diagnosis and Terraforming at one. Drawing Geology again from the same tile raises Terraforming to two. Playing a supplied glass ocarina returns the Viking to the village on turn 48. The pools supplied all three potions. The Viking had no acid resistance and used no recipes. Without the wait the Viking died after turn 30 following acid-fog messages. The exact killing blow was not established.
+
+Wave 29 passed 269 engine tests, 19 scenarios, 110 Java comparisons with ten known differences, and 106 linked guide methods. Fuzzing passed 1,000 sequences on seed 15 and 100 on seed 10029. All ten SDL launches failed at screen creation in the sandbox. A GUI-only rerun outside the sandbox passed all ten on the same source.
+
 ### Immediate Traveling on six more starts
 
 A separate private probe used one fresh SDL start per class from the preceding integration run. All six met Oldman. Five earned DemonBane. The Sage died to a bandit before the reward and the Alchemist died to a ranger afterward. The Woodsman found no affordable Traveling within 600 village actions.
@@ -709,6 +735,8 @@ Before [#109](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/109
 
 Two branches of one equipped Viking save tested [FORM-03 and FORM-09](guide-cases.md). A self-directed Polymorph wand spent one charge and one turn with a clean log. A Transformation potion spent one turn, left a vial and logged a null reference. Both kept the human form, 137 XP, Alchemy 2, party, equipment and resistances through reload and could walk west. This experiment staged the kit, guard recruitment and player attributes. Neither branch reached reversion. An earlier private attempt to enable transformation lost progression and party state. Player mechanics remain unchanged. See [#102](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/102).
 
+**Transformation dispatch.** The [Java v0.11 comparison](fixtures/ab/README.txt) observes one normal potion use in each engine. Both send a valid parameter object with no monster ID, consume the potion and leave a vial. The comparison temporarily substitutes an observer for the handler. Separate runs of the real handlers logged errors in both engines. In the equipped C# replay the monster ID was absent at both dispatch and handler entry. Choosing a target alone would expose the player to reinitialization and loss of possessions or progress. Neither safe transformation nor restoration has been demonstrated.
+
 Before wave 13 a save during forced lycanthropy left Thokk permanently transformed. [RGT 1.23](test-harness.txt) preserves her original form and the cause of the transformation. After loading, expiry in a different field restored Thokk without displacing the rat on her old tile. In a private probe, staged infection, proximity, protection and direct attacks allowed capture in the ring and delivery to Hela. Balder returned and survived reload. Natural infection and off-field passengers remain unverified. Older saves cannot recover a lost form. Player transformation remains separate under #102.
 
 The Quickening amulet stayed equipped through 10,000 player turns with satiety maintained. No conversion timing was found. Loading 1.21 rerolls speed. Player formats 1.22 and 1.23 record the roll when the amulet is worn. Repeated reloads preserve the bonus independently of a speed potion. See [#94](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/94) and [#95](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/95).
@@ -745,8 +773,8 @@ The four unfinished handlers and passive mana recovery are tracked in [#91](http
 
 ## Next milestones
 
-1. Continue Svein’s second Viking world after the first village ration. Check remaining stock and the return path before seeking more food. Try carrying food out of the first village visit, then repeat from turn zero and replace hidden gate and target lookups with sightings.
+1. Repeat Svein’s seven-dose route from turn zero. Compare the battle with and without an earned Mimming delivery to Freyr. Check the village merchant’s stock before the first departure and replace remote Oldman and hidden gate lookups with sightings.
 2. Compare longbow and crossbow tactics against archers. On the two failed arrow searches record stack sizes, prices, seller location and eligibility before varying the minimum purchase of 12. Check the Ellegiant's boulder and Slinn's luck penalty on monster ray paths.
-3. For #102, trace the monster ID at potion dispatch and handler entry from the matched equipped save. Compare the self-directed ray and preserve progression, party and equipment through reversion before adopting any form change.
+3. For #102, keep the equipped save as a control. Before choosing a default target, compare controlled Rat and Gnome forms through entry, save, restoration and another reload. Verify the party, XP, hunger, morality, occupied tiles, inventory and sources of worn bonuses at each step.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
