@@ -3867,6 +3867,7 @@ namespace NWR.Effects
                     if (target != null) {
                         ExtPoint tPos = target.Location;
                         creature.SwitchBody(target);
+                        target.IsMercenary = false; // Remove a selected escort from the party before disposal.
                         target.CheckTile(false);
                         cs.Remove(target);
                         creature.CheckTile(false);

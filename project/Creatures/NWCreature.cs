@@ -20,6 +20,7 @@
 
 using System;
 using System.IO;
+using System.Collections.Generic;
 using BSLib;
 using NWR.Creatures.Brain;
 using NWR.Database;
@@ -4327,9 +4328,17 @@ namespace NWR.Creatures
 
         public void SwitchBody(NWCreature target)
         {
-            // Remove the old equipment bonuses before copying the new stats.
+            // Copy bare stats, then bind worn effects and slots to the new owner.
             DropAll();
-            base.CLSID = target.CLSID;
+            var worn = new List<Item>();
+            for (int i = 0; i < target.Items.Count; i++) {
+                var item = target.Items[i];
+                if (item.InUse) {
+                    worn.Add(item);
+                    item.UnequipForDrop();
+                }
+            }
+            CLSID = target.CLSID;
             State = target.State;
             Alignment = target.Alignment;
             Sex = target.Sex;
@@ -4353,7 +4362,14 @@ namespace NWR.Creatures
             Perception = target.Perception;
             fAbilities.Assign(target.fAbilities, AttributeList.Lao_Or);
             fSkills.Assign(target.fSkills, AttributeList.Lao_Or);
-            Items.Assign(target.Items);
+            // The field disposes the target after the switch. Sharing its
+            // inventory would unregister these items and empty their bags.
+            while (target.Items.Count > 0) {
+                var item = target.Items.Extract(target.Items[0]);
+                item.Owner = this;
+                Items.Add(item);
+            }
+            foreach (var item in worn) item.InUse = true;
             PrepareItems();
         }
 
@@ -4494,6 +4510,9 @@ namespace NWR.Creatures
 
             CheckActionAbility(CreatureAction.caItemUse, item);
 
+            // Switch Bodies drops the reader's loose scroll with the old
+            // gear. Consume that exact scroll even after it changes hands.
+            if (item.Entry.Sign == "Scroll_BodiesSwitch" && bag == null) itemContainer = item.ItemContainer;
             if ((bag != null ? bag.Contents.IndexOf(item) : itemContainer.IndexOf(item)) >= 0) {
                 if (!item.Identified) {
                     item.Identified = true;
