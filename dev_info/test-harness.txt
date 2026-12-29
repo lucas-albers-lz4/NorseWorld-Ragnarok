@@ -201,6 +201,24 @@ The search allows 600 actions above ground and 150 below. Each search
 allows eight waits and stops trying a tile after six blocked moves, even
 if those moves were melee. A failure alone cannot prove inaccessibility.
 
+To connect a village purchase and Oldman's reward to the Temple, run
+
+  python3 dev_info/validate_gameplay.py --compact --scout-temple "$validation_dir"
+
+Typical slots are 10 for payment, 11 for Oldman, 12 for DemonBane, 13
+for cave arrival, 14 for the first pickup, 15 for Deep Caves, 16 for
+the Temple and 17 for the return. The route restarts seed 69 after the
+reward and after the pickup. It checks the reloaded spear, quest state,
+satiety, player snapshot and occupancy on return to the same hole.
+
+The village and forest use the scripted trade and pursuit below. The
+scout knows the destination fields and recognizes Time Stop by internal
+identity. It searches observed terrain for stairs, the hole and captives,
+uses the three scripted sacrifice choices and collects the rope and spear.
+Allow 2,500 actions per cave level after the pickup, 400 per captive and
+250 for the exit. On observed cave tiles the scout can persist through
+28 blocks and can spend Time Stop after 15 in Deep Caves.
+
 To attempt the forest quest instead, supply the same turn-zero inputs.
 
   python3 dev_info/validate_gameplay.py --compact --forest-starts "$validation_dir"
@@ -298,8 +316,8 @@ its range. A potion has a separate timer and magnitude. An old save has
 no equipment roll to recover. Load once and save again to retain the new
 roll. Removing the amulet returns the next player save to 1.21.
 
-The terrain writer
-uses RGT 1.22 only when Ragnarok has begun or Bifrost has collapsed.
+Without a transformed field NPC the terrain writer uses RGT 1.22
+when Ragnarok has begun or Bifrost has collapsed.
 After the volatile entries one byte stores Ragnarok in bit 0, bridge
 collapse in bit 1 and an already reported battle outcome in bit 2.
 Bit 2 requires bit 0. Earlier 1.22 builds reject saves with bit 2 set.
@@ -307,6 +325,15 @@ Loading an earlier 1.22 save treats the result as pending. Builds that
 require exact 1.21 payloads reject all extended saves. An old 1.21 file cannot reliably establish whether
 the player sounded Gjall before handing it in. Loading it clears all
 flags. Keep the pre-event 1.21 fixtures for compatibility tests.
+
+A field NPC with active Prowling selects RGT 1.23. This includes the
+1.22 event byte even if zero. Each creature record carries a source byte.
+For Lycanthropy, Insanity or direct Prowling, a 32-bit length and the
+original 1.21 creature image follow. The reader checks the source and
+length (1 byte to 1 MiB) before brain initialization. The writer checks
+active images before opening any slot file. Older terrain readers cannot
+load 1.23. Loading 1.21 or 1.22 cannot recover a previously lost form.
+Player saves during Prowling remain blocked. No RGP change.
 
 Capture from manual play
 ------------------------

@@ -22,7 +22,7 @@ With seed 94, speed rose from 10 to 16. Four fresh loads yielded 18,
 effects get recreated on load, which rerolls the magnitude. Keep the
 save issue distinct from any new rule for conversion.
 
-NPC transformation save gap (#89), 2026-12-28
+NPC transformation saves (#89), 2026-12-29
 ---------------------------------------------
 https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/89
 Reproduced in a private slot8 fixture. Move the existing Thokk next to
@@ -32,22 +32,24 @@ true and ProwlImage present. Save, dispose the game and load in a fresh
 engine. Find the creature at that tile. Set the remaining eid_Prowling
 duration to 1 and call DoTurn. Expect Thokk to return.
 
-Observed Werewolf after reload with Prowling false, ProwlImage absent
-and the timed effect still present. Expiry logs "ProwlImage is null"
-and leaves the werewolf. In a control run without saving or reloading,
+Before the fix, reloading left a werewolf with Prowling false and no
+ProwlImage. The timed effect persisted. Expiry logged "ProwlImage is
+null" and left the werewolf. In a control run without saving or reloading,
 expiry restored Thokk. This forced setup isolates persistence. Whether
 Thokk is naturally infected on a normal route needs separate testing.
-The new player save guard does not protect NPCs. RGF 1.21 omits the
-original form. Compare an uninterrupted run and a fresh-engine reload
-before changing the format. Preserve compatibility with existing saves.
 
-A future format must distinguish the saved original and source of the
-transformation before brain initialization. Test expiry in another field
-without disturbing an occupant at the old location. Terrain revision 22
-already carries the Ragnarok and Bifrost flags.
+Wave 13 restored field NPCs in RGT 1.23. See test-harness.txt for the
+format. ProwlingEffectsTests checks expiry after a field change with a
+rat on the original tile. A private forced-infection replay then captured
+Thokk in the starting ring and handed it to Hela. Balder returned after
+reload. The probe staged proximity, protection and direct melee. Check
+passengers outside the field list separately. Player forms remain #102.
 
 Deferred mechanics
 ------------------
+- #104. Deep Caves seed 238 has five open tiles in one field. Of 25
+  creatures, 20 were in rock and 19 failed their own tile lookup. Check
+  placement and registration separately from the seed 555 solid field.
 - #90. Verify field and tile registration when a carried corpse revives.
 - #91. Check the zero-MP spell menu and four unfinished spells. See
   strategy-guide-tests.md for the 100 waits and fixtures/ab/README.txt

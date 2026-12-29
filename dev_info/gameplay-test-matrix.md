@@ -105,6 +105,19 @@ A separate replay of the same six wave 12 starts used `--shop-forest-starts`. Al
 
 The shopping and forest leg still sees stock, actors, terrain and traps, identifies the selected purchase, trades directly and scripts the reward dialogue. The scout starts with no terrain memory. These runs stop underground before any god delivery or victory.
 
+### From a purchased shield to the Temple and back
+
+Wave 13 replayed the same six starts with [the Temple scout](test-harness.txt). Five reloaded with DemonBane equipped and cave loot. **Only the Viking returned from the Temple with Gungnir.** The Conjurer ran out of pursuit moves, the Alchemist found no route and the Woodsman and Blacksmith died after turns 317 and 638. Drinking Strength at the Blacksmith’s turn 631 checkpoint raised strength from 17 to 18 but did not save that route. The Sage cured fever on turn 694, contracted it again in the next world step and died after turn 748. A replay checked the cure before the world step and logged the new fever separately.
+
+| Viking turn | Action and result |
+| --- | --- |
+| 98–611 | Paid 300 for a shield, raised armor from 4 to 11, earned DemonBane at 275, entered the caves at 511 and reloaded with a corpse at 611 |
+| 680–1,001 | Took an unidentified Time Stop scroll, drank a cure at 791, found the stairs at 966 and spent the scroll in Deep Caves after repeated blocks. Thirteen ticks remained |
+| 1,364–1,615 | Found the hole in field (1,2), took the Temple rope, reached Ketill, Agnar and Haddingr and chose all three sacrifices. Picked up Gungnir |
+| 1,660 | Climbed back to the same Deep Caves tile. A fresh load retained the spear, quest discovery, equipped DemonBane, 57 HP, 361 XP, 590 satiety and 700 coins |
+
+The driver scripts trade and dialogue, knows forest targets and hazards, restarts seed 69 and recognizes items by internal identity. Underground it favors known destination fields and explores observed terrain with blind steps. No gear, travel, protection or kills were supplied. Three private attempts to continue from the return save ended in death, one after eating a ration and reaching turn 2,088. No delivery to Odin or victory on this route.
+
 ### Immediate Traveling on six more starts
 
 A separate private probe used one fresh SDL start per class from the preceding integration run. All six met Oldman. Five earned DemonBane. The Sage died to a bandit before the reward and the Alchemist died to a ranger afterward. The Woodsman found no affordable Traveling within 600 village actions.
@@ -200,7 +213,11 @@ This private route replaces the direct trade. It still uses a selected world and
 
 ## Other routes
 
-The 2026-12-29 wave 12 integration passed **205 Tier B tests, 19 Tier C scenarios and all ten SDL routes**. All 75 linked guide methods passed. Seed 15 passed 1,000 sequences and seed 10012 passed 100. This run used private Xvfb displays outside the sandbox and needed no retries. The wave 11 SDL startup and Oldman focus failures remain relevant to [#92](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/92). Generated journeys and open failures are outside the integration gate.
+The 2026-12-29 wave 13 rerun after the cave fix passed **212 Tier B tests, 19 Tier C scenarios and all ten SDL routes** using private Xvfb displays. All 78 linked guide methods passed. Seed 15 passed 1,000 sequences and seed 10013 passed 100. The Java comparison reported 71 checks with zero failures, including the two known language differences. Wave 12 had passed 205 Tier B tests, 19 Tier C scenarios and all ten SDL routes.
+
+The first wave 13 integration passed eight of ten SDL routes. Before Sage selection the generation screen stalled at 8/15. Two replays of the Conjurer showed a wild dog killing the hero during wait 68. The mana test now reports death immediately. All ten passed an SDL-only retry. The wave 11 SDL startup and Oldman focus failures remain under [#92](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/92). Generated journeys remain separate from the integration gate.
+
+A separate [Deep Caves regression](../project/NWR.Tests/Integration/CaveGenerationTests.cs) isolated a hang with layer seed 555. Field (2,0) had no ground and item placement looped indefinitely. A new generation attempt produced 14 items and 13 creatures there. The first two cave layers now retry up to eight layouts and skip population of any remaining sealed fields. Exhaustion and gate connectivity are unverified. No stack trace links the original SDL stall to this hang. Sparse fields still need [#104](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/104).
 
 | Route | Evidence from the local run | Scope |
 | --- | --- | --- |
@@ -227,7 +244,7 @@ The 2026-12-29 wave 12 integration passed **205 Tier B tests, 19 Tier C scenario
 | Forced turns | Pass. Reload a hero affected by both paralysis and sleep. Paralysis ends first and sleep ends on the next tick | Tests automatic turns through recovery and return of control |
 | Main quest deliveries | All six pass independently. A living hero loses the item, the recipient owns it, and completion survives a fresh engine load. Thor waits for an equipped hammer to be uncursed | Bring each deity nearby and supply the item. Hela uses a ring marked with Thokk and temporary protection during delivery |
 | Java v0.11 | Seven matching creature turn-eligibility results, three speed traces, three direct HP/MP recovery traces, four price traces, two movement traces, two unarmed melee calculations, four bow and ammunition traces, three resistance traces, four item targeting traces, seven scroll transfer requests, three Recharging handler traces, four Recharging item uses, five weapon checks against Aspenth and a rat, one Second Life damage trace and one Displacement wand trace, five Temple decision traces and one staged Gungnir hand-in. The 71 report entries also include language files, save headers and C# checks | Two known text differences. The [typed handler comparison](ab-test-java-vs-cs.txt) bypasses a Java ring parameter cast failure. Blessed IronShield rounding also differs outside the gate. The Aspenth checks stop before hit rolls. The Gungnir check invokes Odin's default action directly. No Java world turns |
-| Random sequences | 1,000 short sequences at master seed 15 and 100 more at 10012. Earlier runs covered 100 each at 10011, 10010, 10009 and 10008 and 500 longer sequences at 69 | See [replay instructions](fixtures/fuzz/README.txt) for limits and controls |
+| Random sequences | 1,000 short sequences at master seed 15 and 100 more at 10013. Earlier runs covered 100 each at 10012, 10011, 10010, 10009 and 10008 and 500 longer sequences at 69 | See [replay instructions](fixtures/fuzz/README.txt) for limits and controls |
 
 The six [delivery tests](../project/NWR.Tests/Quests/QuestValidationTests.cs) cover Gjall → Heimdall, Mjollnir → Thor, DwarvenArm → Tyr, Mimming → Freyr, Gungnir → Odin and the soul-trapping ring containing Thokk → Hela. Each starts from the same saved village. The combined test visits all six original recipients in order from Hela through Thor, Tyr, Freyr and Odin to Heimdall. It checks inventory ownership and the journal after each transfer and after reload. Victory took 25 additional turns in the integration run. The test allows 100. A complete unassisted victory from a new game remains unverified.
 
@@ -281,7 +298,7 @@ The Wyvern AI previously supplied a creature without initializing the ray's requ
 
 Java v0.11 bytecode also skips the adjacent ray tile and subtracts five at both ends of each gate coordinate range. These are intentional C# differences based on the actual target, barrier and occupancy failures. Neither Java world interaction was played.
 
-[Prowling expiry](../project/NWR.Tests/Effects/ProwlingEffectsTests.cs) previously put an actor back on the original tile during restoration, then transferred it to its current field a second time. A staged werewolf displaced a rat from the original tile lookup and the player appeared twice at the Crossroads. Restoring in place keeps both actors registered once. A save after expiry preserves Thokk and the rat. The player keeps the pressed disk and land memory. Saving an NPC during the transformation remains open under #89.
+[Prowling expiry](../project/NWR.Tests/Effects/ProwlingEffectsTests.cs) previously put an actor back on the original tile during restoration, then transferred it to its current field a second time. A staged werewolf displaced a rat from the original tile lookup and the player appeared twice at the Crossroads. Restoring in place keeps both actors registered once. A save after expiry preserves Thokk and the rat. The player keeps the pressed disk and land memory. Active field NPC transformations now also survive reload under [#89](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/89).
 
 ## Travel regressions
 
@@ -305,7 +322,7 @@ A blocked launch previously raised speed from 10 to 50 on dry land and removed t
 
 A player self-ray spent a charge without changing form. A transformation potion cost a turn and disappeared with a caught null reference. A private attempt to enable transformation also lost progression and party state. Player mechanics remain unchanged. See [#102](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/102).
 
-A forced transformation of Thokk into a werewolf followed by a save and fresh load loses her original form. She remains a werewolf when the effect expires. This can make the authentic soul capture route impossible in that world. See [#89](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/89) and the [reproduction](follow-ups.txt). Keep this case separate from the passing test where Thokk starts in her normal form.
+Before wave 13 a save during forced lycanthropy left Thokk permanently transformed. [RGT 1.23](test-harness.txt) preserves her original form and the cause of the transformation. After loading, expiry in a different field restored Thokk without displacing the rat on her old tile. In a private probe, staged infection, proximity, protection and direct attacks allowed capture in the ring and delivery to Hela. Balder returned and survived reload. Natural infection and off-field passengers remain unverified. Older saves cannot recover a lost form. Player transformation remains separate under #102.
 
 The Quickening amulet stayed equipped through 10,000 player turns with satiety maintained. No conversion timing was found. On older saves the first load rerolls speed. Saving with the amulet worn now records that roll in player format 1.22. Repeated reloads preserve the bonus independently of a speed potion. See [#94](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/94) and [#95](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/95).
 
@@ -343,7 +360,7 @@ The four unfinished handlers and passive mana recovery are tracked in [#91](http
 
 ## Next milestones
 
-1. Continue the Blacksmith’s earned DemonBane and Strength checkpoint. Find a usable route to the Temple with observed items, track food and protection, and deliver Gungnir without a supplied transfer. Extend visible exploration to finding Oldman.
+1. Reproduce [#104](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/104) with a sparse Deep Caves field. Continue the Viking from the return hole with earned protection and food, identify supplies through gameplay and deliver Gungnir to Odin. Extend observed exploration to Oldman.
 2. Compare longbow and crossbow tactics against archers. Check the Ellegiant's boulder and Slinn's luck penalty on monster ray paths.
 3. Trace where charges are lost between rolling a starting wand and adding it to the pack. Compare with the charged shop and cave wands under [#97](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/97).
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
