@@ -282,24 +282,7 @@ namespace NWR.GUI
 
         private void OnBtnPay(object sender)
         {
-            Player player = GlobalVars.nwrGame.Player;
-
-            int debt;
-            if (Collocutor == null) {
-                debt = 0;
-            } else {
-                debt = player.GetDebt(Collocutor.Name);
-            }
-
-            int sum;
-            if (player.Money >= debt) {
-                sum = debt;
-            } else {
-                sum = player.Money;
-            }
-            player.SubMoney(sum);
-            player.SubDebt(Collocutor.Name, sum);
-            Collocutor.AddMoney(sum);
+            GlobalVars.nwrGame.Player.PayDebt(Collocutor);
         }
 
         private void DropInvItem(Item aItem, bool aUnequip)

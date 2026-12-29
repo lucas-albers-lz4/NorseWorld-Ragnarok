@@ -915,6 +915,16 @@ namespace NWR.Game
             debt.Value += value;
         }
 
+        public void PayDebt(NWCreature lender)
+        {
+            if (lender == null) return;
+            int payment = Math.Min(Money, GetDebt(lender.Name));
+            if (payment <= 0) return;
+            SubMoney(payment);
+            SubDebt(lender.Name, payment);
+            lender.AddMoney(payment);
+        }
+
         public void SubDebt(string lender, int value)
         {
             Debt debt = (Debt)Memory.Find("Debt_" + lender);

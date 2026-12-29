@@ -78,6 +78,7 @@
     <Compile Include="Integration\MimerWellTests.cs" />
     <Compile Include="Integration\TravelTests.cs" />
     <Compile Include="Integration\FieldPlay.cs" />
+    <Compile Include="Integration\ShopTests.cs" />
     <Compile Include="Integration\Scenarios\CatalogScenarios.cs" />
     <Compile Include="Integration\Scenarios\SingleOpScenarios.cs" />
     <Compile Include="Integration\Scenarios\DslScenarios.cs" />
