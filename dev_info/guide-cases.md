@@ -60,7 +60,7 @@ Recipe inputs come from `Craft.dbRecipes`. The guide motivates the outcome. Supp
 | CURE-04 | 32,62-63 | remedies | Only a blessed cure prevents death on the final contamination turn in this fixture. | RemedyTests.Contamination_LastTickRequiresBlessedCure |
 | CURE-05 | 12,31-32,63 | remedies alchemy | Try Rejuvenation before curing withering, then cure, reload and compare blessed and cursed Rejuvenation. | GuideInteractionTests.Withering_BlocksRejuvenationUntilCured |
 | CURE-06 | 24,63 | remedies food | Clay restores turn eligibility during petrification. A green lump fails. | RemedyTests.ClayLump_StopsPetrificationAndRestoresTurn_GreenLumpDoesNot |
-| CURE-07 | 62-63 | remedies anatomy | Compare blindness with a missing eye, and immobilization with a missing leg. Check sight and movement after cure versus regeneration. | Next |
+| CURE-07 | 62-63 | remedies anatomy | Regeneration restores HP as paralysis expires. Normal Curing restores sight despite EyesMissing. After reload only the blessed dose clears both missing-part effects and lets the hero walk. | RemedyTests.RegenerationAndCuring_SeparateSightFromWalkingAfterReload |
 | CURE-08 | 62-63 | remedies polymorph | Drink Curing before transformation or walk back for the dropped potion after control returns. Check the vial, XP, equipment and quests through reload. Only a blessed dose prevents relapse on the next selected roll. | ProwlingEffectsTests.CuringBeforeAndAfterTransformation_OnlyBlessedPreventsRelapseAfterReload |
 
 ## Anatomy, forms and combat

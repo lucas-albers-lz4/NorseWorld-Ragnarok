@@ -6,6 +6,8 @@ using NWR.Game.Types;
 using NWR.Items;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
+using NWR.Tests.Quests;
+using ZRLib.Map;
 
 namespace NWR.Tests.Effects
 {
@@ -50,6 +52,79 @@ namespace NWR.Tests.Effects
             Assert.AreEqual(expected, player.State, condition + " with " + remedy);
             Assert.IsNull(player.Effects.FindEffectByID(condition));
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
+        // Guide pp. 62–63. The remake models missing eyes and legs as effects.
+        // Probe actual field of view and a step, independently of the status text.
+        [Test]
+        public void RegenerationAndCuring_SeparateSightFromWalkingAfterReload()
+        {
+            const int slot = SaveLoadScenarios.TestSlot;
+            SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", slot);
+            using (new SeededEngine(63))
+            using (var game = TravelTests.Load()) {
+                var hero = game.Player;
+                int x = hero.PosX - 1, y = hero.PosY;
+                var tile = hero.CurrentField.GetTile(x, y);
+                Assert.IsNull(hero.CurrentField.FindCreature(x, y));
+                Assert.IsTrue(hero.CanMove(hero.CurrentField, x, y));
+                hero.WaitTurn();
+                Assert.IsTrue(tile.HasState(BaseTile.TS_SEEN));
+                var ring = TestWorld.SpawnItem(hero, "Ring_Regeneration", 1, true);
+                ring.State = ItemState.is_Normal;
+                hero.WearItem(ring);
+                Assert.IsTrue(ring.InUse);
+                hero.Strength = 20;
+                hero.HPCur = 3;
+                foreach (var id in new[] { EffectID.eid_EyesMissing, EffectID.eid_LegsMissing,
+                                           EffectID.eid_Blindness }) {
+                    hero.AddEffect(id, ItemState.is_Normal, EffectAction.ea_Persistent, 20, "");
+                }
+                hero.AddEffect(EffectID.eid_Paralysis, ItemState.is_Normal, EffectAction.ea_Persistent, 1, "");
+                Assert.IsFalse(hero.HasTurn());
+                game.TurnState = TurnState.Skip;
+                game.ProcessGameStep();
+                Assert.IsTrue(hero.HasTurn());
+                Assert.AreEqual(8, hero.HPCur);
+                Assert.AreEqual(TurnState.Done, game.TurnState);
+                game.ProcessGameStep();
+                hero.WaitTurn();
+                Assert.IsFalse(tile.HasState(BaseTile.TS_SEEN));
+                hero.MoveTo(x, y);
+                Assert.AreEqual(x + 1, hero.PosX);
+                DrinkCure(game, ItemState.is_Normal);
+                Assert.IsFalse(hero.Blindness);
+                game.SaveGame(slot);
+            }
+            using (new SeededEngine(63))
+            using (var game = TravelTests.Load()) {
+                var hero = game.Player;
+                int x = hero.PosX - 1, y = hero.PosY;
+                Assert.IsTrue(hero.FindItem("Ring_Regeneration").InUse);
+                Assert.IsNotNull(hero.Effects.FindEffectByID(EffectID.eid_EyesMissing));
+                Assert.IsNotNull(hero.Effects.FindEffectByID(EffectID.eid_LegsMissing));
+                hero.WaitTurn();
+                Assert.IsTrue(hero.CurrentField.GetTile(x, y).HasState(BaseTile.TS_SEEN));
+                hero.MoveTo(x, y);
+                Assert.AreEqual(x + 1, hero.PosX);
+                DrinkCure(game, ItemState.is_Blessed);
+                Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_EyesMissing));
+                Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_LegsMissing));
+                hero.MoveTo(x, y);
+                Assert.AreEqual(x, hero.PosX);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        private static void DrinkCure(NWGameSpace game, ItemState state)
+        {
+            var hero = game.Player;
+            var potion = TestWorld.SpawnItem(hero, "Potion_Curing", 1, true);
+            potion.State = state;
+            int vials = QuestAcquisitionTests.CountItems(hero, "Vial");
+            QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, potion.UID);
+            Assert.AreEqual(-1, hero.Items.IndexOf(potion));
+            Assert.AreEqual(vials + 1, QuestAcquisitionTests.CountItems(hero, "Vial"));
         }
 
         [Test]
