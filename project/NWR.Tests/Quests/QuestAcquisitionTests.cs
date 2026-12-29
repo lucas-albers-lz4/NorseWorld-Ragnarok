@@ -283,7 +283,7 @@ namespace NWR.Tests.Quests
             Assert.IsNotNull(ring);
             player.WearItem(ring);
             Assert.IsTrue(ring.InUse);
-            Assert.IsTrue(player.HasAffect(EffectID.eid_Invisibility));
+            Assert.AreSame(player.FindItem("Ring_Invisibility"), player.Effects.FindEffectByID(EffectID.eid_Invisibility).Source);
         }
 
         private static void Act(NWGameSpace game, CreatureAction action, int argument)
@@ -357,7 +357,7 @@ namespace NWR.Tests.Quests
                     halls = game.GetField(GlobalVars.Layer_GrynrHalls, 0, 0);
                     Assert.AreSame(halls, player.CurrentField);
                     Assert.IsNull(halls.Items.FindByCLSID(id));
-                    Assert.IsTrue(player.HasAffect(EffectID.eid_Invisibility));
+                    Assert.AreSame(player.FindItem("Ring_Invisibility"), player.Effects.FindEffectByID(EffectID.eid_Invisibility).Source);
                     CollectionAssert.AreEqual(pits, OpenPits(halls),
                         "only the three unfilled pits should remain open after reload");
                 }
