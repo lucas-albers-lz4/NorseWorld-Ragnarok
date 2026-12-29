@@ -6,6 +6,7 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 using NWR.Creatures;
+using NWR.Effects;
 using NWR.Game;
 using NWR.Items;
 using NWR.Tests.Integration;
@@ -14,8 +15,8 @@ using ZRLib.Core;
 namespace NWR.Tests.Integration.Scenarios
 {
     /// <summary>
-    /// Differential checks vs Java v0.11 (#18): static DB/RGF parity + C# op snapshots.
-    /// Java has no headless harness; gameplay ops run on C# and are documented for manual Java A/B.
+    /// Differential checks vs Java v0.11 (#18) cover DB/RGF and live turn eligibility.
+    /// The remaining gameplay snapshots run only on C#.
     /// </summary>
     public static class DifferentialScenarios
     {
@@ -30,7 +31,7 @@ namespace NWR.Tests.Integration.Scenarios
 
             var checks = new List<DiffCheck>();
             CompareLanguageFiles(repoRoot, javaDir, checks);
-            CompareJavaConstants(repoRoot, checks);
+            CompareJavaReference(repoRoot, checks);
             RunCsharpOps(repoRoot, checks);
 
             string reportDir = Path.Combine(repoRoot, "dev_info", "fixtures", "ab");
@@ -93,7 +94,7 @@ namespace NWR.Tests.Integration.Scenarios
             }
         }
 
-        private static void CompareJavaConstants(string repoRoot, List<DiffCheck> checks)
+        private static void CompareJavaReference(string repoRoot, List<DiffCheck> checks)
         {
             string script = Path.Combine(repoRoot, "dev_info", "ab-java-constants.sh");
             if (!File.Exists(script)) {
@@ -101,8 +102,10 @@ namespace NWR.Tests.Integration.Scenarios
                 return;
             }
 
+            string[] turnCases = { "none", "Speedup", "Paralysis", "Sleep", "Stoning", "CaughtInNet", "Speedup,Sleep" };
             var psi = new ProcessStartInfo {
                 FileName = script,
+                Arguments = string.Join(" ", turnCases),
                 WorkingDirectory = repoRoot,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
@@ -141,6 +144,29 @@ namespace NWR.Tests.Integration.Scenarios
                 checks.Add(DiffCheck.Pass("save-signs", "RGP/RGT match"));
             } else {
                 checks.Add(DiffCheck.Fail("save-signs", "Java " + rgp + "/" + rgt + " vs C# " + csRgp + "/" + csRgt));
+            }
+
+            foreach (string scenario in turnCases) {
+                string key = "has-turn:" + scenario;
+                bool java = bool.Parse(ParseStrKV(stdout, key));
+                bool cs = HasTurn(scenario);
+                checks.Add(java == cs
+                    ? DiffCheck.Pass(key, "Java+C# " + java)
+                    : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs));
+            }
+        }
+
+        // Match the Java probe's fresh effect list without a world, ticking or RNG.
+        private static bool HasTurn(string scenario)
+        {
+            using (var creature = new NWCreature(null, null)) {
+                if (scenario != "none") {
+                    foreach (string name in scenario.Split(',')) {
+                        var id = (EffectID)Enum.Parse(typeof(EffectID), "eid_" + name);
+                        creature.Effects.Add(new Effect(null, creature, id, null, EffectAction.ea_Persistent, 1, 1));
+                    }
+                }
+                return creature.HasTurn();
             }
         }
 

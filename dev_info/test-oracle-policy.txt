@@ -47,6 +47,12 @@ What ab-diff checks
 The Java comparisons require byte equality for en_db.xml, ru_db.xml,
 ru_dlg_oldman.xml and langs.xml, plus matching RGF version and RGP/RGT
 signatures. A missing input file fails even for the two text files below.
+For each has-turn case construct a new NWCreature without a world in both
+runtimes. Add the named persistent effects with duration and magnitude 1.
+Compare turn eligibility before ticking. Both return true with no effect
+or Speedup alone, and false with Sleep, Paralysis, Stoning, CaughtInNet
+or Speedup plus Sleep. A missing or different result fails the suite.
+
 Checks prefixed cs: exercise player metadata, potion spawning, a snapshot
 round-trip and log markers on C# alone.
 
@@ -79,9 +85,9 @@ Coverage gaps
 -------------
 
 The automated comparison does not play Java turns, cross-load saves or
-compare combat, AI, quests or effect outcomes between runtimes. Matching
+compare combat, AI, quests or effect timing between runtimes. Matching
 headers cannot establish full save compatibility. A C# snapshot compares
 selected player fields and counts, which can miss a changed item or effect.
 Smoke checks do not settle balance, AI intent or stub behavior. The existing
-Oldman dialog test exercises C# scripts. The full Java/C# quest path and the
-Midgard display, controls and sound still need observed play.
+Oldman tests exercise C# scripts and the SDL reward UI in a prepared world.
+The full Java/C# quest path remains open. The human Midgard run is deferred.
