@@ -104,6 +104,7 @@ namespace NWR.Items
                         fInUse = value;
                         if (Owner != null && Owner is NWCreature) {
                             NWCreature creature = (NWCreature)Owner;
+                            creature.UpdateEquipmentSlots(this);
                             if (fInUse) {
                                 creature.ArmorClass += GetAttribute(ItemAttribute.ia_Defense);
                                 creature.DBMin += GetAttribute(ItemAttribute.ia_DamageMin);

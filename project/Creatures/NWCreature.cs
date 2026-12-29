@@ -914,16 +914,39 @@ namespace NWR.Creatures
             }
         }
 
-        public bool CanBeUsed(Item aItem)
+        public bool CanBeUsed(Item item)
         {
-            bool Result = false;
-            if (fBody != null) {
-                BodypartType kind = aItem.EquipmentKind;
-                if (kind != BodypartType.bp_None) {
-                    Result = (fBody.GetUnoccupiedPart((int)kind) != null);
+            return fBody != null && !item.InUse && item.EquipmentKind != BodypartType.bp_None
+                && fBody.GetUnoccupiedPart((int)item.EquipmentKind) != null
+                && (!item.TwoHanded || fBody.GetUnoccupiedPart((int)BodypartType.bp_LHand) != null);
+        }
+
+        // RGF records which items are in use, but body parts store no item references.
+        // Rebuild those links without applying bonuses or equipment effects again.
+        internal void UpdateEquipmentSlots(Item item)
+        {
+            if (fBody == null || item.EquipmentKind == BodypartType.bp_None) {
+                return;
+            }
+            if (!item.InUse) {
+                foreach (Bodypart part in fBody.Parts) {
+                    if (part.Item == item) {
+                        part.Item = null;
+                    }
+                }
+                return;
+            }
+
+            Bodypart slot = fBody.GetUnoccupiedPart((int)item.EquipmentKind);
+            if (slot != null) {
+                slot.Item = item;
+            }
+            if (item.TwoHanded) {
+                Bodypart left = fBody.GetUnoccupiedPart((int)BodypartType.bp_LHand);
+                if (left != null) {
+                    left.Item = item;
                 }
             }
-            return Result;
         }
 
         public bool CanBuy(Item aItem, NWCreature aSeller)
@@ -1079,56 +1102,28 @@ namespace NWR.Creatures
 
         public virtual void RemoveItem(Item item)
         {
-            Space.DoEvent(EventID.event_ItemRemove, this, null, item);
-            if (fBody != null) {
-                BodypartType eq = item.EquipmentKind;
-                if (eq != BodypartType.bp_None) {
-                    Bodypart bodyEntry = fBody.GetOccupiedPart(item);
-                    if (bodyEntry != null) {
-                        bodyEntry.Item = null;
-                    }
-                    if (item.TwoHanded) {
-                        bodyEntry = fBody.GetOccupiedPart(item);
-                        if (bodyEntry != null) {
-                            bodyEntry.Item = null;
-                        }
-                    }
-                }
-            }
             item.InUse = false;
+            if (!item.InUse) {
+                Space.DoEvent(EventID.event_ItemRemove, this, null, item);
+            }
         }
 
         public virtual void WearItem(Item item)
         {
-            Space.DoEvent(EventID.event_ItemWear, this, null, item);
-            if (fBody != null) {
-                BodypartType eq = item.EquipmentKind;
-                if (eq != BodypartType.bp_None) {
-                    if (eq >= BodypartType.bp_Legs && eq < BodypartType.bp_Finger) {
-                        if (fEffects.FindEffectByID(EffectID.eid_LegsMissing) != null) {
-                            Space.ShowText(this, BaseLocale.GetStr(RS.rs_YouCannotWearWithoutLegs));
-                            return;
-                        }
-                    }
-
-                    Bodypart bodyEntry = fBody.GetUnoccupiedPart((int)eq);
-                    if (bodyEntry != null) {
-                        bodyEntry.Item = item;
-                    } else {
-                        if (eq == BodypartType.bp_Finger && item.Kind == ItemKind.ik_Ring) {
-                            Space.ShowText(this, BaseLocale.GetStr(RS.rs_YouCannotWearMoreRings));
-                        }
-                    }
-
-                    if (item.TwoHanded) {
-                        bodyEntry = fBody.GetUnoccupiedPart((int)BodypartType.bp_LHand);
-                        if (bodyEntry != null) {
-                            bodyEntry.Item = item;
-                        }
-                    }
+            BodypartType eq = item.EquipmentKind;
+            if (!CanBeUsed(item)) {
+                if (!item.InUse && eq == BodypartType.bp_Finger && item.Kind == ItemKind.ik_Ring) {
+                    Space.ShowText(this, BaseLocale.GetStr(RS.rs_YouCannotWearMoreRings));
                 }
+                return;
+            }
+            if (eq >= BodypartType.bp_Legs && eq < BodypartType.bp_Finger &&
+                    fEffects.FindEffectByID(EffectID.eid_LegsMissing) != null) {
+                Space.ShowText(this, BaseLocale.GetStr(RS.rs_YouCannotWearWithoutLegs));
+                return;
             }
 
+            Space.DoEvent(EventID.event_ItemWear, this, null, item);
             if (item.CLSID == GlobalVars.iid_Amulet_Eternal_Life) {
                 Space.ShowText(this, BaseLocale.GetStr(RS.rs_YouCanNoLongerMove) + " " + BaseLocale.GetStr(RS.rs_YouMayNeverDie));
                 Death(BaseLocale.GetStr(RS.rs_BecameALivingStatue), null);
@@ -3920,6 +3915,11 @@ namespace NWR.Creatures
 
                 if (fBody != null) {
                     ((CustomBody)fBody).LoadFromStream(stream, version);
+                    for (int i = 0; i < fItems.Count; i++) {
+                        if (fItems[i].InUse) {
+                            UpdateEquipmentSlots(fItems[i]);
+                        }
+                    }
                 }
 
                 // FIXME: bad code
