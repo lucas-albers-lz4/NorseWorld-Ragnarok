@@ -42,6 +42,10 @@ namespace NWR.Tests
         public static int Run(string[] args)
         {
             string repoRoot = ResolveRepoRoot(args);
+            if (args.Length == 2 && args[0] == "starter-action") {
+                StarterActions.Run(repoRoot, args[1]);
+                return 0;
+            }
             if (args.Length == 1 && args[0] == "prepare-oldman") {
                 DialogScenarios.PrepareOldmanVisit(repoRoot);
                 return 0;

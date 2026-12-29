@@ -106,6 +106,8 @@ def run(driver, hero):
     if player(9, hero) != moved:
         raise RuntimeError("Player position, turn, name, stats or inventory changed across relaunch")
     print("OK  Reload preserved position, turn, name, combat stats and inventory")
+    if hero in ("Alchemist", "Conjurer"):
+        subprocess.run(["mono", "NWR.Tests.exe", "starter-action", hero], check=True, timeout=30)
 
 
 def oldman(driver, dev, pixels):
