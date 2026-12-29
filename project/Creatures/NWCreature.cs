@@ -3920,7 +3920,9 @@ namespace NWR.Creatures
                     ResetMercenary(fIsMercenary);
                 }
 
-                if (fState != CreatureState.Dead) {
+                // LoadGame transfers the player after loading terrain. Until then,
+                // tile entry would apply hazards or disembark on another world's map.
+                if (!IsPlayer && fState != CreatureState.Dead) {
                     CheckTile(true);
                 }
             } catch (Exception ex) {

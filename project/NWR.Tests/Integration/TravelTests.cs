@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using NUnit.Framework;
 using NWR.Creatures;
+using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
 using NWR.Tests.Integration.Scenarios;
@@ -15,6 +16,88 @@ namespace NWR.Tests.Integration
     {
         private const int Slot = SaveLoadScenarios.TestSlot;
         private static readonly string Root = AppDomain.CurrentDomain.BaseDirectory;
+
+        internal static void LaunchShip(NWGameSpace game, int direction)
+        {
+            var player = game.Player;
+            var ship = player.FindItem("Skidbladnir");
+            Assert.IsNotNull(ship);
+            int x = player.PosX + Directions.Data[direction].DX;
+            int y = player.PosY + Directions.Data[direction].DY;
+            Assert.AreEqual(PlaceID.pid_Water, player.CurrentField.GetTile(x, y).BackBase);
+            Assert.IsFalse(player.Sail);
+            var host = (TestHost)GlobalVars.nwrHost;
+            Assert.IsNull(host.PendingTarget);
+            game.DoPlayerAction(CreatureAction.caItemUse, ship.UID);
+            Assert.IsNotNull(host.PendingTarget);
+            Assert.AreSame(ship, host.PendingTarget.Source);
+            Assert.AreEqual(EffectID.eid_Skidbladnir, host.PendingTarget.EffID);
+            host.AnswerDirection(direction);
+            game.ProcessGameStep();
+            Assert.IsTrue(player.Sail);
+            Assert.AreSame(player, player.CurrentField.FindCreature(x, y));
+        }
+
+        private static void ReloadShip(bool populated)
+        {
+            using (new SeededEngine(98)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                int turn;
+                using (var game = Load()) {
+                    var player = game.Player;
+                    TestWorld.SpawnItem(player, "Skidbladnir", 1, true);
+                    // Two water tiles next to the village start, dry in the original save.
+                    for (int x = 31; x <= 32; x++) {
+                        Assert.IsNull(player.CurrentField.FindCreature(x, 11));
+                        var tile = player.CurrentField.GetTile(x, 11);
+                        tile.Background = PlaceID.pid_Water;
+                        tile.Foreground = PlaceID.pid_Undefined;
+                    }
+                    Assert.IsFalse(player.CanMove(player.CurrentField, 32, 11));
+                    LaunchShip(game, Directions.DtWest);
+                    turn = player.Turn;
+                    game.SaveGame(Slot);
+                }
+                using (var game = HarnessBootstrap.Init(Root)) {
+                    if (populated) {
+                        int dry = FreeSlots(1);
+                        SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", dry);
+                        game.LoadGame(dry);
+                        Assert.AreNotEqual(PlaceID.pid_Water, game.Player.CurrentField.GetTile(32, 11).BackBase);
+                    }
+                    game.LoadGame(Slot);
+                    var player = game.Player;
+                    var field = player.CurrentField;
+                    AssertPosition(game, 2, 32, 11, turn);
+                    Assert.AreEqual(PlaceID.pid_Water, field.GetTile(32, 11).BackBase);
+                    Assert.AreEqual(0, player.GetAbility(AbilityID.Ab_Swimming));
+                    Assert.IsNotNull(player.FindItem("Skidbladnir"));
+                    Assert.IsTrue(player.Sail, "Lost sailing on load");
+                    Assert.IsTrue(player.CanMove(field, 31, 11));
+                    Walk(game, Directions.DtWest, 1);
+                    AssertPosition(game, 2, 31, 11, turn + 1);
+                    Assert.IsTrue(player.Sail);
+                    Walk(game, Directions.DtEast, 2);
+                    AssertPosition(game, 2, 33, 11, turn + 3);
+                    Assert.IsFalse(player.Sail);
+                    Assert.IsNotNull(player.FindItem("Skidbladnir"));
+                    Assert.IsFalse(player.CanMove(field, 32, 11));
+                }
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
+        public void Sailing_FreshLoadPreservesMovementUntilLandfall()
+        {
+            ReloadShip(populated: false);
+        }
+
+        [Test]
+        public void Sailing_PreviousWorldHasDryLandAtLaunchTile()
+        {
+            ReloadShip(populated: true);
+        }
 
         [Test]
         public void WalkFromVillageToForest_ReloadOnBothSides_AndReturn()
@@ -76,18 +159,23 @@ namespace NWR.Tests.Integration
             ForestRoute("Viking", Slot, shop: true);
         }
 
-        // The SDL replay supplies only the turn-zero save. Keep its checkpoints
-        // separate from both the launcher slots and any earlier replay.
-        internal static int ForestRoute(string hero, int startSlot, bool requireXP = true, bool shop = false)
+        private static int FreeSlots(int slots)
         {
             int first = 10;
             string saves = Path.Combine(Root, "save");
-            int slots = shop ? 3 : 2;
             for (int i = 0; i < slots; i++) {
                 if (Directory.GetFiles(saves, "rgame_" + (first + i) + ".*").Length == 0) continue;
                 first += i + 1;
                 i = -1;
             }
+            return first;
+        }
+
+        // The SDL replay supplies only the turn-zero save. Keep its checkpoints
+        // separate from both the launcher slots and any earlier replay.
+        internal static int ForestRoute(string hero, int startSlot, bool requireXP = true, bool shop = false)
+        {
+            int first = FreeSlots(shop ? 3 : 2);
             int meeting = shop ? first + 1 : first;
             using (new SeededEngine(69)) {
                 bool fightFume = false;

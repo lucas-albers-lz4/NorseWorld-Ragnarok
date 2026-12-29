@@ -56,11 +56,21 @@ namespace NWR.Tests
 
         public void AnswerItemTarget(NWR.Items.Item item)
         {
-            if (PendingTarget == null || !PendingTarget.Ext.IsRequire(EffectParams.ep_Item))
-                throw new InvalidOperationException("No item target requested");
+            AnswerTarget(EffectParams.ep_Item, item);
+        }
+
+        public void AnswerDirection(int direction)
+        {
+            AnswerTarget(EffectParams.ep_Direction, direction);
+        }
+
+        private void AnswerTarget(int parameter, object value)
+        {
+            if (PendingTarget == null || !PendingTarget.Ext.IsRequire(parameter))
+                throw new InvalidOperationException("No request for target parameter " + parameter);
             using (var target = PendingTarget) {
                 PendingTarget = null;
-                target.Ext.SetParam(EffectParams.ep_Item, item);
+                target.Ext.SetParam(parameter, value);
                 GlobalVars.nwrGame.Player.UseEffect(target.EffID, target.Source, target.InvMode, target.Ext);
             }
         }
