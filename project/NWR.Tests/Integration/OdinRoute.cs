@@ -2,6 +2,7 @@ using System;
 using BSLib;
 using NUnit.Framework;
 using NWR.Creatures;
+using NWR.Database;
 using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
@@ -96,9 +97,10 @@ namespace NWR.Tests.Integration
                     if (tile.BackBase == PlaceID.pid_Space || tile.ForeBase == PlaceID.pid_Vortex ||
                         tile.ForeBase == PlaceID.pid_VortexStrange || f.IsTrap(tx, ty)) return false;
                     var npc = (NWCreature)f.FindCreature(tx, ty);
-                    // MoveTo requests passage across a field edge, even from
-                    // enemies. Cross on a clear tile before engaging in melee.
-                    if (npc != null && (fromX / W != x / W || fromY / H != y / H)) return false;
+                    // MoveTo requests passage across an edge, even from enemies.
+                    // Plants never yield. Approach them from their own field.
+                    if (npc != null && (fromX / W != x / W || fromY / H != y / H) &&
+                        npc.Entry.Flags.Contains(CreatureFlags.esPlant)) return false;
                     // While invisible, try to slip past an adjacent archmage
                     // instead of spending repeated turns attacking it.
                     if (npc != null && f == hero.CurrentField && f.LandID == GlobalVars.Land_DeepCaves &&
