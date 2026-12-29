@@ -17,8 +17,7 @@ require_cmd() {
 
 stage_runtime() {
     cp -f "$BUILD/NWR.exe" "$BUILD/BSLib.dll" "$BUILD/ZRLib.dll" "$ROOT/"
-    cp -f "$TESTS/NWR.Tests.exe" "$ROOT/"
-    cp -f "$PROJECT/NWR.Tests/nunit.framework.dll" "$ROOT/" 2>/dev/null || true
+    cp -f "$TESTS/NWR.Tests.exe" "$TESTS/Jint.dll" "$TESTS/nunit.framework.dll" "$ROOT/"
     if [[ -f "$PROJECT/NWR.Harness/bin/Release/NWR.Harness.exe" ]]; then
         cp -f "$PROJECT/NWR.Harness/bin/Release/NWR.Harness.exe" "$ROOT/"
     fi
@@ -27,6 +26,12 @@ stage_runtime() {
 main() {
     require_cmd mono
     require_cmd xbuild
+    "$ROOT/dev_info/ensure-sibling-libs.sh"
+
+    # Journal and ghost tests use fixed filenames in Path.GetTempPath().
+    nwr_test_tmp="$(mktemp -d)"
+    trap 'rm -rf -- "$nwr_test_tmp"' EXIT
+    export TMPDIR="$nwr_test_tmp"
 
     echo "Building Release ..."
     (cd "$PROJECT" && xbuild NWR.sln /p:Configuration=Release /verbosity:quiet)

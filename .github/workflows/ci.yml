@@ -11,26 +11,27 @@ permissions:
 
 jobs:
   test:
-    # Ubuntu 24.04 (ubuntu-latest) dropped mono from its archives; 22.04
-    # ships mono 6.8 via universe. Verified toolchain: Mono 6.12 locally.
+    # Match the local Mono 6.8 and xbuild baseline.
     runs-on: ubuntu-22.04
     steps:
       - name: Check out NorseWorld-Ragnarok
         uses: actions/checkout@v5
 
-      # The solution's ..\.. paths resolve beside the main checkout.
-      # NOTE: actions/checkout refuses ../ paths ("not under workspace"),
-      # so the siblings are cloned with plain git instead.
-      - name: Clone BSLib beside the repository
-        run: git clone --depth 1 https://github.com/Serg-Norseman/BSLib.git ../BSLib
+      - name: Fetch pinned BSLib and ZRLib beside the repository
+        run: ./dev_info/ensure-sibling-libs.sh
 
-      - name: Clone ZRLib beside the repository
-        run: git clone --depth 1 https://github.com/Serg-Norseman/ZRLib.git ../ZRLib
-
-      - name: Install Mono and xbuild
+      - name: Install Mono, xbuild, and Java
         run: |
           sudo apt-get update
-          sudo apt-get install -y mono-complete mono-xbuild
+          sudo apt-get install -y mono-complete mono-xbuild default-jdk-headless unzip
+
+      - name: Prepare Java reference for differential checks
+        run: |
+          ./dev_info/fetch-java-dist.sh
+          sha256sum --check <<'EOF'
+          5a4ccec812b0665c01e83ac7f483535e892a9d15400cf048cafeb50fda514660  nwr-dist-v0.11.0-win/Ragnarok.jar
+          6f741c700806597688c92433c899fad06bd350f52cae8958c2eee9f040499736  nwr-dist-v0.11.0-win/lib/JZRLib.jar
+          EOF
 
       - name: Build Release solution
         working-directory: project
@@ -67,8 +68,12 @@ jobs:
           tier_b_status=$?
           mono NWR.Tests.exe --all
           tier_c_status=$?
+          # Fail explicitly if the Java comparison cannot run, even if --all
+          # would otherwise skip it because the distribution is missing.
+          mono NWR.Tests.exe ab-diff
+          ab_status=$?
           set -e
 
-          if [ "$tier_b_status" -ne 0 ] || [ "$tier_c_status" -ne 0 ]; then
+          if [ "$tier_b_status" -ne 0 ] || [ "$tier_c_status" -ne 0 ] || [ "$ab_status" -ne 0 ]; then
             exit 1
           fi

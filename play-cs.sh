@@ -16,21 +16,10 @@ require_cmd() {
 }
 
 ensure_sdl_mixer() {
-    if ! ldconfig -p 2>/dev/null | grep -q 'libSDL2_mixer-2.0.so.0'; then
+    if ! ldconfig -p 2>/dev/null | grep -F 'libSDL2_mixer-2.0.so.0' >/dev/null; then
         echo "Missing libSDL2_mixer-2.0.so.0 — install with:" >&2
         echo "  sudo apt install libsdl2-mixer-2.0-0" >&2
         exit 1
-    fi
-}
-
-ensure_sibling_libs() {
-    if [[ ! -f "$LIBS_DIR/BSLib/BSLib/BSLib.csproj" ]]; then
-        echo "Cloning BSLib into $LIBS_DIR/BSLib ..."
-        git clone --depth 1 https://github.com/Serg-Norseman/BSLib.git "$LIBS_DIR/BSLib"
-    fi
-    if [[ ! -f "$LIBS_DIR/ZRLib/ZRLib/ZRLib.csproj" ]]; then
-        echo "Cloning ZRLib into $LIBS_DIR/ZRLib ..."
-        git clone --depth 1 https://github.com/Serg-Norseman/ZRLib.git "$LIBS_DIR/ZRLib"
     fi
 }
 
@@ -75,7 +64,7 @@ main() {
     require_cmd mono
     require_cmd xbuild
     ensure_sdl_mixer
-    ensure_sibling_libs
+    "$ROOT/dev_info/ensure-sibling-libs.sh"
     build_if_needed
     stage_runtime
     cd "$ROOT"
