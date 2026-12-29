@@ -13,6 +13,37 @@ namespace NWR.Tests.Effects
     public class ProwlingEffectsTests
     {
         [Test]
+        public void ReloadOverlappingEffectsContinuesForcedTurnsUntilWakeup()
+        {
+            string root = FindRepoRoot();
+            NWGameSpace game = HarnessBootstrap.Init(root);
+            const int slot = SaveLoadScenarios.TestSlot;
+            SaveLoadScenarios.CopyFixtureToSlot(root, "slot8", slot);
+            game.LoadGame(slot);
+            game.Player.AddEffect(EffectID.eid_Sleep, ItemState.is_Normal,
+                EffectAction.ea_Persistent, 2, "");
+            game.Player.AddEffect(EffectID.eid_Paralysis, ItemState.is_Normal,
+                EffectAction.ea_Persistent, 1, "");
+            game.TurnState = TurnState.Skip;
+            game.SaveGame(slot);
+            game.Dispose();
+            game = HarnessBootstrap.Init(root);
+            game.LoadGame(slot);
+            Assert.IsFalse(game.Player.HasTurn());
+            Assert.AreEqual(TurnState.Skip, game.TurnState);
+            int turn = game.Player.Turn;
+            game.ProcessGameStep();
+            Assert.AreEqual(turn + 1, game.Player.Turn);
+            Assert.IsNull(game.Player.Effects.FindEffectByID(EffectID.eid_Paralysis));
+            Assert.IsFalse(game.Player.HasTurn());
+            Assert.AreEqual(TurnState.Skip, game.TurnState);
+            game.ProcessGameStep();
+            Assert.AreEqual(turn + 2, game.Player.Turn);
+            Assert.IsTrue(game.Player.HasTurn());
+            Assert.AreNotEqual(TurnState.Skip, game.TurnState);
+        }
+
+        [Test]
         public void ReloadDuringProwlingRestoresPlayerControl()
         {
             string root = FindRepoRoot();

@@ -1015,6 +1015,12 @@ namespace NWR.Game
 
         public override void UseEffect(EffectID effectID, object source, InvokeMode invokeMode, EffectExt ext)
         {
+            // A sleeping player wakes up on expiry. Only casting sleep needs
+            // a target selection, which would swallow the wake-up callback.
+            if (effectID == EffectID.eid_Sleep && invokeMode == InvokeMode.im_FinAction) {
+                base.UseEffect(effectID, source, invokeMode, null);
+                return;
+            }
             bool paramsValid = Effect.InitParams(effectID, this, source, invokeMode, ref ext);
 
             if (paramsValid) {

@@ -751,6 +751,27 @@ namespace NWR.Game
             }
         }
 
+        private bool HasForcedTurns()
+        {
+            // These timed effects start automatic turns in EffectsFactory.
+            // HasTurn also checks nets and stoning, which do not set Skip.
+            var effects = fPlayer.Effects;
+            for (int i = 0; i < effects.Count; i++) {
+                Effect effect = effects[i];
+                if (effect.Duration <= 0) {
+                    continue;
+                }
+                switch ((EffectID)effect.CLSID) {
+                    case EffectID.eid_Sleep:
+                    case EffectID.eid_Paralysis:
+                    case EffectID.eid_Swoon:
+                    case EffectID.eid_HurtleThroughTime:
+                        return true;
+                }
+            }
+            return false;
+        }
+
         public void ProcessGameStep()
         {
             try {
@@ -766,6 +787,10 @@ namespace NWR.Game
                     case TurnState.Skip:
                         BaseSystem.Sleep(1000);
                         DoGameTurn();
+                        // One effect may finish while another still prevents input.
+                        if (fTurnState == TurnState.Done && HasForcedTurns()) {
+                            fTurnState = TurnState.Skip;
+                        }
                         break;
                 }
             } catch (Exception ex) {
@@ -1060,7 +1085,7 @@ namespace NWR.Game
                 fPlayer.TransferTo(fPlayer.LayerID, fPlayer.Field.X, fPlayer.Field.Y, fPlayer.PosX, fPlayer.PosY, StaticData.MapArea, true, false);
                 GlobalVars.nwrHost.ProgressDone();
                 fFileIndex = index;
-                fTurnState = TurnState.Wait;
+                fTurnState = HasForcedTurns() ? TurnState.Skip : TurnState.Wait;
 
                 // Quest registry is not serialized; rebuild and sync stages from inventories.
                 GenMainQuests();
