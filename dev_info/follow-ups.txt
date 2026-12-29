@@ -6,6 +6,26 @@ Record the first failed step, the observed state and a local log pointer.
 For reproducible crashes, lost saves or blocked steps, keep the affected
 save and report the failure even if it involves unfinished content.
 
+Persistence and quest checks
+----------------------------
+See strategy-guide-tests.md for acquisition tests and the route backlog.
+Confirmed NPC transformation save gap, 2026-12-28
+-------------------------------------------------
+Reproduced in a private slot8 fixture. Move the existing Thokk next to
+the player with TestWorld.PlaceCreatureNearPlayer and record the tile.
+Call ProwlingBegin(eid_Lycanthropy) on her. Confirm Werewolf, Prowling
+true and ProwlImage present. Save, dispose the game and load in a fresh
+engine. Find the creature at that tile. Set the remaining eid_Prowling
+duration to 1 and call DoTurn. Expect Thokk to return.
+
+Observed Werewolf after reload with Prowling false, ProwlImage absent
+and the timed effect still present. Expiry logs "ProwlImage is null"
+and leaves the werewolf. This forced setup isolates persistence. Whether
+Thokk is naturally infected on a normal route needs separate testing.
+The new player save guard does not protect NPCs. RGF 1.21 omits the
+original form. Compare an uninterrupted run and a fresh-engine reload
+before changing the format. Preserve compatibility with existing saves.
+
 Deferred mechanics
 ------------------
 Use audit/*-checklist.md for current status, remake-policy.txt (#66) for
