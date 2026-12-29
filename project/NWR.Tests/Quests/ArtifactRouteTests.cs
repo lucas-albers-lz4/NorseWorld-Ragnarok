@@ -54,7 +54,7 @@ namespace NWR.Tests.Quests
             Assert.AreEqual(GlobalVars.Layer_Asgard, player.LayerID);
             Act(game, CreatureAction.caItemRemove, player.FindItem("Ring_Invisibility").UID);
             Assert.IsNull(player.Effects.FindEffectByID(EffectID.eid_Invisibility));
-            QuestAcquisitionTests.WalkTo(player, 40, 11);
+            QuestAcquisitionTests.WalkTo(player, 40, 11, limit: 90);
             Act(game, CreatureAction.caMove, Directions.DtZenith);
             Assert.AreEqual(GlobalVars.Layer_GodsFortress, player.LayerID);
             QuestAcquisitionTests.WalkTo(player, 37, 5);
@@ -321,9 +321,9 @@ namespace NWR.Tests.Quests
                 Assert.IsTrue(player.FindItem("Ring_Ashes").InUse);
                 Assert.IsFalse(player.HasAffect(EffectID.eid_Fire));
                 Assert.IsFalse(game.IsRagnarok);
-                // Staying visible changes encounter timing. In the invisible
-                // replay Heimdall left for Asgard before accepting the horn.
-                Assert.IsNull(player.Effects.FindEffectByID(EffectID.eid_Invisibility));
+                var ring = player.FindItem("Ring_Invisibility");
+                Act(game, CreatureAction.caItemWear, ring.UID);
+                Assert.AreSame(ring, player.Effects.FindEffectByID(EffectID.eid_Invisibility).Source);
                 for (int remaining = 2; remaining > 0; remaining--) {
                     // A spent wand can still be the first one in the pack.
                     Item wand = null;

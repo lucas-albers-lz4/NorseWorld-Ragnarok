@@ -366,7 +366,7 @@ namespace NWR.Tests.Quests
                 player.Turn, remaining, effect.Duration);
         }
 
-        private static void ReadOn(NWGameSpace game, Item scroll, EffectID effect, Item target)
+        private static void ReadScrollOnItem(NWGameSpace game, Item scroll, EffectID effect, Item target)
         {
             var player = game.Player;
             var host = (TestHost)GlobalVars.nwrHost;
@@ -394,11 +394,58 @@ namespace NWR.Tests.Quests
             var travel = player.FindItem("Scroll_Traveling");
             Assert.IsNotNull(travel);
             Assert.AreEqual(ItemState.is_Normal, travel.State);
-            ReadOn(game, player.FindItem("Scroll_Blessing"), EffectID.eid_Blessing, travel);
+            ReadScrollOnItem(game, player.FindItem("Scroll_Blessing"), EffectID.eid_Blessing, travel);
             Assert.AreEqual(ItemState.is_Blessed, travel.State);
             Act(game, CreatureAction.caItemUse, travel.UID);
             Assert.IsNull(player.FindItem("Scroll_Traveling"));
             FieldPlay.CrossToHalls(game);
+        }
+
+        private static void ReturnToValhalla(NWGameSpace game)
+        {
+            var player = game.Player;
+            var wand = player.FindItem("Wand_Wishing");
+            Assert.AreEqual(1, wand.Bonus);
+            for (int i = 1; i <= 2; i++) {
+                ReadScrollOnItem(game, player.FindItem("Scroll_Recharging"), EffectID.eid_Recharging, wand);
+                Assert.AreEqual(1 + i, wand.Bonus);
+            }
+            Assert.IsNull(player.FindItem("Scroll_Recharging"));
+            Wish(player, wand, "potion of music", spendTurn: true);
+            Wish(player, wand, "glass ocarina", spendTurn: true);
+            var instrument = player.FindItem("GlassOcarina");
+            var potion = player.FindItem("Potion_Music");
+            Assert.IsNotNull(instrument);
+            Assert.IsNotNull(potion);
+            Assert.AreEqual(0, player.GetAbility(AbilityID.Ab_MusicalAcuity));
+            Act(game, CreatureAction.caItemUse, potion.UID);
+            Assert.IsNull(player.FindItem("Potion_Music"));
+            Assert.AreEqual(1, player.GetAbility(AbilityID.Ab_MusicalAcuity));
+
+            // The first, staged visit must have unlocked this destination in
+            // the same list that SkillsWindow offers for the glass ocarina.
+            bool visited = false;
+            using (var choices = game.VisitedLands) {
+                for (int i = 0; i < choices.Count; i++) {
+                    if ((int)choices.GetObject(i) == GlobalVars.Land_Valhalla) visited = true;
+                }
+            }
+            Assert.IsTrue(visited);
+            var host = (TestHost)GlobalVars.nwrHost;
+            int turn = player.Turn;
+            FieldPlay.RequireControl(game);
+            Assert.IsNull(host.PendingTarget);
+            game.DoPlayerAction(CreatureAction.caItemUse, instrument.UID);
+            Assert.IsNotNull(host.PendingTarget);
+            Assert.AreEqual(EffectID.eid_OcarinaUse, host.PendingTarget.EffID);
+            Assert.AreSame(instrument, host.PendingTarget.Source);
+            host.AnswerLand(GlobalVars.Land_Valhalla);
+            Assert.IsNull(host.PendingTarget);
+            game.ProcessGameStep();
+            FieldPlay.RequireSurvival(player, turn);
+            Assert.AreEqual(turn + 1, player.Turn);
+            Assert.AreEqual(GlobalVars.Land_Valhalla, player.CurrentField.LandID);
+            Console.WriteLine("Glass ocarina returned to Valhalla at {0} on turn {1}", player.Location, player.Turn);
         }
 
         internal static NWGameSpace DeliverHammer(NWGameSpace game, bool viaCrossroads)
@@ -417,12 +464,16 @@ namespace NWR.Tests.Quests
                 CollectAt(player, "Scroll_Traveling", 35, 14);
             }
             var transport = CollectAt(player, "Scroll_Transport", 38, 14);
+            if (viaCrossroads) {
+                CollectAt(player, "Scroll_Recharging", 36, 15);
+                CollectAt(player, "Scroll_Recharging", 38, 15);
+            }
             WalkTo(player, 37, 5);
             WalkTo(player, 60, 5);
             WalkTo(player, 56, 16);
             var wand = PickUpWand(player, 56, stage: false);
             if (viaCrossroads) {
-                ReadOn(game, recharge, EffectID.eid_Recharging, wand);
+                ReadScrollOnItem(game, recharge, EffectID.eid_Recharging, wand);
                 Assert.AreEqual(5, wand.Bonus);
             }
             Act(game, CreatureAction.caItemUse, transport.UID);
@@ -454,10 +505,11 @@ namespace NWR.Tests.Quests
             int id = GlobalVars.iid_Mjollnir;
             var hammer = (Item)player.Items.FindByCLSID(id);
             var thor = game.FindCreature(GlobalVars.cid_Thor);
-            // Return to the same stairs and approach Thor in his own hall.
-            player.TransferTo(GlobalVars.Layer_Asgard, 0, 0, 40, 11, StaticData.MapArea, true, false);
+            if (viaCrossroads) ReturnToValhalla(game);
+            else player.TransferTo(GlobalVars.Layer_Asgard, 0, 0, 40, 11, StaticData.MapArea, true, false);
             Assert.AreSame(player.CurrentField, thor.CurrentField);
-            FieldPlay.Approach(game, thor, 72);
+            // Thor may accept the hammer and move away in the same turn.
+            FieldPlay.Approach(game, thor, 72, () => hammer.Owner == thor);
             if (hammer.Owner == player) TestWorld.RunTurns(game, 1);
             Assert.AreSame(hammer, thor.Items.FindByCLSID(id));
             Assert.IsTrue(hammer.InUse);

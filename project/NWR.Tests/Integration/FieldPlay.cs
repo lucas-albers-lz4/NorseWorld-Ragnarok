@@ -111,7 +111,7 @@ namespace NWR.Tests.Integration
         }
 
         // Disks disappear when stepped off. Enter a white tile without a disk
-        // to leave for Grynr Halls, including the white side of a mixed tile.
+        // to leave for Grynr Halls, including mixed white tiles.
         public static void CrossToHalls(NWGameSpace game)
         {
             var hero = game.Player;
@@ -356,7 +356,7 @@ namespace NWR.Tests.Integration
             Assert.Greater(hero.Turn, turn);
         }
 
-        public static void Approach(NWGameSpace game, NWCreature npc, int limit)
+        public static void Approach(NWGameSpace game, NWCreature npc, int limit, Func<bool> completed = null)
         {
             var targets = new List<NWCreature> { npc };
             var hero = game.Player;
@@ -364,7 +364,7 @@ namespace NWR.Tests.Integration
                 Assert.AreSame(npc.CurrentField, hero.CurrentField);
                 Assert.AreEqual(CreatureState.Alive, hero.State);
                 Assert.AreEqual(CreatureState.Alive, npc.State);
-                if (hero.IsNear(npc.Location)) return;
+                if (hero.IsNear(npc.Location) || (completed != null && completed())) return;
                 if (i == limit) break;
                 NWCreature nearest;
                 int dir = NextStep(hero, targets, out nearest);

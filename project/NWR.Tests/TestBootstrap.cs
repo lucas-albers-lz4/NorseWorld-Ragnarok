@@ -59,6 +59,11 @@ namespace NWR.Tests
             AnswerTarget(EffectParams.ep_Item, item);
         }
 
+        public void AnswerLand(int land)
+        {
+            AnswerTarget(EffectParams.ep_Land, land);
+        }
+
         public void AnswerDirection(int direction)
         {
             AnswerTarget(EffectParams.ep_Direction, direction);
