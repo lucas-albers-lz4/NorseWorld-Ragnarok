@@ -173,8 +173,9 @@ Known discrepancies / limits
   format placeholders in several RS strings. Other changes are possible. DBs and
   dialog XML remain byte-identical. ab-diff records this as KNOWN_DIFF (non-fatal).
 - Java getSaveFile() embeds a Windows-style path separator in the string
-  (…\\save/rgame_N.rgp). C# uses Path.Combine (Linux-safe). Saves themselves
-  use the same RGP/RGT/RGJ layout and RGF 1.21 — cousins, not bit-identical worlds.
+  (…\\save/rgame_N.rgp). C# uses Path.Combine (Linux-safe). The version check
+  compares the shared 1.21 baseline. Fork terrain saves with active Ragnarok
+  or a collapsed Bifrost use 1.22. See test-harness.txt for compatibility.
 - Worldgen / RNG differ (Java threading vs C#); same seed ≠ same map.
 - C# --oldman verifies the prepared reward and reload via SDL. The complete
   journey and the Java quest remain open. See gameplay-test-matrix.md.

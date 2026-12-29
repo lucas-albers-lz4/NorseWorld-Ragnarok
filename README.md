@@ -59,6 +59,8 @@ The launcher fetches compatible library revisions for Mono 6.8; it leaves existi
 python3 dev_info/validate_gameplay.py --all-heroes
 ```
 
+**Save compatibility.** This fork reads the existing 1.21 saves. Once Ragnarök begins or Bifrost collapses, the terrain file switches to 1.22 to preserve those events. Older builds reject that file. Keep a pre-event save if you plan to switch back. Older saves lack both flags, so they load with both events inactive.
+
 The [gameplay test matrix](dev_info/gameplay-test-matrix.md) tracks all six classes, combat, quest deliveries and remaining playthroughs. The runner builds private copies and leaves local saves alone. Omit `--all-heroes` for a shorter run with Viking. See the [harness guide](dev_info/test-harness.txt) for Linux dependencies.
 
 ### Isolated play sessions
