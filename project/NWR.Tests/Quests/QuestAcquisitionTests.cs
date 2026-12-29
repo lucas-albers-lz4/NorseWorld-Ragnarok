@@ -473,7 +473,7 @@ namespace NWR.Tests.Quests
             Console.WriteLine("Defeated {0} at {1} on turn {2}", enemy.Entry.Sign, enemy.Location, player.Turn);
         }
 
-        private static void ReachAsgard(NWGameSpace game)
+        private static Item HuntAndEatBrownBat(NWGameSpace game)
         {
             var player = game.Player;
             var forest = game.GetField(GlobalVars.Layer_Midgard, 2, 3);
@@ -505,10 +505,77 @@ namespace NWR.Tests.Quests
             Assert.IsNotNull(meal);
             WalkTo(player, meal.PosX, meal.PosY);
             Collect(player, meal);
+            Assert.AreEqual(1, CountItems(player, "DeadBody"));
+            Assert.AreEqual(3, meal.Satiety);
+            int fed = player.Satiety + meal.Satiety;
             Assert.IsFalse(player.Confused);
             Act(game, CreatureAction.caItemUse, meal.UID);
             Assert.AreEqual(-1, player.Items.IndexOf(meal));
+            Assert.AreEqual(0, CountItems(player, "DeadBody"));
+            Assert.AreEqual(fed - 1, player.Satiety);
             Assert.IsTrue(player.Confused);
+            return scroll;
+        }
+
+        // Guide pp. 24–26, 30. Branch from the same meal with the kobold's
+        // scroll and the starting cure. The longer hammer route keeps its RNG.
+        [Test]
+        public void EatBrownBat_CuringBeforeTravelingKeepsTheVikingInTheForest()
+        {
+            int satiety, turn;
+            using (new SeededEngine(58)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                int reward = TravelTests.ForestRoute("Viking", Slot);
+                using (var game = HarnessBootstrap.Init(Root)) {
+                    game.LoadGame(reward);
+                    HuntAndEatBrownBat(game);
+                    satiety = game.Player.Satiety;
+                    turn = game.Player.Turn;
+                    game.SaveGame(Slot);
+                }
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+            foreach (bool cureFirst in new[] { false, true }) {
+                using (new SeededEngine(58))
+                using (var game = HarnessBootstrap.Init(Root)) {
+                    game.LoadGame(Slot);
+                    var player = game.Player;
+                    var forest = player.CurrentField;
+                    var origin = player.Location;
+                    Assert.AreEqual(GlobalVars.Land_Forest, forest.LandID);
+                    Assert.AreEqual(satiety, player.Satiety);
+                    Assert.AreEqual(0, CountItems(player, "DeadBody"));
+                    Assert.IsTrue(player.Confused);
+                    var cure = player.FindItem("Potion_Curing");
+                    var scroll = player.FindItem("Scroll_Traveling");
+                    Assert.IsNotNull(cure);
+                    Assert.IsNotNull(scroll);
+                    Assert.AreEqual(ItemState.is_Normal, scroll.State);
+                    int vials = CountItems(player, "Vial");
+                    if (cureFirst) Act(game, CreatureAction.caItemUse, cure.UID);
+                    Assert.AreEqual(!cureFirst, player.Confused);
+                    Act(game, CreatureAction.caItemUse, scroll.UID);
+                    Assert.IsNull(player.FindItem("Scroll_Traveling"));
+                    Assert.AreEqual(cureFirst ? 0 : 1, CountItems(player, "Potion_Curing"));
+                    Assert.AreEqual(vials + (cureFirst ? 1 : 0), CountItems(player, "Vial"));
+                    int cost = cureFirst ? 2 : 1;
+                    Assert.AreEqual(turn + cost, player.Turn);
+                    Assert.AreEqual(satiety - cost, player.Satiety);
+                    Assert.AreSame(player, player.CurrentField.FindCreature(player.PosX, player.PosY));
+                    Assert.AreNotSame(player, forest.FindCreature(origin.X, origin.Y));
+                    Console.WriteLine("Bat meal, cure first {0}: layer {1}, field {2}, tile {3}, satiety {4}",
+                        cureFirst, player.LayerID, player.Field, player.Location, player.Satiety);
+                    if (cureFirst) Assert.AreSame(forest, player.CurrentField);
+                    else Assert.AreEqual(GlobalVars.Layer_Asgard, player.LayerID);
+                }
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        private static void ReachAsgard(NWGameSpace game)
+        {
+            var player = game.Player;
+            var scroll = HuntAndEatBrownBat(game);
             Act(game, CreatureAction.caItemUse, scroll.UID);
             Assert.IsNull(player.FindItem("Scroll_Traveling"));
             Assert.AreSame(game.GetField(GlobalVars.Layer_Asgard, 0, 0), player.CurrentField);
