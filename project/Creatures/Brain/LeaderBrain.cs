@@ -112,16 +112,19 @@ namespace NWR.Creatures.Brain
     
                                 pmPos.AX = (sbyte)x;
                                 pmPos.AY = (sbyte)y;
-    
-                                pmPos.RX = (sbyte)(pmPos.AX - fOffsets[0].AX);
-                                pmPos.RY = (sbyte)(pmPos.AY - fOffsets[0].AY);
-    
-                                pmPos.MX = (sbyte)(leaderPos.X + pmPos.RX);
-                                pmPos.MY = (sbyte)(leaderPos.Y + pmPos.RY);
                             }
                         }
                     }
-    
+
+                    // A rotated mask can place a member before the leader in scan order.
+                    foreach (PMPos pmPos in fOffsets) {
+                        pmPos.RX = (sbyte)(pmPos.AX - fOffsets[0].AX);
+                        pmPos.RY = (sbyte)(pmPos.AY - fOffsets[0].AY);
+
+                        pmPos.MX = (sbyte)(leaderPos.X + pmPos.RX);
+                        pmPos.MY = (sbyte)(leaderPos.Y + pmPos.RY);
+                    }
+
                     // reorder
                     int mercCount = fList.Count - 1;
                     for (int mi = 1; mi <= mercCount; mi++) {

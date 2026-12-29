@@ -587,6 +587,56 @@ namespace NWR.Tests.Integration
             return guard;
         }
 
+        private static void CheckOrder(LeaderBrain brain, NWCreature guard, int direction, int x, int y)
+        {
+            var target = new BSLib.ExtPoint(x, y);
+            brain.Dir = direction;
+            Assert.AreEqual(target, brain.GetMemberPosition(guard), "First order " + direction);
+            brain.Dir = direction;
+            Assert.AreEqual(target, brain.GetMemberPosition(guard), "Repeated order " + direction);
+        }
+
+        [Test]
+        public void EscortTarget_UsesCurrentLeaderOnFirstAndRotatedOrdersAfterRecruitmentAndReload()
+        {
+            using (new SeededEngine(48)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                using (var game = Load()) {
+                    var hero = game.Player;
+                    var brain = (LeaderBrain)hero.Brain;
+                    var guard = (NWCreature)hero.CurrentField.FindCreature(34, 11);
+                    hero.RecruitMercenary(guard, guard, false);
+                    Assert.AreSame(guard, CheckEscort(hero));
+                    Assert.AreEqual(PartyFormation.pfWedge, brain.Formation);
+
+                    // In the southeast wedge the first escort is two tiles north of the leader.
+                    CheckOrder(brain, guard, Directions.DtSouthEast, 33, 9);
+                    CheckOrder(brain, guard, Directions.DtNorth, 31, 13);
+                    CheckOrder(brain, guard, Directions.DtSouth, 35, 9);
+                    CheckOrder(brain, guard, Directions.DtEast, 31, 9);
+                    CheckOrder(brain, guard, Directions.DtWest, 35, 13);
+                    CheckOrder(brain, guard, Directions.DtNorthEast, 31, 11);
+                    CheckOrder(brain, guard, Directions.DtNorthWest, 33, 13);
+                    CheckOrder(brain, guard, Directions.DtSouthWest, 35, 11);
+                    AssertPosition(game, 2, 33, 11, 0);
+                    Assert.AreSame(guard, hero.CurrentField.FindCreature(34, 11));
+                    hero.PartyFormation = PartyFormation.pfChain;
+                    game.SaveGame(Slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = Load()) {
+                    var hero = game.Player;
+                    var brain = (LeaderBrain)hero.Brain;
+                    var guard = CheckEscort(hero);
+                    Assert.AreEqual(PartyFormation.pfChain, brain.Formation);
+                    Assert.AreEqual(Directions.DtPlace, brain.Dir);
+                    Assert.AreEqual(hero.Location, brain.GetMemberPosition(guard), "No order on reload");
+                    CheckOrder(brain, guard, Directions.DtSouthEast, 32, 10);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
         private static string RecordedTile(NWCreature actor)
         {
             var field = actor.CurrentField;
