@@ -8,6 +8,7 @@ using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
 using NWR.Tests.Quests;
 using ZRLib.Core;
+using ZRLib.Grammar;
 
 namespace NWR.Tests.Effects
 {
@@ -116,6 +117,118 @@ namespace NWR.Tests.Effects
         public void ConfusedReading_DrainsLooseWandsAndToolsButSpareInBagSurvives()
         {
             ReadAfterMead(false);
+        }
+
+        private static void CheckRechargeItem(Player hero, string sign, int bonus)
+        {
+            var item = hero.FindItem(sign);
+            Assert.IsNotNull(item, sign);
+            Assert.AreSame(hero, item.Owner, sign);
+            Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, sign), sign);
+            Assert.AreEqual(ItemState.is_Normal, item.State, sign);
+            Assert.AreEqual(bonus, item.Bonus, sign);
+        }
+
+        private static void CheckToolRechargeKit(Player hero, int whip, int flute)
+        {
+            CheckRechargeItem(hero, "BarbedWhip", whip);
+            CheckRechargeItem(hero, "WoodenFlute", flute);
+            CheckRechargeItem(hero, "FlintKnife", 2);
+            CheckRechargeItem(hero, "Wand_Fire", 12);
+            Assert.IsFalse(hero.Confused);
+        }
+
+        // WAND-05. Give each scroll state the same fixture and recharge rolls.
+        private static void RechargeNonWands(ItemState state)
+        {
+            const string scrollSign = "Scroll_Recharging";
+            const int slot = SaveLoadScenarios.TestSlot;
+            string root = AppDomain.CurrentDomain.BaseDirectory;
+            int finalTurn;
+            using (new SeededEngine(58)) {
+                using (var game = HarnessBootstrap.Init(root)) {
+                    SaveLoadScenarios.CopyFixtureToSlot(root, "slot8", slot);
+                    game.LoadGame(slot);
+                    var hero = game.Player;
+                    var host = (TestHost)GlobalVars.nwrHost;
+                    var whip = Supply(hero, "BarbedWhip");
+                    var flute = Supply(hero, "WoodenFlute", 30);
+                    var knife = Supply(hero, "FlintKnife", 2);
+                    Supply(hero, "Wand_Fire", 12);
+                    int startTurn = hero.Turn;
+                    var scrolls = new Item[5];
+                    for (int i = 0; i < scrolls.Length; i++) {
+                        scrolls[i] = Supply(hero, scrollSign);
+                        scrolls[i].State = state;
+                    }
+                    Assert.AreEqual(5, QuestAcquisitionTests.CountItems(hero, scrollSign));
+                    CheckToolRechargeKit(hero, 0, 30);
+
+                    // Mirror clearing the item request without invoking its effect.
+                    FieldPlay.RequireControl(game);
+                    game.DoPlayerAction(CreatureAction.caItemUse, scrolls[0].UID);
+                    Assert.IsNotNull(host.PendingTarget);
+                    Assert.AreSame(scrolls[0], host.PendingTarget.Source);
+                    Assert.AreEqual(EffectID.eid_Recharging, host.PendingTarget.EffID);
+                    Assert.IsTrue(host.PendingTarget.Ext.IsRequire(EffectParams.ep_Item));
+                    Assert.AreEqual(startTurn, hero.Turn);
+                    Assert.AreEqual(4, QuestAcquisitionTests.CountItems(hero, scrollSign));
+                    Assert.AreEqual(-1, hero.Items.IndexOf(scrolls[0]));
+                    host.CancelTarget();
+                    Assert.IsNull(host.PendingTarget);
+                    game.ProcessGameStep();
+                    Assert.AreEqual(startTurn + 1, hero.Turn);
+                    FieldPlay.RequireSurvival(hero, startTurn);
+                    CheckToolRechargeKit(hero, 0, 30);
+
+                    // A regular knife can be selected but only gets a pulse message.
+                    host.Messages.Clear();
+                    FieldPlay.UseScrollOn(game, scrolls[1], EffectID.eid_Recharging, knife);
+                    CollectionAssert.Contains(host.Messages, BaseLocale.Format(RS.rs_WandPulsates,
+                        new object[] { knife.GetDeclinableName(Number.nSingle, Case.cNominative, hero.Blindness) }));
+                    Assert.AreEqual(3, QuestAcquisitionTests.CountItems(hero, scrollSign));
+                    CheckToolRechargeKit(hero, 0, 30);
+
+                    // For the pinned RNG, seeds 8 and 14 give opposite endpoints of 7–15.
+                    using (new SeededEngine(8))
+                        FieldPlay.UseScrollOn(game, scrolls[2], EffectID.eid_Recharging, whip);
+                    Assert.AreEqual(2, QuestAcquisitionTests.CountItems(hero, scrollSign));
+                    CheckToolRechargeKit(hero, 15, 30);
+
+                    using (new SeededEngine(14))
+                        FieldPlay.UseScrollOn(game, scrolls[3], EffectID.eid_Recharging, whip);
+                    Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, scrollSign));
+                    CheckToolRechargeKit(hero, 7, 30);
+
+                    using (new SeededEngine(8))
+                        FieldPlay.UseScrollOn(game, scrolls[4], EffectID.eid_Recharging, flute);
+                    Assert.IsNull(hero.FindItem(scrollSign));
+                    CheckToolRechargeKit(hero, 7, 15);
+                    finalTurn = hero.Turn;
+                    Assert.AreEqual(startTurn + 5, finalTurn);
+                    Console.WriteLine("Recharging {0}: whip 0 to 15 to 7, flute 30 to 15. " +
+                        "Five reads consumed five scrolls in five turns, including cancellation and the knife.", state);
+                    game.SaveGame(slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = HarnessBootstrap.Init(root)) {
+                    game.LoadGame(slot);
+                    var hero = game.Player;
+                    Assert.AreEqual(finalTurn, hero.Turn);
+                    FieldPlay.RequireSurvival(hero, finalTurn);
+                    Assert.IsNull(hero.FindItem(scrollSign));
+                    Assert.IsNull(((TestHost)GlobalVars.nwrHost).PendingTarget);
+                    CheckToolRechargeKit(hero, 7, 15);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
+        [Test]
+        public void NonWandRecharging_BlessedAndCursedReplaceToolChargesAndSpendScrolls()
+        {
+            RechargeNonWands(ItemState.is_Blessed);
+            RechargeNonWands(ItemState.is_Cursed);
         }
 
         // BUILD-02. Supply a one-charge wand and a normal scroll in the village.

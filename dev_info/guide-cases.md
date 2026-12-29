@@ -109,7 +109,7 @@ Separate the seven lost artifacts from the six quest objectives. The equipment t
 | WAND-02 | 34-36 | wands combat | Repeat with a tree between the caster and rat. The first tree burns and the rat is spared. | RayTests.FireWand_BurnsFirstTreeAndStopsBeforeRat |
 | WAND-03 | 30,33,47 | wands scrolls remedies | Read Recharging while confused. Loose wands and tools drain, a bagged wand survives. | RechargingTests.ConfusedReading_DrainsLooseWandsAndToolsButSpareInBagSurvives |
 | WAND-04 | 30,33,47 | wands scrolls remedies | Cure confusion first and recharge only the requested wand. | RechargingTests.CureBeforeReading_AddsChargesOnlyToSelectedWand |
-| WAND-05 | 30,34-36 | wands scrolls | Vary blessed and cursed recharge on a non-wand target. Check cancellation, item count, charge ceiling and side effects. | Next |
+| WAND-05 | 30,34-36 | wands scrolls | Vary blessed and cursed recharge on a non-wand target. Check cancellation, item count, charge ceiling and side effects. | RechargingTests.NonWandRecharging_BlessedAndCursedReplaceToolChargesAndSpendScrolls |
 | WAND-06 | 34-39 | wands powers | Hasten a friendly target and a resistant hostile. Track allegiance, duration and expiration across a save. | Next |
 
 ## Routes, traps, trade and quest outcomes

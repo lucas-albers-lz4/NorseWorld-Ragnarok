@@ -50,8 +50,14 @@ namespace NWR.Tests
 
         public void InitTarget(EffectID effectID, object source, InvokeMode invokeMode, EffectExt ext)
         {
-            if (PendingTarget != null) PendingTarget.Dispose();
+            CancelTarget();
             PendingTarget = new TargetObj { EffID = effectID, Source = source, InvMode = invokeMode, Ext = ext };
+        }
+
+        public void CancelTarget()
+        {
+            PendingTarget?.Dispose();
+            PendingTarget = null;
         }
 
         public void AnswerItemTarget(NWR.Items.Item item)
