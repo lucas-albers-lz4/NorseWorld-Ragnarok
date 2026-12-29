@@ -111,7 +111,7 @@ Separate the seven lost artifacts from the six quest objectives. The equipment t
 | WISH-01 | 36-38,50 | wishes wands | Request a counted multiword stack. Reject trailing unknown text, missing names, zero, overflow and a multi-ring request. | GuideWishTests.WishQuantity_UsesTheEntireStackableItemName |
 | WISH-02 | 37,57-59 | wishes wands quests | Check quest substitutions after reload and try using an empty wand. | QuestAcquisitionTests.WishForQuestItems_SubstitutesPersist_EmptyWandCannotWish |
 | WISH-03 | 37-38,49-50 | wishes wands | Compare blessing, quality, plural and charge requests just below and above luck limits. Measure actual names, quantities, costs and fallback. | Compare |
-| WISH-04 | 37,42,50 | wishes alchemy magic | Compare a first and second red bag, a music potion and Second Life. Check substitutions and uniqueness when stored inside another bag. | Compare |
+| WISH-04 | 37,42,50 | wishes alchemy magic | Request two red bags, Music and Second Life. Pack the second bag and both potions into the first. Reload and repeat the three packed requests for one turn and one charge each. | GuideWishTests.WishedBagsAndAlchemyPotions_AllowDuplicatesAfterPackingAndReload |
 | WAND-01 | 34-36 | wands combat | A fire ray hits an adjacent rat and continues without burning the caster. | RayTests.FireWand_HitsAdjacentRatAndContinuesWithoutBurningCaster |
 | WAND-02 | 34-36 | wands combat | Repeat with a tree between the caster and rat. The first tree burns and the rat is spared. | RayTests.FireWand_BurnsFirstTreeAndStopsBeforeRat |
 | WAND-03 | 30,33,47 | wands scrolls remedies | Read Recharging while confused. Loose wands and tools drain, a bagged wand survives. | RechargingTests.ConfusedReading_DrainsLooseWandsAndToolsButSpareInBagSurvives |

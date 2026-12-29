@@ -259,6 +259,7 @@ Automated results (2026-12-29)
 | recharge-use:repeated-wishing | PASS   | Normal, blessed and cursed reads take the same wand from 14 to 15, 16 and 17 charges. Each read consumes its scroll. |
 | wish:wand-lifecycle           | PASS   | Spend each charge at the prompt. Receive an Eye, a BlackSword for Mjollnir and nothing for an unknown item. Next activation removes the wand. |
 | wish:multiword-quantity       | PASS   | Both grant three GreenLump for `3 green lump`. |
+| wish:bags-and-potions         | PASS   | Two consecutive red bags, Music and Second Life cost one charge each. Both engines grant all four. |
 | wish:invalid-multiword-quantity | KNOWN | `3 green unknown` costs one charge. Java grants three GreenLump. C# grants nothing. |
 | travel:normal                 | PASS   | Deep Caves (0,0), controlled |
 | travel:cursed                 | PASS   | Asgard, random field, uncontrolled |

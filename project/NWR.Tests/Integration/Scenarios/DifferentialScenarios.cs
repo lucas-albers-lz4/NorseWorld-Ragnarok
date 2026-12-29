@@ -1228,6 +1228,12 @@ namespace NWR.Tests.Integration.Scenarios
                 + ">0/true/true/" + eyeAndSword + ">0/true/false/" + eyeAndSword
                 + ">gone/-/false/" + eyeAndSword;
             const string quantity = "1/false/false/->0/true/true/->0/true/false/";
+            const string bags = "RedBag:1,RedBag:1";
+            const string music = "Potion_Music:1," + bags;
+            const string awards = "4/false/false/->3/true/true/->3/true/false/RedBag:1"
+                + ">2/true/true/RedBag:1>2/true/false/" + bags
+                + ">1/true/true/" + bags + ">1/true/false/" + music
+                + ">0/true/true/" + music + ">0/true/false/Potion_Music:1,Potion_SecondLife:1," + bags;
             try {
                 CheckWish(stdout, checks, "wand-lifecycle", lifecycle, lifecycle,
                     WishTrace(hero, true, "amulet of Sertrud Eye", "Mjollnir", "unknown wishing test item"));
@@ -1235,6 +1241,8 @@ namespace NWR.Tests.Integration.Scenarios
                     WishTrace(hero, false, "3 green lump"));
                 CheckWish(stdout, checks, "invalid-multiword-quantity", quantity + "GreenLump:3", quantity + "-",
                     WishTrace(hero, false, "3 green unknown"));
+                CheckWish(stdout, checks, "bags-and-potions", awards, awards,
+                    WishTrace(hero, false, "Red bag", "Red bag", "potion of music", "potion of second life"));
             } finally {
                 hero.LeaveField();
             }

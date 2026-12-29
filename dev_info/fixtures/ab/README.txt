@@ -9,7 +9,7 @@ traces, four shop price traces, two movement traces, one Phasing trace,
 two melee calculations, four shooting traces, two throw boundaries,
 three resistance traces, two starter wand kits,
 four targeting traces, seven travel requests, seven Recharging traces,
-three Wishing traces, five Aspenth weapon eligibility checks, one Second
+four Wishing traces, five Aspenth weapon eligibility checks, one Second
 Life trace, two dragon meal traces, four lycanthropy traces, two anatomy
 Curing traces, two Invulnerability traces, three Hastening traces, one Displacement trace,
 five Temple decision traces, a Gungnir hand-in and C# metadata / item /
@@ -144,6 +144,11 @@ in that order. Both engines identify the wand and spend a charge when
 the prompt opens. The first answer gives one Eye. Mjollnir gives one
 BlackSword. The unknown name grants nothing. Another activation removes
 the zero-charge wand without opening a prompt.
+
+Use a fresh four-charge wand for two red bags, Music and Second Life.
+Both engines grant each request for one charge. The separate C# test
+in GuideWishTests packs the second bag and both potions into the first,
+reloads and requests all three again.
 
 With a fresh one-charge wand, request `3 green lump`. Both engines grant
 three GreenLump. Repeat with `3 green unknown`. Both spend the charge.
@@ -328,7 +333,7 @@ save/load. The C# route fixtures cover those operations separately.
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 93 checks. The nine known differences
+fresh private report with all 94 checks. The nine known differences
 cover two language files, two worn ring cases, invalid Wishing quantity
 input, Hastening decay on two targets and the two starter wand kits.
 

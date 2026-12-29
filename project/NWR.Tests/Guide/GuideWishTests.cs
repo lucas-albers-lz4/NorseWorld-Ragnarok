@@ -44,16 +44,23 @@ namespace NWR.Tests.Guide
             return n;
         }
 
-        private static void Wish(Player hero, Item wand, string text)
+        private static void Wish(Player hero, Item wand, string text, bool spendTurn = false)
         {
             var host = (TestHost)GlobalVars.nwrHost;
             Assert.IsNull(host.PendingInput);
             int charges = wand.Bonus;
-            hero.UseItem(wand, null);
+            int turn = hero.Turn;
+            if (spendTurn) {
+                hero.Space.DoPlayerAction(CreatureAction.caItemUse, wand.UID);
+                hero.Space.ProcessGameStep();
+            } else {
+                hero.UseItem(wand, null);
+            }
             Assert.IsNotNull(host.PendingInput);
             host.Answer(text);
             Assert.IsNull(host.PendingInput);
             Assert.AreEqual(charges - 1, wand.Bonus, text);
+            if (spendTurn) Assert.AreEqual(turn + 1, hero.Turn, text);
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }
 
@@ -97,6 +104,67 @@ namespace NWR.Tests.Guide
                     Assert.AreEqual(1, hero.FindItem("Wand_Wishing").Bonus);
                 }
             }
+        }
+
+        // Printed pp. 37, 42, 50. Characterize the remake's current awards.
+        [Test]
+        public void WishedBagsAndAlchemyPotions_AllowDuplicatesAfterPackingAndReload()
+        {
+            using (new SeededEngine(37)) {
+                using (var game = Start()) {
+                    var hero = game.Player;
+                    var wand = Supply(hero, "Wand_Wishing");
+                    wand.Bonus = 7;
+
+                    WishForOne(hero, wand, "RedBag", 0);
+                    var outerBag = hero.FindItem("RedBag");
+                    WishForOne(hero, wand, "RedBag", 1);
+                    Item innerBag = null;
+                    for (int i = 0; i < hero.Items.Count; ++i) {
+                        var item = hero.Items[i];
+                        if (item.Entry.Sign == "RedBag" && item != outerBag) innerBag = item;
+                    }
+                    Assert.IsNotNull(innerBag);
+
+                    WishForOne(hero, wand, "Potion_Music", 0);
+                    WishForOne(hero, wand, "Potion_SecondLife", 0);
+                    Assert.IsTrue(hero.PutInBag(outerBag, innerBag));
+                    Assert.IsTrue(hero.PutInBag(outerBag, hero.FindItem("Potion_Music")));
+                    Assert.IsTrue(hero.PutInBag(outerBag, hero.FindItem("Potion_SecondLife")));
+                    Assert.AreEqual(3, wand.Bonus);
+                    game.SaveGame(Slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = Start(false)) {
+                    var hero = game.Player;
+                    var wand = hero.FindItem("Wand_Wishing");
+                    var bag = hero.FindItem("RedBag");
+                    Assert.AreEqual(3, wand.Bonus);
+                    Assert.AreEqual(3, bag.Contents.Count);
+                    string[] packedSigns = { "RedBag", "Potion_Music", "Potion_SecondLife" };
+                    for (int i = 0; i < packedSigns.Length; ++i) {
+                        var packed = (Item)bag.Contents[i];
+                        Assert.AreEqual(packedSigns[i], packed.Entry.Sign);
+                        Assert.AreSame(bag, packed.Owner);
+                    }
+
+                    WishForOne(hero, wand, "RedBag", 1);
+                    WishForOne(hero, wand, "Potion_Music", 0);
+                    WishForOne(hero, wand, "Potion_SecondLife", 0);
+                    Assert.AreEqual(3, bag.Contents.Count);
+                    Assert.AreEqual(0, wand.Bonus);
+                    Assert.AreEqual(7, hero.Turn);
+                }
+            }
+        }
+
+        private static void WishForOne(Player hero, Item wand, string sign, int initialCount)
+        {
+            Assert.AreEqual(initialCount, Count(hero, sign), sign);
+            int items = hero.Items.Count;
+            Wish(hero, wand, hero.Space.FindDataEntry(sign).Name, spendTurn: true);
+            Assert.AreEqual(initialCount + 1, Count(hero, sign), sign);
+            Assert.AreEqual(items + 1, hero.Items.Count, sign);
         }
 
         [Test]
