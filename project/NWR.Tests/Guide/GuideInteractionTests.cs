@@ -1,5 +1,6 @@
 using System;
 using NUnit.Framework;
+using NWR.Creatures;
 using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
@@ -44,6 +45,101 @@ namespace NWR.Tests.Guide
                 if (item.Entry.Sign == sign) n += item.Count;
             }
             return n;
+        }
+
+        private static void TakeFoodTestTurn(NWGameSpace game, CreatureAction action, Item item, int nutrition = 0)
+        {
+            var hero = game.Player;
+            int turn = hero.Turn;
+            int satiety = hero.Satiety;
+            game.DoPlayerAction(action, item.UID);
+            game.ProcessGameStep();
+            Assert.AreEqual(CreatureState.Alive, hero.State, action.ToString());
+            Assert.AreEqual(turn + 1, hero.Turn, action.ToString());
+            Assert.AreEqual(satiety + nutrition - 1, hero.Satiety, action.ToString());
+        }
+
+        private static void EatFireDragon(NWGameSpace game)
+        {
+            var hero = game.Player;
+            var meal = Supply(hero, "DeadBody");
+            var dragon = new NWCreature(game, null);
+            dragon.InitEx(game.FindDataEntry("FireDragon").GUID, true, false);
+            dragon.State = CreatureState.Dead;
+            meal.Contents.Add(dragon);
+            Assert.AreEqual(85, meal.Satiety);
+
+            int mealId = meal.UID;
+            TakeFoodTestTurn(game, CreatureAction.caItemUse, meal, meal.Satiety);
+            Assert.IsNull(game.FindEntity(mealId));
+            Assert.IsNull(hero.FindItem("DeadBody"));
+        }
+
+        // Printed pp. 24–26 and 46. Supply both carcasses in the village.
+        [Test]
+        public void FireDragonMeals_StackWithAshesAndOutlastRingRemoval()
+        {
+            int savedTurn, savedSatiety;
+            using (new SeededEngine(58)) {
+                using (var game = Start()) {
+                    var hero = game.Player;
+                    hero.Satiety = 1200;
+                    Assert.AreEqual(0, hero.GetAbility(AbilityID.Resist_Heat));
+                    Assert.IsTrue(hero.HasAffect(EffectID.eid_Fire));
+                    var ring = Supply(hero, "Ring_Ashes");
+
+                    TakeFoodTestTurn(game, CreatureAction.caItemWear, ring);
+                    Assert.AreEqual(1, hero.GetAbility(AbilityID.Resist_Heat));
+                    Assert.IsFalse(hero.HasAffect(EffectID.eid_Fire));
+                    TakeFoodTestTurn(game, CreatureAction.caItemRemove, ring);
+                    Assert.AreEqual(0, hero.GetAbility(AbilityID.Resist_Heat));
+                    Assert.IsTrue(hero.HasAffect(EffectID.eid_Fire));
+
+                    EatFireDragon(game);
+                    Assert.AreEqual(1, hero.GetAbility(AbilityID.Resist_Heat));
+                    TakeFoodTestTurn(game, CreatureAction.caItemWear, ring);
+                    Assert.AreEqual(2, hero.GetAbility(AbilityID.Resist_Heat));
+                    EatFireDragon(game);
+                    Assert.AreEqual(3, hero.GetAbility(AbilityID.Resist_Heat));
+                    savedTurn = hero.Turn;
+                    savedSatiety = hero.Satiety;
+                    game.SaveGame(Slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = Start(false)) {
+                    var hero = game.Player;
+                    var ring = hero.FindItem("Ring_Ashes");
+                    Assert.AreEqual(savedTurn, hero.Turn);
+                    Assert.AreEqual(savedSatiety, hero.Satiety);
+                    Assert.IsNull(hero.FindItem("DeadBody"));
+                    Assert.IsTrue(ring.InUse);
+                    Assert.IsNotNull(hero.Body.GetOccupiedPart(ring));
+                    Assert.AreEqual(3, hero.GetAbility(AbilityID.Resist_Heat));
+
+                    TakeFoodTestTurn(game, CreatureAction.caItemRemove, ring);
+                    Assert.IsFalse(ring.InUse);
+                    Assert.IsNull(hero.Body.GetOccupiedPart(ring));
+                    Assert.AreEqual(2, hero.GetAbility(AbilityID.Resist_Heat));
+                    TestWorld.RunTurns(game, 10);
+                    Assert.AreEqual(savedTurn + 11, hero.Turn);
+                    Assert.AreEqual(savedSatiety - 11, hero.Satiety);
+                    Assert.AreEqual(2, hero.GetAbility(AbilityID.Resist_Heat));
+                    Assert.IsFalse(hero.HasAffect(EffectID.eid_Fire));
+                    int hp = hero.HPCur;
+                    TakeFoodTestTurn(game, CreatureAction.caItemUse, Supply(hero, "Scroll_Flame"));
+                    Assert.AreEqual(hp, hero.HPCur, "dragon meals alone protect against Flame");
+                    Assert.IsNull(hero.FindItem("Scroll_Flame"));
+                    game.SaveGame(Slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = Start(false)) {
+                    var hero = game.Player;
+                    Assert.AreEqual(2, hero.GetAbility(AbilityID.Resist_Heat));
+                    Assert.IsFalse(hero.FindItem("Ring_Ashes").InUse);
+                    Assert.IsNull(hero.FindItem("DeadBody"));
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
         }
 
         // Printed pp. 18, 23–24, 48, 60. Isolate equipment bonuses from
