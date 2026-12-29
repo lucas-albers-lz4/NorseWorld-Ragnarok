@@ -448,11 +448,24 @@ each family. If Quickening is worn, its one-byte speed roll follows
 the table. This equipment effect is independent of a potion's timer
 and magnitude. Older builds cannot read newly written player files.
 
-RGP 1.21 and 1.22 remain readable. Only 1.22 has the Quickening byte.
+Only an active potion transformation requires RGP 1.24. After the 1.23
+data, including any Quickening byte, come three little-endian signed
+32-bit values. They record the original hero class ID, original maximum
+HP and the form's rolled maximum HP. This preserves later HP gains.
+A truncated record or mismatched original class fails to load. Older
+readers reject 1.24. Restoring the hero returns the writer to 1.23.
+
+RGP 1.21 and 1.22 remain readable. Of these, only 1.22 has the roll.
 Neither recorded item prefixes. The startup shuffle applies to these
 older slots until they are saved again. Original names and any missing
 equipment roll cannot be recovered. Previewing a slot leaves the active
 adventure's item names alone.
+
+The RGT tile state byte reserves 0x08 for a generated trap covering
+the last open Grynr pit. The loader separates this bit from runtime
+visibility flags. No tile size or version change. A pre-fix save
+without this marker cannot recover an erased pit. Older builds can
+lose the marker if they rewrite the slot.
 
 If no later extension is needed, the terrain writer uses RGT 1.22
 when Ragnarok has begun or Bifrost has collapsed.

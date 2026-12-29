@@ -59,9 +59,9 @@ The launcher fetches compatible library revisions for Mono 6.8; it leaves existi
 python3 dev_info/validate_gameplay.py --all-heroes
 ```
 
-**Save compatibility.** Keep a copy of each slot’s three files before upgrading if you plan to play in an older build. This fork reads player files from versions 1.21 and 1.22. Every new save uses player format 1.23, which older builds cannot read. It preserves the names of unidentified wands, rings, potions and scrolls, plus the speed bonus of a worn Quickening amulet. Older slots receive a fresh set of names on startup until saved again. Only 1.22 recorded the Quickening roll in an older slot.
+**Save compatibility.** Keep a copy of each slot’s three files before upgrading if you plan to play in an older build. This fork reads player files from 1.21 through 1.24. Ordinary saves use 1.23. While a Transformation potion is active, 1.24 also records the original hero and health needed for restoration. Older readers reject newer player formats. Versions 1.23 and later preserve unidentified item names. Earlier slots receive fresh names until saved again. The worn Quickening bonus persists from 1.22 onward.
 
-Terrain versions advance independently. Version 1.22 stores battle and bridge events, 1.23 preserves active NPC transformations and 1.24 keeps a completed delivery when the recipient no longer has the gift. See the [format notes](dev_info/test-harness.txt) for details.
+Terrain versions advance independently. Version 1.22 stores battle and bridge events, 1.23 preserves active NPC transformations and 1.24 keeps a completed delivery when the recipient no longer has the gift. Clearing a trap over Grynr’s final pit can restore it only if the game recorded the pit when the trap formed. See the [format notes](dev_info/test-harness.txt) for details.
 
 The [gameplay test matrix](dev_info/gameplay-test-matrix.md) tracks all six classes, combat, quest deliveries and remaining playthroughs. The runner builds private copies and leaves local saves alone. Omit `--all-heroes` for a shorter run with Viking. See the [harness guide](dev_info/test-harness.txt) for Linux dependencies.
 

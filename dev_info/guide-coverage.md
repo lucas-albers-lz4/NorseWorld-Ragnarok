@@ -1,0 +1,714 @@
+# Strategy guide coverage
+
+[Tracking issue #111](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/111) · [Test groups](#test-groups) · [Chapter review](#chapter-review) · [Named entries](#named-entries) · [Catalog reconciliation](#catalog-reconciliation)
+
+Use this page to find the next untested interaction and record what the C# remake supports. The [case register](guide-cases.md) holds individual experiments and their test methods. The [gameplay matrix](gameplay-test-matrix.md) records integration and route evidence. The [gameplay rules](gameplay-rules.md) record decisions about how the remake should play.
+
+The source is Boyd and Vawter’s *Ragnarok Strategy Guide*. Use printed pages throughout. Add two for the PDF viewer. See [guide notes](strategy-guide-tests.md) for the local edition and checksum. Page 1 is introductory. Evaluate the guide’s claims under the [test policy](test-oracle-policy.txt).
+
+## How to update this page
+
+1. Start with a progression blocker or a risk to saves and items. Pick the first open group that fits the work. Inspect nearby cases and unlinked fixtures before writing another test.
+2. Give each distinct behavior a stable case ID in the [case register](guide-cases.md). Record an action, a contrasting control, the expected state change and its cost. Check reloads where state persists. Split independent claims even when they share a guide heading.
+3. Update the relevant row here with the case IDs, status and any issue or decision. Keep the **whole heading** open until all its claims have a disposition. For mixed outcomes, list exceptions alongside the relevant IDs.
+4. Run `python3 dev_info/guide_cases.py --check` and use `python3 dev_info/guide_cases.py --report PATH/TO/headless.log` on the combined run. Verify each claimed outcome against the published build. A passing test may demonstrate a known defect.
+5. Check a group in #111 when all its comparisons have evidence or a documented disposition. Use separate tickets only for actionable defects, missing features worth implementing, owner decisions or substantial multi-wave work. Reuse existing tickets.
+
+| Status | Meaning |
+|---|---|
+| Unreviewed | The full scope still needs review, even if related tests exist. |
+| Planned | A comparison is defined and awaits evidence. |
+| Verified | Linked tests demonstrate the intended result on the published branch. |
+| Defect | A reproducible failure has a linked issue. |
+| Decision needed | Evidence leaves a rule for the owner to decide. |
+| Intentional difference | An approved remake rule explains a difference from the guide. Link the rule and its evidence. |
+| Deferred | Record why and when to revisit. |
+| Unsupported | Inspection confirms the mechanic is absent. A missing name match alone is insufficient. |
+
+## Test groups
+
+Start with G01 unless a more urgent case fits the current route. G01–G24 correspond to the issue checklist. The last column points to related cases or tickets to inspect first. Those references may cover only the control. Add new groups as the chapter review uncovers them.
+
+### Progression and irreversible outcomes
+
+| ID | Pages | Comparison | Status | Starting points |
+|---|---|---|---|---|
+| G01 | 57, 59 | **Mixed Temple choices.** Release one captive and sacrifice two, then reverse the order. Compare with the two all-or-nothing routes. Track each captive, count obtainable spears and check the hand-in and journal after reload. | Planned | GOD-14, GOD-15 with controls GOD-04, GOD-05 |
+| G02 | 41, 57 | **Balder and Thokk.** Keep the soul ring on through a second kill versus taking it off. Check which soul survives and whether Hela can still accept the ring. | Planned | GOD-01 |
+| G03 | 43, 57–59 | **Quest items in a red bag.** Extend the existing packed hammer control to the horn, spear, arm, sword and occupied soul ring. Unpack each near its recipient and verify one transfer, including after a reload. | Planned | GOD-02, GOD-10, [hammer control](../project/NWR.Tests/Quests/QuestAcquisitionTests.cs) |
+| G04 | 58 | **Tyr’s arm.** Walk into Nidavellir from the previous field. Compare revealing the staircase with Cartography and finding it without the scroll. Track the guards, anvil exchange and return. | Planned | GOD-06 |
+| G05 | 54–59 | **Final battle timing.** Vary the order of sounding Gjall, entering Vigrid and offering items. Measure the actual onset of fighting, including while away and under Time Stop. Check one terminal result. Treat the guide’s approximate timing as a hypothesis. | Planned | GOD-09, GOD-10 |
+| G06 | 43, 64 | **Destroyed stairs.** Remove a stair in an isolated save. Compare escape up and down using a pick, tunneling, levitation or rope. Check the return link, party and inventory after crossing. | Planned | TRAP-03 |
+| G07 | 27, 48 | **Switch Bodies.** Compare a stronger target, a weaker target and an empty field. Check identities, equipment, companions and XP. Distinguish this from drinking a Transformation potion. | Planned | FORM-03 |
+| G08 | 8, 43 | **Nymph theft.** Compare loose, worn and bagged valuables before a theft. Follow the thief across relocation, reload, then recover the item. Count owners and worn bonuses. | Planned | ITEM-03 |
+
+### Items, food and creatures
+
+| ID | Pages | Comparison | Status | Starting points |
+|---|---|---|---|---|
+| G09 | 4–5, 24–25, 63 | **Petrifying corpses.** Eat basilisk and cockatrice remains with and without petrification resistance. Compare eating with the existing gaze tests. Record death, stoning, consumption and rescue options. | Planned | FOE-01, FOE-02 |
+| G10 | 25–26, 39–40, 63 | **Random teleportation.** Compare knilb and nymph meals with a Relocation ring. Remove the ring, reload and check which source remains. | Planned | FOOD-01 |
+| G11 | 10, 21–23 | **Ruxicon corrosion.** Compare equipped metal, leather and wooden gear with packed controls. Measure attack and armor changes after swapping and reloading. | Planned | FOE-05 |
+| G12 | 22, 41, 45 | **Black gem and soul ring.** Compare lethal and nonlethal throws, with and without the ring. Check max HP, soul contents and projectile recovery. | Planned | GOD-01 |
+| G13 | 41, 49 | **Famine and Draining.** Measure hunger and maximum HP at equal turns before wear, during wear, after removal and after reload. Compare a neutral ring. | Planned | CURE-05 |
+| G14 | 42–43, 50–52 | **Merchant goods in bags.** Pack unpaid goods, unpack, leave the shop and pay. Compare ordinary purchases. Track debt, gold and duplicate charges across a save. | Planned | SHOP-02, SHOP-04 |
+| G15 | 43 | **Disruption horn.** Compare an underground chamber, doorway, outdoors and Bazaar. Check elapsed turns, trapped actors, loose items and remaining exits. | Planned | — |
+| G16 | 44, 47 | **Origami.** Compare dropping and throwing the same folded figure. Verify scroll cost, creature creation, allegiance and no duplicate after reload. Check feature availability first. | Planned | — |
+
+### Spells, powers and world state
+
+| ID | Pages | Comparison | Status | Starting points |
+|---|---|---|---|---|
+| G17 | 2–3, 34–39 | **Ray defenses.** Send identical rays at normal, resistant, reflecting and absorbing targets. Check the caster, target, next creature, blocking terrain and charge consumption. Start with a Death ray bounce. | Planned | WAND-01, FOE-03 |
+| G18 | 34–35, 47 | **Cancellation.** Compare self and enemy targets. Track innate powers, silver mantle bonuses and special attacks after removal and reload. | Planned | — |
+| G19 | 33, 47–48 | **Spell outcomes.** Test Infravision through darkness, Reflect across consecutive rays, Entomb against blocked tiles and Draw Life with weapon or glove controls. Check the actual effect separately from MP spending. | Decision needed | SPELL-04, [#91](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/91) |
+| G20 | 27–29 | **Extinction.** Choose an ordinary species, a protected one and the hero’s own species in throwaway worlds. Check existing creatures and later generation after reload. | Planned | — |
+| G21 | 31, 58 | **Cartography.** Compare normal, blessed and cursed scrolls. Check known terrain and trap visibility independently across field transitions. | Planned | SKILL-04 |
+| G22 | 34, 47–48 | **Borrowed abilities.** Compare a learned skill with one supplied by a creature form. Restore the hero and test each source independently. | Verified | [SKILL-05 and FORM-03](guide-cases.md). Crush damaged a rat after reload. Restoration removed Crush. Learned Diagnosis still reported HP. Each skill cost one turn and no MP. |
+| G23 | 52, 60–61 | **Artifact access.** Use fixed seeds for the Crypt, Wasteland, Slaeter’s Sea and Chaos. Record uniqueness, safe approach and an actual escape carrying the artifact. | Planned | LOST-04, LAND-10 to LAND-12 |
+| G24 | 62–64 | **Recovery and isolation.** Compare free and occupied hands when grabbed or trapped. Run a ghost level separately from a clean world and verify the original save stays intact. | Planned | TRAP-04, TRAP-05 |
+
+## Chapter review
+
+The initial inventory covers named lists. Review prose, numerical tables, footnotes, alternate solutions and failure branches separately. Record new mechanics in the matching section below or add a row here. A page citation alone leaves the review open.
+
+| Pages | Remaining work | Starting points | Status |
+|---|---|---|---|
+| 2–17 | Reconcile creature categories and stat tables with actual attacks, immunity, allegiance and special triggers. Check exceptions in table notes. | G08, G11, G17, G18, FOE-01 to FOE-10 | Unreviewed |
+| 18–26 | Check melee and throwing calculations at boundaries, equipment slots, food, corpse effects and survival. | G09–G13, FOOD-01, FOOD-02 | Unreviewed |
+| 27–41 | Track blessing, curses, confusion, use costs, targeting, self-hits, cancellation and combinations across magic items. Include the cancellation targets on p. 35 and wish exceptions on p. 37. | G07, G17–G21, WISH-01 to WISH-04 | Unreviewed |
+| 42–45 | Check tools, ownership, crafted figures, containers, quest exceptions and breakage. | G03, G06, G12, G14–G16 | Unreviewed |
+| 46–52 | Compare profession progression, innate vs learned powers, ability sources, training, XP and shop tactics. | G14, G19, G22, CLASS-02, CLASS-03, BUILD-04 | Unreviewed |
+| 53–56 | Test travel restrictions, demons, bridge collapse, protections and return routes. | LAND-02 to LAND-08, LAND-13 | Unreviewed |
+| 57–59 | Trace all six deliveries from acquisition to hand-in. Check refusal, alternative paths, order, ally deaths, journal persistence, victory and defeat. | G01–G05, GOD-01 to GOD-15 | Unreviewed |
+| 60–61 | Check artifact selection, duplicates, access, extraction and safe return across world seeds. | G23 | Unreviewed |
+| 62–64 | Compare cures, timing, transformations, fatal transitions, ghost levels and recovery from traps. | G06, G09, G10, G24, CURE-01 to CURE-08 | Unreviewed |
+
+### Spell outcomes
+
+The guide mentions spellcasting on p. 47 and describes particular uses elsewhere. These six commands come from the C# [effect catalog](fixtures/catalogs/effects.json), selecting entries with both requirements below 255. SPELL-04 checks command costs across all six. Record their effects independently.
+
+| Command | Skill / MP | Behavior | Status | Evidence or open question |
+|---|---|---|---|---|
+| Set Recall | 1 / 1 | Short mana preserves the earlier mark through reload. | Verified | SPELL-01 |
+| Illusory Self | 3 / 6 | Crossing the MP threshold produces one escort. | Verified | SPELL-02. Check expiry separately. |
+| Infravision | 4 / 12 | Measure sight past the dark visibility boundary. | Decision needed | G19, [#91](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/91) |
+| Reflect | 5 / 11 | Track both actors across successive rays. | Decision needed | G19, [#91](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/91) |
+| Entomb | 7 / 13 | Compare open, occupied and blocked targets. | Decision needed | G19, [#91](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/91) |
+| Draw Life | 9 / 11 | Compare both HP totals with bare hands, gloves and a weapon. | Decision needed | G19, [#91](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/91) |
+
+## Named entries
+
+The initial pass indexed **485 headings**. These include uses of the same object in different contexts, such as fighting a dragon and eating its corpse. A heading can contain several claims. Do not divide the number of passing tests by the number of headings.
+
+Each table starts with the printed heading and a candidate C# identifier. For a corpse, the identifier describes its species. Check aliases, grouped entries and special cases in play. Expand sections below to review individual rows. The last column points to related experiments, including partial checks.
+
+<details>
+<summary>Creatures (154)</summary>
+
+| Page | Entry | Candidate identifier | Status | Related work |
+|---:|---|---|---|---|
+| 4 | Adventurer | `Adventurer` | Unreviewed | — |
+| 4 | Air ghola | `AirGhola` | Unreviewed | — |
+| 4 | Anssk | `Anssk` | Unreviewed | — |
+| 4 | Anti-jag | Check name | Unreviewed | — |
+| 4 | Anxarcule | `Anxarcule` | Unreviewed | — |
+| 4 | Archer | `Archer` | Unreviewed | — |
+| 4 | Archmage | `Archmage` | Unreviewed | — |
+| 4 | Aspenth | `Aspenth` | Unreviewed | GOD-12 |
+| 4 | Bandit | `Bandit` | Unreviewed | — |
+| 4 | Bartan | `Bartan` | Unreviewed | — |
+| 4 | Bartok | `Bartok` | Unreviewed | — |
+| 4 | Basilisk | `Basilisk` | Unreviewed | — |
+| 4 | Bear | `Bear` | Unreviewed | — |
+| 4 | Berserker | `Berserker` | Unreviewed | — |
+| 4 | Bloodslug | `Bloodslug` | Unreviewed | — |
+| 4 | Blue wisp | `BlueWisp` | Unreviewed | — |
+| 5 | Blur | `Blur` | Unreviewed | — |
+| 5 | Borgon vile | `BorgonVile` | Unreviewed | — |
+| 5 | Breeder | `Breeder` | Unreviewed | — |
+| 5 | Breleor | `Breleor` | Unreviewed | — |
+| 5 | Brown bat | `BrownBat` | Unreviewed | — |
+| 5 | Chameleon | `Chameleon` | Unreviewed | — |
+| 5 | Cockatrice | `Cockatrice` | Unreviewed | FOE-01, FOE-02 |
+| 5 | Corpse | `Corpse` | Unreviewed | — |
+| 5 | Draugr | `Draugr` | Unreviewed | — |
+| 5 | Dreg | `Dreg` | Unreviewed | — |
+| 5 | Dwarf | `Dwarf` | Unreviewed | — |
+| 5 | Edgewort | `Edgewort` | Unreviewed | — |
+| 5 | Eitri | `Eitri` | Unreviewed | GOD-06 |
+| 5 | Elcich | `Elcich` | Unreviewed | — |
+| 5 | Elgar | `Elgar` | Unreviewed | — |
+| 5 | Elle giant | `ElleGiant` | Unreviewed | — |
+| 5 | Emanon | `Emanon` | Unreviewed | — |
+| 5 | Enchantress | `Enchantress` | Unreviewed | — |
+| 6 | Faleryn | `Faleryn` | Unreviewed | — |
+| 6 | Fire dragon | `FireDragon` | Unreviewed | — |
+| 6 | Fire giant | `FireGiant` | Unreviewed | — |
+| 6 | Frost bat | `FrostBat` | Unreviewed | — |
+| 6 | Fyleisch | `Fyleisch` | Unreviewed | — |
+| 6 | Gas ball | `GasBall` | Unreviewed | — |
+| 6 | Ghost | `Ghost` | Unreviewed | — |
+| 6 | Giant squid | `GiantSquid` | Unreviewed | — |
+| 6 | Gibberer | `Gibberer` | Unreviewed | — |
+| 6 | Glard | `Glard` | Unreviewed | — |
+| 6 | Gnome | `Gnome` | Unreviewed | — |
+| 6 | Gorm | `Gorm` | Unreviewed | — |
+| 6 | Grange pawn | `GrangePawn` | Unreviewed | — |
+| 6 | Grey terror | `GreyTerror` | Unreviewed | — |
+| 6 | Guardian | `Guardian` | Unreviewed | — |
+| 6 | Gulveig | `Gulveig` | Unreviewed | — |
+| 6 | Gymir | `Gymir` | Unreviewed | GOD-07 |
+| 6 | Halcyon | `Halcyon` | Unreviewed | — |
+| 6 | Harbard | `Harbard` | Unreviewed | — |
+| 7 | Hatchetfish | `Hatchetfish` | Unreviewed | — |
+| 7 | Hel dragon | `HelDragon` | Unreviewed | — |
+| 7 | Hela | `Hela` | Planned | GOD-01, G02 |
+| 7 | Hill giant | `HillGiant` | Unreviewed | SKILL-05, FOE-09, FOE-10, [#106](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/106) |
+| 7 | Homunculus | `Homunculus` | Unreviewed | — |
+| 7 | Hreset | `Hreset` | Unreviewed | — |
+| 7 | Hrygar | `Hrygar` | Unreviewed | — |
+| 7 | Ice dragon | `IceDragon` | Unreviewed | — |
+| 7 | Ice sphere | `IceSphere` | Unreviewed | — |
+| 7 | Illusion | Check name | Unreviewed | — |
+| 7 | Imp | `Imp` | Unreviewed | — |
+| 7 | Iridorn | `Iridorn` | Unreviewed | — |
+| 7 | Items | Check name | Unreviewed | — |
+| 7 | Ivy creeper | `IvyCreeper` | Unreviewed | — |
+| 7 | Jacchus | `Jacchus` | Unreviewed | — |
+| 7 | Jagrèdin | `Jagredin` | Unreviewed | — |
+| 7 | Kalvin | `Kalvin` | Unreviewed | — |
+| 8 | Knell bird | `KnellBird` | Unreviewed | — |
+| 8 | Knilb | `Knilb` | Unreviewed | — |
+| 8 | Kobold | `Kobold` | Unreviewed | — |
+| 8 | Konr Rig | `KonrRig` | Unreviewed | — |
+| 8 | Lacunar | `Lacunar` | Unreviewed | — |
+| 8 | Li-Krin | `LiKrin` | Unreviewed | — |
+| 8 | Lorkesth | `Lorkesth` | Unreviewed | — |
+| 8 | Lower dwarf | `LowerDwarf` | Unreviewed | — |
+| 8 | Magician | `Magician` | Unreviewed | — |
+| 8 | Migdnart | `Migdnart` | Unreviewed | — |
+| 8 | Minion | `Minion` | Unreviewed | — |
+| 8 | Moleman | `Moleman` | Unreviewed | — |
+| 8 | Morph | `Morph` | Unreviewed | — |
+| 8 | Mudman | `Mudman` | Unreviewed | — |
+| 8 | Nidhogg | `Nidhogg` | Unreviewed | — |
+| 8 | Nidslacr | `Nidslacr` | Unreviewed | — |
+| 8 | Nymph | `Nymph` | Planned | G08 |
+| 8 | Ogre | `Ogre` | Unreviewed | — |
+| 8 | Orc | `Orc` | Unreviewed | — |
+| 8 | Pale moss | `PaleMoss` | Unreviewed | — |
+| 9 | Pelgrat | `Pelgrat` | Unreviewed | — |
+| 9 | Phantom asp | `PhantomAsp` | Unreviewed | — |
+| 9 | Phausq | `Phausq` | Unreviewed | — |
+| 9 | Plog | `Plog` | Unreviewed | — |
+| 9 | Preden | `Preden` | Unreviewed | — |
+| 9 | Pyrta ath | `PyrtaAth` | Unreviewed | — |
+| 9 | Qivuit | `Qivuit` | Unreviewed | — |
+| 9 | Ramapith | `Ramapith` | Unreviewed | — |
+| 9 | Ranger | `Ranger` | Unreviewed | — |
+| 9 | Rashok | `Rashok` | Unreviewed | — |
+| 9 | Rat | `Rat` | Unreviewed | — |
+| 9 | Raven | `Raven` | Unreviewed | — |
+| 9 | Red ooze | `RedOoze` | Unreviewed | — |
+| 9 | Retchweed | `Retchweed` | Unreviewed | — |
+| 9 | Roc | `Roc` | Unreviewed | — |
+| 9 | Rodent | Check name | Unreviewed | — |
+| 10 | Rock giant | `RockGiant` | Unreviewed | — |
+| 10 | Ruxicon | `Ruxicon` | Planned | G11 |
+| 10 | Sandiff | `Sandiff` | Unreviewed | — |
+| 10 | Scyld | `Scyld` | Unreviewed | — |
+| 10 | Secitt | `Secitt` | Unreviewed | — |
+| 10 | Sentinel | `Sentinel` | Unreviewed | — |
+| 10 | Serpent | `Serpent` | Unreviewed | — |
+| 10 | Shade | `Shade` | Unreviewed | — |
+| 10 | Shadow | `Shadow` | Unreviewed | — |
+| 10 | Shadow dog | `ShadowDog` | Unreviewed | — |
+| 10 | Slinn | `Slinn` | Unreviewed | — |
+| 10 | Sorcerer | `Sorcerer` | Unreviewed | — |
+| 10 | Spirit | `Spirit` | Unreviewed | — |
+| 10 | Stalker | `Stalker` | Unreviewed | — |
+| 10 | Stun jelly | `StunJelly` | Unreviewed | — |
+| 10 | Stun worm | `StunWorm` | Unreviewed | — |
+| 10 | Summoner | `Summoner` | Unreviewed | — |
+| 10 | Swordsman | `Swordsman` | Unreviewed | — |
+| 11 | Terrain | Check name | Unreviewed | — |
+| 11 | Thokk | `Thokk` | Planned | GOD-01, FORM-07, G02 |
+| 11 | Timemaster | `TimeMaster` | Unreviewed | — |
+| 11 | Trader | `Trader` | Unreviewed | — |
+| 11 | Troll | `Troll` | Unreviewed | — |
+| 11 | Ull | `Ull` | Unreviewed | — |
+| 11 | Uorik | `Uorik` | Unreviewed | — |
+| 11 | Valkyrie | `Valkyrie` | Unreviewed | — |
+| 11 | Vampire | `Vampire` | Unreviewed | — |
+| 11 | Vanisher | `Vanisher` | Unreviewed | — |
+| 11 | Vanseril | `Vanseril` | Unreviewed | LAND-08 |
+| 11 | Vidur | `Vidur` | Unreviewed | GOD-05 |
+| 11 | Warrior | `Warrior` | Unreviewed | — |
+| 11 | Watcher | Check name | Unreviewed | — |
+| 11 | Weird fume | `WeirdFume` | Unreviewed | BODY-02 to BODY-04, [#100](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/100) |
+| 12 | Werewolf | `Werewolf` | Unreviewed | FOE-04 |
+| 12 | Whale | `Whale` | Unreviewed | — |
+| 12 | Wier | `Wier` | Unreviewed | — |
+| 12 | Wight | `Wight` | Unreviewed | — |
+| 12 | Wild boar | `WildBoar` | Unreviewed | — |
+| 12 | Wild dog | `WildDog` | Unreviewed | — |
+| 12 | Wizard | `Wizard` | Unreviewed | — |
+| 12 | Womera | `Womera` | Unreviewed | — |
+| 12 | Wood dwarf | `WoodDwarf` | Unreviewed | — |
+| 12 | Wraith | `Wraith` | Unreviewed | — |
+| 12 | Wyvern | `Wyvern` | Unreviewed | FOE-08 |
+| 12 | Xyxort | `Xyxort` | Unreviewed | — |
+| 12 | Yapok | `Yapok` | Unreviewed | — |
+| 12 | Yeti | `Yeti` | Unreviewed | — |
+| 12 | Zardon | `Zardon` | Unreviewed | — |
+
+</details>
+
+<details>
+<summary>Amulets (6)</summary>
+
+| Page | Entry | Candidate identifier | Status | Related work |
+|---:|---|---|---|---|
+| 18 | Holding | `Amulet_Holding` | Unreviewed | — |
+| 18 | Ethereality | `Amulet_Ethereality` | Unreviewed | LOST-02 |
+| 18 | Might | `Amulet_Might` | Unreviewed | LOST-01 |
+| 18 | Eternal life | `Amulet_Eternal_Life` | Unreviewed | — |
+| 18 | Quickening | `Amulet_Quickening` | Unreviewed | ITEM-04, GOD-03, [#94](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/94) |
+| 18 | Eye of Sertrud | `Amulet_SertrudEye` | Unreviewed | GOD-02, LAND-13, [#110](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/110) |
+
+</details>
+
+<details>
+<summary>Weapon uses (28)</summary>
+
+| Page | Entry | Candidate identifier | Status | Related work |
+|---:|---|---|---|---|
+| 21 | Hela's Scythe | `Scythe` | Unreviewed | — |
+| 21 | Mimming | `Mimming` | Unreviewed | — |
+| 21 | Gungnir (wielded) | `Gungnir` | Unreviewed | — |
+| 21 | Mjollnir (wielded) | `Mjollnir` | Unreviewed | — |
+| 21 | Runesword | `Runesword` | Unreviewed | — |
+| 21 | Katana | Check name | Unreviewed | — |
+| 21 | Trident | `Trident` | Unreviewed | — |
+| 21 | War hammer | `WarHammer` | Unreviewed | — |
+| 21 | Battle axe | `BattleAxe` | Unreviewed | — |
+| 21 | Barbed whip | `BarbedWhip` | Unreviewed | — |
+| 21 | Ivory staff | `IvoryStaff` | Unreviewed | — |
+| 21 | Phaseblade | `Phaseblade` | Unreviewed | — |
+| 21 | Silver sword | `SilverSword` | Unreviewed | — |
+| 22 | Sai | `Sai` | Unreviewed | — |
+| 22 | Spear (wielded) | `CrudeSpear` | Unreviewed | — |
+| 22 | Mace | `Mace` | Unreviewed | GOD-12 |
+| 22 | Black sword | `BlackSword` | Unreviewed | — |
+| 22 | Long bow/arrow | `LongBow`, `Arrow` | Unreviewed | FOE-06 |
+| 22 | Crossbow/bolt | `CrossBow`, `Bolt` | Unreviewed | — |
+| 22 | Shuriken | Check name | Unreviewed | — |
+| 22 | Boomerang | Check name | Unreviewed | — |
+| 22 | Spear (thrown) | `CrudeSpear` | Unreviewed | FOE-07 |
+| 22 | Net | `Net` | Unreviewed | ITEM-05 |
+| 22 | Flask | `Flask` | Unreviewed | — |
+| 22 | Black gem | `BlackGem` | Planned | G12 |
+| 22 | Gungnir (thrown) | `Gungnir` | Unreviewed | — |
+| 22 | Mjollnir (thrown) | `Mjollnir` | Unreviewed | — |
+| 22 | Knife | `FlintKnife` | Unreviewed | FOE-07 |
+
+</details>
+
+<details>
+<summary>Armor (26)</summary>
+
+| Page | Entry | Candidate identifier | Status | Related work |
+|---:|---|---|---|---|
+| 23 | War vest | `WarVest` | Unreviewed | LOST-01 |
+| 23 | Mithril mail | `MithrilMail` | Unreviewed | — |
+| 23 | Plate mail | `PlateMail` | Unreviewed | — |
+| 23 | Banded mail | `BandedMail` | Unreviewed | — |
+| 23 | Chain mail | `ChainMail` | Unreviewed | — |
+| 23 | Scale mail | `ScaleMail` | Unreviewed | — |
+| 23 | Leather armor | `LeatherArmor` | Unreviewed | — |
+| 23 | Helm of knowledge | `KnowledgeHelm` | Unreviewed | — |
+| 23 | Disperser helm | `DisperserHelm` | Unreviewed | — |
+| 23 | Helmet | `Helmet` | Unreviewed | — |
+| 23 | Blazing cape | `BlazingCape` | Unreviewed | LOST-05, LOST-06 |
+| 23 | Silver mantle | `SilverMantle` | Planned | G18 |
+| 23 | Holocaust cloak | `HolocaustCloak` | Unreviewed | — |
+| 23 | Grey cloak | `GreyCloak` | Unreviewed | — |
+| 23 | Mirror shield | `MirrorShield` | Unreviewed | — |
+| 23 | Smooth shield | `SmoothShield` | Unreviewed | — |
+| 23 | Iron shield | `IronShield` | Unreviewed | — |
+| 23 | Crystal gloves | `CrystalGloves` | Unreviewed | LOST-01 |
+| 23 | Norse boots | `NorseBoots` | Unreviewed | LOST-01 |
+| 23 | Gauntlets | `Gauntlets` | Unreviewed | — |
+| 23 | Leather boots | `LeatherBoots` | Unreviewed | — |
+| 23 | Greaves | `Greaves` | Unreviewed | — |
+| 23 | Bracers | `Bracers` | Unreviewed | — |
+| 23 | Gorget | `Gorget` | Unreviewed | — |
+| 23 | Golden togs | `GoldenTogs` | Unreviewed | — |
+| 23 | Chin strap | `ChinStrap` | Unreviewed | — |
+
+</details>
+
+<details>
+<summary>Food (17)</summary>
+
+| Page | Entry | Candidate identifier | Status | Related work |
+|---:|---|---|---|---|
+| 24 | Food ration | `FoodRation` | Unreviewed | — |
+| 24 | Urn | `Urn` | Unreviewed | — |
+| 24 | Clay lump | `ClayLump` | Unreviewed | CURE-06 |
+| 24 | Strange herb | `StrangeHerb` | Unreviewed | [Vid River meal](gameplay-test-matrix.md#sveins-uninterrupted-victory) |
+| 24 | Magic cookie | `MagicCookie` | Unreviewed | — |
+| 24 | Speckled growth | `SpeckledGrowth` | Unreviewed | — |
+| 24 | Gnarled root | `GnarledRoot` | Unreviewed | — |
+| 24 | Red mushroom | `RedMushroom` | Unreviewed | — |
+| 24 | White mushroom | `WhiteMushroom` | Unreviewed | — |
+| 24 | Mottled mushroom | `MottledMushroom` | Unreviewed | — |
+| 24 | Black mushroom | `BlackMushroom` | Unreviewed | — |
+| 24 | Yellow mushroom | `YellowMushroom` | Unreviewed | — |
+| 24 | Green mushroom | `GreenMushroom` | Unreviewed | — |
+| 24 | Spongy mass | `SpongyMass` | Unreviewed | — |
+| 24 | Skeleton | Check name | Unreviewed | — |
+| 24 | Bleached root | `BleachedRoot` | Unreviewed | — |
+| 24 | Green lump | `GreenLump` | Unreviewed | — |
+
+</details>
+
+<details>
+<summary>Corpses as food (101)</summary>
+
+| Page | Entry | Candidate identifier | Status | Related work |
+|---:|---|---|---|---|
+| 24 | Anssk | `Anssk` | Unreviewed | — |
+| 24 | Basilisk | `Basilisk` | Planned | G09 |
+| 24 | Bear | `Bear` | Unreviewed | — |
+| 24 | Bloodslug | `Bloodslug` | Unreviewed | — |
+| 24 | Blur | `Blur` | Unreviewed | — |
+| 24 | Borgon vile | `BorgonVile` | Unreviewed | — |
+| 24 | Breleor | `Breleor` | Unreviewed | — |
+| 25 | Brown bat | `BrownBat` | Unreviewed | FOOD-01 |
+| 25 | Chameleon | `Chameleon` | Unreviewed | — |
+| 25 | Charred wraith | Check name | Unreviewed | — |
+| 25 | Cockatrice | `Cockatrice` | Planned | G09 |
+| 25 | Corpse | `Corpse` | Unreviewed | — |
+| 25 | Draugr | `Draugr` | Unreviewed | — |
+| 25 | Dreg | `Dreg` | Unreviewed | — |
+| 25 | Dwarf | `Dwarf` | Unreviewed | — |
+| 25 | Edgewort | `Edgewort` | Unreviewed | — |
+| 25 | Elgar | `Elgar` | Unreviewed | — |
+| 25 | Elle giant | `ElleGiant` | Unreviewed | — |
+| 25 | Enchantress | `Enchantress` | Unreviewed | — |
+| 25 | Faleryn | `Faleryn` | Unreviewed | — |
+| 25 | Fire dragon | `FireDragon` | Unreviewed | FOOD-02 |
+| 25 | Fire giant | `FireGiant` | Unreviewed | — |
+| 25 | Frost bat | `FrostBat` | Unreviewed | — |
+| 25 | Fyleisch | `Fyleisch` | Unreviewed | — |
+| 25 | Gas ball | `GasBall` | Unreviewed | — |
+| 25 | Giant squid | `GiantSquid` | Unreviewed | — |
+| 25 | Gibberer | `Gibberer` | Unreviewed | — |
+| 25 | Glard | `Glard` | Unreviewed | — |
+| 25 | Gnome | `Gnome` | Unreviewed | — |
+| 25 | Gorm | `Gorm` | Unreviewed | — |
+| 25 | Hatchetfish | `Hatchetfish` | Unreviewed | — |
+| 25 | Hel dragon | `HelDragon` | Unreviewed | — |
+| 25 | Hill giant | `HillGiant` | Unreviewed | — |
+| 25 | Homunculus | `Homunculus` | Unreviewed | — |
+| 25 | Hrygar | `Hrygar` | Unreviewed | — |
+| 25 | Human | Check name | Unreviewed | — |
+| 25 | Ice dragon | `IceDragon` | Unreviewed | — |
+| 25 | Ice sphere | `IceSphere` | Unreviewed | — |
+| 25 | Imp | `Imp` | Unreviewed | — |
+| 25 | Iridorn | `Iridorn` | Unreviewed | — |
+| 25 | Ivy creeper | `IvyCreeper` | Unreviewed | — |
+| 25 | Jacchus | `Jacchus` | Unreviewed | — |
+| 25 | Jagrèdin | `Jagredin` | Unreviewed | — |
+| 25 | Kalvin | `Kalvin` | Unreviewed | — |
+| 25 | Knell bird | `KnellBird` | Unreviewed | — |
+| 25 | Knilb | `Knilb` | Planned | G10 |
+| 25 | Kobold | `Kobold` | Unreviewed | — |
+| 25 | Lacunar | `Lacunar` | Unreviewed | — |
+| 25 | Lorkesth | `Lorkesth` | Unreviewed | — |
+| 25 | Lower dwarf | `LowerDwarf` | Unreviewed | — |
+| 25 | Migdnart | `Migdnart` | Unreviewed | — |
+| 25 | Minion | `Minion` | Unreviewed | — |
+| 25 | Moleman | `Moleman` | Unreviewed | — |
+| 25 | Morph | `Morph` | Unreviewed | — |
+| 26 | Mudman | `Mudman` | Unreviewed | — |
+| 26 | Nidslacr | `Nidslacr` | Unreviewed | — |
+| 26 | Nymph | `Nymph` | Planned | G10 |
+| 26 | Ogre | `Ogre` | Unreviewed | — |
+| 26 | Orc | `Orc` | Unreviewed | — |
+| 26 | Pale moss | `PaleMoss` | Unreviewed | — |
+| 26 | Pelgrat | `Pelgrat` | Unreviewed | — |
+| 26 | Phantom asp | `PhantomAsp` | Unreviewed | — |
+| 26 | Phausq | `Phausq` | Unreviewed | — |
+| 26 | Preden | `Preden` | Unreviewed | — |
+| 26 | Pulpy tissue | Check name | Unreviewed | — |
+| 26 | Pyrta ath | `PyrtaAth` | Unreviewed | — |
+| 26 | Qivuit | `Qivuit` | Unreviewed | — |
+| 26 | Ramapith | `Ramapith` | Unreviewed | — |
+| 26 | Rat | `Rat` | Unreviewed | — |
+| 26 | Raven | `Raven` | Unreviewed | — |
+| 26 | Retchweed | `Retchweed` | Unreviewed | — |
+| 26 | Rock giant | `RockGiant` | Unreviewed | — |
+| 26 | Rodent | Check name | Unreviewed | — |
+| 26 | Ruxicon | `Ruxicon` | Unreviewed | — |
+| 26 | Sandiff | `Sandiff` | Unreviewed | — |
+| 26 | Secitt | `Secitt` | Unreviewed | — |
+| 26 | Sentinel | `Sentinel` | Unreviewed | — |
+| 26 | Serpent | `Serpent` | Unreviewed | — |
+| 26 | Shade | `Shade` | Unreviewed | — |
+| 26 | Shadow dog | `ShadowDog` | Unreviewed | — |
+| 26 | Slinn | `Slinn` | Unreviewed | — |
+| 26 | Stalker | `Stalker` | Unreviewed | — |
+| 26 | Stun jelly | `StunJelly` | Unreviewed | — |
+| 26 | Stun worm | `StunWorm` | Unreviewed | — |
+| 26 | Troll | `Troll` | Unreviewed | — |
+| 26 | Ull | `Ull` | Unreviewed | — |
+| 26 | Vanisher | `Vanisher` | Unreviewed | — |
+| 26 | Watcher | Check name | Unreviewed | — |
+| 26 | Werewolf | `Werewolf` | Unreviewed | — |
+| 26 | Wier | `Wier` | Unreviewed | — |
+| 26 | Wight | `Wight` | Unreviewed | — |
+| 26 | Wild boar | `WildBoar` | Unreviewed | — |
+| 26 | Wild dog | `WildDog` | Unreviewed | — |
+| 26 | Wood dwarf | `WoodDwarf` | Unreviewed | — |
+| 26 | Wraith | `Wraith` | Unreviewed | — |
+| 26 | Wyvern | `Wyvern` | Unreviewed | — |
+| 26 | Xyxort | `Xyxort` | Unreviewed | — |
+| 26 | Yapok | `Yapok` | Unreviewed | — |
+| 26 | Yeti | `Yeti` | Unreviewed | — |
+| 26 | Zardon | `Zardon` | Unreviewed | — |
+| 26 | Zombie | Check name | Unreviewed | — |
+
+</details>
+
+<details>
+<summary>Scrolls (22)</summary>
+
+| Page | Entry | Candidate identifier | Status | Related work |
+|---:|---|---|---|---|
+| 27 | Blessing | `Scroll_Blessing` | Unreviewed | — |
+| 27 | Destruction | `Scroll_Destruction` | Unreviewed | — |
+| 27 | Traveling | `Scroll_Traveling` | Unreviewed | FOOD-01 |
+| 27 | Dispel hex | `Scroll_DispelHex` | Unreviewed | — |
+| 27 | Twelve gates | `Scroll_TwelveGates` | Unreviewed | — |
+| 27 | Flame | `Scroll_Flame` | Unreviewed | — |
+| 27 | Switch bodies | `Scroll_BodiesSwitch` | Planned | G07 |
+| 28 | Extinction | `Scroll_Extinction` | Planned | G20 |
+| 28 | Identification | `Scroll_Identification` | Unreviewed | — |
+| 28 | Knowledge | `Scroll_Knowledge` | Unreviewed | SKILL-04 |
+| 28 | Time stop | `Scroll_TimeStop` | Planned | G05 |
+| 29 | Summoning | `Scroll_Summoning` | Unreviewed | — |
+| 29 | Recharging | `Scroll_Recharging` | Unreviewed | WAND-03 to WAND-07 |
+| 29 | Pure evil | `Scroll_PureEvil` | Unreviewed | — |
+| 29 | Alliance | `Scroll_Alliance` | Unreviewed | — |
+| 30 | Trap generation | `Scroll_TrapGeneration` | Unreviewed | LAND-13, [last pit rule](gameplay-rules.md), [#110](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/110) |
+| 30 | Enchantment | `Scroll_Enchantment` | Unreviewed | ITEM-01, ITEM-05 |
+| 30 | Wonder | `Scroll_Wonder` | Unreviewed | — |
+| 30 | Recall | `Scroll_Recall` | Unreviewed | LAND-02, SPELL-01 |
+| 31 | Cartography | `Scroll_Cartography` | Planned | G04, G21 |
+| 31 | Transport | `Scroll_Transport` | Unreviewed | — |
+| 31 | Lava strike | `Scroll_LavaStrike` | Unreviewed | — |
+
+</details>
+
+<details>
+<summary>Potions (34)</summary>
+
+| Page | Entry | Candidate identifier | Status | Related work |
+|---:|---|---|---|---|
+| 31 | Strength | `Potion_Strength` | Unreviewed | — |
+| 31 | Experience | `Potion_Experience` | Unreviewed | — |
+| 31 | Rejuvenation | `Potion_Rejuvenation` | Unreviewed | MIX-02, CURE-05 |
+| 31 | Paralysis | `Potion_Paralysis` | Unreviewed | — |
+| 31 | Speed | `Potion_Speed` | Unreviewed | — |
+| 31 | Mead | `Potion_Mead` | Unreviewed | WAND-07, [travel to Vigrid](gameplay-test-matrix.md#sveins-uninterrupted-victory) |
+| 32 | Curing | `Potion_Curing` | Unreviewed | CURE-01 to CURE-04 |
+| 32 | Venom | `Potion_Venom` | Unreviewed | — |
+| 32 | Contamination | `Potion_Contamination` | Unreviewed | — |
+| 32 | Holy water | `Potion_HolyWater` | Unreviewed | — |
+| 32 | Translucence | `Potion_Translucence` | Unreviewed | — |
+| 32 | Phasing | `Potion_Phasing` | Unreviewed | TRAP-02 |
+| 32 | Blindness | `Potion_Blindness` | Unreviewed | — |
+| 32 | Constitution | `Potion_Constitution` | Unreviewed | — |
+| 32 | Depredation | `Potion_Depredation` | Unreviewed | — |
+| 32 | Soul seeking | `Potion_SoulSeeking` | Unreviewed | — |
+| 32 | Hallucination | `Potion_Hallucination` | Unreviewed | — |
+| 33 | Scaling | `Potion_Scaling` | Unreviewed | — |
+| 33 | Endurance | `Potion_Endurance` | Unreviewed | MIX-01 |
+| 33 | Lycanthropy | `Potion_Lycanthropy` | Unreviewed | — |
+| 33 | Drinking water | `Potion_DrinkingWater` | Unreviewed | MIX-07 |
+| 33 | Restore magic | `Potion_RestoreMagic` | Unreviewed | SPELL-02, SPELL-03 |
+| 33 | Raise magic | `Potion_RaiseMagic` | Unreviewed | SPELL-02 |
+| 33 | Geology | `Potion_Geology` | Unreviewed | SKILL-02 |
+| 33 | Mystery | `Potion_Mystery` | Unreviewed | — |
+| 33 | Music | `Potion_Music` | Unreviewed | SKILL-03 |
+| 33 | Animation | `Potion_Animation` | Unreviewed | SKILL-06, SKILL-07 |
+| 33 | Heat | `Potion_Heat` | Unreviewed | — |
+| 34 | Switch dimension | `Potion_DimensionSwitch` | Unreviewed | — |
+| 34 | Transformation | `Potion_Transformation` | Unreviewed | FORM-03, FORM-10, FORM-11, SKILL-05, [form rules](gameplay-rules.md), [#102](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/102) |
+| 34 | Precognition | `Potion_Precognition` | Unreviewed | — |
+| 34 | Diagnosis | `Potion_Diagnosis` | Unreviewed | SKILL-01, SKILL-05 |
+| 34 | Invulnerability | `Potion_Invulnerability` | Unreviewed | FOE-09, FOE-10, [#106](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/106) |
+| 34 | Second life | `Potion_SecondLife` | Unreviewed | MIX-03, MIX-04, [#106](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/106) |
+
+</details>
+
+<details>
+<summary>Wands (24)</summary>
+
+| Page | Entry | Candidate identifier | Status | Related work |
+|---:|---|---|---|---|
+| 34 | Fire | `Wand_Fire` | Unreviewed | WAND-01, WAND-02 |
+| 34 | Displacement | `Wand_Displacement` | Unreviewed | — |
+| 34 | Armoring | `Wand_Armoring` | Unreviewed | — |
+| 34 | Deanimation | `Wand_Deanimation` | Unreviewed | — |
+| 34 | Ice | `Wand_Ice` | Unreviewed | — |
+| 34 | Cancellation | `Wand_Cancellation` | Planned | G18 |
+| 35 | Evocation | `Wand_Evocation` | Unreviewed | — |
+| 35 | Death | `Wand_Death` | Planned | G17 |
+| 36 | Hastening | `Wand_Hastening` | Unreviewed | WAND-06 |
+| 36 | Polymorph | `Wand_Polymorph` | Unreviewed | FORM-01 to FORM-03, FORM-09 |
+| 36 | Wands | `Wand_Wands` | Unreviewed | — |
+| 36 | Annihilation | `Wand_Annihilation` | Unreviewed | — |
+| 36 | Wishing | `Wand_Wishing` | Unreviewed | WISH-01 to WISH-04 |
+| 38 | Healing | `Wand_Healing` | Unreviewed | — |
+| 38 | Transmutation | `Wand_Transmutation` | Unreviewed | — |
+| 38 | Stoning | `Wand_Stoning` | Unreviewed | — |
+| 38 | Flaying | `Wand_Flaying` | Unreviewed | — |
+| 38 | Restoration | `Wand_Restoration` | Unreviewed | FORM-03, FORM-10, FORM-11, SKILL-05, [#102](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/102) |
+| 38 | Chaos | `Wand_Chaos` | Unreviewed | — |
+| 39 | Light | `Wand_Light` | Unreviewed | — |
+| 39 | Sleep | `Wand_Sleep` | Unreviewed | — |
+| 39 | Trap detection | `Wand_TrapDetection` | Unreviewed | — |
+| 39 | Amusement | `Wand_Amusement` | Unreviewed | — |
+| 39 | Tunneling | `Wand_Tunneling` | Planned | G06 |
+
+</details>
+
+<details>
+<summary>Rings (17)</summary>
+
+| Page | Entry | Candidate identifier | Status | Related work |
+|---:|---|---|---|---|
+| 39 | Protection | `Ring_Protection` | Unreviewed | — |
+| 39 | Agility | `Ring_Agility` | Unreviewed | — |
+| 39 | Relocation | `Ring_Relocation` | Planned | G10 |
+| 40 | Locus mastery | `Ring_LocusMastery` | Unreviewed | — |
+| 40 | Ashes | `Ring_Ashes` | Unreviewed | LAND-05, LAND-06 |
+| 40 | Immunity | `Ring_Immunity` | Unreviewed | — |
+| 40 | Insulation | `Ring_Insulation` | Unreviewed | LAND-04 |
+| 40 | Regeneration | `Ring_Regeneration` | Unreviewed | BUILD-01 |
+| 40 | Third sight | `Ring_ThirdSight` | Unreviewed | — |
+| 41 | Crystal skin | `Ring_CrystalSkin` | Unreviewed | — |
+| 41 | Invisibility | `Ring_Invisibility` | Unreviewed | — |
+| 41 | Soul trapping | `Ring_SoulTrapping` | Planned | GOD-01, G02, G12 |
+| 41 | Genesis | `Ring_Genesis` | Unreviewed | — |
+| 41 | Famine | `Ring_Famine` | Planned | G13 |
+| 41 | Draining | `Ring_Draining` | Planned | G13 |
+| 41 | Purity and luck | `Ring_Luck` | Unreviewed | — |
+| 41 | Delusion | `Ring_Delusion` | Unreviewed | — |
+
+</details>
+
+<details>
+<summary>Tools and other objects (23)</summary>
+
+| Page | Entry | Candidate identifier | Status | Related work |
+|---:|---|---|---|---|
+| 42 | Orb of imprisoning | `ImprisoningOrb` | Unreviewed | — |
+| 42 | Wooden flute | `WoodenFlute` | Unreviewed | — |
+| 42 | Tongs | `Tongs` | Unreviewed | — |
+| 42 | Empty vial | `Vial` | Unreviewed | MIX-07 |
+| 42 | Ocarina | `Ocarina` | Unreviewed | LAND-09 |
+| 42 | Anvil | `Anvil` | Unreviewed | GOD-06, ITEM-05 |
+| 43 | Green stone | `GreenStone` | Unreviewed | — |
+| 43 | Pick axe | `PickAxe` | Planned | G06 |
+| 43 | Disruption horn | `DisruptionHorn` | Planned | G15 |
+| 43 | Statues, boulders, blue rocks | `Boulder`, `BlueRock` | Unreviewed | — |
+| 43 | Dwarven arm | `DwarvenArm` | Planned | GOD-06, G04 |
+| 43 | Skidbladnir | `Skidbladnir` | Unreviewed | — |
+| 43 | Red bag | `RedBag` | Planned | ITEM-03, G03, G14 |
+| 43 | Lodestone | `Lodestone` | Unreviewed | — |
+| 44 | Grappling hook | `GrapplingHook` | Unreviewed | TRAP-01 |
+| 44 | Diamond needle | `DiamondNeedle` | Unreviewed | — |
+| 44 | Gjall | `Gjall` | Unreviewed | GOD-08 to GOD-10 |
+| 44 | Stylus | `Stylus` | Unreviewed | SHOP-03, BUILD-03 |
+| 44 | Origami figures | Check name | Planned | G16 |
+| 44 | Cubes | `BlueCube`, `GreyCube`, `OrangeCube` | Unreviewed | — |
+| 44 | Lazlul's rope | `LazlulRope` | Planned | G06 |
+| 45 | Black gem | `BlackGem` | Planned | G12 |
+| 45 | Ingot | `Ingot` | Unreviewed | — |
+
+</details>
+
+<details>
+<summary>Skills and powers (33)</summary>
+
+| Page | Entry | Candidate identifier | Status | Related work |
+|---:|---|---|---|---|
+| 47 | Acute senses | Check name | Unreviewed | — |
+| 47 | Alchemy | `Sk_Alchemy` | Unreviewed | MIX-01 to MIX-09 |
+| 47 | Animation | `Sk_Animation` | Unreviewed | SKILL-06, SKILL-07 |
+| 47 | Cartography | `Sk_Cartography` | Planned | G04 |
+| 47 | Diagnosis | `Sk_Diagnosis` | Unreviewed | SKILL-01, SKILL-05 |
+| 47 | Dimension travel | `Sk_DimensionTravel` | Unreviewed | — |
+| 47 | Embalming | `Sk_Embalming` | Unreviewed | — |
+| 47 | Fennling | `Sk_Fennling` | Unreviewed | — |
+| 47 | Fire vision | `Sk_FireVision` | Unreviewed | — |
+| 47 | Fletching | `Sk_ArrowMake` | Unreviewed | — |
+| 47 | Golem shaping | `Sk_GolemCreation` | Unreviewed | — |
+| 47 | Heat radiation | `Sk_HeatRadiation` | Unreviewed | — |
+| 47 | Husbandry | `Sk_Husbandry` | Unreviewed | — |
+| 47 | Identification | `Ab_Identification` | Unreviewed | — |
+| 47 | Ironworking | `Sk_Ironworking` | Unreviewed | — |
+| 47 | Levitation | `Ab_Levitation` | Planned | G06 |
+| 47 | Master of weaponry | Check name | Unreviewed | — |
+| 47 | Mind control | `Sk_MindControl` | Unreviewed | — |
+| 47 | Musical acuity | `Ab_MusicalAcuity` | Unreviewed | SKILL-03 |
+| 47 | Origami | Check name | Planned | G16 |
+| 47 | Precognition | `Sk_Precognition` | Unreviewed | — |
+| 47 | Psionics | `Sk_PsiBlast` | Unreviewed | — |
+| 47 | Relocation | `Sk_Relocation` | Unreviewed | — |
+| 47 | Sixth sense | `Ab_SixthSense` | Unreviewed | — |
+| 47 | Slave usage | `Sk_SlaveUse` | Unreviewed | — |
+| 47 | Spellcasting | `Sk_Spellcasting` | Planned | SPELL-01 to SPELL-04, G19 |
+| 47 | Swimming | `Ab_Swimming` | Unreviewed | SKILL-04 |
+| 47 | Taming | `Sk_Taming` | Unreviewed | — |
+| 47 | Telepathy | `Ab_Telepathy` | Unreviewed | — |
+| 47 | Terraforming | `Sk_Terraforming` | Unreviewed | SKILL-02 |
+| 47 | Throwing skills | Check name | Unreviewed | — |
+| 47 | Ventriloquism | `Sk_Ventriloquism` | Unreviewed | — |
+| 47 | Writing | `Sk_Writing` | Unreviewed | SHOP-03, BUILD-03 |
+
+</details>
+
+## Catalog reconciliation
+
+A match by name is provisional. Verify aliases against the [items](fixtures/catalogs/items.json), [creatures](fixtures/catalogs/creatures.json), [skills](../project/Game/Types/SkillID.cs) and [abilities](../project/Game/Types/AbilityID.cs). Treat a corpse and a living creature separately. Compare the [effect catalog](fixtures/catalogs/effects.json) against actual actions, including effects without a corresponding item.
+
+These entries have no candidate in the initial heading lists. Search prose, alternate spellings and grouped entries before classifying anything as unique to the remake. Remove a name below when it has a row or an explicit disposition. Random generation placeholders are excluded.
+
+### Items
+
+`Amulet_Infravision`, `Clover`, `Coin`, `DeadBody`, `DemonBane`, `DragonSlay`, `Gem_Diamond`, `Gem_Emerald`, `Gem_Ruby`, `Gem_Sapphire`, `GlassOcarina`, `Gypsum`, `Mint`, `Mummy`, `PaperFunnel`, `Phosphor`, `PlatinumAnvil`, `RingMail_1`, `RingMail_2`, `Salt`, `Scroll_Diary`, `SerpentSword`, `Shield_1`, `Shield_2`, `Shield_3`, `Sulphur`, `Sword_1`, `Sword_2`, `Sword_3`, `Sword_4`, `Torch`, `WayBread`
+
+### Creatures
+
+`Agnar`, `Alchemist`, `Balder`, `Blacksmith`, `Conjurer`, `Denizen`, `Fenrir`, `Freyr`, `Funnel`, `Garm`, `Guardsman`, `Haddingr`, `Heimdall`, `Hobjoi`, `Jarl`, `Jormungand`, `Ketill`, `LavaFlow`, `LiveRock`, `Loki`, `Merchant`, `MudFlow`, `Norseman`, `Odin`, `Oldman`, `Sage`, `SandForm`, `ShopKeeper`, `Slywert`, `Snake`, `Surtr`, `Thor`, `Thorgrim`, `Tyr`, `Viking`, `WateryForm`, `Woodsman`
+
+### Linked effects
+
+These comparisons cover particular uses of each [effect](fixtures/catalogs/effects.json). Other sources and targets need their own controls.
+
+| ID | Effect | Observed comparison |
+|---|---|---|
+| 82 | `eid_TrapGeneration` | LAND-13 covers the last Grynr pit, a second replacement, two ways to reveal the pit and the final Eye cost. |
+| 92 | `eid_Transformation` | FORM-03 and FORM-11 compare a dose from the pack with one on the restricted hero’s tile. Each consumes a turn and leaves a vial. |
+| 105 | `eid_Restoration` | FORM-10 spends one charge after multiple changes. Manual pickup is required even after reload. |
+| 149 | `eid_Hillgiant_Crush` | SKILL-05 checks the hero’s borrowed attack. FOE-09 and FOE-10 cover the separate enemy attack defect in #106. |
+
+### Remaining effect review
+
+Match each effect ID to the command, item, creature or terrain that triggers it. Record the effect ID next to the relevant comparison. Check source, target, immunity, resource cost and persistence. Record unused IDs or effects without a guide counterpart separately.

@@ -1,6 +1,6 @@
 # Strategy guide experiments
 
-Use this register to choose work, run related tests and see what is still unverified. Printed page numbers come from the [local guide](strategy-guide-tests.md), two pages behind the PDF viewer. The introduction on p. 1 sets context. The register samples the playable material on pp. 2–64. A page reference identifies an idea, never a claim that the whole page passes.
+See the [coverage register](guide-coverage.md) for test groups and chapter review. Use this register to choose work, run related tests and see what is still unverified. Printed page numbers come from the [local guide](strategy-guide-tests.md), two pages behind the PDF viewer. The introduction on p. 1 sets context. The register samples the playable material on pp. 2–64. A page reference identifies an idea, never a claim that the whole page passes.
 
 ```sh
 python3 dev_info/guide_cases.py --check
@@ -84,7 +84,9 @@ The Weird Fume is adjacent and the engine seed selects the growth outcome. This 
 | FORM-06 | 36,48 | polymorph wands | Force a Rat instead. Check the same items on the guard’s tile after reload, including the curse and three restoration charges. | RayTests.Polymorph_RatDropsPackWithoutWornBonusesAfterReload |
 | FORM-07 | 62-63 | polymorph quests | Save Thokk as a werewolf in another field. Verify her return after expiry and the occupant of her original tile. | ProwlingEffectsTests.SavedWerewolf_ExpiresLikeUninterruptedThokkInAnotherField |
 | FORM-08 | 48,62 | polymorph anatomy | Stage lycanthropy with a cursed mace and Ashes ring. Check bare stats, ground ownership, pickup, reload and the curse after re-equipping. Viking and werewolf have the same listed weight. | LycanthropyEffectsTests.Lycanthropy_DropsCursedGearWithoutRestoringItsBonusesAfterReload |
-| FORM-09 | 34-36,48 | polymorph wands | Aim a supplied Polymorph wand at the caster’s tile. Check the charge before the target answer, one turn, XP, tile occupancy and reload. Player form remains under #102. | RayTests.Polymorph_AimingAtPlayerTileSpendsOneChargeAndCanReload |
+| FORM-09 | 34-36,48 | polymorph wands | Aim a supplied Polymorph wand at the caster’s tile. Check the charge before the target answer, one turn, XP, tile occupancy and reload. The caster stays human. | RayTests.Polymorph_AimingAtPlayerTileSpendsOneChargeAndCanReload |
+| FORM-10 | 34,38,48 | polymorph anatomy wands equipment | Drop food before drinking. Compare a Hill Giant’s gear with the Ice Dragon’s drops. Restore one tile away for one charge. Reload, return and recover the original bag and cursed gear. | TransformationTests.WieldedRestoration_RepeatedChangesKeepDropsOnOriginalTileUntilPickup |
+| FORM-11 | 34,38 | polymorph wands | As an Ice Dragon, try the dropped Curing potion and a second Transformation dose. Check the wielded wand and the cost of changing form again. | TransformationTests.RestrictedForm_DrinksDroppedSecondDose_ProtectsOnlyWieldedWand |
 | FOE-01 | 2-5,13-17,63 | combat remedies | Compare the cockatrice special with petrification resistance active. | CreatureSpecialsTests.CockatriceGaze_RespectsPetrifyResist |
 | FOE-02 | 2-5,13-17,63 | combat remedies | Repeat the gaze without resistance and check stoning. | CreatureSpecialsTests.CockatriceGaze_AppliesStoning |
 | FOE-03 | 6-12,13-17 | combat powers | Compare adjacent breath, a blocked ray and a resistant target across dragon types. Record hit tiles separately from damage. | RayTests.DragonBreath_StopsAtTreesAndPassesThroughResistantCreatures |
@@ -167,6 +169,8 @@ For each location compare preparation, safe arrival, the objective and an escape
 | GOD-11 | 57-59 | quests combat classes | Repeat a chosen route with different professions. Compare earned solutions, consumables, turns and surviving allies. | Next |
 | GOD-12 | 3,58 | quests combat scrolls | Bless or enchant the equipped mace, reload and attack Aspenth. Check the refusal, then defeat him with a Runesword and collect Gjall. | ArtifactRouteTests.Aspenth_RejectsBlessedAndEnchantedMacesAfterReload |
 | GOD-13 | 57 | quests locations | Stage the Temple entry and move Agnar into view. Seek Ketill first, return using the earlier sighting and collect Gungnir after all three sacrifices. | SacrificeRouteTests.TempleScout_RemembersAgnarWhileLookingForKetill |
+| GOD-14 | 57,59 | quests locations | Release one captive first, then sacrifice the other two. Compare GOD-04 and GOD-05. Track each captive, surviving Vidurs, available spears, turns and the quest journal across reload. | Next |
+| GOD-15 | 57,59 | quests locations | Reverse GOD-14 using the same captives. Sacrifice two before releasing one. Count spears and check whether Odin accepts a delivery once, including after reload. | Next |
 
 ## Discoverable combinations
 

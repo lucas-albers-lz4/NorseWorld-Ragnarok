@@ -367,8 +367,8 @@ Known discrepancies / limits
 - Java getSaveFile() embeds a Windows-style path separator in the string
   (…\\save/rgame_N.rgp). C# uses Path.Combine (Linux-safe). The version check
   compares the shared 1.21 baseline. It does not cover the fork's terrain
-  extensions or player format 1.23, which stores item prefixes and the
-  speed bonus of a worn Quickening amulet. See test-harness.txt.
+  extensions, player format 1.23 (item prefixes and the worn Quickening
+  roll) or 1.24 (active potion form). See test-harness.txt.
 - Worldgen / RNG differ (Java threading vs C#); same seed ≠ same map.
 - C# --oldman walks from a saved village and clears the forest in the
   engine. SDL verifies the reward and reload. The Java quest remains open. See gameplay-test-matrix.md.

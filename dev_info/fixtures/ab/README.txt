@@ -5,7 +5,7 @@ Requires:     ./dev_info/fetch-java-dist.sh
 
 differential-report.json — per-check pass/fail from language SHA, RGF constants,
 seven Java/C# turn-eligibility cases, four speed traces, three recovery
-traces, four shop price traces, two movement traces, one Phasing trace,
+traces, four shop price traces, two movement traces, one space step, one Phasing trace,
 one Transformation potion dispatch trace, one Confusion expiry trace, one confused Trap Generation trace,
 three last-pit traces in Grynr Halls,
 two melee calculations, four shooting traces, two throw boundaries,
@@ -21,9 +21,14 @@ For #102 a bare Viking uses one normal Transformation potion. Both probes
 temporarily replace the transformation procedure with an observer and
 restore it in finally. Expect one call with the Viking and potion, normal
 state, use mode and a valid extension with no monster ID. The potion is
-consumed and a vial appears. This checks dispatch only. Both unmodified
-handlers log an error reading the missing ID. The trace does not exercise
-the handler, change form, advance the world or test restoration.
+consumed and a vial appears. This checks dispatch only. The Java v0.11 handler and
+the old C# handler logged errors on the absent ID. TransformationTests
+separately exercises the C# potion choices, real turns and restoration.
+
+For #96 place a bare Viking at (2,2) beside space at (3,2) on flat
+Midgard. Both engines permit manual entry. Only C# rejects the automatic
+step while grounded. Both return the step with Levitation. This query
+does not move the actor. FortressPathTests covers falls and forced turns.
 
 The recovery traces start at strength 12, HP 7 of 10 and MP 0 of 5.
 Read current HP/MP before and after each of four direct recovery calls.
@@ -85,10 +90,11 @@ The Grynr Halls traces (#110) stage a flat Grynr Halls field with a single
 small pit at (26,7). A Viking at (27,8) with one Eye reads a normal Trap
 Generation scroll with the local RNG seeded (Java 96, C# 14). Both engines
 replace the final socket with a discovered door trap. The cleared variant
-then reads another scroll while confused and clears the trap to floor.
-Dropping the Eye at (26,7) in either variant leaves it on the ground with
-no hammer. In a fresh control with the small pit still present, the drop
-consumes the Eye and spawns Mjollnir at (26,7). Each checkpoint records the
+reads a second scroll while confused. Java clears the trap to floor and
+the Eye stays on the ground. C# restores the pit and the Eye produces
+Mjollnir. Both engines leave the Eye on an uncleared trap when the
+driver places the Viking directly, bypassing entry effects. Both turn
+the Eye into Mjollnir in the untouched pit control. Each checkpoint records the
 target foreground, trap status, whether a trap is visible, open pits, carried
 scrolls and Eyes, and the ground positions of any Eye and hammer. These traces
 use direct item calls with no action turns, movement traps or save/load.

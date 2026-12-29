@@ -4,16 +4,22 @@ This page records deliberate choices that affect how people play. **Approved** r
 
 ## Approved
 
+### Invulnerability and Hill Giant Crush [#106](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/106)
+
+Crush is a physical attack. While Invulnerability is active, Crush deals no damage and leaves Second Life available. The protection timer runs normally. Fever and unrelated hazards keep their existing effects.
+
+## Published
+
 ### Transformation potions [#102](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/102)
 
-Drinking a potion gives the hero a random form from a selection of powerful creatures. The hero gains the form’s physical attributes, powers and defenses while keeping earned experience, learned skills, companions and quest progress. Another potion rolls a new form. A Wand of Restoration returns the hero to their original form, even after several changes and a reload.
+Drinking a potion gives the hero a random form from a selection of powerful creatures. The hero gains the form’s physical attributes, powers and defenses while keeping earned experience, learned skills, companions and quest progress. Another potion rolls a different eligible form if one is available. A Wand of Restoration returns the hero to their original form, even after several changes and a reload.
 
 Preparation matters because the new body may be unable to carry everything.
 
 - Items set down beforehand stay where the hero left them.
 - Compatible gear stays equipped. Incompatible gear falls to the ground and stops granting its bonuses. Curses persist.
 - A form that can carry the backpack keeps it. Otherwise the pack drops with its contents intact.
-- A **wielded Wand of Restoration** stays usable even if the form cannot handle other items.
+- An Ice Dragon can use a **wielded Wand of Restoration** and drink another Transformation potion on its tile. The hero needs a charged Wand of Restoration in the left hand to become an Ice Dragon. The potion excludes this form while sailing or underwater. Restoring the hero costs one charge.
 
 Changing shape never destroys gear or severs fingers. Dropped items remain part of the world. The hero must return and pick them up, even after restoration.
 
@@ -28,12 +34,6 @@ Clearing that trap reveals the pit again, even after a reload. Recovery requires
 ### Automatic movement over open space [#96](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/96)
 
 When the game chooses a grounded hero’s steps, it takes a safe route around lethal space or stops if none exists. This applies during Insanity, which retains its other dangers. A deliberate manual step into space can still be fatal. Flying heroes can cross safely.
-
-### Invulnerability and Hill Giant Crush [#106](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/106)
-
-Crush is a physical attack. While Invulnerability is active, Crush deals no damage and leaves Second Life available. The protection timer runs normally. Fever and unrelated hazards keep their existing effects.
-
-## Published
 
 ### Starting wand charges [#97](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/97)
 
