@@ -146,6 +146,8 @@ namespace NWR.Tests.Integration
         {
             var player = game.Player;
             int waits = 0;
+            var villageVisits = new int[StaticData.FieldWidth, StaticData.FieldHeight];
+            bool askPassage = false;
             for (int i = 0; i <= 250; i++) {
                 FieldPlay.RequireControl(game);
                 var previous = player.CurrentField;
@@ -154,7 +156,14 @@ namespace NWR.Tests.Integration
                     return;
                 }
                 if (i == 250) break;
-                int dir = FieldPlay.ForestStep(player, elder);
+                // Moving villagers can keep reversing the shortest path. If we
+                // circle back repeatedly, let MoveTo request that they yield.
+                if (!askPassage && previous.LandID == GlobalVars.Land_Village &&
+                    ++villageVisits[player.PosX, player.PosY] >= 4) {
+                    askPassage = true;
+                    Console.WriteLine("Routing through occupied village tiles on turn " + player.Turn);
+                }
+                int dir = FieldPlay.ForestStep(player, elder, askPassage);
                 int turn = player.Turn;
                 // A merchant can close the shop doors around the hero.
                 if (dir == Directions.DtNone) {
