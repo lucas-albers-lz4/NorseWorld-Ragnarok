@@ -133,6 +133,51 @@ namespace NWR.Tests.Combat
         }
 
         [Test]
+        public void ShootingFromEnchantedStack_PreservesArrowBonusAndBlessing()
+        {
+            using (new SeededEngine(69))
+            using (var game = Start()) {
+                var player = game.Player;
+                player.RemoveItem(player.PrimaryWeapon);
+                player.WearItem(Supply(player, "LongBow"));
+                var arrows = Supply(player, "Arrow");
+                arrows.Count = 2;
+                arrows.State = ItemState.is_Blessed;
+                player.WearItem(arrows);
+                Enchant(player, arrows);
+                int bonus = arrows.Bonus;
+
+                // Give the rat enough HP to measure the hit without killing it.
+                var rat = TestWorld.PlaceCreatureNearPlayer(game, game.FindDataEntry("Rat").GUID);
+                Assert.IsTrue(player.IsNear(rat.Location));
+                rat.HPMax = rat.HPCur = 100;
+                var field = player.CurrentField;
+                Assert.IsNull(field.FindItem(rat.PosX, rat.PosY));
+                int dir = Directions.GetDirByCoords(player.PosX, player.PosY, rat.PosX, rat.PosY);
+                // Fix the hit and breakage rolls. Inspect the impact before the world advances.
+                using (new SeededEngine(1)) {
+                    game.DoPlayerAction(CreatureAction.caAttackShoot, dir);
+                }
+                Assert.AreSame(player, rat.LastAttacker);
+                Assert.AreEqual(1, arrows.Count);
+                Assert.IsTrue(arrows.InUse);
+                Assert.AreEqual(bonus, arrows.Bonus);
+                Assert.AreEqual(ItemState.is_Blessed, arrows.State);
+                var fired = (Item)field.FindItem(rat.PosX, rat.PosY);
+                Assert.IsNotNull(fired);
+                Assert.AreEqual("Arrow", fired.Entry.Sign);
+                Assert.AreEqual(1, fired.Count);
+                Assert.IsFalse(fired.InUse);
+                Console.WriteLine("Shot from +{0} blessed stack landed +{1} {2}, damage {3}",
+                    bonus, fired.Bonus, fired.State, 100 - rat.HPCur);
+                Assert.AreEqual(bonus, fired.Bonus);
+                Assert.AreEqual(ItemState.is_Blessed, fired.State);
+                Assert.Greater(100 - rat.HPCur, bonus);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
         public void EnchantEquippedShield_ReloadAndRemoveRestoresOriginalArmor()
         {
             using (new SeededEngine(69)) {

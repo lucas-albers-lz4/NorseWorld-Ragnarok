@@ -829,6 +829,8 @@ namespace NWR.Items
                 Result.CLSID = CLSID;
                 Result.Count = (ushort)aCount;
                 Result.Identified = Identified;
+                Result.Bonus = Bonus;
+                Result.State = State;
             }
             return Result;
         }
