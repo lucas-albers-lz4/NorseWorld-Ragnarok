@@ -4455,6 +4455,9 @@ namespace NWR.Creatures
             if (item != null) {
                 item = ((Item)Items.Extract(item));
                 acceptor.AddItem(item);
+                if (acceptor.IsPlayer) {
+                    Space.NotifyQuestPickup(item);
+                }
                 return true;
             } else {
                 return false;

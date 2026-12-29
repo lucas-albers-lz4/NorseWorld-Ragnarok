@@ -2605,13 +2605,16 @@ namespace NWR.Game
             field.PickupItem(creature, item);
 
             if (creature.IsPlayer) {
-                int num = QuestsCount;
-                for (int i = 0; i < num; i++) {
-                    Quest quest = GetQuest(i);
-                    quest.PickupItem(item);
-                }
+                NotifyQuestPickup(item);
             } else {
                 ShowText(creature, BaseLocale.Format(RS.rs_XPicksSomethingUp, new object[]{ creature.GetDeclinableName(Number.nSingle, Case.cInstrumental) }));
+            }
+        }
+
+        internal void NotifyQuestPickup(Item item)
+        {
+            for (int i = 0; i < QuestsCount; i++) {
+                GetQuest(i).PickupItem(item);
             }
         }
 

@@ -60,10 +60,11 @@ namespace NWR.Creatures.Brain
             rootTopic.Answer = BaseLocale.GetStr(RS.rs_EitriSaid) + "\"" + BaseLocale.GetStr(RS.rs_Eitri1) + "\".";
 
             TopicEntry topic = rootTopic.AddTopic();
-            topic.Condition = "player.hasItem('PlatinumAnvil')";
+            topic.Condition = "player.hasItem('PlatinumAnvil') && NPC.hasItem('DwarvenArm')";
             topic.Phrase = BaseLocale.GetStr(RS.rs_Eitri_Yes);
             topic.Answer = BaseLocale.GetStr(RS.rs_Eitri3) + " " + BaseLocale.GetStr(RS.rs_Eitri4);
-            topic.Action = "player.transferItem(NPC, 'PlatinumAnvil'); NPC.transferItem(player, 'DwarvenArm');";
+            // Recheck stock and require payment even if an old dialogue action is replayed.
+            topic.Action = "NPC.hasItem('DwarvenArm') && player.transferItem(NPC, 'PlatinumAnvil') && NPC.transferItem(player, 'DwarvenArm')";
 
             topic = rootTopic.AddTopic();
             topic.Phrase = BaseLocale.GetStr(RS.rs_Eitri_No);
