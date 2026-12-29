@@ -118,6 +118,15 @@ From the world, relaunch uses Q and Exit. Restart terminates the process
 and starts it again. Other commands include right X Y, move X Y, log,
 wait SECONDS and key KEY [KEY ...] with X names like KP_6 or ctrl+KP_6.
 
+For the vertical Tunneling check, start with a charged wand on a staged
+forest tile where the stairs were destroyed. Right-click the wand in
+inventory. Escape cancels. At the prompt, comma opens a hole down and
+period opens one up from the caves. The hero stays put. Outside the prompt
+the default keys trigger Pickup All and Wait first (#121). The private SDL
+check bound MoveDown to D and MoveUp to U. Without a loose rope or flight,
+press D and dismiss the warning with Escape or N, then try again with Y.
+U costs a turn on a failed climb. With loose rope the return succeeds.
+
 Replay a recorded session from the same starting save, replacing DIR with
 the printed directory. Commands reproduce inputs. Timing and random choices
 can still change results. Prefer a checkpoint close to a failure.

@@ -2,6 +2,12 @@
 
 [Issue #101](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/101) tracks a possible fork feature. The current game supports new characters and learning abilities. No in-play profession picker was found. Do not re-run character creation on a live save.
 
+## Owner decision and remaining questions
+
+Master the starting profession before switching. After that, return freely to mastered professions or resume one unfinished apprenticeship without losing progress. Returning to a mastered profession keeps that apprenticeship open. Finish it before starting another. Earned abilities remain usable across professions.
+
+The mastery threshold and how training progresses are undecided. This is a design decision only. Gameplay implementation remains on hold.
+
 ## What the sources establish
 
 - The supplied strategy guide, printed pp. 46–48, describes switching to learn skills, returning to Sage and eventually training as a Viking. Starting as a Sage supplies a stylus that a later trainee would need to find. It mentions extra Viking attacks at profession level 5 and a Sage writing milestone at 31.

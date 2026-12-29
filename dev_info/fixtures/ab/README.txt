@@ -440,7 +440,8 @@ Ragnarok and retains the horn before any world tick. On a Midgard wait
 the local Orc stays still while Loki takes turns in Vigrid. Place the
 hero in Vigrid. Loki pauses on the second wait and acts on the third,
 when the effect expires. Place the hero in Valhalla. On the fourth wait,
-Loki remains alive without taking another turn. Both engines agree.
+Loki remains alive in both engines. He acts in C# and pauses in Java.
+This is the intended difference for #115.
 In C# this probe runs last because it initializes the active player. It omits
 the scroll roll, travel costs and combat outcome. BattleTimingTests
 covers actual scroll consumption, waiting and outcomes in C#.
@@ -451,8 +452,11 @@ Stage flat cave fields (1,2) and a hole from (8,7) to (11,9) above.
 Call MoveToUp directly on a Viking with no aid, then on separate Vikings
 with Levitation or a loose Lazlul's rope. Both engines leave the first
 Viking below and transfer the other two, updating both occupant pointers.
-The rope remains in inventory. This comparison omits creation, turns,
-companions, bags and saving. StairRecoveryTests covers those in C#.
+A packed rope leaves the Viking below with one item in the bag. Unpacking
+it permits the climb and leaves one loose rope and an empty bag. Java
+stages the contents and ownership directly. C# uses PutInBag and
+TakeFromBag. StairRecoveryTests adds creation, turns, companions and
+saving in C#.
 
 Switch Bodies (G07)
 -------------------
@@ -473,10 +477,11 @@ actual turns, equipment, party, mixed forms and reload separately.
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 126 checks. The 18 known differences
+fresh private report with all 128 checks. The 19 known differences
 cover two language files, two worn ring cases, invalid Wishing quantity
 input, Hastening decay on two targets, two starter wand kits, Confusion
 expiry, automatic movement into space, last-pit recovery, both
-protected Crush comparisons and four Switch Bodies traces.
+protected Crush comparisons, four Switch Bodies traces and the Valhalla
+wait during Ragnarök.
 
 See also: ../../ab-test-java-vs-cs.txt

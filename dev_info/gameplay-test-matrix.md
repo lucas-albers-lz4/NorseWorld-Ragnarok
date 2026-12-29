@@ -565,7 +565,7 @@ Odin accepted Gungnir on 2,598. Blessed Time Stop left 119 ticks on 2,909. Demon
 
 The driver used no wishes, supplied items or checkpoint restarts. It still knew the river field and search direction, shop locations and schedule, hazards and hidden terrain, fortress stock, ship location and targets. It scripted dialogue, sacrifices, travel and combat. The first replay matched 72 of Wave 33’s 108 save components.
 
-**Final battle timing.** [GOD-21 and GOD-22](strategy-guide-tests.md) check five staged battles through reload. From the village, both personal use and delivery start combat immediately. On Vigrid, Time Stop delays the first damage until expiry. Waiting in Valhalla can stall the adjacent battle even without the scroll. See [#115](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/115).
+**Final battle timing.** [GOD-21 and GOD-22](strategy-guide-tests.md) check five staged battles through reload. From the village, both personal use and delivery start combat immediately. On Vigrid, Time Stop delays the first damage until expiry. At this revision, waiting in Valhalla stalled the adjacent battle even without the scroll. Wave 37 fixed the stall. See [#115](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/115).
 
 **Ghosts and escorts.** [TRAP-06 and TRAP-07](strategy-guide-tests.md) verify identity through reload, list changes, death and malformed lists. [RGT 1.25 and RGL 1.1](test-harness.txt) apply to ghost worlds and populated lists. An independent probe retained the ghost through lycanthropy, a delivery after Odin’s death and Bifrost collapse. The first southeast wedge order now sends the guard to (33,9), as does the repeated order. The test checks all eight wedge directions, a chain after reload and no free movement. A separate four-member probe checked all 32 formation and direction combinations.
 
@@ -600,6 +600,18 @@ The forest herb came into view on 797 and the Temple hole on 1,955. Carrying Gun
 **Saves and targeting.** [FORM-12 to FORM-17](strategy-guide-tests.md) reproduce a lost bag inventory, an unspent scroll, stale body and party records and selection changes after reload. Ordinary switches now move the target’s actual gear. Combining the scroll and a Transformation potion could write an unreadable save. The second use is refused when the potion record cannot represent the result. It costs a turn and preserves the item. The two-way exchange and restoration rules remain open in [#119](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/119).
 
 **Integration.** The first run at `e14e452` passed all 315 engine tests, 19 scenarios, ten SDL routes, 138 linked guide methods and 126 Java v0.11 checks including 18 known differences. Seed 15 passed 1,000 sequences and seed 10036 passed 100. The [SDL driver](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/118) now waits for the current launch’s menu before focusing its visible window. Five driver regressions and both Midgard volume checks passed.
+
+### Wave 37 • finding Skidbladnir by sight
+
+**Svein delivered Gungnir on turn 2,771.** After the same observed purchases as Wave 36, Svein reached the Slaeter Sea search waypoint on turn 2,427. The scout explored remembered shore, skipped an unreachable Cockatrice and saw an Orc from (24,4) on 2,434. The Orc died on 2,438, revealing Skidbladnir at (26,0). Svein picked it up on 2,440. A separate reload after delivery found the sole spear with Odin, the bridge down, 69 HP, 2,827 satiety and 3,780 coins.
+
+**Three defeats.** Svein collected Gjall afloat on 3,137. Sounding it on 3,140, 3,141 or 3,142 led to defeat on 3,178, 3,179 or 3,180. All five gods died. Fenrir survived, as did Svein with 69 HP. The two-wait launcher failed while recording metadata after the game saved the defeat. A fresh replay at `7c3cb67` reproduced the defeat and matched all 105 save components, including the delivery and final battle. A separate process verified the delivery again.
+
+**Assistance.** Each run started from the selected turn-zero Viking save with seed 69. No wishes, supplied goods or checkpoint restarts. The local search used visible creatures and ground descriptions. The rest still uses known waypoints, terrain, hazards, occupants, item identities and targets, plus scripted trade, sacrifices, dialogue, navigation and combat. No unassisted win.
+
+**Mechanics.** [GOD-23, TRAP-12 to TRAP-21 and ITEM-06](strategy-guide-tests.md) cover the Valhalla battle fix, Tunneling and party travel, and six staged Nymph encounters. Time Stop pauses the battle only on Vigrid. Vertical wand use works in both directions. Multi-turn pick work remains open under [#117](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/117). [SDL checks](test-harness.txt) found a conflict in the default travel bindings. Nymphs attacked without stealing anything.
+
+**Integration.** At `7c3cb67`, all 327 engine tests, 19 scenarios, ten SDL routes and 150 linked guide methods passed. The 128 Java v0.11 checks include 19 known differences. Both engines require unpacking a bagged rope to climb. Seed 15 passed 1,000 sequences and seed 10037 passed 100.
 
 ### Immediate Traveling on six more starts
 
@@ -891,8 +903,8 @@ The four unfinished handlers and passive mana recovery are tracked in [#91](http
 
 ## Next milestones
 
-1. Keep the observed shop visits and replace the ship carrier lookup. Search visible scavengers around the missing ship and verify the drop, pursuit cost, food budget and delivery. Broaden the herb search beyond the supplied river field.
+1. Keep the observed shopping and shoreline search. Try delivering Mimming as well as Gungnir before sounding Gjall. Find a spare Phasing potion or enter the castle on foot. Broaden the herb search beyond the supplied river field.
 2. Compare longbow and crossbow tactics against archers. On the two failed arrow searches record stack sizes, prices, seller location and eligibility before varying the minimum purchase of 12. Check the Ellegiant's boulder and Slinn's luck penalty on monster ray paths.
-3. Compare loose, worn and bagged valuables in a Nymph encounter for [G08](guide-coverage.md). Test both sexes, relocation and recovery. For the Armory route, earn the access gear and reach the Great Caves scroll on foot.
+3. Compare petrifying corpses with gaze attacks for [G09](guide-coverage.md). Check resistance, countdown, rescue and reload. For the Armory route, earn the access gear and reach the Great Caves scroll on foot.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.

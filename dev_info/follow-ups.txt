@@ -33,8 +33,8 @@ Deferred mechanics
   terrain and targets, and Draw Life healing before changing the rules.
   A dummy SDL probe passed all 12 skill and MP menu boundaries for
   these four spells. This used staged stats and inspected menu rows.
-- #101. See class-progression.md for the open decision about retraining
-  a living hero. Keep new-character tests separate.
+- #101. Switching and the single apprenticeship are approved in principle.
+  Mastery and training progression remain undecided. See class-progression.md.
 - #92. If startup fails again, preserve the first exception, harness.log
   and private game before running another test. The XML stream leak
   was fixed in 2d43481. A locked database now reports the load error
@@ -43,9 +43,13 @@ Deferred mechanics
   original intermittent trigger is unknown. Shared locale readers now
   work. A cold read failure previously left the Bifrost death format
   null, interrupting the turn before death. See LocaleLoadsAndDisposesTests.
-- #117. Implement the approved vertical digging rules in gameplay-rules.md.
-  Test both ends, interruptions, reload and SDL input. Retain the
-  Terraforming and legacy exit controls in TRAP-08 to TRAP-11.
+- #117. Vertical wand and party travel now have TRAP-08 to TRAP-21.
+  Add persistent pick work, interruptions and SDL in TRAP-22. Validate
+  ordinary turn costs before attempting the conditional Strength bonus.
+- #121. Default Wait and PickupAll bindings mask ordinary vertical travel.
+  Aiming the wand accepts both defaults. Remapping U/D permits travel.
+- #120. Decide on Nymph theft, armor, relocation and recovery. ITEM-06
+  covers ordinary attacks and ownership on both sides of a reload.
 - #119. Decide whether Switch Bodies exchanges actors or replaces one.
   Define XP, skills, eligible targets and Restoration after overlapping
   changes. FORM-12 to FORM-17 cover the one-way transfer and the save
@@ -55,11 +59,6 @@ Deferred mechanics
   7. Keep the doors closed during ordinary interior steps while
   credit is outstanding. Test deliberate escape, pursuit, repayment
   and the F3 route with a moving trader. See SHOP-07.
-- #115. Both engines pause Vigrid fighters while the hero waits in
-  Valhalla without Time Stop. Keep the Vigrid battle active while
-  the hero is in Valhalla.
-  Only pause the fight during Time Stop on Vigrid itself. Check both
-  directions, expiry and reload against GOD-21, GOD-22 and Java.
 - #112. A dummy SDL window crashed during final surface disposal after
   a reload probe. Desktop shutdown is unverified. Keep dependency
   work separate from the gameplay checks.
