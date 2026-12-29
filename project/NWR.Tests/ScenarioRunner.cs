@@ -75,15 +75,17 @@ namespace NWR.Tests
                 return 0;
             }
             // Read-only inspection for the SDL driver. Never run against --all's scratch saves.
-            if (args.Length > 0 && args[0] == "inspect-player") {
+            if (args.Length > 0 && (args[0] == "inspect-player" || args[0] == "inspect-start")) {
                 int slot;
                 if (args.Length != 2 || !int.TryParse(args[1], out slot) || slot < 0 || slot > 9) {
-                    Console.Error.WriteLine("Usage: mono NWR.Tests.exe inspect-player SLOT");
+                    Console.Error.WriteLine("Usage: mono NWR.Tests.exe inspect-player|inspect-start SLOT");
                     return 1;
                 }
                 var game = HarnessBootstrap.Init(repoRoot);
-                NWGameSpace.LoadPlayer(slot, game.Player);
-                Console.WriteLine(PlayerSnapshot.Describe(game.Player));
+                bool includeMap = args[0] == "inspect-start";
+                if (includeMap) game.LoadGame(slot);
+                else NWGameSpace.LoadPlayer(slot, game.Player);
+                Console.WriteLine(PlayerSnapshot.Describe(game.Player, includeMap));
                 return 0;
             }
             bool runAll = false;

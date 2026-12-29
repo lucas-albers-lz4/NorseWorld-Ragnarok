@@ -20,7 +20,7 @@ namespace NWR.Tests.Integration
         public int DBMin;
         public int DBMax;
 
-        public static string Describe(Player player)
+        public static string Describe(Player player, bool includeMap = false)
         {
             var json = new JsonBuilder();
             json.BeginObject();
@@ -32,6 +32,18 @@ namespace NWR.Tests.Integration
             json.Property("fieldX", player.Field.X);
             json.Property("fieldY", player.Field.Y);
             json.Property("turn", player.Turn);
+            if (includeMap) {
+                // The SDL movement check needs an ordinary step in a random village.
+                var field = player.CurrentField;
+                string traps = "";
+                for (int key = 1; key <= 9; key++) {
+                    int x = player.PosX + (key - 1) % 3 - 1;
+                    int y = player.PosY + 1 - (key - 1) / 3;
+                    if (key != 5 && field.IsValid(x, y) && field.IsTrap(x, y))
+                        traps += key;
+                }
+                json.Property("trapKeys", traps);
+            }
             json.Property("state", player.State.ToString());
             json.Property("hp", player.HPCur);
             json.Property("hpMax", player.HPMax_Renamed);

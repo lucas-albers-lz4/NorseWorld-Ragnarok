@@ -26,17 +26,18 @@ HEROES = {
 }
 
 
-def read_player(slot):
+def read_player(slot, include_map=False):
     # Read with the game's own deserializer in a separate Mono process.
-    data = subprocess.check_output(["mono", "NWR.Tests.exe", "inspect-player", str(slot)],
+    mode = "inspect-start" if include_map else "inspect-player"
+    data = subprocess.check_output(["mono", "NWR.Tests.exe", mode, str(slot)],
                                    timeout=20, text=True)
     state = json.loads(data)
     Path(f"../player-{slot}.json").write_text(data)
     return state
 
 
-def player(slot, hero):
-    state = read_player(slot)
+def player(slot, hero, include_map=False):
+    state = read_player(slot, include_map)
     if (state["class"] != hero or state["name"] in ("", "Unknown") or state["state"] != "Alive"
             or state["hp"] <= 0 or (state["layer"], state["fieldX"], state["fieldY"]) != (401, 2, 2)):
         raise RuntimeError(f"Expected a living {hero} in Midgard village in slot {slot}: {state}")
@@ -185,7 +186,7 @@ def run(driver, hero, pixels):
     command("click 492 386")  # Close village description
     command("key Escape")     # Leave village splash
     command("save 0")
-    initial = player(0, hero)
+    initial = player(0, hero, include_map=True)
     check_kit(hero, initial)
     origin = initial["x"], initial["y"]
     turn = initial["turn"]
@@ -205,7 +206,10 @@ def run(driver, hero, pixels):
             raise RuntimeError("Expected Set Recall with one MP left")
 
     # The village and spawn vary. Try other directions only if still blocked.
-    for slot, key in enumerate((6, 4, 2, 8, 3, 1, 9, 7), 1):
+    # Teleport traps can legally move the hero farther than one tile.
+    # Exclude them before sending input, keeping the position assertion strict.
+    directions = (k for k in (6, 4, 2, 8, 3, 1, 9, 7) if str(k) not in initial["trapKeys"])
+    for slot, key in enumerate(directions, 1):
         command(f"key KP_{key}")
         command(f"save {slot}")
         moved = player(slot, hero)
