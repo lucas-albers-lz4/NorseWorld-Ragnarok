@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using NUnit.Framework;
 using NWR.Creatures;
+using NWR.Creatures.Brain;
+using NWR.Creatures.Brain.Goals;
 using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
@@ -38,24 +40,93 @@ namespace NWR.Tests.Integration
             Assert.AreSame(player, player.CurrentField.FindCreature(x, y));
         }
 
+        private static void LaunchInVillage(NWGameSpace game)
+        {
+            var player = game.Player;
+            TestWorld.SpawnItem(player, "Skidbladnir", 1, true);
+            // Two water tiles next to the village start, dry in the original save.
+            for (int x = 31; x <= 32; x++) {
+                Assert.IsNull(player.CurrentField.FindCreature(x, 11));
+                var tile = player.CurrentField.GetTile(x, 11);
+                tile.Background = PlaceID.pid_Water;
+                tile.Foreground = PlaceID.pid_Undefined;
+            }
+            Assert.IsFalse(player.CanMove(player.CurrentField, 32, 11));
+            LaunchShip(game, Directions.DtWest);
+        }
+
+        private static NWCreature CheckGuard(Player player, bool aboard)
+        {
+            var party = ((LeaderBrain)player.Brain).Members;
+            Assert.AreEqual(2, party.Count);
+            var guard = party[1];
+            Assert.AreEqual(GlobalVars.cid_Guardsman, guard.CLSID);
+            Assert.IsTrue(guard.Mercenary);
+            var escort = (EscortGoal)guard.Brain.FindGoalByKind(GoalKind.gk_Escort);
+            Assert.AreSame(player, escort.Leader);
+            Assert.AreEqual(aboard, player.Sail);
+            Assert.AreEqual(aboard, guard.Effects.FindEffectByID(EffectID.eid_Sail) != null);
+            var passengers = player.FindItem("Skidbladnir").Contents;
+            Assert.AreEqual(aboard ? 1 : 0, passengers.Count);
+            var field = player.CurrentField;
+            Assert.AreSame(player, field.FindCreature(player.PosX, player.PosY));
+            int onFoot = 0;
+            for (int i = 0; i < field.Creatures.Count; i++) {
+                if (field.Creatures[i].Mercenary) onFoot++;
+            }
+            Assert.AreEqual(aboard ? 0 : 1, onFoot);
+            if (aboard) {
+                Assert.AreSame(guard, passengers[0]);
+                Assert.AreEqual(player.Location, guard.Location);
+            } else {
+                Assert.AreSame(guard, field.FindCreature(guard.PosX, guard.PosY));
+            }
+            return guard;
+        }
+
+        [Test]
+        public void Sailing_ReloadKeepsOnePassengerUntilDisembarking()
+        {
+            using (new SeededEngine(98)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                using (var game = Load()) {
+                    var player = game.Player;
+                    var guard = (NWCreature)player.CurrentField.FindCreature(34, 11);
+                    player.RecruitMercenary(guard, guard, false);
+                    LaunchInVillage(game);
+                    Assert.AreSame(guard, CheckGuard(player, true));
+                    // Older saves also wrote the same passenger in the terrain.
+                    guard.EnterField(player.CurrentField);
+                    game.SaveGame(Slot);
+                    guard.LeaveField();
+                }
+                using (var game = Load()) {
+                    var player = game.Player;
+                    CheckGuard(player, true);
+                    Walk(game, Directions.DtWest, 1);
+                    CheckGuard(player, true);
+                    game.SaveGame(Slot);
+                    game.LoadGame(Slot);
+                    var guard = CheckGuard(player, true);
+                    Walk(game, Directions.DtEast, 2);
+                    Assert.AreSame(guard, CheckGuard(player, false));
+                    game.SaveGame(Slot);
+                }
+                using (var game = Load()) {
+                    CheckGuard(game.Player, false);
+                }
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
         private static void ReloadShip(bool populated)
         {
             using (new SeededEngine(98)) {
                 SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
                 int turn;
                 using (var game = Load()) {
-                    var player = game.Player;
-                    TestWorld.SpawnItem(player, "Skidbladnir", 1, true);
-                    // Two water tiles next to the village start, dry in the original save.
-                    for (int x = 31; x <= 32; x++) {
-                        Assert.IsNull(player.CurrentField.FindCreature(x, 11));
-                        var tile = player.CurrentField.GetTile(x, 11);
-                        tile.Background = PlaceID.pid_Water;
-                        tile.Foreground = PlaceID.pid_Undefined;
-                    }
-                    Assert.IsFalse(player.CanMove(player.CurrentField, 32, 11));
-                    LaunchShip(game, Directions.DtWest);
-                    turn = player.Turn;
+                    LaunchInVillage(game);
+                    turn = game.Player.Turn;
                     game.SaveGame(Slot);
                 }
                 using (var game = HarnessBootstrap.Init(Root)) {

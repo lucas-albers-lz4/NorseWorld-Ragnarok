@@ -1137,6 +1137,7 @@ namespace NWR.Game
                     }
                 }
 
+                fPlayer.RestorePassengers();
                 fPlayer.TransferTo(fPlayer.LayerID, fPlayer.Field.X, fPlayer.Field.Y, fPlayer.PosX, fPlayer.PosY, StaticData.MapArea, true, false);
                 GlobalVars.nwrHost.ProgressDone();
                 fFileIndex = index;

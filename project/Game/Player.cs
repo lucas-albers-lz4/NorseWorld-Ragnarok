@@ -856,18 +856,39 @@ namespace NWR.Game
                     Item ship = FindItem("Skidbladnir");
                     var members = ship.Contents;
 
-                    int fx = Field.X;
-                    int fy = Field.Y;
-
+                    // The ship owns and advances passengers until they disembark.
+                    // SetGlobalPos would also register them in the field's turn list.
                     for (int i = members.Count - 1; i >= 0; i--) {
-                        NWCreature cr = (NWCreature)members[i];
-                        cr.SetGlobalPos(LayerID, fx, fy, true);
-                        cr.SetPos(posX, posY);
+                        ((NWCreature)members[i]).CopyTotalLocation(this);
                     }
                 }
             } catch (Exception ex) {
                 Logger.Write("Player.setPos(): " + ex.Message);
                 throw;
+            }
+        }
+
+        internal void RestorePassengers()
+        {
+            if (!Sail) return;
+
+            var members = FindItem("Skidbladnir").Contents;
+            var creatures = CurrentField.Creatures;
+            for (int i = 0; i < members.Count; i++) {
+                var passenger = (NWCreature)members[i];
+                passenger.JoinParty();
+
+                // Older saves wrote each passenger twice, in the ship and on
+                // the captain's tile. Keep the ship's copy for disembarking.
+                for (int j = creatures.Count - 1; j >= 0; j--) {
+                    var other = creatures[j];
+                    if (other.Mercenary && other.CLSID == passenger.CLSID &&
+                            other.Name == passenger.Name && other.Location.Equals(Location) &&
+                            other.Effects.FindEffectByID(EffectID.eid_Sail) != null) {
+                        creatures.Delete(j);
+                        break;
+                    }
+                }
             }
         }
 

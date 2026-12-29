@@ -678,7 +678,8 @@ namespace NWR.Creatures
             set {
                 if (fIsMercenary != value) {
                     fIsMercenary = value;
-                    ResetMercenary(value);
+                    if (value) JoinParty();
+                    else ((LeaderBrain)Space.Player.Brain).RemoveMember(this);
                 }
             }
         }
@@ -1662,19 +1663,12 @@ namespace NWR.Creatures
             }
         }
 
-        private void ResetMercenary(bool value)
+        internal void JoinParty()
         {
             Player player = Space.Player;
-            LeaderBrain leader = ((LeaderBrain)player.fBrain);
-
-            if (value) {
-                bool res = leader.AddMember(this);
-                if (res) {
-                    fBrain = new WarriorBrain(this);
-                    ((WarriorBrain)fBrain).SetEscortGoal(player, true);
-                }
-            } else {
-                leader.RemoveMember(this);
+            if (((LeaderBrain)player.Brain).AddMember(this)) {
+                fBrain = new WarriorBrain(this);
+                ((WarriorBrain)fBrain).SetEscortGoal(player, true);
             }
         }
 
@@ -3690,7 +3684,8 @@ namespace NWR.Creatures
                     EnterPlace(map, tile);
                 } else {
                     LeavePlace(map, tile);
-                    tile.CreaturePtr = null;
+                    // A disembarking passenger shares the captain's coordinates.
+                    if (tile.CreaturePtr == this) tile.CreaturePtr = null;
                 }
             } catch (Exception ex) {
                 Logger.Write("NWCreature.checkTile(): " + ex.Message);
@@ -3915,9 +3910,11 @@ namespace NWR.Creatures
                     }
                 }
 
-                // FIXME: bad code
+                // A passenger is read inside the ship before the leader's brain.
+                // Restore the party from the ship once both files have loaded.
                 if (fIsMercenary) {
-                    ResetMercenary(fIsMercenary);
+                    if (fEffects.FindEffectByID(EffectID.eid_Sail) != null) return;
+                    JoinParty();
                 }
 
                 // LoadGame transfers the player after loading terrain. Until then,
