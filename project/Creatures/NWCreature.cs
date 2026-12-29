@@ -309,7 +309,11 @@ namespace NWR.Creatures
                             } else {
                                 for (int i = 1; i <= cnt; i++) {
                                     Item item = Item.CreateItem(this, itemEntry.GUID, true);
-                                    item.Bonus = inventory.Bonus;
+                                    // Random starter wands already rolled their charges in CreateItem.
+                                    // An explicit bonus, including zero, still takes precedence.
+                                    if (!IsPlayer || itemEntry.GUID != GlobalVars.iid_Rnd_Wand || inventory.HasExplicitBonus) {
+                                        item.Bonus = inventory.Bonus;
+                                    }
                                     item.State = inventory.State;
                                 }
                             }

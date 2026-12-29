@@ -1,5 +1,8 @@
 using System;
+using BSLib;
 using NUnit.Framework;
+using NWR.Creatures;
+using NWR.Database;
 using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
@@ -15,6 +18,65 @@ namespace NWR.Tests.Effects
     [TestFixture]
     public class RechargingTests
     {
+        [Test]
+        public void RandomStartingWands_KeepTheirRolledCharges()
+        {
+            using (var game = HarnessBootstrap.Init(AppDomain.CurrentDomain.BaseDirectory)) {
+                foreach (string sign in new[] { "Sage", "Conjurer" }) {
+                    var hero = game.Player;
+                    var entry = (CreatureEntry)game.FindDataEntry(sign);
+                    int next;
+                    using (new SeededEngine(97)) {
+                        hero.InitEx(entry.GUID, true, false);
+                        next = RandomHelper.GetRandom(1000000);
+                    }
+                    int count = 0;
+                    for (int i = 0; i < hero.Items.Count; i++) {
+                        Item item = hero.Items[i];
+                        if (item.Kind != ItemKind.ik_Wand) continue;
+                        count++;
+                        var range = item.Entry.BonusRange;
+                        Assert.Greater(range.Min, 0, item.Entry.Sign);
+                        Assert.That(item.Bonus, Is.InRange(range.Min, range.Max), sign + " " + item.Entry.Sign);
+                    }
+                    Assert.That(count, sign == "Sage" ? Is.InRange(3, 5) : Is.InRange(2, 3), sign);
+
+                    // Same kit, with an explicit zero. Retaining the original roll
+                    // must consume exactly the same draws as overriding it.
+                    var row = Array.Find(entry.Inventory, r => r.ItemSign == "Meta_Rnd_Wand");
+                    Assert.IsFalse(row.HasExplicitBonus);
+                    try {
+                        row.HasExplicitBonus = true;
+                        using (new SeededEngine(97)) {
+                            hero.InitEx(entry.GUID, true, false);
+                            Assert.AreEqual(next, RandomHelper.GetRandom(1000000), sign);
+                        }
+                        CheckEmptyWands(hero, count);
+                    } finally {
+                        row.HasExplicitBonus = false;
+                    }
+
+                    using (new SeededEngine(97))
+                    using (var npc = new NWCreature(game, null)) {
+                        npc.InitEx(entry.GUID, true, false);
+                        CheckEmptyWands(npc, count);
+                    }
+                }
+            }
+        }
+
+        private static void CheckEmptyWands(NWCreature actor, int expected)
+        {
+            int count = 0;
+            for (int i = 0; i < actor.Items.Count; i++) {
+                var item = actor.Items[i];
+                if (item.Kind != ItemKind.ik_Wand) continue;
+                Assert.AreEqual(0, item.Bonus, item.Entry.Sign);
+                count++;
+            }
+            Assert.AreEqual(expected, count);
+        }
+
         private static Item Supply(Player hero, string sign, int bonus = 0)
         {
             var item = TestWorld.SpawnItem(hero, sign, 1, true);

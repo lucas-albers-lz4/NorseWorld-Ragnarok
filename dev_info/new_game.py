@@ -54,6 +54,13 @@ def check_kit(hero, state):
     missing = set(kit).union(("Coin", "FoodRation", "Ring_SoulTrapping", "Potion_Curing")) - items
     if missing:
         raise RuntimeError(f"{hero} missing starting items {sorted(missing)}")
+    # Check only newly generated kits. Older saves may legitimately have empty wands.
+    if hero in ("Sage", "Conjurer"):
+        minimum, maximum = (3, 5) if hero == "Sage" else (2, 3)
+        wands = [(i["sign"], i["bonus"]) for i in state["items"] if i["sign"].startswith("Wand_")]
+        if not minimum <= len(wands) <= maximum or any(charges <= 0 for _, charges in wands):
+            raise RuntimeError(f"Unexpected {hero} starting wands {wands}")
+        print(f"OK  {hero} starting charges {wands}")
 
 
 def pack_items(state):

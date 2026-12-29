@@ -36,6 +36,7 @@ namespace NWR.Database
             public int CountMax;
             public ItemState State;
             public int Bonus;
+            public bool HasExplicitBonus;
         }
 
         public RaceID Race;
@@ -253,6 +254,7 @@ namespace NWR.Database
                 int bonus = 0;
                 if (val.Length > 0) {
                     bonus = Convert.ToInt32(val);
+                    invEntry.HasExplicitBonus = true;
                 }
 
                 invEntry.State = state;
