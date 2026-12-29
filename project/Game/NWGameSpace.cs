@@ -54,7 +54,6 @@ namespace NWR.Game
         private const int CastleSize = 5;
         private static readonly string[] Defenders;
         private static readonly string[] Attackers;
-        private static readonly string[] Undeads;
 
         public static readonly FileVersion RGF_Version = new FileVersion(1, 21);
         // RGP and RGT opt into their own 1.22 trailers independently.
@@ -123,7 +122,6 @@ namespace NWR.Game
                 "Shadow",
                 "Guardian"
             };
-            Undeads = new string[]{ "Shade", "Spirit", "Ghost", "Shadow", "Wight", "Wraith" };
 
             RegisterSerializables();
         }

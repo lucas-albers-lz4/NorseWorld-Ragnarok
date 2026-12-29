@@ -480,7 +480,7 @@ namespace NWR.GUI
                 if (DragObject.ActiveDrag) {
                     ExDragTo(DragObject.DragStartPos);
                 }
-            } catch (Exception e) {
+            } catch (Exception) {
                 DragControl = null;
                 throw;
             }
