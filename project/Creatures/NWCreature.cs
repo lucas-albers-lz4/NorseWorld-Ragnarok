@@ -1439,12 +1439,15 @@ namespace NWR.Creatures
                 if (CLSID == GlobalVars.cid_Hela && it.Bonus != GlobalVars.cid_Thokk) {
                     Space.ShowText(this, BaseLocale.GetStr(RS.rs_HelaIsNotImpressed), new LogFeatures(LogFeatures.lfDialog));
                 } else {
+                    it.InUse = false;
+                    if (it.InUse) {
+                        return; // A cursed item is still equipped by the player.
+                    }
                     if (message.CompareTo("") == 0) {
                         message = BaseLocale.Format(RS.rs_ItemTaked, new object[]{ base.Name, it.Name });
                     }
                     Space.ShowText(this, message, new LogFeatures(LogFeatures.lfDialog));
 
-                    it.InUse = false;
                     cr.Items.Extract(it);
                     it.Owner = this;
                     fItems.Add(it, false);

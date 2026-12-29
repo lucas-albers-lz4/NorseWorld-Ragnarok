@@ -110,6 +110,37 @@ namespace NWR.Tests.Quests
         }
 
         [Test]
+        public void ThorWaitsUntilEquippedMjollnirCanBeRemoved()
+        {
+            var game = ReloadSlot8(FindRepoRoot());
+            Player hero = game.Player;
+            hero.RemoveItem(hero.PrimaryWeapon);
+            int unarmed = hero.DBMax;
+            Item hammer = TestWorld.SpawnItem(hero, "Mjollnir", 1, true);
+            hero.WearItem(hammer);
+            Assert.AreSame(hammer, hero.PrimaryWeapon);
+            int armed = hero.DBMax;
+            Assert.Greater(armed, unarmed);
+            hammer.State = ItemState.is_Cursed;
+            int thor = GlobalVars.cid_Thor;
+            TestWorld.PlaceCreatureNearPlayer(game, thor);
+            TestWorld.RunTurns(game, 3);
+            Assert.AreSame(hero, hammer.Owner);
+            Assert.AreSame(hammer, hero.PrimaryWeapon);
+            Assert.AreEqual(armed, hero.DBMax);
+            Assert.AreEqual(QuestItemState.Founded, game.CheckQuestItem(hammer.CLSID, thor));
+
+            hammer.State = ItemState.is_Normal;
+            TestWorld.PlaceCreatureNearPlayer(game, thor);
+            for (int turn = 0; turn < MaxHandinTurns && hammer.Owner == hero; turn++) {
+                TestWorld.RunTurns(game, 1);
+            }
+            AssertComplete(game, hammer.CLSID, thor, "uncursed hammer");
+            Assert.AreEqual(unarmed, hero.DBMax);
+            Assert.IsTrue(hero.CanBeUsed(hero.FindItem("Mace")));
+        }
+
+        [Test]
         public void Gjall_Heimdall_PersistsAfterReload()
         {
             CheckHandin("Gjall", "Heimdall");
