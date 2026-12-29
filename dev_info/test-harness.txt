@@ -9,11 +9,17 @@ dev_info/playability-acceptance.txt for the human Midgard run.
 
 Preferred isolated runs (Linux, Python 3.8+, Mono 6.8, xbuild, JDK)
 ----------------------------------------------------------------
-  ./dev_info/fetch-java-dist.sh      # once, except for GUI-only
+  python3 dev_info/validate_gameplay.py --fixtures WorldStateTests QuestValidationTests
+  ./dev_info/fetch-java-dist.sh      # once for Tier C
   python3 dev_info/validate_gameplay.py
   python3 dev_info/validate_gameplay.py --all-heroes
   python3 dev_info/validate_gameplay.py --gui-only --all-heroes
   python3 dev_info/validate_gameplay.py --headless-only
+
+Use --fixtures with exact Tier B class names for a quick isolated run.
+It skips Java, integration scenarios and SDL. Unknown names fail the run,
+even when another requested fixture passes. Inspect headless.log for each
+method. Run the full suite before integrating mechanics changes.
 
 The default runs Tier B/C including Java plus Midgard, Oldman and Viking.
 See gameplay-test-matrix.md for expected results and coverage limits.

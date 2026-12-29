@@ -39,7 +39,11 @@ main() {
     stage_runtime
     cd "$ROOT"
 
-    echo "Tier B: NWR.Tests (serialization unit tests) ..."
+    echo "Tier B: NWR.Tests (engine and serialization tests) ..."
+    if [[ "${1:-}" == "--fixtures" ]]; then
+        mono NWR.Tests.exe "$@"
+        return
+    fi
     mono NWR.Tests.exe
     echo
 

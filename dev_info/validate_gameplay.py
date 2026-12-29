@@ -28,12 +28,14 @@ def run(label, command, directory, workdir):
     return True
 
 
-def headless(directory):
+def headless(directory, fixtures):
     game = prepare(argparse.Namespace(fixture=None, checkpoint=None))
     for name in ("fixtures", "ab"):
         shutil.copytree(DEV / name, game / "dev_info" / name, ignore=shutil.ignore_patterns("*.class"))
     for name in ("run-tests.sh", "ab-java-constants.sh"):
         shutil.copy2(DEV / name, game / "dev_info")
+    if fixtures:
+        return run("headless", ["./dev_info/run-tests.sh", "--fixtures", *fixtures], directory, game)
     ref = "nwr-dist-v0.11.0-win"
     if not (ROOT / ref / "Ragnarok.jar").is_file():
         raise RuntimeError("Run ./dev_info/fetch-java-dist.sh first")
@@ -47,8 +49,9 @@ def main():
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--gui-only", action="store_true")
     group.add_argument("--headless-only", action="store_true")
+    group.add_argument("--fixtures", nargs="+", metavar="CLASS", help="run only named Tier B classes, without Java or SDL")
     args = parser.parse_args()
-    if args.headless_only and args.all_heroes:
+    if (args.headless_only or args.fixtures) and args.all_heroes:
         parser.error("--all-heroes requires the GUI tests")
     directory = Path(tempfile.mkdtemp(prefix="nwr-validation-")).resolve()
     print(f"Validation directory: {directory}", flush=True)
@@ -59,8 +62,8 @@ def main():
     with ThreadPoolExecutor(max_workers=2) as gui, ThreadPoolExecutor(max_workers=1) as engine:
         jobs = {}
         if not args.gui_only:
-            jobs[engine.submit(headless, directory)] = "headless"
-        if not args.headless_only:
+            jobs[engine.submit(headless, directory, args.fixtures)] = "headless"
+        if not (args.headless_only or args.fixtures):
             script = [sys.executable, str(DEV / "play_session.py")]
             cases = {"midgard": ["--midgard"], "oldman": ["--oldman"]}
             for hero in HEROES if args.all_heroes else ["Viking"]:
