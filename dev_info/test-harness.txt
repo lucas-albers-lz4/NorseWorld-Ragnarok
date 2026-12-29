@@ -151,10 +151,12 @@ to save/rgame_8.* at runtime.
 
 The shared RGF baseline and player saves remain 1.21. The terrain writer
 uses RGT 1.22 only when Ragnarok has begun or Bifrost has collapsed.
-After the volatile entries one byte stores Ragnarok in bit 0 and bridge
-collapse in bit 1. Older builds that require exact 1.21 payloads reject
-those extended saves. An old 1.21 file cannot reliably establish whether
-the player sounded Gjall before handing it in. Loading it clears both
+After the volatile entries one byte stores Ragnarok in bit 0, bridge
+collapse in bit 1 and an already reported battle outcome in bit 2.
+Bit 2 requires bit 0. Earlier 1.22 builds reject saves with bit 2 set.
+Loading an earlier 1.22 save treats the result as pending. Builds that
+require exact 1.21 payloads reject all extended saves. An old 1.21 file cannot reliably establish whether
+the player sounded Gjall before handing it in. Loading it clears all
 flags. Keep the pre-event 1.21 fixtures for compatibility tests.
 
 Capture from manual play

@@ -62,6 +62,7 @@ namespace NWR.Game
         private const ushort WorldEventsRevision = 22;
         private const byte RagnarokStarted = 1;
         private const byte BridgeCollapsed = 2;
+        private const byte OutcomeReported = 4;
         public static readonly char[] RGP_Sign = new char[]{ 'R', 'G', 'P' };
         public static readonly char[] RGT_Sign = new char[]{ 'R', 'G', 'T' };
 
@@ -95,8 +96,8 @@ namespace NWR.Game
         //public TCreature rt_Raven;
 
         public bool BifrostCollapsed;
-        // todo: saving this state
         public bool IsRagnarok;
+        private bool fOutcomeReported;
 
         static NWGameSpace()
         {
@@ -444,7 +445,7 @@ namespace NWR.Game
         private void CheckRagnarok()
         {
             try {
-                if (IsRagnarok) {
+                if (IsRagnarok && !fOutcomeReported) {
                     bool isGodsLose = GetVolatileState(GlobalVars.cid_Heimdall) == VolatileState.Destroyed;
                     isGodsLose = (isGodsLose && GetVolatileState(GlobalVars.cid_Thor) == VolatileState.Destroyed);
                     isGodsLose = (isGodsLose && GetVolatileState(GlobalVars.cid_Tyr) == VolatileState.Destroyed);
@@ -457,12 +458,10 @@ namespace NWR.Game
                     isGodsWin = (isGodsWin && GetVolatileState(GlobalVars.cid_Surtr) == VolatileState.Destroyed);
                     isGodsWin = (isGodsWin && GetVolatileState(GlobalVars.cid_Fenrir) == VolatileState.Destroyed);
 
-                    if (isGodsWin) {
-                        DoEvent(EventID.event_Victory, null, null, null);
-                    } else if (isGodsLose) {
-                        DoEvent(EventID.event_Defeat, null, null, null);
-                    } else {
-                        // not finished
+                    if (isGodsWin || isGodsLose) {
+                        // The host awards a score. Dispatch once even if play continues.
+                        fOutcomeReported = true;
+                        DoEvent(isGodsWin ? EventID.event_Victory : EventID.event_Defeat, null, null, null);
                     }
                 }
             } catch (Exception ex) {
@@ -1075,12 +1074,14 @@ namespace NWR.Game
                         byte events = 0;
                         if (header.Version.Revision >= WorldEventsRevision) {
                             events = dis.ReadByte();
-                            if ((events & ~(RagnarokStarted | BridgeCollapsed)) != 0) {
-                                throw new InvalidDataException("Unknown world event flags in terrain save");
+                            if ((events & ~(RagnarokStarted | BridgeCollapsed | OutcomeReported)) != 0 ||
+                                    (events & (RagnarokStarted | OutcomeReported)) == OutcomeReported) {
+                                throw new InvalidDataException("Invalid world event flags in terrain save");
                             }
                         }
                         if (dis.BaseStream.Length - dis.BaseStream.Position == 0) {
                             IsRagnarok = (events & RagnarokStarted) != 0;
+                            fOutcomeReported = (events & OutcomeReported) != 0;
                             BifrostCollapsed = (events & BridgeCollapsed) != 0;
                             Logger.Write("terrainsLoad(): ok");
                         } else {
@@ -1161,7 +1162,10 @@ namespace NWR.Game
                         Array.Copy(RGT_Sign, 0, header.Sign, 0, 3);
                         header.Version = RGF_Version.Clone();
                         byte events = 0;
-                        if (IsRagnarok) events |= RagnarokStarted;
+                        if (IsRagnarok) {
+                            events |= RagnarokStarted;
+                            if (fOutcomeReported) events |= OutcomeReported;
+                        }
                         if (BifrostCollapsed) events |= BridgeCollapsed;
                         if (events != 0) {
                             header.Version.Revision = WorldEventsRevision;
@@ -1845,6 +1849,7 @@ namespace NWR.Game
 
                 fFileIndex = -1;
                 IsRagnarok = false;
+                fOutcomeReported = false;
                 BifrostCollapsed = false;
                 ClearVolatiles();
                 ResetTime(fTime);

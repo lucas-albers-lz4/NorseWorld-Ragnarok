@@ -69,6 +69,15 @@ namespace NWR.Tests.Quests
                 Assert.AreEqual(VolatileState.Destroyed, game.GetVolatileState(id), game.GetDataEntry(id).Sign);
             }
             WaitAndCheck(game, expected);
+            // A score and its sound should be recorded once, even across saves.
+            ((TestHost)GlobalVars.nwrHost).RagnarokOutcomes.Clear();
+            WaitAndCheck(game);
+            game.SaveGame(Slot);
+            game.Dispose();
+            game = HarnessBootstrap.Init(Root);
+            game.LoadGame(Slot);
+            Assert.IsTrue(game.IsRagnarok);
+            WaitAndCheck(game);
         }
 
         [Test]
