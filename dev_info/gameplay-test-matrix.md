@@ -368,6 +368,35 @@ Shopping before the forest found a GreyCloak on turn 139. The Viking paid 300 on
 
 **The Sage survived a targeted replay.** The turn-zero, shop and Oldman saves matched the failed run byte for byte. On turns 126–128 the private driver aimed the starting Ice wand at the adjacent archer Thorbjorn by name. Three shots raised the Ice effect magnitude to 17, 29 and 45 on impact. The third killed the archer. The Sage kept 20 HP and seven charges immediately after the fight, returned to Oldman on turn 439 and retained DemonBane and 24 XP after reload. The driver knew the target and checked for other creatures beyond him. This one replay leaves the general scout tactics unchanged.
 
+### Wave 26 • recovering the kit and earning Gungnir
+
+**Where the gear went.** Two seed-69 replays from the Shield_1 Viking’s turn-zero save matched through the turn-615 descent. The east-first scout transformed on turn 1,386. The nine original inventory entries lay at (43,7) in cave field (2,2). On regaining control at (41,6), the Viking walked back, picked them up and equipped the original gear. Every item ID, quantity and wear state matched by turn 1,403. The replay timed out during a second bout on 1,415.
+
+The north-first scout dropped the same kit at (11,8) in field (1,0) on turn 1,086. By turn 1,087 a Magician held all nine entries, including DemonBane and the 400 coins. Returning to the tile recovered nothing. Both traces account for the whole pack.
+
+**Prevention and food.** A separate Viking replay sold the soul-trapping ring for 5,000, bought Immunity for 1,620 and equipped it on 162. The scout saw the lower stairs on 1,404 and reached Deep Caves on 1,405 without infection. Eating the only ration on 1,902 raised satiety from 349 to 548. The Viking starved after 2,450 while looking for the Temple hole. A 120-action village shopping attempt failed to acquire another ration.
+
+**Gungnir on turn 1,165.** A route using known gates kept the soul ring and entered Deep Caves on 715. A Swordsman killed the Viking after turn 916. Excluding tiles occupied by Swordsmen produced a detour to the Temple on 1,011. A repeat matched all 33 save files through the entrance. The scout saw the three captives and returned to Haddingr’s earlier position after Ketill and Agnar. Sacrificing all three yielded Gungnir. The spear remained in the pack on reload with 54 HP, 1,085 satiety, 400 coins and the original cure and ration. There was no Phasing potion for the usual exit to the Bazaar.
+
+Each attempt used one random stream from the start. The private driver scripted shopping, movement and sacrifices, inspected item identities and tracked inventory owners. The spear route used hidden gates, terrain, traps and enemy positions. It spent no wishes and used no Invulnerability. It stopped before delivery to Odin.
+
+**Out of the Temple without Phasing.** A separate continuation restarted seed 69 at the turn-1,165 checkpoint. Refusing every occupied tile blocked the return. Allowing passage past two friendly Guardians let the Viking walk back to the hole and use the Lazlul rope on 1,233. He climbed from Deep Caves into the caves on 1,456. Stepping into the strange vortex at (13,12) in field (2,0) brought him to Mimer’s Realm in Midgard field (5,2), tile (59,11), on 1,465. Reload retained Gungnir, the rope, 54 HP, 785 satiety and an intact Bifrost. Three runs matched all 15 files, including the input. The driver used hidden terrain, gate and occupant information. This exit bypasses the Bazaar and its supplies.
+
+### Wave 26 • three Eyes and no wishes for Thor
+
+[LAND-03](guide-cases.md) starts the slot-8 Viking in Gods Fortress by staged transfer. Two Trap Generation scrolls share the tile with Enchantment. Transport reaches the Bazaar. Selling Enchantment for 3,750 pays for three Eyes at 1,200 each and Invisibility at 840, leaving 310 coins. The test moves the Viking to the surface stairs, then descends and walks to the reading sites. Each scroll costs one action.
+
+On seed 14, reading at (27,8) replaces the pit at (26,7) with a trap. The second read at (30,7) determines how many pits remain. Both branches reload on turn 34.
+
+| Second read | Open pits | Result |
+| --- | ---: | --- |
+| One staged turn of Confusion | 4 | The trap disappears and its pit stays gone. The pit at (31,6) still takes an Eye. The Viking walks out with two Eyes on turn 43. |
+| Clear | 3 | A trap replaces the pit at (31,6). The Viking fills the remaining pits east first, picks up Mjollnir on 147 and climbs out on 169 with 25 HP. |
+
+The clear branch stages the return to Asgard, approaches Thor and completes the delivery on 180. Reload confirms Thor owns the hammer. The driver knows the stock, pit coordinates and hidden traps. Other rolls missed pits or blocked the safe path. An earlier west-first attempt died to a Preden.
+
+**Generated Sage.** Ari Ragnarsson’s unidentified starting scroll replaced two pits in one read at (26,10) on a different map. The confused control kept all five. Both reads taught the scroll type and spent one turn and one satiety. The changed terrain survived reload. Both branches walked back to the stairs and climbed out in seven actions. The confused Sage also spent the starting Curing potion. This private replay staged travel to the surface stairs, seeded the read and supplied Confusion in the control. The Sage carried no Eyes.
+
 ### Immediate Traveling on six more starts
 
 A separate private probe used one fresh SDL start per class from the preceding integration run. All six met Oldman. Five earned DemonBane. The Sage died to a bandit before the reward and the Alchemist died to a ranger afterward. The Woodsman found no affordable Traveling within 600 village actions.
@@ -614,7 +643,7 @@ Before [#109](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/109
 
 ## Open failures outside the passing suite
 
-A player self-ray spent a charge without changing form. A transformation potion cost a turn and disappeared with a caught null reference. A private attempt to enable transformation also lost progression and party state. Player mechanics remain unchanged. See [#102](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/102).
+Two branches of one equipped Viking save tested [FORM-03 and FORM-09](guide-cases.md). A self-directed Polymorph wand spent one charge and one turn with a clean log. A Transformation potion spent one turn, left a vial and logged a null reference. Both kept the human form, 137 XP, Alchemy 2, party, equipment and resistances through reload and could walk west. This experiment staged the kit, guard recruitment and player attributes. Neither branch reached reversion. An earlier private attempt to enable transformation lost progression and party state. Player mechanics remain unchanged. See [#102](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/102).
 
 Before wave 13 a save during forced lycanthropy left Thokk permanently transformed. [RGT 1.23](test-harness.txt) preserves her original form and the cause of the transformation. After loading, expiry in a different field restored Thokk without displacing the rat on her old tile. In a private probe, staged infection, proximity, protection and direct attacks allowed capture in the ring and delivery to Hela. Balder returned and survived reload. Natural infection and off-field passengers remain unverified. Older saves cannot recover a lost form. Player transformation remains separate under #102.
 
@@ -652,8 +681,8 @@ The four unfinished handlers and passive mana recovery are tracked in [#91](http
 
 ## Next milestones
 
-1. Trace the Shield_1 Viking’s pack before Prowling on turn 1,386. Check the original tile and nearby actors for each dropped item. Try recovering the gear and joining the three-gate search to the smaller fortress supply run.
+1. Continue from Mimer’s Realm on turn 1,465. Check food, Ashes and a river crossing before trying Bifrost without the Bazaar. Compare buying Phasing after equipping Immunity on turn 162.
 2. Compare longbow and crossbow tactics against archers. On the two failed arrow searches record stack sizes, prices, seller location and eligibility before varying the minimum purchase of 12. Check the Ellegiant's boulder and Slinn's luck penalty on monster ray paths.
-3. Try [LAND-03](guide-cases.md) with the new Sage Ari Ragnarsson’s unknown Trap Generation scroll. Compare a clear and confused read near a sacred pit, check the return stairs and drop an Eye before testing for Mjollnir.
+3. Try buying three Eyes for the generated Sage before reading the starting scroll in Grynr. Check the availability and cost of stock on this map before planning a delivery.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
