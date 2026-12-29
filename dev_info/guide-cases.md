@@ -87,6 +87,7 @@ The Weird Fume is adjacent and the engine seed selects the growth outcome. This 
 | FOE-06 | 18-22 | combat magic | Fire one arrow from an enchanted blessed stack and check the fired and remaining arrows. | EquipmentSlotTests.ShootingFromEnchantedStack_PreservesArrowBonusAndBlessing |
 | FOE-07 | 19-22 | combat | Throw light and heavy weapons at the last reachable tile and one beyond. Check landing, damage, inventory and turn. | Next |
 | FOE-08 | 6-12,13-17 | combat powers | Have the Wyvern AI target an adjacent rat and a rat at the same coordinates in another field. Only the local attack should hit. | RayTests.WyvernBrain_BreathHitsAdjacentCreatureAndRejectsForeignCoordinates |
+| FOE-09 | 34,46 | combat remedies powers | Combine Second Life with Invulnerability and reload at 1 HP. The Hill Giant's Crush spends Second Life despite active protection. A second Crush kills the Viking. Characterization for #106. | GuideInteractionTests.HillGiantCrush_SpendsSecondLifeDespiteInvulnerabilityAfterReload |
 
 ## Magic items, artifacts, wands and wishes
 
