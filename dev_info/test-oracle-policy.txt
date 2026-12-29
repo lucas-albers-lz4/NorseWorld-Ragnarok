@@ -81,6 +81,11 @@ Track ability values and susceptibility to fire and cold traps and rays.
 This bypasses the Java item parameter cast in ab-test-java-vs-cs.txt.
 EquipmentSlotTests covers wearing and removing rings in C#.
 
+Compare Recharging target requests and bonuses on a wishing wand,
+a second wand, two tools and an arrow. Java uses a headless message
+sink. Both runtimes call their own handlers directly. This checks
+the deterministic changes with and without Confusion.
+
 Checks prefixed cs: exercise player metadata, potion spawning, a snapshot
 round-trip and log markers on C# alone.
 

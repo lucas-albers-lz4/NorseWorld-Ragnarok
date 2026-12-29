@@ -6,8 +6,8 @@ Requires:     ./dev_info/fetch-java-dist.sh
 differential-report.json — per-check pass/fail from language SHA, RGF constants,
 seven Java/C# turn-eligibility cases, three speed traces, three recovery
 traces, four shop price traces, two movement traces, two melee calculations,
-four shooting traces, three resistance traces, four targeting traces and
-C# metadata / item / save-load operations.
+four shooting traces, three resistance traces, four targeting traces,
+three Recharging traces and C# metadata / item / save-load operations.
 
 The recovery traces start at strength 12, HP 7 of 10 and MP 0 of 5.
 Read current HP/MP before and after each of four direct recovery calls.
@@ -72,9 +72,24 @@ field reports whether the parameters are now valid. This checks which
 inputs the effect needs. No menu selection, visited lands, item costs
 or movement are tested.
 
+For each recharge trace give a bare Sage an identified wishing wand
+(empty or two charges), fire wand, barbed whip, wooden flute and arrow.
+Set the last four bonuses to 3, 4, 5 and 6. Use one identified normal
+Recharging scroll. Require an item request from its first database
+effect and supply the wishing wand. Call e_Recharging directly and read
+the five bonuses in the order above. Repeat the two-charge case with
+Confusion of duration and magnitude 1. No random charge rolls, scroll
+consumption, world ticks or save/load enter this comparison.
+
+Java v0.11 calls NWMainWindow.showText before draining the inventory.
+The private Java helper classpath substitutes a message sink for this
+SDL window and initializes two empty message templates. Only the
+Recharging probes install the sink. Both engines use their own handlers,
+items and effect lists. Neither probe checks the displayed text.
+
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 44 checks, including two known text differences.
+fresh private report with all 47 checks, including two known text differences.
 
 See also: ../../ab-test-java-vs-cs.txt

@@ -18,7 +18,7 @@ mkdir "$OUT/ref"
 cp "$JDIR/Ragnarok.jar" "$OUT/ref/"
 ln -s "$JDIR/Ragnarok.rfa" "$OUT/ref"'\Ragnarok.rfa'
 CP="$OUT/ref/Ragnarok.jar:$JDIR/lib/JZRLib.jar"
-javac -cp "$CP" -d "$OUT" "$SRC"
+javac -cp "$CP" -d "$OUT" "$SRC" "$ROOT/dev_info/ab/NWMainWindow.java"
 if ! java -Djava.awt.headless=true -Dnwr.dbLog="$OUT/database.log" -cp "$OUT:$CP" DumpJavaConstants "$@"; then
   if [[ -f "$OUT/database.log" ]]; then
     tail -n 8 "$OUT/database.log" >&2

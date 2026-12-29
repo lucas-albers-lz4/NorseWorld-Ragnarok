@@ -18,7 +18,7 @@ using ZRLib.Core;
 namespace NWR.Tests.Integration.Scenarios
 {
     /// <summary>
-    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement, melee, shooting, resistance and targeting.
+    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement, melee, shooting, resistance, targeting and recharging.
     /// The remaining gameplay snapshots run only on C#.
     /// </summary>
     public static class DifferentialScenarios
@@ -238,6 +238,52 @@ namespace NWR.Tests.Integration.Scenarios
                 checks.Add(java == cs
                     ? DiffCheck.Pass(key, "Java+C# Musical Acuity 0,1 " + java)
                     : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs));
+            }
+
+            foreach (string scenario in new[] { "empty", "charged", "confused" }) {
+                string key = "recharge:" + scenario;
+                string java = ParseStrKV(stdout, key);
+                string cs = Recharge(scenario == "confused" ? "Confusion" : "none", scenario == "empty" ? 0 : 2);
+                checks.Add(java == cs
+                    ? DiffCheck.Pass(key, "Java+C# wishing/fire/whip/flute/arrow " + java)
+                    : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs));
+            }
+        }
+
+        private static Item Give(NWCreature c, string sign, int bonus)
+        {
+            var item = new Item(null, null);
+            item.CLSID = GlobalVars.nwrDB.FindEntryBySign(sign).GUID;
+            item.State = ItemState.is_Normal;
+            item.Identified = true;
+            item.Bonus = bonus;
+            item.Count = 1;
+            c.AddItem(item);
+            return item;
+        }
+
+        private static string Recharge(string scenario, int charges)
+        {
+            using (var c = new NWCreature(null, null)) {
+                c.CLSID = GlobalVars.nwrDB.FindEntryBySign("Sage").GUID;
+                AddEffects(c, scenario);
+                Item wand = Give(c, "Wand_Wishing", charges);
+                Item fire = Give(c, "Wand_Fire", 3);
+                Item whip = Give(c, "BarbedWhip", 4);
+                Item flute = Give(c, "WoodenFlute", 5);
+                Item arrow = Give(c, "Arrow", 6);
+                Item scroll = Give(c, "Scroll_Recharging", 0);
+                var id = scroll.Entry.Effects[0].EffID;
+                EffectExt ext = null;
+                bool ready = Effect.InitParams(id, c, scroll, InvokeMode.im_Use, ref ext);
+                using (ext) {
+                    if (id != EffectID.eid_Recharging || ready || !ext.IsRequire(EffectParams.ep_Item))
+                        throw new InvalidOperationException("Expected Recharging to request an item");
+                    ext.SetParam(EffectParams.ep_Item, wand);
+                    if (!ext.Valid) throw new InvalidOperationException("Missing Recharging parameters");
+                    EffectsFactory.e_Recharging(id, c, scroll, scroll.State, InvokeMode.im_Use, ext);
+                    return wand.Bonus + "/" + fire.Bonus + "/" + whip.Bonus + "/" + flute.Bonus + "/" + arrow.Bonus;
+                }
             }
         }
 

@@ -158,7 +158,10 @@ Current checks include
  11. Compare ammunition selection, range, estimated damage and shooting
      accuracy against WeirdFume with two bows and two sets of class stats.
      See fixtures/ab/README.txt for stack sizes, bonuses and trace order.
- 12. C# ops (same as issue minimums): player metadata, item spawn, save/load
+ 12. Compare the Recharging handler on empty and charged wishing wands
+     and a charged wand under Confusion. A headless message sink stands
+     in for the Java SDL window. See fixtures/ab/README.txt.
+ 13. C# ops (same as issue minimums): player metadata, item spawn, save/load
      snapshots recorded in the report (Java interactive A/B still manual above)
 
 Setup
@@ -205,6 +208,9 @@ Automated results (2026-12-28)
 | shoot:Alchemist:CrossBow      | PASS   | Bolt ToHit 18,20,23 |
 | shoot:Woodsman:LongBow        | PASS   | Arrow ToHit 13,15,18 |
 | shoot:Woodsman:CrossBow       | PASS   | Bolt ToHit 21,23,26 |
+| recharge:empty                | PASS   | Wishing/Fire/whip/flute/arrow bonuses 1/3/4/5/6 |
+| recharge:charged              | PASS   | 3/3/4/5/6 |
+| recharge:confused             | PASS   | 0/0/0/0/6 |
 | cs:player-metadata            | PASS   | Load fixture slot8 → name/hp/items/pos |
 | cs:item-spawn                 | PASS   | Potion_Curing GenItem |
 | cs:save-load-roundtrip        | PASS   | snapshot match after Save+Load |

@@ -68,6 +68,43 @@ public class DumpJavaConstants {
         for (String sign : new String[] { "Ocarina", "GlassOcarina", "Skidbladnir", "Scroll_Traveling" }) {
             System.out.println("target:" + sign + "=" + target(sign, 0) + "," + target(sign, 1));
         }
+        GlobalVars.nwrWin = new nwr.main.NWMainWindow();
+        System.out.println("recharge:empty=" + recharge("none", 0));
+        System.out.println("recharge:charged=" + recharge("none", 2));
+        System.out.println("recharge:confused=" + recharge("Confusion", 2));
+    }
+
+    private static Item give(NWCreature c, String sign, int bonus) {
+        Item item = new Item(null, null);
+        item.setCLSID(GlobalVars.nwrBase.findEntryBySign(sign).GUID);
+        item.State = ItemState.is_Normal;
+        item.setIdentified(true);
+        item.Bonus = bonus;
+        item.Count = 1;
+        c.addItem(item);
+        return item;
+    }
+
+    private static String recharge(String scenario, int charges) {
+        NWCreature c = new NWCreature(null, null);
+        c.setCLSID(GlobalVars.nwrBase.findEntryBySign("Sage").GUID);
+        addEffects(c, scenario);
+        Item wand = give(c, "Wand_Wishing", charges);
+        Item fire = give(c, "Wand_Fire", 3);
+        Item whip = give(c, "BarbedWhip", 4);
+        Item flute = give(c, "WoodenFlute", 5);
+        Item arrow = give(c, "Arrow", 6);
+        Item scroll = give(c, "Scroll_Recharging", 0);
+        EffectID id = scroll.getEntry().Effects[0].EffID;
+        RefObject<EffectExt> ref = new RefObject<>();
+        boolean ready = Effect.initParams(id, c, scroll, InvokeMode.im_Use, ref);
+        EffectExt ext = ref.argValue;
+        if (id != EffectID.eid_Recharging || ready || !ext.isRequire(EffectParams.ep_Item))
+            throw new IllegalStateException("Expected Recharging to request an item");
+        ext.setParam(EffectParams.ep_Item, wand);
+        if (!ext.isValid()) throw new IllegalStateException("Missing Recharging parameters");
+        EffectsFactory.e_Recharging(id, c, scroll, scroll.State, InvokeMode.im_Use, ext);
+        return wand.Bonus + "/" + fire.Bonus + "/" + whip.Bonus + "/" + flute.Bonus + "/" + arrow.Bonus;
     }
 
     // Follow the database effect through the player's parameter check. Stop before use.
