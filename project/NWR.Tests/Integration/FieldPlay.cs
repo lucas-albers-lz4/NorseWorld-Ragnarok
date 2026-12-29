@@ -53,6 +53,26 @@ namespace NWR.Tests.Integration
             throw new InvalidOperationException("No reachable target on turn " + hero.Turn);
         }
 
+        public static void Approach(NWGameSpace game, NWCreature npc, int limit)
+        {
+            var targets = new List<NWCreature> { npc };
+            var hero = game.Player;
+            for (int i = 0; i <= limit; i++) {
+                Assert.AreSame(npc.CurrentField, hero.CurrentField);
+                Assert.AreEqual(CreatureState.Alive, hero.State);
+                Assert.AreEqual(CreatureState.Alive, npc.State);
+                if (hero.IsNear(npc.Location)) return;
+                if (i == limit) break;
+                NWCreature nearest;
+                int dir = NextStep(hero, targets, out nearest);
+                int turn = hero.Turn;
+                game.DoPlayerAction(CreatureAction.caMove, dir);
+                game.ProcessGameStep();
+                Assert.Greater(hero.Turn, turn, "No progress on turn " + turn);
+            }
+            Assert.Fail("Could not reach " + npc.Entry.Sign + " in " + limit + " moves");
+        }
+
         public static void ClearAndReturn(NWGameSpace game, NWCreature ally, int limit)
         {
             Player hero = game.Player;
