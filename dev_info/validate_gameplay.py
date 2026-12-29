@@ -71,7 +71,8 @@ def replay_starts(directory, sources, scenario):
     if not run("build", ["./dev_info/run-tests.sh", "--build-only"], directory, game):
         return 1
     passed = total = 0
-    hero_filter = "Alchemist" if scenario in ("scout-odin-no-wish", "discover-odin-no-wish") else None
+    hero_filter = {"scout-odin-no-wish": ("Alchemist",),
+                   "discover-odin-no-wish": ("Alchemist", "Viking")}.get(scenario)
     for source in sources:
         source = source.resolve()
         starts = ([source / "player-0.json"] if (source / "player-0.json").is_file()
@@ -88,7 +89,7 @@ def replay_starts(directory, sources, scenario):
                 print(f"FAIL {metadata}: {exc}", file=sys.stderr)
                 total += 1
                 continue
-            if hero_filter and hero != hero_filter:
+            if hero_filter and hero not in hero_filter:
                 continue
             total += 1
             case = directory / f"start-{total:03d}"
@@ -107,7 +108,7 @@ def replay_starts(directory, sources, scenario):
                 if (game / "harness.log").exists():
                     (game / "harness.log").rename(case / "harness.log")
     if not total:
-        print(f"No {hero_filter} turn-zero sessions in the supplied directories", file=sys.stderr)
+        print(f"No {' or '.join(hero_filter or HEROES)} turn-zero sessions in the supplied directories", file=sys.stderr)
         return 1
     print(f"{passed}/{total} starts passed. Checkpoints and logs in {directory}")
     return int(passed != total)
@@ -156,7 +157,7 @@ def main():
     group.add_argument("--scout-odin-no-wish", nargs="+", type=Path, metavar="DIR",
                        help="attempt Gungnir delivery on saved Alchemist starts using purchased supplies")
     group.add_argument("--discover-odin-no-wish", nargs="+", type=Path, metavar="DIR",
-                       help="use observed captive positions on the Alchemist supply route, retaining known cave gates")
+                       help="attempt a no-wish Alchemist or Viking delivery using observed captives and known cave gates")
     group.add_argument("--discover-odin", nargs="+", type=Path, metavar="DIR",
                        help="try unknown wands and explore for both cave gates before delivering via the Bazaar")
     group.add_argument("--gui-only", action="store_true")

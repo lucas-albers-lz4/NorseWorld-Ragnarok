@@ -266,15 +266,33 @@ Temple entrance, Bazaar arrival and delivery. Each leg starts with
 seed 69. Slots 18 and 20 record Gungnir pickup and Nidavellir without
 restarting. The sale forfeits the starting ring for Thokk.
 
-To compare the same Alchemist route with observed captive positions, run
+To try the Alchemist and Viking routes with observed captives, run
 
   python3 dev_info/validate_gameplay.py --compact --discover-odin-no-wish "$validation_dir"
+
+This selects both classes. The Viking returns directly from Oldman
+with DemonBane, asking villagers to yield on the way in and out. The
+Viking skips the preliminary cave pickup. Typical slots are 13 and 14
+for the purchases, 15 for the Temple, 16 for the spear, 17 for the
+Bazaar, 18 for Nidavellir and 19 for delivery. The Alchemist keeps
+the pickup and slots listed above. If carrying Speed, drink it within
+four tiles of the known hole instead of on entry to Deep Caves.
 
 The scout still knows the cave gates. In the Temple it remembers any
 visible captive while seeking the current one. A new sighting replaces
 the previous tile. Revisiting an empty tile clears the old sighting.
 The scout must see each captive from an adjacent tile before the
 scripted dialogue. The other observed Temple searches use the same rule.
+
+Aim to phase from column 68 or farther east. If no reachable sighting
+qualifies and no unexplored step goes farther east than the best known
+floor, risk a crossing of up to 18 tiles. A short roll can still fail.
+In the Bazaar, eat a carried ration below 650 satiety. If below 850 at
+the first river crossing, accept a landing as far east as column 38 on
+the first bank and seek column 14 or farther west on the second. The
+scout chooses these limits. Both crossings still use the ring.
+The no-wish probes stop at Odin and require a completed journal, a live
+recipient holding the spear, and the bridge collapse on reload.
 
 For a wishing route without tracking hidden cave wands or gates, run
 

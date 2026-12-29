@@ -15,8 +15,8 @@ using static NWR.Tests.Quests.QuestAcquisitionTests;
 namespace NWR.Tests.Integration
 {
     // Opt-in delivery routes for generated starts. The original route knows
-    // maps, traps, stock and monster inventories. Discovery skips Locate and Gate
-    // in the caves. The Alchemist route buys Phasing and wears a GreyCloak.
+    // maps, traps, stock and monster inventories. Wand discovery skips Locate
+    // and Gate in the caves. The no-wish routes buy Phasing and a GreyCloak.
     internal static class OdinRoute
     {
         private const int W = StaticData.FieldWidth, H = StaticData.FieldHeight;
@@ -72,7 +72,7 @@ namespace NWR.Tests.Integration
         }
 
         private static void Walk(Player hero, ExtPoint goal, string loot = null, bool protect = false,
-            Func<int, int, int> fallback = null)
+            Func<int, int, int> fallback = null, bool saveSpeed = false, bool askPassage = false)
         {
             var layer = hero.CurrentField.Layer;
             for (int step = 0; step <= 600; step++) {
@@ -83,6 +83,10 @@ namespace NWR.Tests.Integration
                 Assert.Less(step, 600, "Walk limit from " + here + " toward " + goal + " on turn " + hero.Turn);
                 // Save protection for the exposed corridor beyond the arrival room.
                 if (protect && step == 8) DrinkProtection(hero.Space);
+                if (saveSpeed && Math.Max(Math.Abs(here.X - goal.X), Math.Abs(here.Y - goal.Y)) <= 4) {
+                    DrinkCarriedPotion(hero.Space, "Potion_Speed", optional: true);
+                    saveSpeed = false;
+                }
                 var moves = hero.Movements;
                 int unused;
                 Func<int, int, bool> passable = (x, y) => {
@@ -92,7 +96,8 @@ namespace NWR.Tests.Integration
                     if (tile.BackBase == PlaceID.pid_Space || tile.ForeBase == PlaceID.pid_Vortex ||
                         tile.ForeBase == PlaceID.pid_VortexStrange || f.IsTrap(tx, ty)) return false;
                     var npc = (NWCreature)f.FindCreature(tx, ty);
-                    return f.IsValidMove(tx, ty, moves) && (npc == null || hero.IsEnemy(npc));
+                    return f.IsValidMove(tx, ty, moves) && (npc == null || hero.IsEnemy(npc) ||
+                        (askPassage && f.LandID == GlobalVars.Land_Village));
                 };
                 int dir = FieldPlay.Search(here, layer.Width, layer.Height, FieldPlay.Order, passable,
                     (x, y) => x == goal.X && y == goal.Y ? 0 : -1, out unused);
@@ -177,7 +182,7 @@ namespace NWR.Tests.Integration
             return false;
         }
 
-        private static void ToBazaar(NWGameSpace game, bool useWishes = true)
+        private static void ToBazaar(NWGameSpace game, bool useWishes = true, bool allowLongCrossing = false)
         {
             var hero = game.Player;
             if (hero.Effects.FindEffectByID(EffectID.eid_Fever) != null) {
@@ -198,7 +203,7 @@ namespace NWR.Tests.Integration
                 Console.WriteLine("Cured fever on turn " + hero.Turn);
             }
             EatIfHungry(game, 450);
-            CaveScout.ApproachEastWall(game);
+            CaveScout.ApproachEastWall(game, allowLongCrossing);
             int doses = CountItems(hero, "Potion_Phasing"), vials = CountItems(hero, "Vial");
             Assert.Greater(doses, 0);
             Act(game, CreatureAction.caItemUse, hero.FindItem("Potion_Phasing").UID);
@@ -292,15 +297,20 @@ namespace NWR.Tests.Integration
             Console.WriteLine("Relocated to {0} {1} on turn {2}", hero.Field, hero.Location, hero.Turn);
         }
 
-        private static void Deliver(NWGameSpace game, bool useProtection = true)
+        private static void Deliver(NWGameSpace game, bool useProtection = true, bool conserveFood = false)
         {
             var hero = game.Player;
             Walk(hero, Point(3, 7, 42, 1));
-            Relocate(hero, 7, 2);
+            // Two 350-wait budgets can take us below 150 satiety.
+            // With little food, walk from the western half of the first
+            // bank instead of waiting for its corner. On the second bank
+            // aim closer to Bifrost to avoid the long inland detour.
+            bool shortOnFood = conserveFood && hero.Satiety < 850;
+            Relocate(hero, shortOnFood ? W / 2 : 7, 2);
             // The long walk to the second crossing can outlast the remaining food.
             EatIfHungry(game, 300);
             Walk(hero, Point(2, 7, 74, 1));
-            Relocate(hero, 24, 3);
+            Relocate(hero, shortOnFood ? 14 : 24, 3);
             if (useProtection) DrinkProtection(game);
             Walk(hero, Point(1, 6, 46, 1));
             CheckSpear(game, false);
@@ -396,14 +406,19 @@ namespace NWR.Tests.Integration
         private static void BuyVillageCloak(NWGameSpace game)
         {
             var hero = game.Player;
-            Walk(hero, Gate(hero, PlaceID.pid_StairsUp, GlobalVars.Layer_Midgard));
-            Act(game, CreatureAction.caMove, Directions.DtZenith);
+            bool fromForest = hero.LayerID == GlobalVars.Layer_Midgard;
+            if (fromForest) {
+                TravelTests.EquipDemonBane(game);
+            } else {
+                Walk(hero, Gate(hero, PlaceID.pid_StairsUp, GlobalVars.Layer_Midgard));
+                Act(game, CreatureAction.caMove, Directions.DtZenith);
+            }
             Assert.AreEqual(GlobalVars.Layer_Midgard, hero.LayerID);
             // Approach the shops before waiting for stock. A generated
             // building can obstruct the usual square.
             var village = game.GetField(hero.LayerID, 2, 2);
             var square = village.FindVillage().Area;
-            Walk(hero, Point(2, 2, 35, 9), fallback: (x, y) =>
+            Walk(hero, Point(2, 2, 35, 9), askPassage: fromForest, fallback: (x, y) =>
                 x / W == village.Coords.X && y / H == village.Coords.Y &&
                 square.Contains(x % W, y % H) && village.FindBuilding(x % W, y % H) == null ? 0 : -1);
             // Armor can leave too little cash for the cloak. Sell the ring
@@ -421,7 +436,7 @@ namespace NWR.Tests.Integration
             RequireCloak(hero);
         }
 
-        private static void ReachTempleWithSupplies(NWGameSpace game)
+        private static void ReachTempleWithSupplies(NWGameSpace game, bool saveSpeed)
         {
             var hero = game.Player;
             RequireCloak(hero);
@@ -429,14 +444,16 @@ namespace NWR.Tests.Integration
             // The first cave trip can leave low HP and fever. Heal before the walk.
             DrinkCarriedPotion(game, "Potion_Curing");
             DrinkCarriedPotion(game, "Potion_Constitution", optional: true);
-            Walk(hero, Gate(hero, PlaceID.pid_StairsDown, GlobalVars.Layer_Svartalfheim1));
+            // The Viking asks villagers to yield on both shop journeys.
+            Walk(hero, Gate(hero, PlaceID.pid_StairsDown, GlobalVars.Layer_Svartalfheim1),
+                askPassage: hero.Entry.Sign == "Viking");
             Act(game, CreatureAction.caMove, Directions.DtNadir);
             Assert.AreEqual(GlobalVars.Land_Caves, hero.CurrentField.LandID);
             Walk(hero, Gate(hero, PlaceID.pid_StairsDown, GlobalVars.Layer_Svartalfheim2));
             Act(game, CreatureAction.caMove, Directions.DtNadir);
             Assert.AreEqual(GlobalVars.Land_DeepCaves, hero.CurrentField.LandID);
-            DrinkCarriedPotion(game, "Potion_Speed");
-            Walk(hero, Gate(hero, PlaceID.pid_HoleDown, GlobalVars.Layer_Svartalfheim3));
+            if (!saveSpeed) DrinkCarriedPotion(game, "Potion_Speed");
+            Walk(hero, Gate(hero, PlaceID.pid_HoleDown, GlobalVars.Layer_Svartalfheim3), saveSpeed: saveSpeed);
             Act(game, CreatureAction.caMove, Directions.DtNadir);
             Assert.AreEqual(GlobalVars.Land_Temple, hero.CurrentField.LandID);
         }
@@ -482,24 +499,26 @@ namespace NWR.Tests.Integration
             }
         }
 
-        internal static void RunWithoutWishes(int pickup, int first, bool observeCaptives)
+        internal static void RunWithoutWishes(int start, int first, bool observeCaptives)
         {
-            ReplayWithoutWishes(pickup, first, "Village cloak", BuyVillageCloak);
+            ReplayWithoutWishes(start, first, "Village cloak", BuyVillageCloak);
             ReplayWithoutWishes(first, first + 1, "Village Phasing", game => {
                 if (game.Player.FindItem("Ring_SoulTrapping") != null) SellSoulRing(game);
                 VillageShop.Pay(game.Player, VillageShop.FindSupply(game, "Potion_Phasing", 475));
             });
-            ReplayWithoutWishes(first + 1, first + 2, "Temple entrance", ReachTempleWithSupplies);
+            ReplayWithoutWishes(first + 1, first + 2, "Temple entrance", game =>
+                ReachTempleWithSupplies(game, saveSpeed: observeCaptives));
             ReplayWithoutWishes(first + 2, first + 4, "Bazaar", game => {
                 CaveScout.RetrieveSpear(game, climbBack: false, observeCaptives: observeCaptives);
                 CheckSpear(game, false);
                 game.SaveGame(first + 3);
-                ToBazaar(game, useWishes: false);
+                ToBazaar(game, useWishes: false, allowLongCrossing: observeCaptives);
             }, QuestItemState.Founded);
             ReplayWithoutWishes(first + 4, first + 6, "Odin delivery", game => {
+                if (observeCaptives) EatIfHungry(game, 650);
                 ToMidgard(game, useWishes: false);
                 game.SaveGame(first + 5);
-                Deliver(game, useProtection: false);
+                Deliver(game, useProtection: false, conserveFood: observeCaptives);
             }, QuestItemState.Completed);
         }
 

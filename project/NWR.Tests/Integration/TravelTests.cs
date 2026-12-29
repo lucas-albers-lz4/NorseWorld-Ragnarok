@@ -27,7 +27,7 @@ namespace NWR.Tests.Integration
             const int x = 27, y = StaticData.FieldHeight - 1;
             using (new SeededEngine(69)) {
                 SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
-                int charges, layer;
+                int charges, layer, ground;
                 using (var game = Load()) {
                     var hero = game.Player;
                     layer = GlobalVars.Layer_Svartalfheim1;
@@ -45,6 +45,8 @@ namespace NWR.Tests.Integration
                     Assert.IsNull(north.FindCreature(x, y));
                     Assert.IsNull(hero.FindItem("Wand_Displacement"));
                     hero.TransferTo(layer, 1, 2, x, 0, StaticData.MapArea, true, false);
+                    Assert.AreSame(pocket, hero.CurrentField);
+                    Assert.AreSame(hero, pocket.FindCreature(x, 0));
                     var wand = game.AddItemEx(layer, 1, 1, x, y, game.FindDataEntry("Wand_Displacement").GUID);
                     charges = wand.Bonus;
                     Assert.Greater(charges, 0);
@@ -54,13 +56,19 @@ namespace NWR.Tests.Integration
                     Assert.AreSame(hero, north.FindCreature(x, y));
                     Assert.IsNull(pocket.FindCreature(x, 0));
                     Assert.AreSame(hero, wand.Owner);
+                    ground = CaveScout.GroundCount(hero);
                     game.SaveGame(Slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
                 }
                 using (var game = Load()) {
                     var hero = game.Player;
                     Assert.AreSame(hero, game.GetField(layer, 1, 1).FindCreature(x, y));
                     Assert.IsNull(game.GetField(layer, 1, 2).FindCreature(x, 0));
-                    Assert.AreEqual(charges, hero.FindItem("Wand_Displacement").Bonus);
+                    Assert.AreEqual(ground, CaveScout.GroundCount(hero));
+                    Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Wand_Displacement"));
+                    var wand = hero.FindItem("Wand_Displacement");
+                    Assert.AreSame(hero, wand.Owner);
+                    Assert.AreEqual(charges, wand.Bonus);
                     LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
                 }
             }
@@ -938,13 +946,29 @@ namespace NWR.Tests.Integration
             }
         }
 
+        internal static void EquipDemonBane(NWGameSpace game)
+        {
+            var player = game.Player;
+            var old = player.PrimaryWeapon ?? player.FindItem("LongBow");
+            if (old != null && old.InUse) VillageShop.Equip(game, old, false);
+            VillageShop.Equip(game, player.FindItem("DemonBane"), true);
+            Assert.AreEqual("DemonBane", player.PrimaryWeapon.Entry.Sign);
+        }
+
         internal static void ScoutCaves(string hero, string route)
         {
             bool observeCaptives = route == "discover-odin-no-wish";
             bool noWish = route == "scout-odin-no-wish" || observeCaptives;
-            if (noWish) Assert.AreEqual("Alchemist", hero, "This route uses the Alchemist's starting supplies");
+            bool provisionEarly = observeCaptives && hero == "Viking";
+            if (noWish && !provisionEarly) Assert.AreEqual("Alchemist", hero);
             bool temple = route != "scout-caves";
             int start = temple ? ForestRoute(hero, 0, requireXP: false, shop: true) : 0;
+            if (provisionEarly) {
+                // Return from Oldman before entering the caves. No wand or
+                // other cave pickup is needed to finance the two purchases.
+                OdinRoute.RunWithoutWishes(start, FreeSlots(7), observeCaptives);
+                return;
+            }
             int arrival = FreeSlots(2);
             int slot = arrival + 1;
             using (new SeededEngine(69)) {
@@ -952,15 +976,8 @@ namespace NWR.Tests.Integration
                 float weight;
                 int remaining;
                 using (var game = Load(start)) {
-                    if (temple) {
-                        var player = game.Player;
-                        var old = player.PrimaryWeapon ?? player.FindItem("LongBow");
-                        if (old != null && old.InUse) VillageShop.Equip(game, old, false);
-                        VillageShop.Equip(game, player.FindItem("DemonBane"), true);
-                        Assert.AreEqual("DemonBane", player.PrimaryWeapon.Entry.Sign);
-                    } else {
-                        CheckStart(game, hero);
-                    }
+                    if (temple) EquipDemonBane(game);
+                    else CheckStart(game, hero);
                     CaveScout.Descend(game);
                     game.SaveGame(arrival);
                     LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);

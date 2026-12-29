@@ -31,6 +31,9 @@ namespace NWR.Tests.Integration
         // Normal Phasing lasts 11–35 turns. Leave room for drinking and
         // crossing the Bazaar's outer wall before the effect wears off.
         private const int EastTarget = W - 8;
+        // A thicker eastern wall can require a longer, riskier Phase.
+        private const int LongCrossing = W - 18;
+        private bool allowLongCrossing;
         private int captive, lastBlockCount;
         private bool besideCaptive;
         private bool UndergroundSearch { get { return aim == Aim.Stairs || aim == Aim.Hole; } }
@@ -154,9 +157,12 @@ namespace NWR.Tests.Integration
             queue.Enqueue(start);
             first[start] = Directions.DtPlace;
             int best = int.MaxValue, step = Directions.DtNone;
+            int east = start, frontierX = -1;
             while (queue.Count > 0) {
                 int here = queue.Dequeue();
                 if (goal[here]) return first[here];
+                if (allowLongCrossing && (here % W > east % W || (here % W == east % W && here < east)))
+                    east = here;
                 foreach (int dir in Order) {
                     int x = here % width + Directions.Data[dir].DX;
                     int y = here / width + Directions.Data[dir].DY;
@@ -166,6 +172,7 @@ namespace NWR.Tests.Integration
                     if (first[cell] != 0 || blocked[cell] >= (corridor ? 28 : 6)) continue;
                     int move = here == start ? dir : first[here];
                     if (!seen[cell]) {
+                        if (allowLongCrossing) frontierX = Math.Max(frontierX, x);
                         int remaining = DistanceToField(x, y);
                         int score = distance[here] + 2 * remaining + 20 * blocked[cell];
                         // Finish searching this pocket before trying a blind
@@ -184,6 +191,10 @@ namespace NWR.Tests.Integration
                     }
                 }
             }
+            // No reachable sighting at the usual distance, and no
+            // unexplored step farther east. Try the best floor we saw.
+            if (allowLongCrossing && east % W >= LongCrossing && east % W >= frontierX)
+                return first[east];
             return step;
         }
 
@@ -428,11 +439,12 @@ namespace NWR.Tests.Integration
             throw new InvalidOperationException("No wish within 15 wand attempts");
         }
 
-        internal static void ApproachEastWall(NWGameSpace game)
+        internal static void ApproachEastWall(NWGameSpace game, bool allowLongCrossing)
         {
             Assert.AreEqual(GlobalVars.Land_Temple, game.Player.CurrentField.LandID);
-            new CaveScout(game.Player, Aim.East).Explore(game, 400);
-            Assert.GreaterOrEqual(game.Player.PosX, EastTarget);
+            var scout = new CaveScout(game.Player, Aim.East) { allowLongCrossing = allowLongCrossing };
+            scout.Explore(game, 400);
+            Assert.GreaterOrEqual(game.Player.PosX, allowLongCrossing ? LongCrossing : EastTarget);
         }
 
         internal static int GroundCount(Player player)
