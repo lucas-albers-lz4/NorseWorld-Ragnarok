@@ -421,6 +421,46 @@ Neither of two generated Sage worlds had an Eye of Sertrud on a map floor. Their
 
 **[Last-pit blocker #110](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/110).** A supplied Eye dropped on the former pit stayed on the floor. From the same one-pit save, dropping the Eye before reading the scroll produced Mjollnir. The Sage picked it up and reloaded with the quest at Founded. In a separate slot-8 Viking control, four staged Eye drops left (26,7) open. Both branches loaded the same turn-four save at (27,8). Reading on seed 14 and then dropping the fifth Eye left a door trap and no hammer. Dropping it directly and picking up the hammer reached Founded. Both outcomes survived reload on turn six. Travel and the Eye supplies were staged. The intended recovery rule remains open.
 
+### Wave 28 • the last Eye and the last turn of Confusion
+
+[LAND-13](guide-cases.md) reproduces [#110](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/110) with a slot-8 Viking. Stage Invisibility, travel and supplies. Four Eye drops leave the pit at (26,7). Start each comparison at (27,8) on turn four. After the reads, walk northwest, drop the fifth Eye and reload **before** pickup.
+
+| Trap Generation reads | Tile before drop | Ground item after reload |
+| --- | --- | --- |
+| None or one confused read | Small pit | Mjollnir. Pickup reaches Founded and survives another reload. |
+| One clear read on seed 14 | Discovered door trap | Eye |
+| Clear, then confused after reload | Bare floor | Eye |
+
+All four drops leave zero pits and quest state None before pickup. A repair relying on those two values could create a second hammer. Java v0.11 matches the surviving, replaced and cleared cases in a flat field with direct item calls. The existing three-Eye delivery still completes on turn 180. No recovery rule has been adopted.
+
+**Confusion now wears off.** A persistent effect receives its final callback before its timer decreases. Confusion added a fresh dose during that callback. With one tick left from mead, a Viking waited and still had nine ticks left. Reading Recharging then drained both wands. [WAND-07](guide-cases.md) repeats this from a save. Waiting now lets Recharging raise Wishing from two to three charges and leaves Fire at seven. Reading immediately still drains both. Another drink on the last tick still extends Confusion. Java v0.11 renews it by 5–15 ticks without another drink. The C# change removes that extra roll, which can change subsequent random outcomes. No save format change.
+
+### Wave 28 • finding the Temple exits and spending Phasing on the way to Agnar
+
+Svein Yngvaldsson started in a second generated Viking world. On seed 69 he bought Shield_1 on turn 24 and GreyCloak on 142 for 300 each. One branch remembered Oldman’s location after seeing him on 414, met him on 417 and earned DemonBane on 512. He found the Temple hole on 1,644 but arrived infected. After transformation a Guardian took the dropped gear. The log and all 36 save components matched on the old and corrected Confusion builds.
+
+The longer branch used a remote Oldman lookup and earned DemonBane on 330. The scout found the lower stairs by sight on 922, took Phasing on 1,028, avoided a visible Swordsman and entered the Temple on 1,497. It remembered all three captives. After sacrificing Ketill, the Viking could no longer find a path to Agnar. Drinking the found Phasing on 1,730 let him reach Agnar and Haddingr. He took Gungnir on 1,780, used the rope and returned to Mimer’s Realm on 1,980 with 71 HP, 270 satiety and the starting cure. He ate the ration and reached Slaeter’s Sea on 2,072. The ship had disappeared from the ground. An adjacent Orc carried it.
+
+**Recovering Skidbladnir.** On a second replay from turn zero the Viking attacked the visible Orc at (25,5) in field (5,7). The ship dropped there. He stepped onto the tile, picked it up on turn 2,075 and launched on 2,079. All 66 save components through the encounter matched the earlier route. Immediately reloading the pre-fight checkpoint did not give the driver a visible enemy to target.
+
+**Food on the return to Odin.** Three branches reloaded the same ship checkpoint at 71 HP and 375 satiety, restarting seed 69. The driver chose Fire Dragons using hidden positions. Each meal gained one heat resistance and 84 net satiety on the eating turn.
+
+| Hunting route by field | Outcome |
+| --- | --- |
+| (1,3) | Fainted en route. Ate on 2,400 but starved after turn 2,535 with 71 HP still displayed by the test. |
+| (5,5) | Ate on 2,134. Survived hunger faints and delivered Gungnir on 2,526 with nine satiety. |
+| (5,5), (4,6), (3,6) | Ate on 2,134, 2,250 and 2,305. Crossed Bifrost on 2,459 and delivered on 2,477 with 228 satiety. |
+
+Both delivery saves reloaded with the bridge collapsed, Odin holding Gungnir, the quest complete, the Viking alive at 71 HP and the starting cure still in his pack.
+
+**Delivery from turn zero without a reload.** Increasing the private driver’s 30-attack limit to 65 let the Viking finish the third Fire Dragon fight. He ate on 2,116, 2,213 and 2,303. He crossed Bifrost with three heat resistance on 2,455 and delivered Gungnir on 2,479 with 71 HP and 226 satiety. Reload confirmed Odin’s ownership. The uninterrupted run entered Gods Fortress on 2,497 with 208 satiety. Trying to collect the previous Viking’s supplies stopped at a forced turn on 2,555.
+
+Reloading the fortress entrance with seed 69, taking only two Recall scrolls and one Phasing potion, then reading Recall reached the merchant shop on turn 2,538. One ration cost 12. Eating raised satiety from 167 to 366. Repeating the shorter shopping list from turn zero landed outside the shop at (19,16) on the same turn.
+
+Allowing forced turns during the walk let Svein reach the merchant on turn 2,692. He paid 12 for one ration, ate on 2,693 and recovered from 13 to 212 satiety. Reload confirmed the completed delivery, 71 HP, 388 coins and one spare Recall. The driver then spent its 120-action allowance looking for another ration. This run reached resupply, but the war was still ahead.
+
+These private headless routes used selected timing, scripted dialogue, purchases, sacrifices and targeting, remote Oldman lookup on the delivery branch, and hidden knowledge of the map, gates, traps, stock, loot, enemies and HP. Svein earned the items without wishes, supplied gear or staged transfers.
+
 ### Immediate Traveling on six more starts
 
 A separate private probe used one fresh SDL start per class from the preceding integration run. All six met Oldman. Five earned DemonBane. The Sage died to a bandit before the reward and the Alchemist died to a ranger afterward. The Woodsman found no affordable Traveling within 600 village actions.
@@ -705,8 +745,8 @@ The four unfinished handlers and passive mana recovery are tracked in [#91](http
 
 ## Next milestones
 
-1. Repeat the ship and Fire Dragon route on a second generated world. Start by replacing hidden gate and monster lookups with recorded sightings. Check whether skipping the spare Phasing dose changes the timing of hunger or the battle.
+1. Continue Svein’s second Viking world after the first village ration. Check remaining stock and the return path before seeking more food. Try carrying food out of the first village visit, then repeat from turn zero and replace hidden gate and target lookups with sightings.
 2. Compare longbow and crossbow tactics against archers. On the two failed arrow searches record stack sizes, prices, seller location and eligibility before varying the minimum purchase of 12. Check the Ellegiant's boulder and Slinn's luck penalty on monster ray paths.
-3. Reproduce #110 with a Tier B control for both last-pit outcomes. Check whether clearing the trap restores a usable socket. Keep the existing three-Eye delivery as a control.
+3. For #102, trace the monster ID at potion dispatch and handler entry from the matched equipped save. Compare the self-directed ray and preserve progression, party and equipment through reversion before adopting any form change.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
