@@ -72,6 +72,18 @@ the count / range / average damage check with only the wrong ammunition.
 This compares inventory queries and attack calculations. Random damage,
 equipping, firing and actual hits are outside the comparison.
 
+For anatomy growth (#100), give a level-one Viking ToHit 55, strength 16,
+luck 10 and 40 each in Blunt Weapon and Long Bow. Target a visible rat
+with armor zero and Parry 20. Call the Weird Fume skill with selected
+growth rolls. Java uses seeds 6144 and 12416 for fingers and eyes and
+temporarily disables guaranteed player hits. C# selects the first seed
+giving each matching outcome. Compare normal fingers, normal eyes,
+EyesMissing, armor and the calculated hit chances for a mace and a +2
+longbow with a +3 arrow. The scores stay at 57 and 55 through 17 fingers,
+six eyes and the missing-eye controls. Destroyed eye parts are staged
+after adding EyesMissing. Only the C# fixture exercises brain attacks,
+Diagnosis and reload. The comparison measures scores before hit rolls.
+
 Throw two-weapon stacks down empty lanes at a 30 HP rat. Give a bare
 level-one Viking strength 34 and luck 10. With FlintKnife the last hit
 is at 24 tiles for 4–8 damage. With CrudeSpear it is at 22 for 8–11.
@@ -333,7 +345,7 @@ save/load. The C# route fixtures cover those operations separately.
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 94 checks. The nine known differences
+fresh private report with all 101 checks. The nine known differences
 cover two language files, two worn ring cases, invalid Wishing quantity
 input, Hastening decay on two targets and the two starter wand kits.
 

@@ -13,6 +13,7 @@ using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
 using NWR.Items;
+using NWR.Tests.Guide;
 using NWR.Tests.Integration;
 using NWR.Universe;
 using ZRLib.Core;
@@ -296,6 +297,7 @@ namespace NWR.Tests.Integration.Scenarios
             CompareCuring(stdout, game, checks, ItemState.is_Blessed, "clear");
             CompareAnatomyCuring(stdout, game, checks, ItemState.is_Normal, "false/true/true/false");
             CompareAnatomyCuring(stdout, game, checks, ItemState.is_Blessed, "false/false/false/true");
+            CompareAnatomyGrowth(stdout, game, checks);
             CompareInvulnerability(stdout, game, checks);
             CompareHillGiantCrush(stdout, game, checks);
             ComparePhasing(stdout, game, checks);
@@ -877,6 +879,61 @@ namespace NWR.Tests.Integration.Scenarios
         private static string CuringState(Player hero)
         {
             return CuringInventoryState(hero) + "/" + LycanthropyState(hero);
+        }
+
+        private static void CompareAnatomyGrowth(string stdout, NWGameSpace game, List<DiffCheck> checks)
+        {
+            using (var hero = BareViking(game))
+            using (var fume = new NWCreature(game, null))
+            using (var combat = new AnatomyCombatProbe(game))
+            using (var ext = new EffectExt()) {
+                hero.Body = new HumanBody(hero);
+                AnatomyCombatProbe.ConfigureAttacker(hero);
+                fume.CLSID = game.FindDataEntry("WeirdFume").GUID;
+                ext.SetParam(EffectParams.ep_Creature, hero);
+
+                var trace = new List<string> { combat.Snapshot(hero) };
+                GrowAnatomy(fume, ext, 2, 6);
+                trace.Add(combat.Snapshot(hero));
+                GrowAnatomy(fume, ext, 2, 1);
+                trace.Add(combat.Snapshot(hero));
+                GrowAnatomy(fume, ext, 3, 3);
+                trace.Add(combat.Snapshot(hero));
+                GrowAnatomy(fume, ext, 3, 1);
+                trace.Add(combat.Snapshot(hero));
+                AnatomyCombatProbe.AddMissingEyesEffect(hero);
+                trace.Add(combat.Snapshot(hero));
+                AnatomyCombatProbe.DestroyEyeParts(hero);
+                trace.Add(combat.Snapshot(hero));
+
+                string[] stages = { "start", "sixteen-fingers", "two-eyes", "five-eyes", "six-eyes",
+                    "eyes-missing-effect", "destroyed-eyes" };
+                string[] parts = { "10/2/false", "16/2/false", "17/2/false", "17/5/false", "17/6/false",
+                    "17/6/true", "17/0/true" };
+                for (int i = 0; i < stages.Length; i++) {
+                    string key = "anatomy:growth:" + stages[i];
+                    string java = ParseStrKV(stdout, key);
+                    string cs = trace[i];
+                    string expected = parts[i] + "/0/57/55";
+                    checks.Add(java == expected && cs == expected
+                        ? DiffCheck.Pass(key, "Java+C# fingers/normal eyes/EyesMissing/armor/melee/bow " + cs)
+                        : DiffCheck.Fail(key, "Java " + java + " C# " + cs + ", expected " + expected));
+                }
+            }
+        }
+
+        private static void GrowAnatomy(NWCreature fume, EffectExt ext, int branch, int count)
+        {
+            // The direct Weird Fume skill needs one roll for its outcome.
+            int seed = 0;
+            while (new Random(seed).Next(8) != branch) {
+                if (++seed == 100) throw new InvalidOperationException("No Weird Fume roll for branch " + branch);
+            }
+            for (int i = 0; i < count; i++) {
+                using (new SeededEngine(seed)) {
+                    fume.UseSkill(SkillID.Sk_WeirdFume_Acid, ext);
+                }
+            }
         }
 
         private static void CompareAnatomyCuring(string stdout, NWGameSpace game, List<DiffCheck> checks,

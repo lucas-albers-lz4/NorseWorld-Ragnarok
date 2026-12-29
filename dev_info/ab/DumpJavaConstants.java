@@ -12,7 +12,9 @@ import nwr.core.types.PlaceID;
 import nwr.core.types.ItemKind;
 import nwr.core.types.ItemState;
 import nwr.core.types.QuestItemState;
+import nwr.core.types.SkillID;
 import nwr.core.types.VolatileState;
+import nwr.creatures.BodypartType;
 import nwr.creatures.HumanBody;
 import nwr.creatures.NWCreature;
 import nwr.database.ItemFlags;
@@ -36,6 +38,7 @@ import nwr.universe.NWField;
 import jzrlib.core.Directions;
 import jzrlib.core.FileVersion;
 import jzrlib.core.Point;
+import jzrlib.core.body.Bodypart;
 import jzrlib.map.Movements;
 import jzrlib.utils.RefObject;
 
@@ -116,6 +119,14 @@ public class DumpJavaConstants {
         for (ItemState state : new ItemState[] { ItemState.is_Normal, ItemState.is_Blessed }) {
             System.out.println("lycanthropy:curing:" + state + "=" + curing(game, state));
             System.out.println("anatomy:curing:" + state + "=" + anatomyCuring(game, state));
+        }
+        // The Java distribution enables guaranteed player hits by default.
+        boolean previousDivinity = GlobalVars.Debug_Divinity;
+        try {
+            GlobalVars.Debug_Divinity = false;
+            anatomyGrowth(game);
+        } finally {
+            GlobalVars.Debug_Divinity = previousDivinity;
         }
         System.out.println("invulnerability:repeat-expire=" + invulnerability(game));
         System.out.println("invulnerability:hill-giant-crush=" + hillGiantCrush(game));
@@ -554,6 +565,86 @@ public class DumpJavaConstants {
 
     private static String curingState(Player hero) {
         return curingInventoryState(hero) + "/" + lycanthropyState(hero);
+    }
+
+    private static void anatomyGrowth(NWGameSpace game) throws ReflectiveOperationException {
+        Player hero = bareViking(game);
+        hero.setBody(new HumanBody(hero));
+        hero.ToHit = 55;
+        hero.Strength = 16;
+        hero.Luck = 10;
+        hero.Level = 1;
+        hero.setAbility(AbilityID.Ab_BluntWeapon, 40);
+        hero.setAbility(AbilityID.Ab_LongBow, 40);
+        Item mace = give(hero, "Mace", 0);
+        Item bow = give(hero, "LongBow", 2);
+        Item arrow = give(hero, "Arrow", 3);
+        NWCreature target = new NWCreature(game, null);
+        target.setCLSID(GlobalVars.nwrBase.findEntryBySign("Rat").GUID);
+        target.ArmorClass = 0;
+        target.setAbility(AbilityID.Ab_Parry, 20);
+        NWCreature fume = new NWCreature(game, null);
+        fume.setCLSID(GlobalVars.nwrBase.findEntryBySign("WeirdFume").GUID);
+        EffectExt ext = new EffectExt();
+        ext.setParam(EffectParams.ep_Creature, hero);
+
+        anatomyGrowthState("start", hero, target, mace, bow, arrow);
+        // The first nextInt(8) is 2 at seed 6144 (fingers) and 3 at 12416 (eyes).
+        growAnatomy(fume, ext, 6144, 6);
+        anatomyGrowthState("sixteen-fingers", hero, target, mace, bow, arrow);
+        growAnatomy(fume, ext, 6144, 1);
+        anatomyGrowthState("two-eyes", hero, target, mace, bow, arrow);
+        growAnatomy(fume, ext, 12416, 3);
+        anatomyGrowthState("five-eyes", hero, target, mace, bow, arrow);
+        growAnatomy(fume, ext, 12416, 1);
+        anatomyGrowthState("six-eyes", hero, target, mace, bow, arrow);
+        hero.addEffect(EffectID.eid_EyesMissing, ItemState.is_Normal, EffectAction.ea_Persistent, 20, "");
+        anatomyGrowthState("eyes-missing-effect", hero, target, mace, bow, arrow);
+        for (int i = 0; i < hero.getBody().getPartsCount(); i++) {
+            Bodypart part = hero.getBody().getPart(i);
+            if (part.Type == BodypartType.bp_Eye.getValue())
+                part.State = Bodypart.STATE_DESTROYED;
+        }
+        anatomyGrowthState("destroyed-eyes", hero, target, mace, bow, arrow);
+    }
+
+    private static void growAnatomy(NWCreature fume, EffectExt ext, int seed, int count)
+            throws ReflectiveOperationException {
+        Field randomEngine = jzrlib.utils.AuxUtils.class.getDeclaredField("RandomEngine");
+        randomEngine.setAccessible(true);
+        Object previous = randomEngine.get(null);
+        int messages = GlobalVars.nwrWin.getMessageCount();
+        try {
+            for (int i = 0; i < count; i++) {
+                randomEngine.set(null, new java.util.Random(seed));
+                fume.useSkill(SkillID.Sk_WeirdFume_Acid, ext);
+            }
+        } finally {
+            randomEngine.set(null, previous);
+        }
+        if (GlobalVars.nwrWin.getMessageCount() - messages != 2 * count)
+            throw new IllegalStateException("Expected two messages per Weird Fume growth attack");
+    }
+
+    private static void anatomyGrowthState(String stage, Player hero, NWCreature target, Item mace, Item bow, Item arrow)
+            throws ReflectiveOperationException {
+        int fingers = 0, eyes = 0;
+        for (int i = 0; i < hero.getBody().getPartsCount(); i++) {
+            Bodypart part = hero.getBody().getPart(i);
+            if (part.State != Bodypart.STATE_NORMAL) continue;
+            if (part.Type == BodypartType.bp_Finger.getValue()) fingers++;
+            if (part.Type == BodypartType.bp_Eye.getValue()) eyes++;
+        }
+        boolean hasEffect = hero.getEffects().findEffectByID(EffectID.eid_EyesMissing) != null;
+        Method calc = NWCreature.class.getDeclaredMethod("calcAttackInfo", AttackKind.class, NWCreature.class,
+                Item.class, Item.class);
+        calc.setAccessible(true);
+        Field score = calc.getReturnType().getDeclaredField("ToHit");
+        score.setAccessible(true);
+        int melee = score.getInt(calc.invoke(hero, AttackKind.akMelee, target, mace, null));
+        int shoot = score.getInt(calc.invoke(hero, AttackKind.akShoot, target, bow, arrow));
+        System.out.println("anatomy:growth:" + stage + "=" + fingers + "/" + eyes + "/" + hasEffect
+                + "/" + target.ArmorClass + "/" + melee + "/" + shoot);
     }
 
     private static String anatomyCuring(NWGameSpace game, ItemState state) {
