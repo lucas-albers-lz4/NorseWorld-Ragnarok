@@ -234,6 +234,16 @@ namespace NWR.Creatures
                     entry = ((CreatureEntry)GlobalVars.nwrDB.GetEntry(creatureID));
                 }
 
+                // An NPC polymorph replaces the body and base stats, but the
+                // new form must still be able to carry or drop the same pack.
+                bool keepPack = !total && !IsPlayer;
+                if (keepPack) {
+                    for (int i = 0; i < fItems.Count; i++) {
+                        fItems[i].DetachForPolymorph(this);
+                    }
+                    SpeedMod = 0;
+                }
+
                 Alignment = entry.Alignment;
                 Sex = entry.Sex;
                 Level = (int)entry.Level;
@@ -282,7 +292,7 @@ namespace NWR.Creatures
                 InitBrain();
 
                 fEffects.Clear();
-                fItems.Clear();
+                if (!keepPack) fItems.Clear();
 
                 if (total) {
                     foreach (CreatureEntry.InventoryEntry inventory in entry.Inventory) {

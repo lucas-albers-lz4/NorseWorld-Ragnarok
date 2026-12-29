@@ -91,6 +91,15 @@ namespace NWR.Items
             }
         }
 
+        // The previous body is going away, even for a cursed item. End
+        // sourced abilities before the creature merges the new form's skills.
+        internal void DetachForPolymorph(NWCreature wearer)
+        {
+            if (!fInUse) return;
+            fInUse = false;
+            ApplyEffects(wearer, InvokeMode.im_UseEnd, null);
+        }
+
         public bool InUse
         {
             get {

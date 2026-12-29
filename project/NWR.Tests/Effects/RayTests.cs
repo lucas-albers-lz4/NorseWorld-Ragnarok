@@ -6,6 +6,7 @@ using NWR.Creatures;
 using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
+using NWR.Items;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
 using NWR.Universe;
@@ -54,6 +55,83 @@ namespace NWR.Tests.Effects
             Assert.IsNull(host.PendingTarget);
             if (item.Kind == ItemKind.ik_Wand) Assert.AreEqual(1, item.Bonus);
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
+        private static void CheckPack(NWCreature target, string form, bool dropped)
+        {
+            Assert.AreEqual(form, target.Entry.Sign);
+            var field = target.CurrentField;
+            foreach (string sign in new[] { "Ring_Ashes", "Ring_Immunity", "Wand_Restoration" }) {
+                var pack = target.FindItem(sign);
+                Item floor = null;
+                for (int i = 0; i < field.Items.Count; ++i) {
+                    var item = field.Items[i];
+                    if (item.Location.Equals(target.Location) && item.Entry.Sign == sign) {
+                        Assert.IsNull(floor, sign);
+                        floor = item;
+                    }
+                }
+                Assert.IsNull(dropped ? pack : floor, sign);
+                var found = dropped ? floor : pack;
+                Assert.IsNotNull(found, sign);
+                Assert.AreSame(dropped ? (object)field : target, found.Owner);
+                Assert.IsFalse(found.InUse);
+                Assert.IsNull(target.Body.GetOccupiedPart(found));
+                if (sign == "Wand_Restoration") Assert.AreEqual(3, found.Bonus);
+                if (sign == "Ring_Immunity") Assert.AreEqual(ItemState.is_Cursed, found.State);
+            }
+            Assert.AreEqual(0, target.GetAbility(AbilityID.Resist_Heat));
+            Assert.AreEqual(0, target.GetAbility(AbilityID.Resist_Poison));
+            Assert.AreEqual(target.Entry.AC, target.ArmorClass);
+        }
+
+        private static void PolymorphGuard(string form, bool dropped)
+        {
+            const int slot = SaveLoadScenarios.TestSlot;
+            using (var game = Start()) {
+                var hero = game.Player;
+                var field = hero.CurrentField;
+                var guard = field.AddCreature(hero.PosX - 1, hero.PosY, GlobalVars.cid_Guardsman);
+                Assert.IsNotNull(guard);
+                var ashes = Item.CreateItem(guard, game.FindDataEntry("Ring_Ashes").GUID, true);
+                var immunity = Item.CreateItem(guard, game.FindDataEntry("Ring_Immunity").GUID, true);
+                immunity.State = ItemState.is_Cursed;
+                guard.WearItem(ashes);
+                guard.WearItem(immunity);
+                Assert.AreEqual(1, guard.GetAbility(AbilityID.Resist_Heat));
+                Assert.AreEqual(1, guard.GetAbility(AbilityID.Resist_Poison));
+                var wand = Item.CreateItem(guard, game.FindDataEntry("Wand_Restoration").GUID, true);
+                wand.Bonus = 3;
+                // Both forms live in the village. Only the Gnome can carry a pack.
+                int id = game.FindDataEntry(form).GUID;
+                Assert.IsTrue(field.ValidCreatures.Contains(id));
+                field.ValidCreatures.Clear();
+                field.ValidCreatures.Add(id);
+                AimWest(game, "Wand_Polymorph");
+                CheckPack(guard, form, dropped);
+                game.SaveGame(slot);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+            using (var game = HarnessBootstrap.Init(AppDomain.CurrentDomain.BaseDirectory)) {
+                game.LoadGame(slot);
+                var hero = game.Player;
+                var target = (NWCreature)hero.CurrentField.FindCreature(hero.PosX - 1, hero.PosY);
+                Assert.IsNotNull(target);
+                CheckPack(target, form, dropped);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
+        public void Polymorph_ItemUserKeepsPackWithoutWornBonusesAfterReload()
+        {
+            using (new SeededEngine(48)) PolymorphGuard("Gnome", false);
+        }
+
+        [Test]
+        public void Polymorph_RatDropsPackWithoutWornBonusesAfterReload()
+        {
+            using (new SeededEngine(48)) PolymorphGuard("Rat", true);
         }
 
         [Test]
