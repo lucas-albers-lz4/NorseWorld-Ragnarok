@@ -45,14 +45,17 @@ Thokk in the starting ring and handed it to Hela. Balder returned after
 reload. The probe staged proximity, protection and direct melee. Check
 passengers outside the field list separately. Player forms remain #102.
 
+Carried corpses (#90), 2026-12-29
+---------------------------------
+Wave 22 fixed destination registration and blocked revival. RevivalTests
+checks the old and new occupants, fresh load and first move. The effect
+tests bypass the skill menu. See gameplay-test-matrix.md for limits.
+
 Deferred mechanics
 ------------------
 - #104. Deep Caves seed 238 has five open tiles in one field. Of 25
   creatures, 20 were in rock and 19 failed their own tile lookup. Check
   placement and registration separately from the seed 555 solid field.
-- #90. Reproduced on a carried rat through direct revival and Animation.
-  See the matrix. Check the stored field before State sets the tile.
-  Preserve occupants in both fields and cover the first move on reload.
 - #91. Check the zero-MP spell menu and four unfinished spells. See
   strategy-guide-tests.md for the 100 waits and fixtures/ab/README.txt
   for direct HP and MP recovery in Java and C#.

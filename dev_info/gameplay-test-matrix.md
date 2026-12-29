@@ -301,6 +301,24 @@ The four older Vikings still delivered on turns 1,679, 1,700, 1,851 and 1,967. T
 
 **Six new SDL starts.** All six bought armor and earned DemonBane after a reload on the [shop and forest route](test-harness.txt). The Viking returned to Oldman on turn 238, the Sage and Conjurer on 294, the Woodsman on 317, the Blacksmith on 357 and the Alchemist on 427. The Conjurer bought ChainMail for 780. The Sage bought bracers for 408, 19 arrows for 182 and a longbow for 180. Neither new kit contained a fire wand. These are engine replays with scripted purchases, targeting and route knowledge.
 
+### Wave 22 • three gates and a crossing without infection
+
+The private scout replayed the wave 20 helmet Viking from turn zero on one seed-69 stream. It found the three gates on turns 1,062, 1,746 and 1,953 and took Gungnir on 2,141. In one failed attempt, blessing the original Curing potion during relocation and drinking it on 2,391 cleared infection. A werewolf reinfected the Viking on the very next turn.
+
+Selling the Lazlul Rope for 500 covered the 234-coin shortfall for Immunity and the original supplies. The Viking paid 1,620 for Immunity and equipped it on 2,191 in place of Ashes. The hero added Ashes on 2,484, immediately after the second Relocation. Waiting until the bridge exposed the hero to lethal fire on the approach. With both rings the Viking crossed on 2,529 and delivered to Odin on 2,544 with 61 HP, 266 coins and the unused starting cure. All three delivery files matched a second run on the updated engine.
+
+The hero took MithrilMail and 21 Strength potions from Gods Fortress, blessed 11 doses and reached strength 57. Blessed Time Stop and two Traveling reads led to Skidbladnir on 2,926. DemonBane killed Aspenth on 3,054. The Viking took Gjall afloat on 3,056.
+
+**Two deliveries and two wishes.** DemonBane killed Gymir on 3,132. After collecting Mimming, the Viking wished for Music and a glass ocarina, delivered the sword to Freyr on 3,138 and sounded Gjall in the village on 3,140. Victory came on **3,174 with 68 HP**. A fresh load retained both gifts, Gjall and all five attackers destroyed. Waiting one more turn produced no second outcome.
+
+A repeat matched 69 save files and both logs byte for byte. The driver used a selected world and timing, scripted actions, direct trades and sacrifices, and hidden information about terrain, hazards, actors and stock. Selling the starting soul ring gave up its use for Thokk. No Invulnerability or intermediate reload was needed.
+
+**One delivery and no wishes.** A third replay matched all 63 shared save files through Gjall. The Viking surfaced, read the spare Recall scroll and sounded Gjall in the village on 3,060. The driver recorded zero wish prompts. The battle ended in defeat with the hero alive. This attempt skipped Gymir and the delivery to Freyr and changed the battle timing. It cannot isolate the effect of Mimming on the outcome.
+
+**Six fresh starts.** All six bought armor and met Oldman. Five earned DemonBane and kept their XP through reload. The Blacksmith returned on turn 265, the Viking on 279, the Woodsman on 318, the Conjurer on 417 and the Alchemist on 539. The Conjurer began with ten fire charges and the Sage with eleven. Neither encountered the scout’s trigger for firing at WeirdFume.
+
+An archer killed the Sage after turn 201. A private replay matched all nine starting, armor and meeting files. It prioritized archers with the starting fire wand, spent all eleven charges on turns 131–149 and confirmed one archer dead at impact. Another archer killed the Sage after turn 166. Keep the original scout tactics while testing alternatives on more starts.
+
 ### Immediate Traveling on six more starts
 
 A separate private probe used one fresh SDL start per class from the preceding integration run. All six met Oldman. Five earned DemonBane. The Sage died to a bandit before the reward and the Alchemist died to a ranger afterward. The Woodsman found no affordable Traveling within 600 village actions.
@@ -396,6 +414,8 @@ This private route replaces the direct trade. It still uses a selected world and
 
 ## Other routes
 
+Wave 22 passed **248 Tier B tests, 19 Tier C scenarios, 91 linked guide methods and all ten SDL checks**. The [Java comparison](fixtures/ab/README.txt) passed 93 checks with nine known differences. Both engines restored sight with normal Curing and required blessed Curing to remove the staged missing-part effects and restore walking. [CURE-07](strategy-guide-tests.md) also checks the cost and a step after reload. Fuzzing passed 1,000 of 1,000 sequences at seed 15 and 100 of 100 at 10022.
+
 Wave 21 passed **241 Tier B tests, 19 Tier C scenarios, 90 linked guide methods and all ten SDL checks**. Both starter kits now have gated [Java comparisons](fixtures/ab/README.txt). All 91 checks passed with nine known differences. Fuzzing passed 1,000 of 1,000 sequences at seed 15 and 100 of 100 at 10021. The route experiments above run separately.
 
 Wave 20 passed **238 Tier B tests, 19 Tier C scenarios and 89 linked guide methods**. All 89 Java comparisons passed, including seven known differences. Fuzzing passed 1,000 of 1,000 sequences at seed 15 and 100 of 100 at 10020. All ten SDL launches failed in the sandbox during SDL2Screen construction. Repeating just the SDL checks in private Xvfb displays outside the sandbox passed 10/10. [FOE-07 and ITEM-05](strategy-guide-tests.md) cover the player throw command and tool enchantment through reload.
@@ -425,7 +445,7 @@ For [#104](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/104), 
 | Midgard SDL | Pass. Save, quit, load, request Trade from the guardsman, remove and restore mace | Fixture slot 8. Checks displayed stats and a response, no purchase |
 | Village shop | Pass. The slot 8 Viking paid 300 for an IronShield on turn 38, raised armor from 4 to 8 and earned DemonBane on turn 315 with 167 XP | [VillageShop](../project/NWR.Tests/Integration/VillageShop.cs) checks merchant funds, stock, debt and equipment through reload. Scripted trade |
 | SDL shops | Pass. With a red bag open, the slot 8 Viking was refused an Eye before selling Enchantment. Buying one Eye into the bag left a debt of 1,200 coins. After restart and payment the hero held 3,550 and the merchant 12,556. In the smithy the Viking paid 300 and equipped an IronShield for four armor on turn 39 | [ShopScenarios](../project/NWR.Tests/Integration/Scenarios/ShopScenarios.cs) prepares separate visits. Bazaar travel staged and one scripted wish spent on the bag. Actual village walk on seed 69. SDL handles sale, purchase, payment and equipment. Both smithy doors used to remain closed in the paid save. Now they close on credit and reopen on payment |
-| Basic audio | Pass. Inventory opens with silent output at volume 0 and a signal at 255. Settings survive restart | SDL disk output, music muted. No listening, sound identification or spell coverage |
+| Basic audio | Inventory opens silently at volume 0 and produces a signal at 255. Settings survive restart. A separate [local import](sfx-pack.txt) probe decoded Warrior_Move on Viking transfer and Potion_Use when drinking Curing. Both were silent at zero. | SDL disk output with project placeholders. The probe forwarded the selected engine event to the window through a headless host. No third-party recordings, listening or spell coverage |
 | Village combat | Pass. Walk west, take damage, kill a rat in melee, earn XP, reload wounded and survive another turn | Seeded ambush in the fixture, debug invulnerability and fury off |
 | Oldman and DemonBane | Pass. Walk three field boundaries, fight, meet Oldman with the reward locked, reload, clear the forest and return. Russian SDL dialogue awards one sword. Reload hides the finished topic and preserves one sword | [Seed 69](../project/NWR.Tests/Integration/TravelTests.cs), fixed village save. [Combat driver](../project/NWR.Tests/Integration/FieldPlay.cs) sees the entire field. Turn 78 at first meeting, 264 at return. No teleports, forced kills or extra gear. Short Jint control still stages the encounter |
 | Field crossing | Pass. Walk 17 turns in the village, save and reload, step south into the forest, save and reload, return north on turn 19 | [Seeded slot 8](../project/NWR.Tests/Integration/TravelTests.cs). No teleport. Check both fields, tile occupancy, position and survival |
@@ -525,9 +545,13 @@ A blessed scroll also exposed a Crossroads reload failure. Waiting or reloading 
 
 A blocked launch previously raised speed from 10 to 50 on dry land and removed the guard from the field. The player now gains water access for the attempt and boards only when the move commits. The regressions stage water with a tree or hostile rat. Private checks also covered excess weight and flooded vortices with wet and dry exits. One rejected prototype left the guard behind at a dry exit.
 
-## Open failures outside the passing suite
+### Reviving a carried corpse
 
-**Carried corpses [#90](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/90).** A private slot 8 probe staged a rat death at (32,11), picked up its corpse and transferred the Viking from village field (2,2) to (47,0) in field (2,3). Direct revival on a free tile and the Animation handler targeting the occupied player tile both put the rat in the destination list at (47,1). The player stayed in place. The rat still reported field (2,2), and only the village tile pointed to it. This persisted through a fresh load and movement to (48,2). Same-field controls registered correctly on revival and reload. No database entry sets `esRespawn`. This exercises explicit revival, with the Animation skill and targeting menu bypassed. No fix yet.
+Before [#90](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/90), a revived rat could appear in the destination list while its tile pointer stayed in the village, even after reload and movement. Five of six [RevivalTests](../project/NWR.Tests/Effects/RevivalTests.cs) failed on that build. The fix registers the destination before the creature becomes active. The rat now occupies one tile in the right field after revival, fresh load and a step. The Retchweed in the village and the caster in the destination field keep their tiles. The same-field controls also pass.
+
+The tests stage death, pickup, field transfer and blocked tiles. They call revival or the Animation and Golem Creation handlers directly. A blocked search keeps the corpse. A valid (0,0) counts as a landing and adjacent fields are excluded. Snake and ivy tests check old segment occupants immediately after revival. The tests bypass skill checks and menus. No creature in the database uses automatic respawn, and the fix does not repair old saves with stale coordinates.
+
+## Open failures outside the passing suite
 
 A player self-ray spent a charge without changing form. A transformation potion cost a turn and disappeared with a caught null reference. A private attempt to enable transformation also lost progression and party state. Player mechanics remain unchanged. See [#102](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/102).
 
@@ -567,8 +591,8 @@ The four unfinished handlers and passive mana recovery are tracked in [#91](http
 
 ## Next milestones
 
-1. Prevent lycanthropy on the three-gate route and trace the blocked hole search at (21,2). Compare earned alternatives to the five fortress wishes.
+1. Try the three-gate search on a second world. Trace the earlier stall at (21,2) and check the cost of finding supplies without consulting hidden stock.
 2. Compare longbow and crossbow tactics against archers. Check the Ellegiant's boulder and Slinn's luck penalty on monster ray paths.
-3. Turn the cross-field Animation reproduction into a regression and verify registration before and after reload under [#90](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/90).
+3. Check the cost and targeting of Animation through the player skill command, including a blocked landing. The revival tests call the handler directly.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
