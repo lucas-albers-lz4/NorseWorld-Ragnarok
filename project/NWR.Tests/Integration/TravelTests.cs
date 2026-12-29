@@ -72,13 +72,16 @@ namespace NWR.Tests.Integration
             }
         }
 
-        private static void UseTravelItem(NWGameSpace game, Item item)
+        private static void UseTravelItem(NWGameSpace game, Item item, NWCreature escort = null)
         {
             var player = game.Player;
             var origin = player.CurrentField;
             int x = player.PosX, y = player.PosY, turn = player.Turn;
             game.DoPlayerAction(CreatureAction.caItemUse, item.UID);
             Assert.IsNull(((TestHost)GlobalVars.nwrHost).PendingTarget);
+            // Muspelheim changes terrain during the turn. Check the landing first.
+            Assert.IsTrue(player.CanMove(player.CurrentField, player.PosX, player.PosY));
+            if (escort != null) Assert.AreSame(escort, CheckEscort(player));
             game.ProcessGameStep();
             Assert.AreEqual(turn + 1, player.Turn);
             Assert.AreEqual(CreatureState.Alive, player.State);
@@ -86,7 +89,8 @@ namespace NWR.Tests.Integration
             if (origin != player.CurrentField) Assert.AreEqual(-1, origin.Creatures.IndexOf(player));
             Assert.AreSame(player, player.CurrentField.FindCreature(player.PosX, player.PosY));
             Assert.IsTrue(player.CurrentField.Visited);
-            Assert.IsTrue(player.CanMove(player.CurrentField, player.PosX, player.PosY));
+            if (player.LayerID != GlobalVars.Layer_Muspelheim)
+                Assert.IsTrue(player.CanMove(player.CurrentField, player.PosX, player.PosY));
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }
 
@@ -258,7 +262,7 @@ namespace NWR.Tests.Integration
             }
         }
 
-        private static NWCreature CheckEscort(Player player)
+        private static NWCreature CheckEscort(Player player, bool requireWalkable = true)
         {
             var party = ((LeaderBrain)player.Brain).Members;
             Assert.AreEqual(2, party.Count);
@@ -266,9 +270,19 @@ namespace NWR.Tests.Integration
             Assert.AreEqual(GlobalVars.cid_Guardsman, guard.CLSID);
             Assert.AreSame(player.CurrentField, guard.CurrentField);
             Assert.AreSame(guard, player.CurrentField.FindCreature(guard.PosX, guard.PosY));
-            Assert.IsTrue(guard.CanMove(player.CurrentField, guard.PosX, guard.PosY),
-                "Escort on impassable terrain at " + guard.Location);
+            if (requireWalkable) {
+                Assert.IsTrue(guard.CanMove(player.CurrentField, guard.PosX, guard.PosY),
+                    "Escort on impassable terrain at " + guard.Location);
+            }
             return guard;
+        }
+
+        private static string RecordedTile(NWCreature actor)
+        {
+            var field = actor.CurrentField;
+            var tile = field.GetTile(actor.PosX, actor.PosY);
+            return string.Format("{0} {1} {2} {3} {4}", actor.Location, tile.BackBase, tile.ForeBase,
+                actor.State, actor.CanMove(field, actor.PosX, actor.PosY));
         }
 
         [Test]
@@ -276,7 +290,7 @@ namespace NWR.Tests.Integration
         {
             using (new SeededEngine(58)) {
                 SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
-                string snapshot;
+                string snapshot, heroTile, guardTile;
                 using (var game = Load()) {
                     var player = game.Player;
                     var village = player.CurrentField;
@@ -285,10 +299,13 @@ namespace NWR.Tests.Integration
                     var instrument = TestWorld.SpawnItem(player, "GlassOcarina", 1, true);
                     instrument.State = ItemState.is_Normal;
                     Assert.AreEqual(0, player.GetAbility(AbilityID.Ab_MusicalAcuity));
-                    UseTravelItem(game, instrument);
+                    UseTravelItem(game, instrument, guard);
                     Assert.AreEqual(GlobalVars.Layer_Muspelheim, player.LayerID);
                     Assert.AreEqual(-1, village.Creatures.IndexOf(guard));
-                    Assert.AreSame(guard, CheckEscort(player));
+                    Assert.AreSame(guard, CheckEscort(player, requireWalkable: false));
+                    heroTile = RecordedTile(player);
+                    guardTile = RecordedTile(guard);
+                    Console.WriteLine("Muspelheim after turn: hero {0}, guard {1}", heroTile, guardTile);
                     Assert.AreSame(instrument, player.FindItem("GlassOcarina"));
                     Assert.AreEqual(1, player.GetAbility(AbilityID.Ab_MusicalAcuity));
                     snapshot = PlayerSnapshot.Describe(player);
@@ -299,7 +316,9 @@ namespace NWR.Tests.Integration
                     var player = game.Player;
                     Assert.AreEqual(snapshot, PlayerSnapshot.Describe(player));
                     Assert.AreSame(player, player.CurrentField.FindCreature(player.PosX, player.PosY));
-                    var guard = CheckEscort(player);
+                    var guard = CheckEscort(player, requireWalkable: false);
+                    Assert.AreEqual(heroTile, RecordedTile(player));
+                    Assert.AreEqual(guardTile, RecordedTile(guard));
                     Assert.AreEqual(1, player.GetAbility(AbilityID.Ab_MusicalAcuity));
                     var instrument = player.FindItem("GlassOcarina");
                     Assert.IsNotNull(instrument);
