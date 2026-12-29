@@ -155,6 +155,51 @@ namespace NWR.Tests.Guide
             return corpse;
         }
 
+        // Independent examples for every remaining named recipe. Use the
+        // reverse selection order for the corpse and water combinations.
+        [Test]
+        public void RemainingRecipes_ConsumeSelectedFoodAndLeaveRegisteredVials()
+        {
+            string[][] examples = {
+                new[] { "Lycanthropy", "Potion_Transformation", "_Werewolf" },
+                new[] { "Curing", "GnarledRoot" },
+                new[] { "Speed", "_Blur" },
+                new[] { "Blindness", "RedMushroom", "_IvyCreeper" },
+                new[] { "Constitution", "BleachedRoot" },
+                new[] { "Hallucination", "Potion_Mead", "SpeckledGrowth" },
+                new[] { "Transformation", "_Morph" },
+                new[] { "Depredation", "_Nymph" },
+                new[] { "Translucence", "_Stalker" },
+                new[] { "Venom", "_Glard" },
+                new[] { "Paralysis", "_Homunculus" },
+                new[] { "Experience", "_Wraith" },
+                new[] { "DimensionSwitch", "_Breleor" }
+            };
+            using (new SeededEngine(58))
+            foreach (var recipe in examples) {
+                using (var game = LoadVillage()) {
+                    var player = game.Player;
+                    var vial = Supply(player, "Vial");
+                    var ingredients = new System.Collections.Generic.List<Item>();
+                    if (recipe[0] != "Lycanthropy")
+                        ingredients.Add(Supply(player, "Potion_DrinkingWater"));
+                    for (int i = 1; i < recipe.Length; i++) {
+                        var sign = recipe[i];
+                        ingredients.Add(sign.StartsWith("_") ? SupplyCorpse(game, sign.Substring(1)) : Supply(player, sign));
+                    }
+                    var potions = ingredients.FindAll(item => item.Kind == ItemKind.ik_Potion);
+                    var result = Mix(player, ingredients.ToArray());
+                    AssertHealthyLog();
+                    Assert.AreSame(vial, result, recipe[0]);
+                    AssertInventoryItem(player, result, "Potion_" + recipe[0], ItemState.is_Normal);
+                    foreach (var item in ingredients) {
+                        if (potions.Contains(item)) AssertInventoryItem(player, item, "Vial", ItemState.is_Normal);
+                        else Assert.AreEqual(-1, player.Items.IndexOf(item), recipe[0]);
+                    }
+                }
+            }
+        }
+
         // The recipe and its blessing requirements come from Craft. The
         // Guide p. 46 describes Second Life without specifying a formula.
         [Test]
