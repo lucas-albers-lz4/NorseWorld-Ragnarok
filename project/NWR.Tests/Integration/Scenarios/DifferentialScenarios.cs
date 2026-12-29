@@ -340,6 +340,7 @@ namespace NWR.Tests.Integration.Scenarios
             CompareStarterWands(stdout, game, checks, "Sage", 3, 5);
 
             CompareCaveHoleUp(stdout, game, checks);
+            CompareSwitchBodies(stdout, game, checks);
 
             // This probe initializes the active player. Run it after the other probes.
             CompareGjallTimeStop(stdout, game, checks);
@@ -1437,6 +1438,64 @@ namespace NWR.Tests.Integration.Scenarios
                         : DiffCheck.Fail(key, "Java " + java + " vs C# " + csharp + ", expected " + scenario.Value));
                     hero.CheckTile(false);
                     hero.LeaveField();
+                }
+            }
+        }
+
+        // G07. Match the Java actors and compare the immediate item action,
+        // before any world turn or NPC movement. Lower attack rate is stronger.
+        private static void CompareSwitchBodies(string stdout, NWGameSpace game, List<DiffCheck> checks)
+        {
+            var expected = new Dictionary<string, string> {
+                ["alone"] = "10/10/1/true/true/0/",
+                ["rat"] = "10/10/2/true/true/0/",
+                ["pair"] = "12/30/2/false/true/0/",
+                ["confused"] = "11/2/2/false/true/0/",
+                ["rat-last"] = "11/2/1/false/true/0/",
+                ["rat-first"] = "11/2/1/false/true/0/",
+            };
+            int layer = GlobalVars.Layer_Svartalfheim3;
+            var field = game.GetField(layer, 1, 2);
+            field.FillBackground(PlaceID.pid_Floor);
+            field.FillForeground(PlaceID.pid_Undefined);
+            string[] signs = { "Viking", "Rat", "HillGiant" };
+            foreach (var scenario in expected) {
+                string setup = scenario.Key;
+                string key = "switch-bodies:" + setup;
+                string java = ParseStrKV(stdout, key);
+                using (var hero = BareViking(game)) {
+                    hero.Body = new HumanBody(hero);
+                    int count = setup == "alone" ? 1 : setup.StartsWith("rat") ? 2 : 3;
+                    for (int i = 0; i < count; i++) {
+                        NWCreature actor = i == 0 ? (NWCreature)hero : new NWCreature(game, null);
+                        actor.CLSID = game.FindDataEntry(signs[i]).GUID;
+                        actor.SetGlobalPos(layer, 1, 2, true);
+                        actor.SetPos(10 + i, 10);
+                        actor.State = CreatureState.Alive;
+                        actor.CheckTile(true);
+                        actor.Attacks = 1;
+                        actor.DBMin = actor.DBMax = actor.HPCur = actor.HPMax_Renamed = i == 0 ? 10 : i == 1 ? 2 : 30;
+                    }
+                    if (setup == "rat-first") field.Creatures.Exchange(0, 1);
+                    if (setup == "confused" || setup.StartsWith("rat-")) AddEffects(hero, "Confusion");
+                    var scroll = Give(hero, "Scroll_BodiesSwitch", 0);
+                    hero.UseItem(scroll, null);
+                    string cs = (hero.PosX + "/" + hero.HPCur + "/" + field.Creatures.Count
+                        + "/" + (field.FindCreature(10, 10) == hero) + "/" + (field.FindCreature(hero.PosX, 10) == hero)
+                        + "/" + CarriedCount(hero, "Scroll_BodiesSwitch") + "/" + field.Items.Count).ToLowerInvariant();
+                    bool switches = count == 3 || setup == "rat-last";
+                    string expectedJava = setup == "rat-first" ? "10/10/2/true/true/0/0" :
+                        scenario.Value + (switches ? "1" : "0");
+                    string difference = setup == "rat-first" ? "KNOWN_DIFF Java misses the rat before the reader. " :
+                        switches ? "KNOWN_DIFF Java drops the spent scroll. " : "";
+                    checks.Add(java == expectedJava && cs == scenario.Value + "0"
+                        ? DiffCheck.Pass(key, difference
+                            + "x/hp/actors/at origin/current tile/carried/floor Java " + java + " vs C# " + cs)
+                        : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs + ", expected " + expectedJava + " vs " + scenario.Value + "0"));
+                    hero.CheckTile(false);
+                    hero.LeaveField();
+                    for (int i = 0; i < field.Creatures.Count; i++) field.Creatures[i].CheckTile(false);
+                    field.Creatures.Clear();
                 }
             }
         }

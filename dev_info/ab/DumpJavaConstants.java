@@ -189,6 +189,37 @@ public class DumpJavaConstants {
         for (String aid : new String[] { "bare", "levitation", "rope" }) {
             System.out.println("cave-hole-up:" + aid + "=" + caveHoleUp(new NWGameSpace(null), aid));
         }
+        for (String setup : new String[] { "alone", "rat", "pair", "confused", "rat-last", "rat-first" }) {
+            System.out.println("switch-bodies:" + setup + "=" + switchBodies(new NWGameSpace(null), setup));
+        }
+    }
+
+    private static String switchBodies(NWGameSpace game, String setup) {
+        int layer = GlobalVars.Layer_Svartalfheim3;
+        NWField field = game.getField(layer, 1, 2);
+        field.fillBackground(PlaceID.pid_Floor);
+        field.fillForeground(PlaceID.pid_Undefined);
+        Player hero = bareViking(game);
+        hero.setBody(new HumanBody(hero));
+        int count = setup.equals("alone") ? 1 : setup.startsWith("rat") ? 2 : 3;
+        String[] signs = { "Viking", "Rat", "HillGiant" };
+        for (int i = 0; i < count; i++) {
+            NWCreature actor = i == 0 ? hero : new NWCreature(game, null);
+            actor.setCLSID(GlobalVars.nwrBase.findEntryBySign(signs[i]).GUID);
+            actor.setGlobalPos(layer, 1, 2, true);
+            actor.setPos(10 + i, 10);
+            actor.setState(CreatureState.csAlive);
+            actor.checkTile(true);
+            actor.Attacks = 1;
+            actor.DBMin = actor.DBMax = actor.HPCur = actor.HPMax = i == 0 ? 10 : i == 1 ? 2 : 30;
+        }
+        if (setup.equals("rat-first")) field.getCreatures().exchange(0, 1);
+        if (setup.equals("confused") || setup.startsWith("rat-")) addEffects(hero, "Confusion");
+        Item scroll = give(hero, "Scroll_BodiesSwitch", 0);
+        hero.useItem(scroll, null);
+        return hero.getPosX() + "/" + hero.HPCur + "/" + field.getCreatures().getCount()
+                + "/" + (field.findCreature(10, 10) == hero) + "/" + (field.findCreature(hero.getPosX(), 10) == hero)
+                + "/" + carriedCount(hero, "Scroll_BodiesSwitch") + "/" + field.getItems().getCount();
     }
 
     private static String caveHoleUp(NWGameSpace game, String aid) {
