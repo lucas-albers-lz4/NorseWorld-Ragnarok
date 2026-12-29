@@ -3414,6 +3414,7 @@ namespace NWR.Creatures
                 py = cpi.Py;
                 gpChanged = cpi.GlobalChanged;
 
+                bool crossingBifrost = false;
                 if (!gpChanged) {
                     if (fld.EntryID == GlobalVars.Field_Bifrost && py == 0) {
                         newLayer = GlobalVars.Layer_Asgard;
@@ -3422,10 +3423,7 @@ namespace NWR.Creatures
                         px = 0;
                         py = 9;
                         gpChanged = true;
-                        if (IsPlayer) {
-                            Space.ShowText(this, BaseLocale.GetStr(RS.rs_BifrostCollapses));
-                            Space.BifrostCollapsed = true;
-                        }
+                        crossingBifrost = IsPlayer;
                     } else {
                         Gate gate = fld.FindGate(px, py);
                         if (gate != null && gate.Kind == GateKind.Fix) {
@@ -3491,6 +3489,11 @@ namespace NWR.Creatures
 
                     if (res) {
                         TransferTo(newLayer, fx, fy, px, py, fld.AreaRect, false, true);
+                        // A blocked landing must leave the bridge usable.
+                        if (crossingBifrost && CurrentField == fld) {
+                            Space.BifrostCollapsed = true;
+                            Space.ShowText(this, BaseLocale.GetStr(RS.rs_BifrostCollapses));
+                        }
                     }
                 }
             } catch (Exception ex) {

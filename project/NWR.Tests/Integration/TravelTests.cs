@@ -20,6 +20,58 @@ namespace NWR.Tests.Integration
         private const int Slot = SaveLoadScenarios.TestSlot;
         private static readonly string Root = AppDomain.CurrentDomain.BaseDirectory;
 
+        [Test]
+        public void Bifrost_CollapsesOnlyAfterEnteringValhalla()
+        {
+            using (new SeededEngine(58)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                using (var game = Load()) {
+                    var player = game.Player;
+                    var ring = TestWorld.SpawnItem(player, "Ring_Ashes", 1, true);
+                    player.WearItem(ring);
+                    Assert.IsTrue(ring.InUse);
+                    player.TransferTo(GlobalVars.Layer_Midgard, 1, 6, 46, 1, StaticData.MapArea, true, false);
+                    var bridge = player.CurrentField;
+                    Assert.AreEqual(GlobalVars.Land_Bifrost, bridge.LandID);
+                    var landing = game.GetField(GlobalVars.Layer_Asgard, 0, 0);
+                    Assert.IsNull(landing.FindCreature(0, 9));
+                    var tile = landing.GetTile(0, 9);
+                    var original = tile.Foreground;
+                    Assert.IsTrue(player.CanMove(landing, 0, 9));
+                    tile.Foreground = PlaceID.pid_Tree;
+                    Assert.IsFalse(player.CanMove(landing, 0, 9));
+                    int turn = player.Turn;
+                    game.DoPlayerAction(CreatureAction.caMove, Directions.DtNorth);
+                    game.ProcessGameStep();
+                    FieldPlay.RequireSurvival(player, turn);
+                    Assert.AreEqual(turn + 1, player.Turn);
+                    Assert.AreSame(bridge, player.CurrentField);
+                    Assert.AreSame(player, bridge.FindCreature(46, 1));
+                    Assert.IsFalse(game.BifrostCollapsed, "Failed crossing must allow another attempt");
+                    var messages = ((TestHost)GlobalVars.nwrHost).Messages;
+                    string collapse = BaseLocale.GetStr(RS.rs_BifrostCollapses);
+                    CollectionAssert.DoesNotContain(messages, collapse);
+
+                    tile.Foreground = original;
+                    game.DoPlayerAction(CreatureAction.caMove, Directions.DtNorth);
+                    game.ProcessGameStep();
+                    FieldPlay.RequireSurvival(player, turn + 1);
+                    Assert.AreEqual(turn + 2, player.Turn);
+                    Assert.AreSame(landing, player.CurrentField);
+                    Assert.AreSame(player, landing.FindCreature(0, 9));
+                    Assert.IsTrue(game.BifrostCollapsed);
+                    CollectionAssert.Contains(messages, collapse);
+                    game.SaveGame(Slot);
+                }
+                using (var game = Load()) {
+                    Assert.IsTrue(game.BifrostCollapsed);
+                    Assert.AreEqual(GlobalVars.Land_Valhalla, game.Player.CurrentField.LandID);
+                    Assert.AreSame(game.Player, game.Player.CurrentField.FindCreature(0, 9));
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
         private static void UseTravelItem(NWGameSpace game, Item item)
         {
             var player = game.Player;
