@@ -115,7 +115,7 @@ Separate the seven lost artifacts from the six quest objectives. The equipment t
 | WAND-03 | 30,33,47 | wands scrolls remedies | Read Recharging while confused. Loose wands and tools drain, a bagged wand survives. | RechargingTests.ConfusedReading_DrainsLooseWandsAndToolsButSpareInBagSurvives |
 | WAND-04 | 30,33,47 | wands scrolls remedies | Cure confusion first and recharge only the requested wand. | RechargingTests.CureBeforeReading_AddsChargesOnlyToSelectedWand |
 | WAND-05 | 30,34-36 | wands scrolls | Vary blessed and cursed recharge on a non-wand target. Check cancellation, item count, charge ceiling and side effects. | RechargingTests.NonWandRecharging_BlessedAndCursedReplaceToolChargesAndSpendScrolls |
-| WAND-06 | 34-39 | wands powers | Hasten a friendly target and a resistant hostile. Track allegiance, duration and expiration across a save. | Next |
+| WAND-06 | 34-39 | wands powers | Hasten a recruited guard and two hostile controls. One charge and one turn each. Only Hastening resistance blocks Speedup. Check allegiance, reload and expiry. | RayTests.Hastening_SpendsChargeAndPreservesAllegianceThroughReloadAndExpiry |
 
 ## Routes, traps, trade and quest outcomes
 

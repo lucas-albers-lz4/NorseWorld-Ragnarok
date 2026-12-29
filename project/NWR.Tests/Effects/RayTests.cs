@@ -57,6 +57,96 @@ namespace NWR.Tests.Effects
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }
 
+        // WAND-06. The same village guard can be an escort or an enemy.
+        // Keep a susceptible hostile control to isolate resistance from loyalty.
+        [Test]
+        public void Hastening_SpendsChargeAndPreservesAllegianceThroughReloadAndExpiry()
+        {
+            CheckHastening(ally: true, resistant: false);
+            CheckHastening(ally: false, resistant: true);
+            CheckHastening(ally: false, resistant: false);
+        }
+
+        private static void CheckHastening(bool ally, bool resistant)
+        {
+            const EffectID speedup = EffectID.eid_Speedup;
+            const string sign = "Wand_Hastening";
+            int speed, duration, magnitude;
+            ExtPoint position;
+            var reaction = ally ? Reaction.Ally : Reaction.Hostile;
+            using (new SeededEngine(69))
+            using (var game = Start()) {
+                var hero = game.Player;
+                hero.Alignment = Alignment.am_Lawful_Good;
+                var guard = (NWCreature)hero.CurrentField.FindCreature(34, 11);
+                Assert.AreEqual(GlobalVars.cid_Guardsman, guard.CLSID);
+                if (ally) hero.RecruitMercenary(guard, guard, false);
+                Assert.AreEqual(ally, guard.Mercenary);
+                guard.Alignment = ally ? Alignment.am_Lawful_Good : Alignment.am_Lawful_Evil;
+                guard.SetAbility(AbilityID.Resist_HasteningRay, resistant ? 100 : 0);
+                Assert.AreEqual(reaction, guard.GetReaction(hero));
+                speed = guard.Speed;
+                var wand = TestWorld.SpawnItem(hero, sign, 1, true);
+                wand.State = ItemState.is_Normal;
+                wand.Bonus = 2;
+                var host = (TestHost)GlobalVars.nwrHost;
+                game.DoPlayerAction(CreatureAction.caItemUse, wand.UID);
+                Assert.AreSame(wand, host.PendingTarget.Source);
+                Assert.AreEqual(EffectID.eid_Hastening, host.PendingTarget.EffID);
+                Assert.AreEqual(1, wand.Bonus);
+                Assert.IsNull(guard.Effects.FindEffectByID(speedup));
+                host.AnswerCreatureTarget(guard);
+                Assert.IsNull(host.PendingTarget);
+                var boost = guard.Effects.FindEffectByID(speedup);
+                Assert.AreEqual(resistant, boost == null);
+                if (!resistant) {
+                    Assert.That(boost.Duration, Is.InRange(30, 50));
+                    Assert.That(boost.Magnitude, Is.InRange(3, 10));
+                }
+                Assert.AreEqual(speed + (boost?.Magnitude ?? 0), guard.Speed);
+                int initial = boost?.Duration ?? 0, start = guard.Turn;
+                game.ProcessGameStep();
+                Assert.AreEqual(1, hero.Turn);
+                Assert.AreEqual(reaction, guard.GetReaction(hero));
+                Assert.IsNull(hero.Effects.FindEffectByID(speedup));
+                position = guard.Location;
+                duration = boost?.Duration ?? 0;
+                magnitude = boost?.Magnitude ?? 0;
+                // A fast target can take multiple turns during one player step.
+                Assert.Greater(guard.Turn, start);
+                if (!resistant) Assert.AreEqual(initial - (guard.Turn - start), duration);
+                game.SaveGame(SaveLoadScenarios.TestSlot);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+            using (var game = TravelTests.Load()) {
+                var hero = game.Player;
+                var guard = (NWCreature)hero.CurrentField.FindCreature(position.X, position.Y);
+                Assert.AreEqual(GlobalVars.cid_Guardsman, guard.CLSID);
+                Assert.AreEqual(1, hero.FindItem(sign).Bonus);
+                Assert.AreEqual(1, hero.Turn);
+                Assert.AreEqual(ally, guard.Mercenary);
+                Assert.AreEqual(reaction, guard.GetReaction(hero));
+                Assert.AreEqual(resistant ? 100 : 0, guard.GetAbility(AbilityID.Resist_HasteningRay));
+                var boost = guard.Effects.FindEffectByID(speedup);
+                Assert.AreEqual(resistant, boost == null);
+                Assert.AreEqual(speed + magnitude, guard.Speed);
+                // Tick only the guard's effects so combat cannot end the experiment.
+                if (!resistant) {
+                    Assert.AreEqual(duration, boost.Duration);
+                    Assert.AreEqual(magnitude, boost.Magnitude);
+                    for (int i = 1; i < duration; i++) guard.Effects.Execute();
+                    Assert.AreSame(boost, guard.Effects.FindEffectByID(speedup));
+                    Assert.AreEqual(1, boost.Duration);
+                    guard.Effects.Execute();
+                }
+                Assert.IsNull(guard.Effects.FindEffectByID(speedup));
+                Assert.AreEqual(speed, guard.Speed);
+                Assert.AreEqual(reaction, guard.GetReaction(hero));
+                Assert.AreEqual(ally, guard.Mercenary);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
         private static void CheckPack(NWCreature target, string form, bool dropped)
         {
             Assert.AreEqual(form, target.Entry.Sign);
