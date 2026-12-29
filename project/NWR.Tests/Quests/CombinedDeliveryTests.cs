@@ -18,32 +18,41 @@ namespace NWR.Tests.Quests
             "Ring_SoulTrapping", "Mjollnir", "DwarvenArm", "Mimming", "Gungnir", "Gjall"
         };
 
-        private static void CheckProgress(NWGameSpace game, int[] recipients, int delivered)
+        private static void CheckProgress(NWGameSpace game, int[] recipients, int delivered, bool packed)
         {
             Assert.AreEqual(CreatureState.Alive, game.Player.State);
             Assert.AreEqual(Items.Length, game.QuestsCount);
             Assert.AreEqual(delivered == Items.Length, game.IsRagnarok, "only Gjall starts the battle");
+            Item bag = packed ? game.Player.FindItem("RedBag") : null;
+            if (packed) {
+                Assert.IsNotNull(bag);
+                Assert.AreSame(game.Player, bag.Owner);
+                Assert.AreEqual(Items.Length - delivered, bag.Contents.Count);
+            }
             for (int i = 0; i < Items.Length; i++) {
                 int id = game.FindDataEntry(Items[i]).GUID;
                 bool complete = i < delivered;
-                var expected = complete ? QuestItemState.Completed : QuestItemState.Founded;
+                bool inside = packed && !complete;
+                var expected = complete ? QuestItemState.Completed
+                    : inside ? QuestItemState.None : QuestItemState.Founded;
                 Assert.AreEqual(expected, game.CheckQuestItem(id, recipients[i]), Items[i]);
                 NWCreature god = game.FindCreature(recipients[i]);
                 Assert.IsNotNull(god, Items[i]);
-                NWCreature owner = complete ? god : game.Player;
-                Item item = (Item)owner.Items.FindByCLSID(id);
+                Assert.AreEqual(complete ? 1 : 0, QuestAcquisitionTests.CountItems(god, Items[i]), Items[i]);
+                Assert.AreEqual(!complete && !inside ? 1 : 0,
+                    QuestAcquisitionTests.CountItems(game.Player, Items[i]), Items[i]);
+                var owner = complete ? god : game.Player;
+                var item = inside ? (Item)bag.Contents.FindByCLSID(id) : (Item)owner.Items.FindByCLSID(id);
                 Assert.IsNotNull(item, Items[i]);
-                Assert.AreSame(owner, item.Owner, Items[i]);
-                Assert.IsNull((complete ? game.Player : god).Items.FindByCLSID(id), Items[i] + " duplicated");
+                Assert.AreEqual(1, item.Count, Items[i]);
+                Assert.AreSame(inside ? (object)bag : owner, item.Owner, Items[i]);
                 if (id == GlobalVars.iid_SoulTrapping_Ring) {
                     Assert.AreEqual(GlobalVars.cid_Thokk, item.Bonus);
+                    Assert.AreEqual(complete, game.FindCreature(GlobalVars.cid_Balder) != null);
                 }
-                MainQuest quest = null;
-                for (int j = 0; j < game.QuestsCount; j++) {
-                    var candidate = (MainQuest)game.GetQuest(j);
-                    if (candidate.ArtefactID == id) quest = candidate;
-                }
-                Assert.IsNotNull(quest, Items[i]);
+                MainQuest quest = QuestValidationTests.RequireQuest(game, id);
+                // Opening an unfinished journal entry refreshes it from loose inventory.
+                if (inside) Assert.IsNotEmpty(quest.Description);
                 Assert.AreEqual(recipients[i], quest.DeityID, Items[i]);
                 Assert.AreEqual(expected, quest.Stage, Items[i]);
                 Assert.AreEqual(complete, quest.IsComplete, Items[i]);
@@ -52,6 +61,28 @@ namespace NWR.Tests.Quests
 
         [Test]
         public void SixDeliveries_GjallLast_ReloadAndWinTheBattle()
+        {
+            DeliverAll(packed: false);
+        }
+
+        [Test]
+        public void SixPackedGifts_WaitReloadAndUnpackOneAtEachRecipient()
+        {
+            DeliverAll(packed: true);
+        }
+
+        private static void Visit(Player hero, NWCreature god)
+        {
+            var field = god.CurrentField;
+            var pos = field.GetNearestPlace(god.PosX, god.PosY, 1, true, hero.Movements);
+            Assert.IsFalse(pos.IsEmpty, god.Name);
+            hero.TransferTo(god.LayerID, field.Coords.X, field.Coords.Y, pos.X, pos.Y,
+                StaticData.MapArea, true, false);
+            Assert.AreSame(field, hero.CurrentField);
+            Assert.IsTrue(hero.IsNear(god.Location));
+        }
+
+        private static void DeliverAll(bool packed)
         {
             using (new SeededEngine(59)) {
                 string root = AppDomain.CurrentDomain.BaseDirectory;
@@ -71,7 +102,12 @@ namespace NWR.Tests.Quests
                     }
                     if (id == GlobalVars.iid_SoulTrapping_Ring) item.Bonus = GlobalVars.cid_Thokk;
                 }
-                CheckProgress(game, recipients, 0);
+                CheckProgress(game, recipients, 0, false);
+                if (packed) {
+                    var bag = TestWorld.SpawnItem(hero, "RedBag", 1, true);
+                    foreach (var sign in Items) Assert.IsTrue(hero.PutInBag(bag, hero.FindItem(sign)), sign);
+                    CheckProgress(game, recipients, 0, true);
+                }
 
                 // Stage travel to the existing recipients. Protect the hero in
                 // Niflheim, against Hela's attacks and on the burning bridge.
@@ -79,14 +115,31 @@ namespace NWR.Tests.Quests
                 hero.SetAbility(AbilityID.Resist_Heat, 100);
                 hero.AddEffect(EffectID.eid_Invulnerable, ItemState.is_Normal, EffectAction.ea_Persistent, 20, "");
                 for (int i = 0; i < recipients.Length; i++) {
-                    NWCreature god = game.FindCreature(recipients[i]);
-                    var field = god.CurrentField;
-                    var pos = field.GetNearestPlace(god.PosX, god.PosY, 1, true, hero.Movements);
-                    Assert.IsFalse(pos.IsEmpty, Items[i]);
-                    hero.TransferTo(god.LayerID, field.Coords.X, field.Coords.Y, pos.X, pos.Y,
-                        StaticData.MapArea, true, false);
+                    int id = game.FindDataEntry(Items[i]).GUID;
+                    int deity = recipients[i];
+                    Visit(hero, game.FindCreature(deity));
+                    if (packed) {
+                        TestWorld.RunTurns(game, 1);
+                        CheckProgress(game, recipients, i, true);
+                        game.SaveGame(slot);
+                        game.LoadGame(slot);
+                        LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                        CheckProgress(game, recipients, i, true);
+                        hero = game.Player;
+                        // The recipient may have walked away during the packed turn.
+                        Visit(hero, game.FindCreature(deity));
+                        var bag = hero.FindItem("RedBag");
+                        var gift = (Item)bag.Contents.FindByCLSID(id);
+                        Assert.IsTrue(hero.TakeFromBag(bag, gift));
+                        Assert.AreSame(gift, hero.Items.FindByCLSID(id));
+                        Assert.AreEqual(QuestItemState.Founded, game.CheckQuestItem(id, deity));
+                    }
+                    var loose = hero.Items.FindByCLSID(id);
+                    Assert.AreEqual(packed ? 2 * i + 1 : i, hero.Turn);
                     TestWorld.RunTurns(game, 1);
-                    CheckProgress(game, recipients, i + 1);
+                    Assert.AreSame(loose, game.FindCreature(deity).Items.FindByCLSID(id));
+                    CheckProgress(game, recipients, i + 1, packed);
+                    Console.WriteLine("{0} delivered on turn {1}, red bag {2}", Items[i], hero.Turn, packed);
                 }
 
                 game.SaveGame(slot);
@@ -97,9 +150,10 @@ namespace NWR.Tests.Quests
                 LogAssert.RequireLogMarkers(HarnessBootstrap.LogPath, "playerLoad(): ok",
                     "terrainsLoad(): ok", "journalLoad(): ok");
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
-                CheckProgress(game, recipients, Items.Length);
+                CheckProgress(game, recipients, Items.Length, packed);
 
-                WaitForVictory(game, "Six deliveries");
+                WaitForVictory(game, packed ? "Six unpacked deliveries" : "Six deliveries");
+                game.Dispose();
             }
         }
 
