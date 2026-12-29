@@ -40,6 +40,12 @@ namespace NWR.Effects.Rays
 
         private void LineProc(int x, int y, ref bool  refContinue)
         {
+            // GetTile can resolve a neighboring field, but ray callbacks
+            // use local coordinates for movement, drops and creature creation.
+            if (!Field.IsValid(x, y)) {
+                refContinue = false;
+                return;
+            }
             TileProc(x, y, ref refContinue);
         }
 
@@ -100,7 +106,10 @@ namespace NWR.Effects.Rays
                 MapObject = null;
             }
 
-            TargetMeeted = AuxUtils.DoLine(x, y, x2, y2, LineProc, true);
+            // Both targeting modes already start one step beyond the caster.
+            // A zero-length line can still hit that tile (e.g. a grappling hook).
+            bool startsOnCaster = x == creature.PosX && y == creature.PosY;
+            TargetMeeted = AuxUtils.DoLine(x, y, x2, y2, LineProc, startsOnCaster);
 
             if (MapObject != null) {
                 Field.Features.Remove(MapObject);

@@ -39,7 +39,7 @@ namespace NWR.Effects.Rays
                 NWCreature c = (NWCreature)f.FindCreature(aX, aY);
                 if (c != null) {
                     c.ApplyDamage(RandomHelper.GetBoundedRnd(9, 17), DamageKind.Physical, null, "");
-                } else {
+                } else if (self.CanMove(f, aX, aY) || f.GetTile(aX, aY).BackBase == PlaceID.pid_Rubble) {
                     self.CheckTile(false);
                     self.SetPos(aX, aY);
                     self.CheckTile(true);

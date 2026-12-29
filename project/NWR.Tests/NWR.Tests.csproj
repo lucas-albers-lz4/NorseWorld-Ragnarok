@@ -55,6 +55,7 @@
     <Compile Include="Combat\CombatAttackInfoTests.cs" />
     <Compile Include="Combat\EquipmentSlotTests.cs" />
     <Compile Include="Effects\RecallTests.cs" />
+    <Compile Include="Effects\RayTests.cs" />
     <Compile Include="Effects\TimeStopTests.cs" />
     <Compile Include="Effects\RemedyTests.cs" />
     <Compile Include="Effects\ProwlingEffectsTests.cs" />
