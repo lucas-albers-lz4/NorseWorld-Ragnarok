@@ -16,9 +16,37 @@ namespace NWR.Tests.Integration
             Directions.DtSouthWest, Directions.DtNorthWest, Directions.DtNorth, Directions.DtWest
         };
 
-        // Search one distance at a time. Prefer the first target in field order on ties.
-        // Recompute after each turn because both opponents and the destination can move.
         private static int NextStep(Player hero, List<NWCreature> targets, out NWCreature nearest)
+        {
+            int index;
+            int step = Search(hero, Order, false, (x, y) => {
+                for (int i = 0; i < targets.Count; i++) {
+                    if (Math.Abs(targets[i].PosX - x) <= 1 && Math.Abs(targets[i].PosY - y) <= 1)
+                        return i;
+                }
+                return -1;
+            }, out index);
+            nearest = targets[index];
+            return step;
+        }
+
+        private static readonly int[] PitOrder = {
+            Directions.DtNorth, Directions.DtEast, Directions.DtNorthEast, Directions.DtSouthEast,
+            Directions.DtSouth, Directions.DtWest, Directions.DtSouthWest, Directions.DtNorthWest
+        };
+
+        // Occupied tiles are valid here. A movement command may spend the turn in melee.
+        public static int StepToPit(Player hero)
+        {
+            int unused;
+            return Search(hero, PitOrder, true, (x, y) =>
+                hero.CurrentField.GetTile(x, y).ForeBase == PlaceID.pid_SmallPit ? 0 : -1, out unused);
+        }
+
+        // Search one distance at a time. Rank breaks ties, with -1 for non-goal tiles.
+        // Recompute after each turn because opponents and destinations can move.
+        private static int Search(Player hero, int[] order, bool allowCombat,
+            Func<int, int, int> rank, out int best)
         {
             int width = StaticData.FieldWidth, height = StaticData.FieldHeight;
             var field = hero.CurrentField;
@@ -26,29 +54,27 @@ namespace NWR.Tests.Integration
             var first = new int[width, height];
             queue.Enqueue(hero.PosY * width + hero.PosX);
             first[hero.PosX, hero.PosY] = Directions.DtPlace;
-            nearest = null;
+            best = int.MaxValue;
             while (queue.Count > 0) {
-                int best = targets.Count, step = Directions.DtNone;
+                int step = Directions.DtNone;
                 for (int count = queue.Count; count > 0; count--) {
                     int cell = queue.Dequeue(), x = cell % width, y = cell / width;
-                    for (int i = 0; i < best; i++) {
-                        if (Math.Abs(targets[i].PosX - x) <= 1 && Math.Abs(targets[i].PosY - y) <= 1) {
-                            best = i;
-                            nearest = targets[i];
-                            step = first[x, y];
-                            break;
-                        }
+                    int candidate = rank(x, y);
+                    if (candidate >= 0 && candidate < best) {
+                        best = candidate;
+                        step = first[x, y];
+                        if (best == 0) return step;
                     }
-                    if (nearest != null) continue;
-                    foreach (int dir in Order) {
+                    if (step != Directions.DtNone) continue;
+                    foreach (int dir in order) {
                         int nx = x + Directions.Data[dir].DX, ny = y + Directions.Data[dir].DY;
                         if (nx < 0 || nx >= width || ny < 0 || ny >= height || first[nx, ny] != 0) continue;
-                        if (field.FindCreature(nx, ny) != null || !hero.CanMove(field, nx, ny)) continue;
+                        if ((!allowCombat && field.FindCreature(nx, ny) != null) || !hero.CanMove(field, nx, ny)) continue;
                         first[nx, ny] = first[x, y] == Directions.DtPlace ? dir : first[x, y];
                         queue.Enqueue(ny * width + nx);
                     }
                 }
-                if (nearest != null) return step;
+                if (step != Directions.DtNone) return step;
             }
             throw new InvalidOperationException("No reachable target on turn " + hero.Turn);
         }

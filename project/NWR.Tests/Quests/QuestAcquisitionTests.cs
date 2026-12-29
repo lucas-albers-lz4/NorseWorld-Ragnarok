@@ -63,7 +63,8 @@ namespace NWR.Tests.Quests
                 Item ring = (Item)player.Items.FindByCLSID(id);
                 Assert.IsNotNull(ring);
                 Assert.AreEqual(0, ring.Bonus);
-                player.WearItem(ring);
+                Assert.IsNotNull(ring);
+            player.WearItem(ring);
                 Assert.IsTrue(ring.InUse);
                 NWCreature thokk = game.FindCreature(GlobalVars.cid_Thokk);
                 Assert.IsNotNull(thokk);
@@ -232,6 +233,7 @@ namespace NWR.Tests.Quests
                 Player player = game.Player;
                 var wand = PickUpWand(player, 56);
                 CheckSubstitution(player, wand, "Mjollnir", "Mjollnir", "BlackSword");
+                Assert.AreEqual(QuestItemState.None, game.CheckQuestItem(GlobalVars.iid_Mjollnir, GlobalVars.cid_Thor));
                 CheckSubstitution(player, wand, "Gungnir", "Gungnir", "BlackSword");
                 CheckSubstitution(player, wand, "Mimming", "Mimming", "BlackSword");
                 CheckSubstitution(player, wand, "dwarven arm", "DwarvenArm", "BlackSword");
@@ -262,11 +264,7 @@ namespace NWR.Tests.Quests
             foreach (int x in new[] { 56, 66 }) {
                 Item wand = PickUpWand(player, x);
                 if (x == 56) {
-                    Assert.IsNull(player.FindItem("BlackSword"));
-                    Wish(player, wand, "Mjollnir");
-                    Assert.IsNotNull(player.FindItem("BlackSword"));
-                    Assert.IsNull(player.FindItem("Mjollnir"));
-                    Assert.AreEqual(QuestItemState.None, game.CheckQuestItem(GlobalVars.iid_Mjollnir, GlobalVars.cid_Thor));
+                    Wish(player, wand, "ring of invisibility");
                 }
                 if (x == 66) {
                     Wish(player, wand, "amulet of quickening");
@@ -281,10 +279,31 @@ namespace NWR.Tests.Quests
                 }
             }
             Assert.AreEqual(5, CountItems(player, "Amulet_SertrudEye"));
+            Item ring = player.FindItem("Ring_Invisibility");
+            Assert.IsNotNull(ring);
+            player.WearItem(ring);
+            Assert.IsTrue(ring.InUse);
+            Assert.IsTrue(player.HasAffect(EffectID.eid_Invisibility));
+        }
+
+        private static void Act(NWGameSpace game, CreatureAction action, int argument)
+        {
+            int turn = game.Player.Turn;
+            game.DoPlayerAction(action, argument);
+            game.ProcessGameStep();
+            Assert.AreEqual(CreatureState.Alive, game.Player.State, "Turn " + turn);
+            Assert.AreEqual(turn + 1, game.Player.Turn);
         }
 
         [Test]
         public void FiveEyesRevealMjollnir_ThorRequiresUnpackedHammer()
+        {
+            using (new SeededEngine(1)) {
+                WalkGrynrHalls();
+            }
+        }
+
+        private static void WalkGrynrHalls()
         {
             NWGameSpace game = Start();
             Player player = game.Player;
@@ -295,17 +314,32 @@ namespace NWR.Tests.Quests
             int id = GlobalVars.iid_Mjollnir;
             List<ExtPoint> pits = OpenPits(halls);
             Assert.AreEqual(5, pits.Count);
-            for (int i = 0; i < pits.Count; i++) {
-                ExtPoint pit = pits[i];
-                var tile = halls.GetTile(pit.X, pit.Y);
-                Assert.IsNull(halls.Items.FindByCLSID(id), "premature hammer");
-                player.TransferTo(GlobalVars.Layer_GrynrHalls, 0, 0, pit.X, pit.Y, StaticData.MapArea, true, false);
+            // Stage the journey to the surface stairs. Descend and walk to each
+            // open pit using keypad movement, including bump attacks on blockers.
+            Gate stairs = halls.FindGate(26, 11);
+            Assert.IsNotNull(stairs);
+            player.TransferTo(GlobalVars.Layer_Midgard, 3, 5, stairs.TargetPos.X, stairs.TargetPos.Y,
+                StaticData.MapArea, true, false);
+            Act(game, CreatureAction.caMove, Directions.DtNadir);
+            Assert.AreSame(halls, player.CurrentField);
+            int start = player.Turn;
+            for (int i = 0; i < 5; i++) {
+                int step;
+                while ((step = FieldPlay.StepToPit(player)) != Directions.DtPlace) {
+                    Assert.Less(player.Turn - start, 220, "Failed to reach pit " + (i + 1));
+                    Act(game, CreatureAction.caMove, step);
+                    Assert.AreSame(halls, player.CurrentField);
+                }
                 Assert.AreSame(halls, player.CurrentField);
+                Assert.IsTrue(pits.Remove(player.Location), "Reached a previously open pit");
+                var tile = halls.GetTile(player.PosX, player.PosY);
+                Assert.AreEqual(PlaceID.pid_SmallPit, tile.ForeBase);
+                Assert.IsNull(halls.Items.FindByCLSID(id), "premature hammer");
                 if (i == 0) {
                     // An intact amulet of quickening is not yet an Eye of Sertrud.
                     Item amulet = player.FindItem("Amulet_Quickening");
                     Assert.IsNotNull(amulet);
-                    player.DropItem(amulet);
+                    Act(game, CreatureAction.caItemDrop, amulet.UID);
                     Assert.AreEqual(PlaceID.pid_SmallPit, tile.ForeBase);
                     Assert.AreSame(amulet, halls.Items.FindByCLSID(amulet.CLSID));
                     Assert.IsNull(halls.Items.FindByCLSID(id));
@@ -313,7 +347,7 @@ namespace NWR.Tests.Quests
                 Assert.AreEqual(5 - i, CountItems(player, "Amulet_SertrudEye"));
                 Item eye = player.FindItem("Amulet_SertrudEye");
                 Assert.IsNotNull(eye);
-                player.DropItem(eye);
+                Act(game, CreatureAction.caItemDrop, eye.UID);
                 Assert.AreEqual(4 - i, CountItems(player, "Amulet_SertrudEye"));
                 Assert.AreNotEqual(PlaceID.pid_SmallPit, tile.ForeBase);
                 Assert.IsNull(halls.Items.FindByCLSID(GlobalVars.iid_Amulet_SertrudEye));
@@ -323,15 +357,19 @@ namespace NWR.Tests.Quests
                     halls = game.GetField(GlobalVars.Layer_GrynrHalls, 0, 0);
                     Assert.AreSame(halls, player.CurrentField);
                     Assert.IsNull(halls.Items.FindByCLSID(id));
-                    CollectionAssert.AreEqual(pits.GetRange(2, 3), OpenPits(halls),
-                        "only the last three pits should remain open after reload");
+                    Assert.IsTrue(player.HasAffect(EffectID.eid_Invisibility));
+                    CollectionAssert.AreEqual(pits, OpenPits(halls),
+                        "only the three unfilled pits should remain open after reload");
                 }
             }
+            Assert.IsEmpty(pits);
+            Console.WriteLine("Filled the five pits by turn {0}, HP {1}, XP {2}", player.Turn, player.HPCur, player.Experience);
             Item hammer = (Item)halls.Items.FindByCLSID(id);
             Assert.IsNotNull(hammer);
             Assert.AreEqual(player.PosX, hammer.PosX);
             Assert.AreEqual(player.PosY, hammer.PosY);
-            player.PickupItem(hammer);
+            Assert.IsTrue(player.CanTake(hammer, false));
+            Act(game, CreatureAction.caItemPickup, hammer.UID);
             Assert.AreSame(hammer, player.Items.FindByCLSID(id), "player.Items");
             Assert.IsNull(halls.Items.FindByCLSID(id));
             Assert.AreEqual(QuestItemState.Founded, game.CheckQuestItem(id, GlobalVars.cid_Thor));
