@@ -2,6 +2,8 @@ import java.lang.reflect.Method;
 
 import nwr.core.types.AbilityID;
 import nwr.core.types.AttackKind;
+import nwr.core.types.CreatureState;
+import nwr.core.types.DamageKind;
 import nwr.core.types.PlaceID;
 import nwr.core.types.ItemState;
 import nwr.creatures.NWCreature;
@@ -93,6 +95,37 @@ public class DumpJavaConstants {
         aspenth("enchanted-mace", "Mace", "Scroll_Enchantment", EffectID.eid_Enchantment);
         aspenth("runesword", "Runesword", null, null);
         aspenth("demonbane", "DemonBane", null, null);
+        System.out.println("second-life=" + secondLife());
+    }
+
+    private static String secondLife() {
+        NWGameSpace game = new NWGameSpace(null);
+        NWCreature viking = new NWCreature(game, null);
+        viking.LayerID = GlobalVars.Layer_Midgard;
+        viking.getCurrentField().getTile(1, 1).Background = PlaceID.pid_Floor;
+        viking.setPos(1, 1);
+        viking.setCLSID(GlobalVars.nwrBase.findEntryBySign("Viking").GUID);
+        viking.setState(CreatureState.csAlive);
+        viking.HPCur = viking.HPMax = 10;
+        Item potion = give(viking, "Potion_SecondLife", 0);
+
+        java.util.StringJoiner trace = new java.util.StringJoiner(",");
+        trace.add(secondLifeState(viking));
+        viking.useItem(potion, null);
+        trace.add(secondLifeState(viking));
+        for (int damage : new int[] { 3, 7, 7 }) {
+            viking.applyDamage(damage, DamageKind.dkPhysical, null, "Second Life probe");
+            trace.add(secondLifeState(viking));
+        }
+        return trace.toString();
+    }
+
+    private static String secondLifeState(NWCreature creature) {
+        CreatureState state = creature.getState();
+        return state.name().substring(2) + "/" + (state == CreatureState.csDead ? "-" : creature.HPCur)
+                + "/" + (creature.getEffects().findEffectByID(EffectID.eid_Immortal) != null)
+                + "/" + (creature.findItem("Potion_SecondLife") != null)
+                + "/" + (creature.findItem("Vial") != null);
     }
 
     // Stop at the first transfer request, before any world or map callbacks.

@@ -8,7 +8,8 @@ seven Java/C# turn-eligibility cases, three speed traces, three recovery
 traces, four shop price traces, two movement traces, two melee calculations,
 four shooting traces, three resistance traces, four targeting traces,
 seven travel requests, three Recharging traces, five Aspenth weapon
-eligibility checks and C# metadata / item / save-load operations.
+eligibility checks, one Second Life trace and C# metadata / item /
+save-load operations.
 
 The recovery traces start at strength 12, HP 7 of 10 and MP 0 of 5.
 Read current HP/MP before and after each of four direct recovery calls.
@@ -96,10 +97,11 @@ Confusion of duration and magnitude 1. No random charge rolls, scroll
 consumption, world ticks or save/load enter this comparison.
 
 Java v0.11 calls NWMainWindow.showText before draining the inventory.
-The private Java helper classpath substitutes a message sink for this
-SDL window and initializes empty message templates for Recharging,
-Blessing and Enchantment. Both engines use their own handlers, items and
-effect lists. The probes compare changes to the items.
+The private Java helper classpath substitutes a headless window for the
+SDL window. It initializes empty message templates for Recharging,
+Blessing, Enchantment and Second Life and accepts event notifications
+from item use and damage. Both engines use their own handlers, items
+and effect lists.
 
 Each Aspenth check gives a bare Viking an identified weapon at bonus 0.
 For the two modified maces, target a fresh mace using the first database
@@ -115,9 +117,20 @@ Runesword and DemonBane qualify at zero bonus. All five weapons qualify
 against the Rat. The probe calls the scroll effects directly and ends
 at weapon eligibility, before equipping, rolling to hit or applying damage.
 
+The Second Life trace places a bare Viking on a floor tile in a fresh
+Midgard field at 10/10 HP. Give the Viking one normal, identified
+Potion_SecondLife and call UseItem. Then apply fixed physical damage of
+3, 7 and 7 directly. Read state, living HP, Immortal effect, carried
+potion and carried vial before use and after each operation. The potion
+leaves a vial and adds protection. The first hit reduces HP to 7 and
+keeps protection. The first lethal hit spends protection without
+changing HP. After the next lethal hit the Viking is dead and carries
+no vial. The trace omits the random corpse timer, crafting and
+player-specific death handling.
+
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 59 checks, including two known text differences.
+fresh private report with all 60 checks, including two known text differences.
 
 See also: ../../ab-test-java-vs-cs.txt

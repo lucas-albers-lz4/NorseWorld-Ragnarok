@@ -20,7 +20,7 @@ using ZRLib.Core;
 namespace NWR.Tests.Integration.Scenarios
 {
     /// <summary>
-    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement, melee, shooting, resistance, targeting, travel requests, recharging and weapon eligibility against Aspenth.
+    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement, melee, shooting, resistance, targeting, travel requests, recharging, weapon eligibility against Aspenth and Second Life.
     /// The remaining gameplay snapshots run only on C#.
     /// </summary>
     public static class DifferentialScenarios
@@ -37,7 +37,7 @@ namespace NWR.Tests.Integration.Scenarios
             var checks = new List<DiffCheck>();
             CompareLanguageFiles(repoRoot, javaDir, checks);
             using (var game = HarnessBootstrap.Init(repoRoot)) {
-                CompareJavaReference(repoRoot, checks);
+                CompareJavaReference(repoRoot, game, checks);
                 RunCsharpOps(repoRoot, game, checks);
             }
 
@@ -101,7 +101,7 @@ namespace NWR.Tests.Integration.Scenarios
             }
         }
 
-        private static void CompareJavaReference(string repoRoot, List<DiffCheck> checks)
+        private static void CompareJavaReference(string repoRoot, NWGameSpace game, List<DiffCheck> checks)
         {
             string script = Path.Combine(repoRoot, "dev_info", "ab-java-constants.sh");
             if (!File.Exists(script)) {
@@ -276,6 +276,46 @@ namespace NWR.Tests.Integration.Scenarios
                 "Runesword/is_Normal/0/true/true/true");
             CompareAspenth(stdout, checks, "demonbane", "DemonBane", null, EffectID.eid_None,
                 "DemonBane/is_Normal/0/true/true/true");
+            CompareSecondLife(stdout, game, checks);
+        }
+
+        private static void CompareSecondLife(string stdout, NWGameSpace game, List<DiffCheck> checks)
+        {
+            const string key = "second-life";
+            const string expected = "Alive/10/false/true/false,Alive/10/true/false/true,"
+                + "Alive/7/true/false/true,Alive/7/false/false/true,Dead/-/false/false/false";
+            string java = ParseStrKV(stdout, key);
+            using (var viking = new NWCreature(game, null)) {
+                viking.LayerID = GlobalVars.Layer_Midgard;
+                viking.CurrentField.GetTile(1, 1).Background = PlaceID.pid_Floor;
+                viking.SetPos(1, 1);
+                viking.CLSID = GlobalVars.nwrDB.FindEntryBySign("Viking").GUID;
+                viking.State = CreatureState.Alive;
+                viking.HPCur = viking.HPMax = 10;
+                Item potion = Give(viking, "Potion_SecondLife", 0);
+
+                var trace = new List<string> { SecondLifeState(viking) };
+                viking.UseItem(potion, null);
+                trace.Add(SecondLifeState(viking));
+                foreach (int damage in new[] { 3, 7, 7 }) {
+                    viking.ApplyDamage(damage, DamageKind.Physical, null, "Second Life probe");
+                    trace.Add(SecondLifeState(viking));
+                }
+
+                string cs = string.Join(",", trace);
+                checks.Add(java == cs && cs == expected
+                    ? DiffCheck.Pass(key, "Java+C# state/living HP/protection/potion/vial " + java)
+                    : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs + ", expected " + expected));
+            }
+        }
+
+        private static string SecondLifeState(NWCreature creature)
+        {
+            string hp = creature.State == CreatureState.Dead ? "-" : creature.HPCur.ToString(CultureInfo.InvariantCulture);
+            return creature.State + "/" + hp
+                + "/" + (creature.Effects.FindEffectByID(EffectID.eid_Immortal) != null).ToString().ToLowerInvariant()
+                + "/" + (creature.FindItem("Potion_SecondLife") != null).ToString().ToLowerInvariant()
+                + "/" + (creature.FindItem("Vial") != null).ToString().ToLowerInvariant();
         }
 
         // Stop at the first transfer request, before any world or map callbacks.

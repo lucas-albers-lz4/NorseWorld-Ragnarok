@@ -169,7 +169,11 @@ Current checks include
      blessed mace, an enchanted mace, Runesword and DemonBane against
      Aspenth and a Rat. Use the actual Blessing and Enchantment handlers
      on separate maces. See fixtures/ab/README.txt for the trace fields.
- 15. C# ops (same as issue minimums): player metadata, item spawn, save/load
+ 15. Give a bare Viking a normal Second Life potion on a Midgard floor.
+     Use the potion and apply fixed physical damage of 3, 7 and 7.
+     Compare state, living HP, protection and carried potion and vial
+     before use and after each step. See fixtures/ab/README.txt.
+ 16. C# ops (same as issue minimums): player metadata, item spawn, save/load
      snapshots recorded in the report (Java interactive A/B still manual above)
 
 Setup
@@ -231,6 +235,7 @@ Automated results (2026-12-28)
 | aspenth:enchanted-mace        | PASS   | Enchantment adds a positive bonus and leaves the mace ineligible |
 | aspenth:runesword             | PASS   | The magic weapon flag passes the gate at zero bonus |
 | aspenth:demonbane             | PASS   | The magic weapon flag passes the gate at zero bonus |
+| second-life                   | PASS   | Potion leaves a vial. First lethal hit spends protection at 7 HP. Second lethal hit kills the Viking. |
 | cs:player-metadata            | PASS   | Load fixture slot8 → name/hp/items/pos |
 | cs:item-spawn                 | PASS   | Potion_Curing GenItem |
 | cs:save-load-roundtrip        | PASS   | snapshot match after Save+Load |
