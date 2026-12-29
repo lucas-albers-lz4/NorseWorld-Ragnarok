@@ -15,6 +15,60 @@ namespace NWR.Tests.Integration.Scenarios
     /// </summary>
     public static class DialogScenarios
     {
+        // The English SDL route makes the last choice twice from a common checkpoint.
+        public static void PrepareTempleVisit(string repoRoot)
+        {
+            if (Directory.Exists(Path.Combine(repoRoot, "save"))) {
+                throw new InvalidOperationException("Prepare the visit only in a fresh play session");
+            }
+            const int slot = SaveLoadScenarios.TestSlot;
+            var game = HarnessBootstrap.Init(repoRoot);
+            SaveLoadScenarios.CopyFixtureToSlot(repoRoot, "slot8", slot);
+            game.LoadGame(slot);
+            var hero = game.Player;
+            var agnar = game.FindCreature(GlobalVars.cid_Agnar);
+            var field = agnar.CurrentField;
+            // Stand northeast of the original captive so the same tile is clickable.
+            int x = agnar.PosX + 1, y = agnar.PosY - 1;
+            if (field.FindCreature(x, y) != null || !hero.CanMove(field, x, y)) {
+                throw new InvalidOperationException("Expected a free tile beside Agnar");
+            }
+            hero.TransferTo(agnar.LayerID, field.Coords.X, field.Coords.Y, x, y, StaticData.MapArea, true, false);
+            if (!game.FindCreature(GlobalVars.cid_Ketill).SacrificeVictim() ||
+                !game.FindCreature(GlobalVars.cid_Haddingr).SacrificeVictim() ||
+                field.Items.FindByCLSID(GlobalVars.iid_Gungnir) != null) {
+                throw new InvalidOperationException("Expected two sacrifices and no spear");
+            }
+            game.SaveGame(slot);
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
+        public static void VerifyTempleChoices(string repoRoot)
+        {
+            foreach (int slot in new[] { 9, 7 }) {
+                var game = HarnessBootstrap.Init(repoRoot);
+                game.LoadGame(slot);
+                var field = game.Player.CurrentField;
+                var vidur = game.FindCreature(GlobalVars.cid_Vidur);
+                var spear = (Item)field.Items.FindByCLSID(GlobalVars.iid_Gungnir);
+                var agnar = game.FindCreature(GlobalVars.cid_Agnar);
+                if (game.Player.State != CreatureState.Alive || field.LandID != GlobalVars.Land_Temple) {
+                    throw new InvalidOperationException("Expected a living hero in the temple in slot " + slot);
+                }
+                if (slot == 9) {
+                    if (agnar != null || vidur == null || !vidur.HasItem("Gungnir") || spear != null) {
+                        throw new InvalidOperationException("Expected Vidur carrying Gungnir after the release");
+                    }
+                } else if (game.GetVolatileState(GlobalVars.cid_Agnar) != VolatileState.Destroyed ||
+                        (agnar != null && agnar.State != CreatureState.Dead) || vidur != null ||
+                        spear == null || !spear.Location.Equals(game.Player.Location)) {
+                    throw new InvalidOperationException("Expected Gungnir at the hero's feet after the final sacrifice");
+                }
+                game.Dispose();
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
         public static void PrepareOldmanVisit(string repoRoot)
         {
             if (Directory.Exists(Path.Combine(repoRoot, "save"))) {

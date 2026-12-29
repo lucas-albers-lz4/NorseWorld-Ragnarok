@@ -69,7 +69,7 @@ def main():
             jobs[engine.submit(headless, directory, args.fixtures)] = "headless"
         if not (args.headless_only or args.fixtures):
             script = [sys.executable, str(DEV / "play_session.py")]
-            cases = {"midgard": ["--midgard"], "oldman": ["--oldman"]}
+            cases = {"midgard": ["--midgard"], "oldman": ["--oldman"], "temple": ["--temple"]}
             for hero in HEROES if args.all_heroes else ["Viking"]:
                 cases[hero] = ["--new-game", "--hero", hero]
             for label, flags in cases.items():

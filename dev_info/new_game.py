@@ -148,3 +148,34 @@ def oldman(driver, dev, pixels):
     if swords(7) != 1:
         raise RuntimeError("Unexpected reward count after reload")
     print("OK  Oldman dialogue awarded one DemonBane and hid the finished quest after reload")
+
+
+def temple(driver, dev, pixels):
+    import shutil
+    shutil.copytree(dev / "fixtures/save/slot8", Path("dev_info/fixtures/save/slot8"))
+    subprocess.run(["mono", "NWR.Tests.exe", "prepare-temple"], check=True, timeout=30)
+    shutil.copytree("save", driver.folder / "seed")
+
+    def step(line):
+        return driver.command(line, False)
+
+    for slot, y in ((9, 159), (7, 139)):  # Free Agnar, then replay and sacrifice him.
+        if slot == 7:
+            step("relaunch")
+        step("load 8")
+        step("key space")
+        step("click 288 384")
+        step("click 485 172")
+        step("move 170 380")
+        before = step("shot")
+        step(f"click 98 {y}")
+        step("click 485 172")  # A resolved choice must no longer reopen the old topic.
+        step("move 170 380")
+        after = step("shot")
+        row = "140:18:450:164"
+        if pixels(before, row) == pixels(after, row):
+            raise RuntimeError("Agnar's conversation remained selectable")
+        step("click 556 444")
+        step(f"save {slot}")
+    subprocess.run(["mono", "NWR.Tests.exe", "verify-temple"], check=True, timeout=30)
+    print("OK  Releasing Agnar summoned Vidur. Sacrificing him instead dropped Gungnir.")

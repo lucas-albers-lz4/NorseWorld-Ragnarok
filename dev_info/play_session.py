@@ -290,11 +290,13 @@ def drive(mode, hero):
     try:
         driver.start()
         driver.shot()
-        if mode in ("new-game", "oldman"):
+        if mode in ("new-game", "oldman", "temple"):
             import new_game
             for name in ("NWR.Tests.exe", "nunit.framework.dll"):
                 shutil.copy2(Path("project/NWR.Tests/bin/Release") / name, name)
-            if mode == "oldman":
+            if mode == "temple":
+                new_game.temple(driver, DEV, pixels)
+            elif mode == "oldman":
                 new_game.oldman(driver, DEV, pixels)
             else:
                 new_game.run(driver, hero)
@@ -313,7 +315,7 @@ def drive(mode, hero):
                 driver.command(line, mode != "fast")
         if mode not in ("interactive", "fast"):
             errors = [line for line in driver.read_log().splitlines()
-                      if re.search(r"Critical error|SFX kernel not initialized|SoundEngine\.|"
+                      if re.search(r"Critical error|SDLSystem\.processEvents\(\):|NWMainWindow\.executeScript\(\):|SFX kernel not initialized|SoundEngine\.|"
                                    r"Mix_Play|OggChunkLoader\.|NWMainWindow\.Options|\(\): fail", line)]
             if errors:
                 raise RuntimeError("\n".join(errors[-10:]))
@@ -330,6 +332,7 @@ def main():
     mode.add_argument("--smoke", action="store_true", help="load fixture, save, restart, reload and open inventory")
     mode.add_argument("--new-game", action="store_true", help="start a fresh game and exercise village controls")
     mode.add_argument("--midgard", action="store_true", help="test village save, equipment, dialogue and mixer output")
+    mode.add_argument("--temple", action="store_true", help="play both outcomes of the last captive decision")
     mode.add_argument("--oldman", action="store_true", help="collect DemonBane via the Russian dialogue and reload")
     parser.add_argument("--fast", action="store_true", help="with --virtual, only capture startup and explicit shot commands")
     parser.add_argument("--hero", choices=HEROES, help="starting class for --new-game (default Viking)")
@@ -341,11 +344,11 @@ def main():
         parser.error("--hero requires --new-game")
     if args.fast and not args.virtual:
         parser.error("--fast requires --virtual")
-    if (args.new_game or args.midgard or args.oldman) and (args.checkpoint or args.fixture):
+    if (args.new_game or args.midgard or args.oldman or args.temple) and (args.checkpoint or args.fixture):
         parser.error("This route requires its own starting state")
     if (args.smoke or args.midgard) and not args.checkpoint:
         args.fixture = args.fixture or "slot8"
-    virtual = args.virtual or args.smoke or args.new_game or args.midgard or args.oldman
+    virtual = args.virtual or args.smoke or args.new_game or args.midgard or args.oldman or args.temple
     if virtual:
         for tool in ("xvfb-run", "Xvfb", "xauth", "xdotool", "ffmpeg"):
             if not shutil.which(tool):
@@ -362,6 +365,8 @@ def main():
         mode = "village" if args.fixture == "slot8" else "smoke"
     elif args.new_game:
         mode = "new-game"
+    elif args.temple:
+        mode = "temple"
     elif args.oldman:
         mode = "oldman"
         Path("Ragnarok.Options.xml").write_text("[Common]\nLanguage=Русский\nSongsVolume=0\n", encoding="utf-8")

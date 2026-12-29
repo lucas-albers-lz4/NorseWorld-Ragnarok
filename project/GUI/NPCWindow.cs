@@ -204,7 +204,23 @@ namespace NWR.GUI
                     }
                 }
 
-                if (CheckScript(topic.Action) && !string.IsNullOrEmpty(topic.Answer)) {
+                var speaker = fCollocutor.Brain;
+                if (!CheckScript(topic.Action)) {
+                    return;
+                }
+                // Resolving a captive can kill the speaker or replace its brain.
+                // The old list indexes and links no longer describe this NPC.
+                if (fCollocutor.State == CreatureState.Dead || fCollocutor.Brain != speaker) {
+                    fConversations.Items.Clear();
+                    fCurTopic = null;
+                    fTextBox.Lines.Clear();
+                    if (!string.IsNullOrEmpty(topic.Answer)) {
+                        AddText(topic.Answer);
+                    }
+                    return;
+                }
+
+                if (!string.IsNullOrEmpty(topic.Answer)) {
                     AddText(topic.Answer);
 
                     for (int i = 0; i < topic.TopicsCount; i++) {

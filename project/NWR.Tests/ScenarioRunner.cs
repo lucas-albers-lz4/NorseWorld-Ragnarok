@@ -46,6 +46,14 @@ namespace NWR.Tests
                 DialogScenarios.PrepareOldmanVisit(repoRoot);
                 return 0;
             }
+            if (args.Length == 1 && args[0] == "prepare-temple") {
+                DialogScenarios.PrepareTempleVisit(repoRoot);
+                return 0;
+            }
+            if (args.Length == 1 && args[0] == "verify-temple") {
+                DialogScenarios.VerifyTempleChoices(repoRoot);
+                return 0;
+            }
             // Read-only inspection for the SDL driver. Never run against --all's scratch saves.
             if (args.Length > 0 && args[0] == "inspect-player") {
                 int slot;
