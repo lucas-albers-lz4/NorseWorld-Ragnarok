@@ -183,6 +183,68 @@ public class DumpJavaConstants {
         for (String scenario : new String[] { "erased", "cleared", "surviving" }) {
             System.out.println("grynr-last-pit:" + scenario + "=" + grynrLastPit(game, scenario));
         }
+        System.out.println("ragnarok:gjall-time-stop=" + gjallTimeStop(new NWGameSpace(null)));
+    }
+
+    private static String gjallTimeStop(NWGameSpace game) {
+        Player hero = game.getPlayer();
+        hero.init(GlobalVars.nwrBase.findEntryBySign("Viking").GUID, true, false);
+        hero.HPCur = hero.HPMax = 10000;
+        int midgard = GlobalVars.Layer_Midgard;
+        int asgard = GlobalVars.Layer_Asgard;
+        NWField meadow = game.getField(midgard, 3, 1);
+        NWField vigrid = game.getField(asgard, 1, 0);
+        NWField valhalla = game.getField(asgard, 0, 0);
+        for (NWField field : new NWField[] { meadow, vigrid, valhalla }) {
+            field.fillBackground(PlaceID.pid_Floor);
+            field.fillForeground(PlaceID.pid_Undefined);
+        }
+        hero.setGlobalPos(midgard, 3, 1, true);
+        hero.setPos(7, 8);
+        NWCreature orc = game.addCreatureEx(midgard, 3, 1, 65, 14,
+                GlobalVars.nwrBase.findEntryBySign("Orc").GUID);
+        Item horn = give(hero, "Gjall", 0);
+        hero.addEffect(EffectID.eid_TimeStop, ItemState.is_Normal, EffectAction.ea_Persistent, 3, "");
+
+        String before = game.IsRagnarok + "/" + carriedCount(hero, "Gjall") + "/" + hero.Turn;
+        hero.useItem(horn, null);
+        NWCreature loki = game.findCreature(GlobalVars.cid_Loki);
+        if (orc == null || loki == null || loki.getCurrentField() != vigrid)
+            throw new IllegalStateException("Expected the staged Orc in Midgard and Gjall's Loki in Vigrid");
+        String activation = game.IsRagnarok + "/" + carriedCount(hero, "Gjall") + "/" + hero.Turn;
+        int orcTurn = orc.Turn;
+        int lokiTurn = loki.Turn;
+        waitOneTurn(game);
+        String remote = hero.Turn + "/" + timeStopTicks(hero) + "/" + (orc.Turn > orcTurn) + "/" + (loki.Turn > lokiTurn);
+
+        hero.leaveField();
+        hero.setGlobalPos(asgard, 1, 0, true);
+        hero.setPos(7, 8);
+        lokiTurn = loki.Turn;
+        waitOneTurn(game);
+        String local = hero.Turn + "/" + timeStopTicks(hero) + "/" + (loki.Turn > lokiTurn);
+        waitOneTurn(game);
+        String expiry = hero.Turn + "/" + timeStopTicks(hero) + "/" + (loki.Turn > lokiTurn);
+        hero.leaveField();
+        hero.setGlobalPos(asgard, 0, 0, true);
+        Point landing = hero.getNearestPlace(36, 10, 5, true);
+        hero.setPos(landing.X, landing.Y);
+        lokiTurn = loki.Turn;
+        waitOneTurn(game);
+        String adjacent = hero.Turn + "/" + timeStopTicks(hero) + "/" + (loki.Turn > lokiTurn)
+                + "/" + (loki.getState() == CreatureState.csAlive && hero.getCurrentField() == valhalla
+                    && hero.getState() == CreatureState.csAlive);
+        return before + ">" + activation + ">" + remote + ">" + local + ">" + expiry + ">" + adjacent;
+    }
+
+    private static int timeStopTicks(Player hero) {
+        Effect effect = hero.getEffects().findEffectByID(EffectID.eid_TimeStop);
+        return effect == null ? 0 : effect.Duration;
+    }
+
+    private static void waitOneTurn(NWGameSpace game) {
+        game.doPlayerAction(nwr.core.types.CreatureAction.caWait, 0);
+        game.processGameStep();
     }
 
     private static String alchemy(NWGameSpace game, int skill) {

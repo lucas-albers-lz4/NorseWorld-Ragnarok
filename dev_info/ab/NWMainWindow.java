@@ -2,6 +2,7 @@ package nwr.main;
 
 import nwr.core.RS;
 import nwr.core.types.EventID;
+import nwr.core.types.GameState;
 import nwr.core.types.LogFeatures;
 import nwr.effects.EffectExt;
 import nwr.effects.EffectID;
@@ -94,6 +95,8 @@ public final class NWMainWindow {
     }
 
     public void doEvent(EventID event, Object sender, Object receiver, Object data) { }
+
+    public GameState getGameState() { return GameState.gsDefault; }
 
     public int getStyle() { return 0; }
 

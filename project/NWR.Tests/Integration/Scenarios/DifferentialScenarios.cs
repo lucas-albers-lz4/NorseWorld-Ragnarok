@@ -338,6 +338,9 @@ namespace NWR.Tests.Integration.Scenarios
 
             CompareStarterWands(stdout, game, checks, "Conjurer", 2, 3);
             CompareStarterWands(stdout, game, checks, "Sage", 3, 5);
+
+            // This probe initializes the active player. Run it after the other probes.
+            CompareGjallTimeStop(stdout, game, checks);
         }
 
         private static void CompareAlchemy(string stdout, NWGameSpace game, List<DiffCheck> checks, int skill)
@@ -1391,6 +1394,76 @@ namespace NWR.Tests.Integration.Scenarios
             Effect effect = hero.Effects.FindEffectByID(EffectID.eid_Confusion);
             string duration = effect == null ? "-" : effect.Duration.ToString(CultureInfo.InvariantCulture);
             return duration + ":" + hero.Confused.ToString().ToLowerInvariant();
+        }
+
+        private static void CompareGjallTimeStop(string stdout, NWGameSpace game, List<DiffCheck> checks)
+        {
+            const string key = "ragnarok:gjall-time-stop";
+            const string expected = "false/1/0>true/1/0>1/2/false/true>2/1/false>3/0/true>4/0/false/true";
+            string java = ParseStrKV(stdout, key);
+            using (new SeededEngine(69)) {
+                Player hero = game.Player;
+                hero.Init(GlobalVars.nwrDB.FindEntryBySign("Viking").GUID, true, false);
+                hero.HPCur = hero.HPMax = 10000;
+                int midgard = GlobalVars.Layer_Midgard;
+                int asgard = GlobalVars.Layer_Asgard;
+                NWField meadow = game.GetField(midgard, 3, 1);
+                NWField vigrid = game.GetField(asgard, 1, 0);
+                NWField valhalla = game.GetField(asgard, 0, 0);
+                foreach (var field in new[] { meadow, vigrid, valhalla }) {
+                    field.FillBackground(PlaceID.pid_Floor);
+                    field.FillForeground(PlaceID.pid_Undefined);
+                }
+                hero.SetGlobalPos(midgard, 3, 1, true);
+                hero.SetPos(7, 8);
+                NWCreature orc = game.AddCreatureEx(midgard, 3, 1, 65, 14,
+                    GlobalVars.nwrDB.FindEntryBySign("Orc").GUID);
+                Item horn = Give(hero, "Gjall", 0);
+                hero.AddEffect(EffectID.eid_TimeStop, ItemState.is_Normal, EffectAction.ea_Persistent, 3, "");
+
+                string before = game.IsRagnarok + "/" + CarriedCount(hero, "Gjall") + "/" + hero.Turn;
+                hero.UseItem(horn, null);
+                NWCreature loki = game.FindCreature(GlobalVars.cid_Loki);
+                if (orc == null || loki == null || loki.CurrentField != vigrid) {
+                    checks.Add(DiffCheck.Fail(key, "Expected the staged Orc in Midgard and Gjall's Loki in Vigrid"));
+                    return;
+                }
+                string activation = game.IsRagnarok + "/" + CarriedCount(hero, "Gjall") + "/" + hero.Turn;
+                int orcTurn = orc.Turn;
+                int lokiTurn = loki.Turn;
+                TestWorld.RunTurns(game, 1);
+                string remote = hero.Turn + "/" + TimeStopTicks(hero) + "/" + (orc.Turn > orcTurn) + "/" + (loki.Turn > lokiTurn);
+
+                hero.LeaveField();
+                hero.SetGlobalPos(asgard, 1, 0, true);
+                hero.SetPos(7, 8);
+                lokiTurn = loki.Turn;
+                TestWorld.RunTurns(game, 1);
+                string local = hero.Turn + "/" + TimeStopTicks(hero) + "/" + (loki.Turn > lokiTurn);
+                TestWorld.RunTurns(game, 1);
+                string expiry = hero.Turn + "/" + TimeStopTicks(hero) + "/" + (loki.Turn > lokiTurn);
+
+                hero.LeaveField();
+                hero.SetGlobalPos(asgard, 0, 0, true);
+                ExtPoint landing = hero.GetNearestPlace(36, 10, 5, true);
+                hero.SetPos(landing.X, landing.Y);
+                lokiTurn = loki.Turn;
+                TestWorld.RunTurns(game, 1);
+                string adjacent = hero.Turn + "/" + TimeStopTicks(hero) + "/" + (loki.Turn > lokiTurn)
+                    + "/" + (loki.State == CreatureState.Alive && hero.CurrentField == valhalla
+                        && hero.State == CreatureState.Alive);
+                string cs = (before + ">" + activation + ">" + remote + ">" + local + ">" + expiry + ">" + adjacent)
+                    .ToLowerInvariant();
+                checks.Add(java == expected && cs == expected
+                    ? DiffCheck.Pass(key, "Java+C# horn kept, Vigrid advances from Midgard and resumes after local Time Stop, then pauses from Valhalla " + cs)
+                    : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs + ", expected " + expected));
+            }
+        }
+
+        private static int TimeStopTicks(Player hero)
+        {
+            Effect effect = hero.Effects.FindEffectByID(EffectID.eid_TimeStop);
+            return effect == null ? 0 : effect.Duration;
         }
 
         private static void CompareCartography(string stdout, NWGameSpace game, List<DiffCheck> checks,
