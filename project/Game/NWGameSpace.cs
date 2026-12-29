@@ -58,6 +58,10 @@ namespace NWR.Game
         private static readonly string[] Undeads;
 
         public static readonly FileVersion RGF_Version = new FileVersion(1, 21);
+        // Only terrain saves with active world events need the 1.22 trailer.
+        private const ushort WorldEventsRevision = 22;
+        private const byte RagnarokStarted = 1;
+        private const byte BridgeCollapsed = 2;
         public static readonly char[] RGP_Sign = new char[]{ 'R', 'G', 'P' };
         public static readonly char[] RGT_Sign = new char[]{ 'R', 'G', 'T' };
 
@@ -1066,7 +1070,16 @@ namespace NWR.Game
                             }
                         }
                         
+                        byte events = 0;
+                        if (header.Version.Revision >= WorldEventsRevision) {
+                            events = dis.ReadByte();
+                            if ((events & ~(RagnarokStarted | BridgeCollapsed)) != 0) {
+                                throw new InvalidDataException("Unknown world event flags in terrain save");
+                            }
+                        }
                         if (dis.BaseStream.Length - dis.BaseStream.Position == 0) {
+                            IsRagnarok = (events & RagnarokStarted) != 0;
+                            BifrostCollapsed = (events & BridgeCollapsed) != 0;
                             Logger.Write("terrainsLoad(): ok");
                         } else {
                             Logger.Write("terrainsLoad(): fail");
@@ -1145,6 +1158,12 @@ namespace NWR.Game
                     using (var dos = new BinaryWriter(fileStream)) {
                         Array.Copy(RGT_Sign, 0, header.Sign, 0, 3);
                         header.Version = RGF_Version.Clone();
+                        byte events = 0;
+                        if (IsRagnarok) events |= RagnarokStarted;
+                        if (BifrostCollapsed) events |= BridgeCollapsed;
+                        if (events != 0) {
+                            header.Version.Revision = WorldEventsRevision;
+                        }
                         header.Write(dos);
 
                         fTime.SaveToStream(dos, header.Version);
@@ -1156,6 +1175,9 @@ namespace NWR.Game
                         }
 
                         SaveVolatiles(dos, header.Version);
+                        if (events != 0) {
+                            dos.Write(events);
+                        }
                     }
 
                     fJournal.Save(GetSaveFile(SAVEFILE_JOURNAL, index));
@@ -1821,6 +1843,7 @@ namespace NWR.Game
 
                 fFileIndex = -1;
                 IsRagnarok = false;
+                BifrostCollapsed = false;
                 ClearVolatiles();
                 ResetTime(fTime);
 

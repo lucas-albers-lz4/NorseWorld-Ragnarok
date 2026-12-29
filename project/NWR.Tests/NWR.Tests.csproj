@@ -44,6 +44,7 @@
     <Compile Include="Integration\Scenarios\GameplayScenarios.cs" />
     <Compile Include="Integration\Scenarios\FixtureBuilder.cs" />
     <Compile Include="Serialization\FileHeaderTests.cs" />
+    <Compile Include="Serialization\WorldStateTests.cs" />
     <Compile Include="Serialization\JournalStreamTests.cs" />
     <Compile Include="Serialization\ItemStreamTests.cs" />
     <Compile Include="Serialization\GhostsListStreamTests.cs" />
@@ -58,6 +59,7 @@
     <Compile Include="Effects\ProwlingEffectsTests.cs" />
     <Compile Include="Effects\LycanthropyEffectsTests.cs" />
     <Compile Include="Quests\QuestAcquisitionTests.cs" />
+    <Compile Include="Quests\ArtifactRouteTests.cs" />
     <Compile Include="Quests\QuestCoreTests.cs" />
     <Compile Include="Quests\QuestHandinTests.cs" />
     <Compile Include="Quests\QuestValidationTests.cs" />
