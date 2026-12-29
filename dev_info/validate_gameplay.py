@@ -33,7 +33,7 @@ def run(label, command, directory, workdir):
     return True
 
 
-def headless(directory, fixtures):
+def headless(directory, fixtures, extra_seed=None):
     game = prepare(argparse.Namespace(fixture=None, checkpoint=None))
     for name in ("fixtures", "ab"):
         shutil.copytree(DEV / name, game / "dev_info" / name, ignore=shutil.ignore_patterns("*.class"))
@@ -45,7 +45,23 @@ def headless(directory, fixtures):
     if not (ROOT / ref / "Ragnarok.jar").is_file():
         raise RuntimeError("Run ./dev_info/fetch-java-dist.sh first")
     (game / ref).symlink_to(ROOT / ref, target_is_directory=True)
-    return run("headless", ["./dev_info/run-tests.sh"], directory, game)
+    passed = run("headless", ["./dev_info/run-tests.sh"], directory, game)
+    if not passed or extra_seed is None:
+        return passed
+
+    # The fuzzer always writes the same report and uses slot 8. Reuse the
+    # finished build sequentially and keep both reports even on a failure.
+    report = game / "dev_info/fixtures/fuzz/fuzz-report.json"
+    baseline = directory / "fuzz-baseline.json"
+    report.rename(baseline)
+    label = f"fuzz-{extra_seed}"
+    try:
+        return run(label, ["env", f"NWR_FUZZ_SEED={extra_seed}", "NWR_FUZZ_N=100",
+                           "mono", "NWR.Tests.exe", "sequence-fuzz"], directory, game)
+    finally:
+        if report.exists():
+            report.rename(directory / (label + ".json"))
+        shutil.copy2(baseline, report)
 
 
 def replay_starts(directory, sources, scenario):
@@ -111,6 +127,8 @@ def main():
     parser.add_argument("--compact", action="store_true",
                         help="discard private builds, assets and raw audio only if every job passes")
     parser.add_argument("--all-heroes", action="store_true", help="play each of the six classes instead of Viking alone")
+    parser.add_argument("--extra-fuzz-seed", type=int, metavar="SEED",
+                        help="run 100 more sequences on the same build after the full engine suite")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--replay-starts", nargs="+", type=Path, metavar="DIR",
                        help="retest saved starts from validation or new-game session directories without SDL")
@@ -125,6 +143,20 @@ def main():
     sources = args.replay_starts or args.forest_starts or args.shop_forest_starts
     if (args.headless_only or args.fixtures or sources) and args.all_heroes:
         parser.error("--all-heroes requires the GUI tests")
+    if args.extra_fuzz_seed is not None:
+        if args.gui_only or args.fixtures or sources:
+            parser.error("--extra-fuzz-seed requires the full engine suite")
+        if os.environ.get("NWR_FUZZ_REPLAY_SEED"):
+            parser.error("--extra-fuzz-seed cannot be used with NWR_FUZZ_REPLAY_SEED")
+        try:
+            baseline = int(os.getenv("NWR_FUZZ_SEED") or "15")
+        except ValueError:
+            parser.error("invalid NWR_FUZZ_SEED")
+        if not -2147483648 <= baseline <= 2147483647:
+            parser.error("NWR_FUZZ_SEED must fit a signed 32-bit integer")
+        # System.Random seeds with opposite signs generate identical draws.
+        if not 0 < args.extra_fuzz_seed <= 2147483647 or args.extra_fuzz_seed == min(abs(baseline), 2147483647):
+            parser.error("choose a positive 32-bit seed different from the baseline")
     directory = Path(tempfile.mkdtemp(prefix="nwr-validation-")).resolve()
     print(f"Validation directory: {directory}", flush=True)
     os.environ["TMPDIR"] = str(directory)
@@ -140,7 +172,7 @@ def main():
     with ThreadPoolExecutor(max_workers=2) as gui, ThreadPoolExecutor(max_workers=1) as engine:
         jobs = {}
         if not args.gui_only:
-            jobs[engine.submit(headless, directory, args.fixtures)] = "headless"
+            jobs[engine.submit(headless, directory, args.fixtures, args.extra_fuzz_seed)] = "headless"
         if not (args.headless_only or args.fixtures):
             script = [sys.executable, str(DEV / "play_session.py")]
             cases = {"midgard": ["--midgard"], "oldman": ["--oldman"], "temple": ["--temple"], "shops": ["--shops"]}

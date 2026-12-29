@@ -8,6 +8,15 @@ Env overrides:
   NWR_FUZZ_MIN_STEPS=3
   NWR_FUZZ_MAX_STEPS=8
 
+To keep the 1,000-sequence baseline and add a second sample without rebuilding:
+
+  python3 dev_info/validate_gameplay.py --compact --all-heroes --extra-fuzz-seed 10009
+
+After the full headless suite passes, the runner reuses the same private game
+for 100 sequences with the extra seed. It preserves fuzz-baseline.json,
+fuzz-10009.json and fuzz-10009.log in the validation directory. Change the
+extra seed between waves. Use a positive seed distinct from the baseline.
+
 Replay the recorded per-sequence seed with the original step bounds
 in a disposable staged game. For example, the lycanthropy regression:
 
