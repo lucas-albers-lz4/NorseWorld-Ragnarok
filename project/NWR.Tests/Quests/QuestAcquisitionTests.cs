@@ -186,14 +186,71 @@ namespace NWR.Tests.Quests
             host.Answer(name);
         }
 
-        private static int CountEyes(Player player)
+        private static int CountItems(Player player, string sign)
         {
-            int eyes = 0;
+            int count = 0;
             for (int i = 0; i < player.Items.Count; i++) {
                 Item item = player.Items[i];
-                if (item.CLSID == GlobalVars.iid_Amulet_SertrudEye) eyes += item.Count;
+                if (item.Entry.Sign == sign) count += item.Count;
             }
-            return eyes;
+            return count;
+        }
+
+        private static Item PickUpWand(Player player, int x)
+        {
+            player.TransferTo(GlobalVars.Layer_GodsFortress, 0, 0, x, 16, StaticData.MapArea, true, false);
+            var field = player.CurrentField;
+            Assert.IsNull(field.FindBuilding(x, 16));
+            Item wand = null;
+            for (int i = 0; i < field.Items.Count; i++) {
+                var item = field.Items[i];
+                if (item.Entry.Sign == "Wand_Wishing" && item.Location.Equals(player.Location)) wand = item;
+            }
+            Assert.IsNotNull(wand);
+            Assert.IsTrue(player.CanTake(wand, false));
+            player.PickupItem(wand);
+            Assert.AreSame(player, wand.Owner);
+            Assert.AreEqual(-1, field.Items.IndexOf(wand));
+            Assert.AreEqual(4, wand.Bonus);
+            return wand;
+        }
+
+        private static void CheckSubstitution(Player player, Item wand, string name, string sign, string substitute)
+        {
+            int original = CountItems(player, sign);
+            int replacements = CountItems(player, substitute);
+            Wish(player, wand, name);
+            Assert.AreEqual(original, CountItems(player, sign), name);
+            Assert.AreEqual(replacements + 1, CountItems(player, substitute), name);
+        }
+
+        [Test]
+        public void WishForQuestItems_SubstitutesPersist_EmptyWandCannotWish()
+        {
+            using (new SeededEngine(57)) {
+                NWGameSpace game = Start();
+                Player player = game.Player;
+                var wand = PickUpWand(player, 56);
+                CheckSubstitution(player, wand, "Mjollnir", "Mjollnir", "BlackSword");
+                CheckSubstitution(player, wand, "Gungnir", "Gungnir", "BlackSword");
+                CheckSubstitution(player, wand, "Mimming", "Mimming", "BlackSword");
+                CheckSubstitution(player, wand, "dwarven arm", "DwarvenArm", "BlackSword");
+                Assert.AreEqual(0, wand.Bonus);
+                player.UseItem(wand, null);
+                Assert.IsNull(((TestHost)GlobalVars.nwrHost).PendingInput);
+                Assert.AreEqual(-1, player.Items.IndexOf(wand));
+                wand = PickUpWand(player, 66);
+                CheckSubstitution(player, wand, "Gjall", "Gjall", "Lodestone");
+                CheckSubstitution(player, wand, "ring of soul trapping", "Ring_SoulTrapping", "Lodestone");
+                using (game = Reload(game)) {
+                    player = game.Player;
+                    Assert.AreEqual(4, CountItems(player, "BlackSword"));
+                    Assert.AreEqual(2, CountItems(player, "Lodestone"));
+                    Assert.AreEqual(1, CountItems(player, "Ring_SoulTrapping"));
+                    Assert.AreEqual(2, player.FindItem("Wand_Wishing").Bonus);
+                    Assert.IsFalse(game.IsRagnarok);
+                }
+            }
         }
 
         private static void ObtainEyes(NWGameSpace game)
@@ -201,22 +258,9 @@ namespace NWR.Tests.Quests
             // Stage travel to two existing wands. One wish per Eye, without
             // assuming the quantity parser accepts a multi-word item name.
             Player player = game.Player;
-            Assert.AreEqual(0, CountEyes(player));
+            Assert.AreEqual(0, CountItems(player, "Amulet_SertrudEye"));
             foreach (int x in new[] { 56, 66 }) {
-                player.TransferTo(GlobalVars.Layer_GodsFortress, 0, 0, x, 16, StaticData.MapArea, true, false);
-                var field = player.CurrentField;
-                Assert.IsNull(field.FindBuilding(x, 16));
-                Item wand = null;
-                for (int i = 0; i < field.Items.Count; i++) {
-                    var item = field.Items[i];
-                    if (item.Entry.Sign == "Wand_Wishing" && item.Location.Equals(player.Location)) wand = item;
-                }
-                Assert.IsNotNull(wand);
-                Assert.IsTrue(player.CanTake(wand, false));
-                player.PickupItem(wand);
-                Assert.AreSame(player, wand.Owner);
-                Assert.AreEqual(-1, field.Items.IndexOf(wand));
-                Assert.AreEqual(4, wand.Bonus);
+                Item wand = PickUpWand(player, x);
                 if (x == 56) {
                     Assert.IsNull(player.FindItem("BlackSword"));
                     Wish(player, wand, "Mjollnir");
@@ -231,12 +275,12 @@ namespace NWR.Tests.Quests
                     Assert.IsNotNull(player.FindItem("RedBag"));
                 }
                 while (wand.Bonus > 0) {
-                    int before = CountEyes(player);
+                    int before = CountItems(player, "Amulet_SertrudEye");
                     Wish(player, wand, "amulet of Sertrud Eye");
-                    Assert.AreEqual(before + 1, CountEyes(player));
+                    Assert.AreEqual(before + 1, CountItems(player, "Amulet_SertrudEye"));
                 }
             }
-            Assert.AreEqual(5, CountEyes(player));
+            Assert.AreEqual(5, CountItems(player, "Amulet_SertrudEye"));
         }
 
         [Test]
@@ -266,11 +310,11 @@ namespace NWR.Tests.Quests
                     Assert.AreSame(amulet, halls.Items.FindByCLSID(amulet.CLSID));
                     Assert.IsNull(halls.Items.FindByCLSID(id));
                 }
-                Assert.AreEqual(5 - i, CountEyes(player));
+                Assert.AreEqual(5 - i, CountItems(player, "Amulet_SertrudEye"));
                 Item eye = player.FindItem("Amulet_SertrudEye");
                 Assert.IsNotNull(eye);
                 player.DropItem(eye);
-                Assert.AreEqual(4 - i, CountEyes(player));
+                Assert.AreEqual(4 - i, CountItems(player, "Amulet_SertrudEye"));
                 Assert.AreNotEqual(PlaceID.pid_SmallPit, tile.ForeBase);
                 Assert.IsNull(halls.Items.FindByCLSID(GlobalVars.iid_Amulet_SertrudEye));
                 if (i == 1) {
