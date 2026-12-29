@@ -20,6 +20,8 @@ namespace NWR.Tests.Integration
             @"(Player|NWCreature)\.transferTo\(\)",
             @"EffectsList\.execute\(\):",
             @"NWGameSpace\.(doGameTurn|processGameStep)\(\):",
+            @"Locale\.loadLangTexts\(\):",
+            @"Player\.doTurn\(\):",
             @"Critical error"
         };
 

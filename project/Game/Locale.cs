@@ -115,7 +115,7 @@ namespace NWR.Game
 
         private void LoadLangs()
         {
-            using (var f = new FileStream(LangFile("langs.xml"), FileMode.Open))
+            using (var f = File.OpenRead(LangFile("langs.xml")))
             try {
                 XmlDocument xmlDocument = new XmlDocument();
                 xmlDocument.Load(f);
@@ -144,7 +144,7 @@ namespace NWR.Game
 
         private void LoadLangDB(string fileName)
         {
-            using (var f = new FileStream(fileName, FileMode.Open))
+            using (var f = File.OpenRead(fileName))
             try {
                 XmlDocument xmlDocument = new XmlDocument();
                 xmlDocument.Load(f);
@@ -193,11 +193,12 @@ namespace NWR.Game
         private void LoadLangTexts(string fileName)
         {
             try {
-                using (var f = new FileStream(fileName, FileMode.Open)) {
+                using (var f = File.OpenRead(fileName)) {
                     base.LoadLangTexts(f);
                 }
             } catch (Exception ex) {
                 Logger.Write("Locale.loadLangTexts(): " + ex.Message);
+                throw; // SetLang must report that required text was unavailable.
             }
         }
 
@@ -209,7 +210,7 @@ namespace NWR.Game
 
             try {
                 XmlDocument xmlDocument = new XmlDocument();
-                using (var f = new FileStream(fileName, FileMode.Open)) {
+                using (var f = File.OpenRead(fileName)) {
                     xmlDocument.Load(f);
                 }
 

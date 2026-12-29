@@ -9,10 +9,56 @@ namespace NWR.Tests.Serialization
     [TestFixture]
     public class LocaleLoadsAndDisposesTests
     {
+        // The library caches strings across worlds. Simulate the first launch
+        // even when another fixture already loaded a working English locale.
+        private sealed class ColdLocale : BaseLocale
+        {
+            public static void ClearTexts()
+            {
+                InitList(RS.rs_Last + 1);
+            }
+        }
+
+        [Test]
+        public void SharedTextReaderAllowsColdStartWithBifrostDeathMessage()
+        {
+            string dir = Path.Combine(NWResourceManager.GetAppPath(), Locale.LANGS_FOLDER);
+            ColdLocale.ClearTexts();
+            Assert.IsNull(BaseLocale.GetStr(RS.rs_BifrostFlameDeath));
+            using (File.OpenRead(Path.Combine(dir, "en_texts.xml")))
+            using (var game = TestHost.CreateGameSpace(null)) {
+                Assert.Greater(game.LayersCount, 0);
+                Assert.AreEqual("The flames of Bifrost consume Svein instantly.",
+                    BaseLocale.Format(RS.rs_BifrostFlameDeath, "Svein"));
+            }
+        }
+
+        [Test]
+        public void SharedReadersAllowLanguageListAndDatabaseLoad()
+        {
+            string dir = Path.Combine(NWResourceManager.GetAppPath(), Locale.LANGS_FOLDER);
+            using (File.OpenRead(Path.Combine(dir, "langs.xml")))
+            using (File.OpenRead(Path.Combine(dir, "en_db.xml")))
+            using (var game = TestHost.CreateGameSpace(null)) {
+                Assert.AreEqual("viking", game.FindDataEntry("Viking").Name);
+            }
+        }
+
         [Test]
         public void LockedEnglishDatabaseDoesNotLeaveAnUntranslatedWorld()
         {
-            string path = Path.Combine(NWResourceManager.GetAppPath(), Locale.LANGS_FOLDER, "en_db.xml");
+            CheckLockedLocaleFile("en_db.xml");
+        }
+
+        [Test]
+        public void LockedEnglishTextsDoNotLeaveAnUntranslatedWorld()
+        {
+            CheckLockedLocaleFile("en_texts.xml");
+        }
+
+        private static void CheckLockedLocaleFile(string fileName)
+        {
+            string path = Path.Combine(NWResourceManager.GetAppPath(), Locale.LANGS_FOLDER, fileName);
             using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None)) {
                 var error = Assert.Throws<System.InvalidOperationException>(() => TestHost.CreateGameSpace(null));
                 StringAssert.Contains("English", error.Message);
