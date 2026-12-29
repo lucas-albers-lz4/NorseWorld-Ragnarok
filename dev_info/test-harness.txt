@@ -188,8 +188,9 @@ from Midgard (2,2) through (4,4) and favors the stairs field (4,4).
 It remembers terrain observed with TS_SEEN and treats undiscovered traps
 as their background terrain. It tries blind steps at unknown boundaries.
 It does not look up enemies or choose loot by identity. The first goal
-underground is a reachable item sighting in the arrival field, including
-possible combat drops. The log reports the actual item on arrival.
+underground is a reachable item sighting, including possible combat
+drops. Prefer unexplored tiles in the current field before venturing
+across a field edge for loot. The log reports the actual item on arrival.
 Inventory weight limits apply. The route checks for a full pickup, one
 turn spent, increased quantity and the matching change in carried weight.
 

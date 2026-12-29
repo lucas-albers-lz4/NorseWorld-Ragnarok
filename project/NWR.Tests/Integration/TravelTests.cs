@@ -22,6 +22,51 @@ namespace NWR.Tests.Integration
         private static readonly string Root = AppDomain.CurrentDomain.BaseDirectory;
 
         [Test]
+        public void CavePickup_LeavesAnEmptyPocketAndReloadsTheWandAcrossTheBoundary()
+        {
+            const int x = 27, y = StaticData.FieldHeight - 1;
+            using (new SeededEngine(69)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                int charges, layer;
+                using (var game = Load()) {
+                    var hero = game.Player;
+                    layer = GlobalVars.Layer_Svartalfheim1;
+                    var pocket = game.GetField(layer, 1, 2);
+                    var north = game.GetField(layer, 1, 1);
+                    // The only exit is a blind step north. Both diagonals hit walls.
+                    for (int dx = -1; dx <= 1; dx++) {
+                        pocket.GetTile(x + dx, 0).Foreground = PlaceID.pid_DungeonWall;
+                        pocket.GetTile(x + dx, 1).Foreground = PlaceID.pid_DungeonWall;
+                        north.GetTile(x + dx, y).Foreground = PlaceID.pid_DungeonWall;
+                    }
+                    pocket.GetTile(x, 0).Foreground = PlaceID.pid_Undefined;
+                    north.GetTile(x, y).Foreground = PlaceID.pid_Undefined;
+                    Assert.IsNull(pocket.FindCreature(x, 0));
+                    Assert.IsNull(north.FindCreature(x, y));
+                    Assert.IsNull(hero.FindItem("Wand_Displacement"));
+                    hero.TransferTo(layer, 1, 2, x, 0, StaticData.MapArea, true, false);
+                    var wand = game.AddItemEx(layer, 1, 1, x, y, game.FindDataEntry("Wand_Displacement").GUID);
+                    charges = wand.Bonus;
+                    Assert.Greater(charges, 0);
+
+                    CaveScout.Collect(game);
+                    Assert.AreSame(north, hero.CurrentField);
+                    Assert.AreSame(hero, north.FindCreature(x, y));
+                    Assert.IsNull(pocket.FindCreature(x, 0));
+                    Assert.AreSame(hero, wand.Owner);
+                    game.SaveGame(Slot);
+                }
+                using (var game = Load()) {
+                    var hero = game.Player;
+                    Assert.AreSame(hero, game.GetField(layer, 1, 1).FindCreature(x, y));
+                    Assert.IsNull(game.GetField(layer, 1, 2).FindCreature(x, 0));
+                    Assert.AreEqual(charges, hero.FindItem("Wand_Displacement").Bonus);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
+        [Test]
         public void OccupiedFortressStairs_KeepBothOccupantsVisibleAfterReload()
         {
             using (new SeededEngine(58)) {

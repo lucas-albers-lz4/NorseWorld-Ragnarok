@@ -44,7 +44,7 @@ namespace NWR.Tests.Integration
             this.aim = aim;
             layer = player.LayerID;
             // The forest leg can now start at Oldman, away from the village.
-            bool local = aim == Aim.Loot || aim == Aim.Temple || aim == Aim.East;
+            bool local = aim == Aim.Temple || aim == Aim.East;
             originX = local ? player.Field.X : aim == Aim.Surface ? 2 : 0;
             originY = local ? player.Field.Y : aim == Aim.Surface ? 2 : 0;
             width = local ? W : 3 * W;
@@ -168,6 +168,11 @@ namespace NWR.Tests.Integration
                     if (!seen[cell]) {
                         int remaining = DistanceToField(x, y);
                         int score = distance[here] + 2 * remaining + 20 * blocked[cell];
+                        // Finish searching this pocket before trying a blind
+                        // crossing for the first pickup. A cave can be empty
+                        // on our side of a field boundary.
+                        if (aim == Aim.Loot && (x / W != start % width / W || y / H != start / width / H))
+                            score += seen.Length;
                         if (score < best) {
                             best = score;
                             step = move;
