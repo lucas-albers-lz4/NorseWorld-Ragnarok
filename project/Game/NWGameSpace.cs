@@ -158,6 +158,12 @@ namespace NWR.Game
                 fTurnState = TurnState.Wait;
             } catch (Exception ex) {
                 Logger.Write("NWGameSpace.Create(): " + ex);
+                // Both constructors publish the world before its layers exist.
+                // Unregister it without running teardown on incomplete game data.
+                GlobalVars.nwrGame = null;
+                GlobalVars.nwrDB = null;
+                base.Dispose(true);
+                throw;
             }
         }
 
@@ -273,14 +279,14 @@ namespace NWR.Game
 
         private void DoneData()
         {
-            GlobalVars.nwrDB.Dispose();
+            fDB.Dispose();
         }
 
         private void InitData()
         {
             try {
                 fDB = new NWDatabase();
-                fDB.LoadXML("RDatabase.xml");
+                fDB.LoadXML("RDatabase.xml", required: true);
                 GlobalVars.nwrDB = fDB;
 
                 GlobalVars.dbScripts = new IntList();

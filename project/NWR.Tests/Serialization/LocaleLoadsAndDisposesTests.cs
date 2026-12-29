@@ -75,6 +75,30 @@ namespace NWR.Tests.Serialization
         }
 
         [Test]
+        public void LockedDatabaseStopsStartupAndAllowsNextWorld()
+        {
+            string path = Path.Combine(NWResourceManager.GetAppPath(), "resources", "RDatabase.xml");
+            var previous = TestHost.CreateGameSpace(null);
+            var previousDb = GlobalVars.nwrDB;
+            Assert.Greater(previousDb.EntriesCount, 0);
+            using (previous)
+            using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None)) {
+                var error = Assert.Throws<IOException>(() => TestHost.CreateGameSpace(null));
+                StringAssert.Contains("RDatabase.xml", error.Message);
+                StringAssert.Contains("LoadXML", error.StackTrace);
+                Assert.IsNull(GlobalVars.nwrGame);
+                Assert.IsNull(GlobalVars.nwrDB);
+                Assert.IsNull(GameSpace.Instance);
+            }
+
+            // The failed replacement cleared the global database reference.
+            Assert.AreEqual(0, previousDb.EntriesCount);
+            var game = TestBootstrap.EnsureGame(null);
+            Assert.Greater(game.LayersCount, 0);
+            Assert.AreEqual("viking", game.FindDataEntry("Viking").Name);
+        }
+
+        [Test]
         public void LocaleLoadsAndDisposesStreams()
         {
             // Locale.cs opens four stream sites during SetLang("English"):

@@ -130,6 +130,11 @@ namespace NWR.Database
 
         public void LoadXML(string fileName)
         {
+            LoadXML(fileName, required: false);
+        }
+
+        internal void LoadXML(string fileName, bool required)
+        {
             try {
                 FileHeader header = new FileHeader();
                 Clear();
@@ -182,6 +187,7 @@ namespace NWR.Database
 
                 Logger.Write("dbLoad(): ok");
             } catch (Exception ex) {
+                if (required) throw;
                 Logger.Write("LoadXML(): " + ex);
             }
         }
