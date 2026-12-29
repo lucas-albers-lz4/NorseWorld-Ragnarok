@@ -79,18 +79,20 @@ class Driver:
             self.process = subprocess.Popen(["./play-cs.sh", "--normal-play"], stdin=subprocess.DEVNULL,
                                             stdout=output, stderr=subprocess.STDOUT)
 
+        # SDL can destroy the first visible window during initialization. Only
+        # search once this launch has logged that the startup menu is ready.
+        self.wait_for(lambda: "NWMainWindow.AppCreate(): ready" in self.read_log()[offset:],
+                      "startup menu", 60)
+
         def find_window():
             result = subprocess.run(["xdotool", "search", "--onlyvisible", "--pid",
-                                     str(self.process.pid)], capture_output=True, text=True)
+                                     str(self.process.pid)], capture_output=True, text=True, timeout=10)
             if result.stdout:
                 self.window = result.stdout.splitlines()[0]
                 return True
 
-        self.wait_for(find_window, "SDL window", 60)
+        self.wait_for(find_window, "SDL window", 30)
         self.input("windowfocus", self.window)
-        # SDL maps the window before the startup dialog accepts input.
-        self.wait_for(lambda: "NWMainWindow.AppCreate(): ready" in self.read_log()[offset:],
-                      "startup menu", 30)
 
     def stop(self):
         if self.process and self.process.poll() is None:
