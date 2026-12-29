@@ -43,11 +43,40 @@ namespace NWR.Tests.Integration.Scenarios
                 using (var game = Load(root, slot)) {
                     Assert.AreEqual(snapshot, PlayerSnapshot.Describe(game.Player), "After " + hero + " action");
                     verify(game);
+                    if (hero == "Sage" || hero == "Conjurer") TryEmptyWand(game);
                     Assert.AreEqual(CreatureState.Alive, game.Player.State);
                 }
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
                 Console.WriteLine("OK  {0} action persisted in save/rgame_{1}.*", hero, slot);
             }
+        }
+
+        // Probe a real empty wand after verifying the checkpoint. Don't require
+        // new heroes to start with zero charges or save over the original kit.
+        private static void TryEmptyWand(NWGameSpace game)
+        {
+            Player player = game.Player;
+            Item wand = null;
+            for (int i = 0; i < player.Items.Count; i++) {
+                Item item = player.Items[i];
+                if (item.Kind != ItemKind.ik_Wand || item.Bonus != 0) continue;
+                wand = item;
+                if (item.Entry.Sign == "Wand_Wishing") break;
+            }
+            if (wand == null) return;
+
+            var host = (TestHost)GlobalVars.nwrHost;
+            host.Messages.Clear();
+            Assert.IsNull(host.PendingInput);
+            int turn = player.Turn;
+            string sign = wand.Entry.Sign;
+            game.DoPlayerAction(CreatureAction.caItemUse, wand.UID);
+            game.ProcessGameStep();
+            Assert.AreEqual(turn + 1, player.Turn);
+            CollectionAssert.Contains(host.Messages, BaseLocale.GetStr(RS.rs_NoCharges));
+            Assert.IsNull(host.PendingInput);
+            Assert.AreEqual(-1, player.Items.IndexOf(wand));
+            Console.WriteLine("OK  Empty starting {0} spent one turn and disappeared without a prompt", sign);
         }
 
         private static NWGameSpace Load(string root, int slot)
