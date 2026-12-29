@@ -193,6 +193,18 @@ Known discrepancies / limits
   C# Math.Round rounds the tie to even and gives 312/374/156. The other
   five quotes agree. This unresolved rule is outside the four required
   traces. No price mismatch is allowlisted.
+- Low strength recovery is a deliberate C# safety difference. Repeat
+  the recovery probe in a private copy with Strength = 0 instead of 12
+  in both runtimes. Starting at 7/10 HP, four calls in Java v0.11 give
+  5, 3, 1, -1 or 4, 1, -2, -5 with Regeneration. A wounded WeirdFume
+  reached -12 HP while still alive in C# gameplay. Recovery now leaves
+  HP at 7 in both cases in C#. CombatAttackInfoTests covers the lower
+  bound and a positive control. The required comparisons use strength 12.
+- Java v0.11 e_Enchantment changes Bonus without updating worn armor.
+  A separate Java probe equipped Shield_3 with bonus 5, then increased
+  Bonus by 7 directly. Armor stayed at 16 and fell to -3 after removal
+  instead of the original 4. The C# scroll now updates worn defense
+  immediately. This probe did not run a Java scroll or load a save.
 - Java getSaveFile() embeds a Windows-style path separator in the string
   (…\\save/rgame_N.rgp). C# uses Path.Combine (Linux-safe). The version check
   compares the shared 1.21 baseline. Fork terrain saves with active Ragnarok

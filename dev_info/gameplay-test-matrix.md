@@ -42,31 +42,38 @@ Use `python3 dev_info/validate_gameplay.py --compact --forest-starts "$validatio
 
 The [route](../project/NWR.Tests/Integration/TravelTests.cs) saves at Oldman while the reward is locked, reloads, fights hostile living and undead creatures and plays the Russian reward script through Jint. A second reload checks the surviving pair, the single transferred sword, player snapshot and closed offer. The separate slot 8 SDL route still tests actual menu interaction. See [replay and checkpoint details](test-harness.txt).
 
-On 2026-12-28 all 24 distinct turn-zero saves reached Oldman. **16 retained DemonBane through reload.** One Alchemist finished with two attacks and zero XP, so no personal kill was verified there. Of the eight failures, archers killed five heroes and bandits killed two. One Conjurer reached the 500-action limit pursuing WeirdFume (ToHit 30 against armor 20). The hero can die with positive HP still recorded. Check creature state and the last messages.
+On 2026-12-28 the same 24 starts ran both directly and with `--shop-forest-starts`. All 24 paid for real village stock, equipped armor and passed the shop reload. Three used a starting enchantment scroll on the purchase. The driver identifies stock, calls Buy and PayDebt directly and answers targeting prompts in code.
 
-| Generated sample | Reached Oldman | Retained sword |
-| --- | ---: | ---: |
-| Viking, Woodsman, Alchemist and Blacksmith | 3 each | 3 each |
-| Sage | 3 | 2 |
-| Conjurer | 9 | 2 |
+| Generated sample | Starts | Sword directly | Sword after shopping |
+| --- | ---: | ---: | ---: |
+| Viking | 3 | 3 | 3 |
+| Woodsman | 3 | 3 | 2 |
+| Alchemist | 3 | 3 | 3 |
+| Blacksmith | 3 | 3 | 2 |
+| Sage | 3 | 3 | 2 |
+| Conjurer | 9 | 3 | 4 |
+| **Total** | **24** | **18** | **16** |
 
-The sample includes six additional Conjurers to investigate the stalled fight and deaths. These results do not estimate class balance. Repeating the first six starts, one per class, reproduced all six route logs and all 36 player, terrain and journal files byte for byte.
+All 24 met Oldman directly. Four died to bandits, one to an archer and one to a dreg. After shopping, 23 met Oldman. Start 019 exhausted its arrow search first. Four died to archers (004, 005, 011, 022) and one to a bandit (003). Oldman died on 020 and a bandit pursuit hit the limit on 024. Fourteen earned the sword both ways, two only after shopping and four only directly. Alchemist 012 retained zero XP both ways, so a personal kill remains unverified. Shopping changes the timing of encounters. The sample includes six extra Conjurers and cannot isolate the effect of armor.
+
+Conjurer 007 paid 300 for a shield, 230 for 24 arrows and 180 for a longbow. Shot 18 killed WeirdFume on turn 469, leaving six arrows. The hero returned on turn 519 with 5 HP and 24 XP. Check creature state at impact even when the dead target still shows positive HP. This start had stalled on the earlier revision (16/24 direct successes) and now also succeeds directly.
 
 ## Other routes
 
-A full local run on 2026-12-28 passed all ten jobs with **135 Tier B tests, 19 Tier C scenarios and nine SDL routes**. No startup failure recurred in this run after closing the database XML stream. Keep monitoring [#92](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/92). The optional forest attempts and the NPC transformation failure below are outside this gate.
+A full local run on 2026-12-28 passed all ten jobs with **139 Tier B tests, 19 Tier C scenarios and nine SDL routes**. No startup failure recurred in this run after closing the database XML stream. Keep monitoring [#92](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/92). The optional forest attempts and the NPC transformation failure below are outside this gate.
 
 | Route | Evidence from the local run | Scope |
 | --- | --- | --- |
 | Midgard SDL | Pass. Save, quit, load, request Trade from the guardsman, remove and restore mace | Fixture slot 8. Checks displayed stats and a response, no purchase |
+| Village shop | Pass. The slot 8 Viking paid 300 for an IronShield on turn 38, raised armor from 4 to 8 and earned DemonBane on turn 315 with 167 XP | [VillageShop](../project/NWR.Tests/Integration/VillageShop.cs) checks merchant funds, stock, debt and equipment through reload. Scripted trade |
 | Basic audio | Pass. Inventory opens with silent output at volume 0 and a signal at 255. Settings survive restart | SDL disk output, music muted. No listening, sound identification or spell coverage |
 | Village combat | Pass. Walk west, take damage, kill a rat in melee, earn XP, reload wounded and survive another turn | Seeded ambush in the fixture, debug invulnerability and fury off |
-| Oldman and DemonBane | Pass. Walk three field boundaries, fight, meet Oldman with the reward locked, reload, clear the forest and return. Russian SDL dialogue awards one sword. Reload hides the finished topic and preserves one sword | [Seed 69](../project/NWR.Tests/Integration/TravelTests.cs), fixed village save. [Combat driver](../project/NWR.Tests/Integration/FieldPlay.cs) sees the entire field. Turn 74 at first meeting, 243 at return. No teleports, forced kills or extra gear. Short Jint control still stages the encounter |
+| Oldman and DemonBane | Pass. Walk three field boundaries, fight, meet Oldman with the reward locked, reload, clear the forest and return. Russian SDL dialogue awards one sword. Reload hides the finished topic and preserves one sword | [Seed 69](../project/NWR.Tests/Integration/TravelTests.cs), fixed village save. [Combat driver](../project/NWR.Tests/Integration/FieldPlay.cs) sees the entire field. Turn 78 at first meeting, 264 at return. No teleports, forced kills or extra gear. Short Jint control still stages the encounter |
 | Field crossing | Pass. Walk 17 turns in the village, save and reload, step south into the forest, save and reload, return north on turn 19 | [Seeded slot 8](../project/NWR.Tests/Integration/TravelTests.cs). No teleport. Check both fields, tile occupancy, position and survival |
 | Quest acquisition | Pass. Capture Thokk, solve the five-pit puzzle, recover Mimming from Gymir and retrieve Gjall from Aspenth, obtain Gungnir by either route and exchange an enchanted anvil for the Dwarven Arm | Separate [controlled encounters](strategy-guide-tests.md) with real rewards for all six. Some travel, materials, equipment, protection and stats supplied |
-| Oldman to Gjall | The slot 8 Viking cleared the forest on turn 296 with 184 XP. The mace failed against Aspenth. The Viking killed him with the earned DemonBane on turn 305. After pickup, reload and resurfacing, delivery to Heimdall started Ragnarök. The equipped sword and completion survived reload | [Well route](../project/NWR.Tests/Quests/ArtifactRouteTests.cs) stages travel to the well and Heimdall, swimming, strength 55, temporary protection and heat resistance. The hero receives a Runesword in the separate test of sounding Gjall personally |
+| Oldman to Gjall | The slot 8 Viking cleared the forest on turn 242 with 102 XP. The mace failed against Aspenth. The Viking killed him with the earned DemonBane on turn 252. After pickup, reload and resurfacing, delivery to Heimdall started Ragnarök. The equipped sword and completion survived reload | [Well route](../project/NWR.Tests/Quests/ArtifactRouteTests.cs) stages travel to the well and Heimdall, swimming, strength 55, temporary protection and heat resistance. The hero receives a Runesword in the separate test of sounding Gjall personally |
 | Anvil and Armory | Pass. Walk to the village anvil, buy it, settle the debt to the merchant, pick up a cave scroll, descend the stairs and walk to Eitri. On seed 58 the hero reached him on turn 104. Partial payment and repeat payment have their own test | Stage travel to the scroll and Nidavellir stairs. Bring Tyr to the hero. Supply control items for rejected trades |
-| Wishing and the five pits | Pass. Wish for invisibility, five Eyes, Quickening and a red bag. Descend the stairs, walk between pits, fight blockers and reload after two Eyes. Fill the last pit on turn 153, pick up Mjollnir and deliver it. Separate checks cover forbidden wishes and empty wands | Stage travel to existing wands, the surface stairs and Thor. The driver sees the entire field and answers the English wish prompt in code |
+| Wishing and the five pits | Pass. Wish for invisibility, five Eyes, Quickening and a red bag. Descend the stairs, walk between pits, fight blockers and reload after two Eyes. Fill the last pit on turn 155, pick up Mjollnir and deliver it. Separate checks cover forbidden wishes and empty wands | Stage travel to existing wands, the surface stairs and Thor. The driver sees the entire field and answers the English wish prompt in code |
 | Bazaar | Pass. A 1,000-coin hero cannot afford a 1,200-coin Eye. Sell a scroll for 3,750, buy three Eyes and pay 3,600. Reload with all three, 1,150 coins, no debt and the corresponding change in the merchant’s purse | [Existing stock](../project/NWR.Tests/Integration/BazaarTests.cs). Travel to Gods Fortress and the Bazaar staged. No extra money or items |
 | Bazaar to Thor | Pass on seed 1. Climb the Asgard stairs, walk across the bridges, collect an enchantment scroll and a wishing wand, buy three Eyes and wish for two plus invisibility. Fill the pits on turn 187. Walk to Thor and deliver Mjollnir on turn 201. Reload with 1,150 coins and one charge | Stage travel to the Asgard stairs twice, to the shop and to the surface stairs. Identify floor stock and answer wishes in code. The [route](../project/NWR.Tests/Quests/QuestAcquisitionTests.cs) uses bridge waypoints to avoid lethal space ([#96](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/96)) |
 | Temple SDL | Pass. Release Agnar or sacrifice him. Reload and check for Vidur carrying Gungnir or the spear on the ground. Clicking a resolved dialogue row must be safe | English conversation. Two prior sacrifices and travel supplied in a shared checkpoint |
@@ -77,20 +84,26 @@ A full local run on 2026-12-28 passed all ten jobs with **135 Tier B tests, 19 T
 | Recall and mana | Pass. Cross-layer replacement, no marker, low MP, Jotenheim, lethal Bazaar, Raise versus Restore Magic, six-MP Illusory Self and 100 waits at zero MP | [Ten engine tests](../project/NWR.Tests/Effects/RecallTests.cs) supply skill and items. Fresh Conjurer SDL also covers Set Recall. Zero-MP menu still open |
 | Forced turns | Pass. Reload a hero affected by both paralysis and sleep. Paralysis ends first and sleep ends on the next tick | Tests automatic turns through recovery and return of control |
 | Main quest deliveries | All six pass independently. A living hero loses the item, the recipient owns it, and completion survives a fresh engine load. Thor waits for an equipped hammer to be uncursed | Bring each deity nearby and supply the item. Hela uses a ring marked with Thokk and temporary protection during delivery |
-| Java v0.11 | Seven matching creature turn-eligibility results, three speed traces and three direct HP/MP recovery traces. The 25 report entries also include language files, save headers and C# checks | Two known text differences. No Java world turns or quest comparison |
+| Java v0.11 | Seven matching creature turn-eligibility results, three speed traces, three direct HP/MP recovery traces and four price traces. The 29 report entries also include language files, save headers and C# checks | Two known text differences. Blessed IronShield rounding differs outside the gate. No Java world turns or quest comparison |
 | Random sequences | 1,000 short sequences at master seed 15 and a separate 500 longer sequences at seed 69 | See [replay instructions](fixtures/fuzz/README.txt) for limits and controls |
 
 The six [delivery tests](../project/NWR.Tests/Quests/QuestValidationTests.cs) cover Gjall → Heimdall, Mjollnir → Thor, DwarvenArm → Tyr, Mimming → Freyr, Gungnir → Odin and the soul-trapping ring containing Thokk → Hela. Each starts from the same saved village. The combined test visits all six original recipients in order from Hela through Thor, Tyr, Freyr and Odin to Heimdall. It checks inventory ownership and the journal after each transfer and after reload. Victory took 25 additional turns in the integration run. The test allows 100. A complete unassisted victory from a new game remains unverified.
 
 [Ranged combat](../project/NWR.Tests/Creatures/PursuitTests.cs) checks that Thor respects a ranged-only turn, approaches Jormungand and uses melee when a hammer throw has zero chance. A vulnerable rat still takes a ranged hit. The C# clamp on negative hit scores differs from the Java absolute value. This test exercises C# attack selection.
 
+The combat regressions cover removing an enchanted shield after reload, firing a blessed enchanted arrow from a stack and recovery at low strength. Recovery previously drained a wounded WeirdFume to −12 HP without triggering death. C# now floors the recovery amount at zero. See [Java differences](ab-test-java-vs-cs.txt). No repair of previously miscounted armor is attempted.
+
 ## Open failures outside the passing suite
+
+**[Skidbladnir reload #98](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/98).** In a private probe the Viking picked up the existing ship, phased into rock at Mimer’s Well, launched onto water, killed Aspenth with earned DemonBane and retrieved Gjall on turn 258 with zero swimming. Travel, phasing, protection, strength 55 and the launch direction were supplied. A fresh load kept the ship and horn but lost sailing and blocked adjacent water. Surfacing still worked. Reopening the same slot with terrain already loaded preserved sailing. No delivery on this probe.
+
+Both forest Vikings from the fixed village had strength 18 and ToHit 50. With the earned sword against Aspenth (armor 45), varying only strength gave a melee preview of zero through 28, 4 at 29 and 100 at 53. The probe did not earn these strength increases. Two strength potions were in village shops in the direct save.
 
 A forced transformation of Thokk into a werewolf followed by a save and fresh load loses her original form. She remains a werewolf when the effect expires. This can make the authentic soul capture route impossible in that world. See [#89](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/89) and the [reproduction](follow-ups.txt). Keep this case separate from the passing test where Thokk starts in her normal form.
 
 The Quickening amulet stayed equipped through 10,000 player turns with satiety maintained. No conversion timing was found. On older saves the first load rerolls speed. Saving with the amulet worn now records that roll in player format 1.22. Repeated reloads preserve the bonus independently of a speed potion. See [#94](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/94) and [#95](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/95).
 
-All 149 random starting wands across 22 Sage and 22 Conjurer turn-zero saves had zero charges. In three actual Sage starts the wishing wand disappeared after a single use with no wish prompt. [#97](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/97) tracks whether the inventory should preserve rolled charges. The engine checks an empty wand when available after the class action reload. It does not require starting wands to be empty.
+All 149 random starting wands across 22 Sage and 22 Conjurer turn-zero saves had zero charges. In three actual Sage starts the wishing wand disappeared after a single use with no wish prompt. [#97](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/97) tracks whether the inventory should preserve rolled charges. The engine checks an empty wand when available after the class action reload. It does not require starting wands to be empty. A private Java v0.11 probe kept only the random wand row in 22 kits per class to avoid GUI callbacks. All 143 inventory wands were empty. All 143 independently rolled controls had charges. This isolates initialization and leaves the intended rule open.
 
 ## Item and spell coverage plan
 
@@ -124,8 +137,8 @@ The four unfinished handlers and passive mana recovery are tracked in [#91](http
 
 ## Next milestones
 
-1. Visit village shops on generated starts. Buy and equip stock before the forest and check both purses, debt and survival. Replay the WeirdFume and archer encounters with the new equipment.
-2. Reduce staged travel to the well, Bazaar, Eitri and the pits. Check what the Viking needs to hit Aspenth with the earned sword before supplying strength.
+1. Reproduce #98 in a fresh game and a populated game. Check player tile entry before terrain loads. Verify sailing, adjacent water movement and disembarking.
+2. Connect the ship pickup and well route to real travel, phasing and strength sources. Try a fallback when arrows are unavailable on 019 and compare ranged tactics against the four archers.
 3. Test the Conjurer menu at zero MP and after replenishment. Compare random starting wands with charged shop or floor stock under [#97](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/97).
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.

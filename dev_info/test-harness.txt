@@ -173,6 +173,30 @@ route in a new private session, supply its saved sword checkpoint.
 
   python3 dev_info/play_session.py --checkpoint "$forest_dir/start-001/save/rgame_11.rgp"
 
+To buy armor before the quest, pass the same directories in the same
+order. Compare source.txt between runs. Extra actions and reloads change
+the sequence of encounters even with the same engine seed.
+
+  python3 dev_info/validate_gameplay.py --compact --shop-forest-starts "$validation_dir"
+
+This route checks the live floor price, both purses, debt and equipment.
+It targets the best affordable normal defense upgrade it can carry while
+keeping the starting weapon. It favors enchantable gear if the starting
+kit has an enchantment scroll. It knows item identities and stock before
+entering shops. While inside, it identifies the chosen item and calls
+Buy and PayDebt directly. This bypasses inventory clicks and door toggles.
+A starting enchantment scroll uses a real item action with a scripted
+answer to the item prompt. Each removal and equip takes its own turn.
+
+Slot 10 records the paid armor before leaving the shop. Check the merchant,
+remaining stock of that type on the tile, body part and player snapshot
+on reload. If WeirdFume is in Oldman's field and base ToHit cannot beat
+twice its armor, reserve 180 coins for a missing longbow and 230 for
+missing arrows. Seek stacks of at least 12 arrows. Each purchase search
+allows 180 actions including restocking waits. Slot 11 records the meeting.
+Fight other enemies before switching to the bow. Each shot logs HP and
+state at impact, then the world takes its turn. Slot 12 records the reward.
+
 Inside a private game directory, these commands run a single action for
 the class in slot 0 or inspect a player save.
 
