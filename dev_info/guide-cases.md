@@ -114,7 +114,7 @@ Separate the seven lost artifacts from the six quest objectives. The equipment t
 | ITEM-05 | 42-45,51-52 | magic skills | Enchant a packed or wielded net, then a packed anvil. Check identification, smithy eligibility, weight, equipment and ownership after reload. | GuideInteractionTests.Enchantment_IdentifiesPackedAndWieldedNetsButTransformsSmithyAnvil |
 | WISH-01 | 36-38,50 | wishes wands | Request a counted multiword stack. Reject trailing unknown text, missing names, zero, overflow and a multi-ring request. | GuideWishTests.WishQuantity_UsesTheEntireStackableItemName |
 | WISH-02 | 37,57-59 | wishes wands quests | Check quest substitutions after reload and try using an empty wand. | QuestAcquisitionTests.WishForQuestItems_SubstitutesPersist_EmptyWandCannotWish |
-| WISH-03 | 37-38,49-50 | wishes wands | Compare blessing, quality, plural and charge requests just below and above luck limits. Measure actual names, quantities, costs and fallback. | Compare |
+| WISH-03 | 37-38,49-50 | wishes wands | Compare 12 green lumps at Luck 11 and 13. Try the singular, plural, blessed and cursed names, a ring bonus and printed wand charges. Check rejection costs and reload. | GuideWishTests.WishModifiers_CompareEnglishNamesAndQuantitiesAcrossLuckBoundary |
 | WISH-04 | 37,42,50 | wishes alchemy magic | Request two red bags, Music and Second Life. Pack the second bag and both potions into the first. Reload and repeat the three packed requests for one turn and one charge each. | GuideWishTests.WishedBagsAndAlchemyPotions_AllowDuplicatesAfterPackingAndReload |
 | WAND-01 | 34-36 | wands combat | A fire ray hits an adjacent rat and continues without burning the caster. | RayTests.FireWand_HitsAdjacentRatAndContinuesWithoutBurningCaster |
 | WAND-02 | 34-36 | wands combat | Repeat with a tree between the caster and rat. The first tree burns and the rat is spared. | RayTests.FireWand_BurnsFirstTreeAndStopsBeforeRat |
@@ -122,6 +122,7 @@ Separate the seven lost artifacts from the six quest objectives. The equipment t
 | WAND-04 | 30,33,47 | wands scrolls remedies | Cure confusion first and recharge only the requested wand. | RechargingTests.CureBeforeReading_AddsChargesOnlyToSelectedWand |
 | WAND-05 | 30,34-36 | wands scrolls | Vary blessed and cursed recharge on a non-wand target. Check cancellation, item count, charge ceiling and side effects. | RechargingTests.NonWandRecharging_BlessedAndCursedReplaceToolChargesAndSpendScrolls |
 | WAND-06 | 34-39 | wands powers | Hasten a recruited guard and two hostile controls. One charge and one turn each. Only Hastening resistance blocks Speedup. Check allegiance, reload and expiry. | RayTests.Hastening_SpendsChargeAndPreservesAllegianceThroughReloadAndExpiry |
+| WAND-07 | 30,33,47 | wands scrolls remedies | Reload with one tick of Confusion from mead. Read Recharging now, wait one turn first or drink a second dose. Check both wands and the unused cure. | RechargingTests.Mead_OneWaitAtExpirySparesTheWandsWithoutCuring |
 
 ## Routes, traps, trade and quest outcomes
 
@@ -146,6 +147,7 @@ For each location compare preparation, safe arrival, the objective and an escape
 | LAND-10 | 60-61 | locations artifacts skills | At the Wasteland volcano compare digging, Terraforming and phasing. Check item survival and a return path. | Compare |
 | LAND-11 | 60-61 | locations artifacts | Contrast swimming, sailing and terrain changes at Slaeter's Sea. Record access, carrying capacity and escape with loot. | Compare |
 | LAND-12 | 60-61 | locations artifacts powers | Compare a visited and unknown Chaos destination with music. Confirm arrival safety and recovery when no square is legal. | Compare |
+| LAND-13 | 53,57 | locations quests traps scrolls | Stage four Eye drops and Invisibility. Compare the last pit with a door trap before and after a confused read. Walk onto the tile, drop an Eye and reload before pickup. | QuestAcquisitionTests.LastGrynrPit_ClearingTheDoorTrapDoesNotRestoreTheEyeSocket |
 | TRAP-01 | 44-45,63-64 | traps locations magic | Try the grappling hook in a pit facing water versus rubble as a non-swimmer. | RayTests.GrapplingHook_LeavesNonSwimmerInPitAtWaterButPullsOntoRubble |
 | TRAP-02 | 64 | traps remedies | Attempt to escape a phase trap through rock, then drink phasing and try again. | RemedyTests.PhasingPotion_AllowsEscapeFromPhaseTrapThroughRock |
 | TRAP-03 | 63-64 | traps locations | Arrive at an occupied staircase and reload. Check both occupants and their map entries. | TravelTests.OccupiedFortressStairs_KeepBothOccupantsVisibleAfterReload |
