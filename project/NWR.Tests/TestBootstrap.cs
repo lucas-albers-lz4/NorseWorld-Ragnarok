@@ -150,8 +150,11 @@ namespace NWR.Tests
     {
         public static NWGameSpace EnsureGame(string logPath)
         {
-            if (GlobalVars.nwrGame != null && GlobalVars.nwrGame.LayersCount > 0) {
-                return GlobalVars.nwrGame;
+            // Disposal clears the library singleton but leaves nwrGame pointing
+            // to a world whose layer list has already been released.
+            var game = GlobalVars.nwrGame;
+            if (game != null && game == ZRLib.Core.GameSpace.Instance && game.LayersCount > 0) {
+                return game;
             }
             return TestHost.CreateGameSpace(logPath);
         }

@@ -12,6 +12,17 @@ namespace NWR.Tests.Serialization
     public class ItemStreamTests
     {
         [Test]
+        public void EnsureGame_ReplacesADisposedFixtureAndReusesTheLiveGame()
+        {
+            var previous = TestHost.CreateGameSpace(null);
+            previous.Dispose();
+            var game = TestBootstrap.EnsureGame(null);
+            Assert.AreNotSame(previous, game);
+            Assert.Greater(game.LayersCount, 0);
+            Assert.AreSame(game, TestBootstrap.EnsureGame(null));
+        }
+
+        [Test]
         public void BootstrapLayers()
         {
             GlobalVars.nwrGame = null;
