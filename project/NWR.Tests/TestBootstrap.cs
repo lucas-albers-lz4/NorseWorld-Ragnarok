@@ -46,7 +46,25 @@ namespace NWR.Tests
         public void ProgressStep() { }
         public void ProgressDone() { }
 
-        public void InitTarget(EffectID effectID, object source, InvokeMode invokeMode, EffectExt ext) { }
+        public TargetObj PendingTarget { get; private set; }
+
+        public void InitTarget(EffectID effectID, object source, InvokeMode invokeMode, EffectExt ext)
+        {
+            if (PendingTarget != null) PendingTarget.Dispose();
+            PendingTarget = new TargetObj { EffID = effectID, Source = source, InvMode = invokeMode, Ext = ext };
+        }
+
+        public void AnswerItemTarget(NWR.Items.Item item)
+        {
+            if (PendingTarget == null || !PendingTarget.Ext.IsRequire(EffectParams.ep_Item))
+                throw new InvalidOperationException("No item target requested");
+            using (var target = PendingTarget) {
+                PendingTarget = null;
+                target.Ext.SetParam(EffectParams.ep_Item, item);
+                GlobalVars.nwrGame.Player.UseEffect(target.EffID, target.Source, target.InvMode, target.Ext);
+            }
+        }
+
         public bool ShowNPCDialog(NWR.Creatures.NWCreature collocutor) { return false; }
         public void ShowInventory(NWR.Creatures.NWCreature collocutor) { }
         public void HideInventory() { }

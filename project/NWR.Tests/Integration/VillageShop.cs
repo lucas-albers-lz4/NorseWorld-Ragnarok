@@ -1,6 +1,7 @@
 using System;
 using NUnit.Framework;
 using NWR.Creatures;
+using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
 using NWR.Items;
@@ -24,12 +25,12 @@ namespace NWR.Tests.Integration
 
         // Building.Refresh can change stock and the till while walking. Reconsider
         // the destination each turn. InventoryWindow offers the entire shop floor.
-        private static Item FindStock(NWGameSpace game, Func<Item, int> score)
+        private static Item FindStock(NWGameSpace game, string goal, Func<Item, int> score, int reserve = 0)
         {
             var hero = game.Player;
             var village = hero.CurrentField;
             Assert.AreEqual(GlobalVars.Land_Village, village.LandID);
-            for (int turn = 0; turn <= 120; turn++) {
+            for (int turn = 0; turn <= 180; turn++) {
                 FieldPlay.RequireControl(game);
                 Assert.AreSame(village, hero.CurrentField);
                 int best = 0, cost = int.MaxValue;
@@ -43,18 +44,18 @@ namespace NWR.Tests.Integration
                     var seller = shop == null ? null : shop.Holder as NWCreature;
                     if (seller == null || !seller.IsTrader || hero.IsEnemy(seller)) continue;
                     int price = item.GetTradePrice(hero, seller);
-                    if (price > hero.Money || (gain == best && price >= cost) || !hero.CanTake(item, true)) continue;
+                    if (price > hero.Money - reserve || (gain == best && price >= cost) || !hero.CanTake(item, true)) continue;
                     choice = item;
                     destination = shop;
                     best = gain;
                     cost = price;
                 }
-                Assert.IsNotNull(choice, "No affordable upgrade on turn " + hero.Turn);
-                if (destination.Area.Contains(hero.PosX, hero.PosY)) return choice;
-                if (turn == 120) break;
-                FieldPlay.StepToShop(game, destination);
+                if (choice != null && destination.Area.Contains(hero.PosX, hero.PosY)) return choice;
+                if (turn == 180) break;
+                // Stock can disappear en route. Wait outside for the next refresh.
+                FieldPlay.StepToShop(game, destination, turn > 40);
             }
-            throw new InvalidOperationException("Could not enter shop within 120 turns");
+            throw new InvalidOperationException("Could not reach affordable " + goal + " within 180 actions");
         }
 
         private static void Pay(Player hero, Item item)
@@ -88,7 +89,7 @@ namespace NWR.Tests.Integration
                 item.Entry.Sign, item.Count, price, shop.ID, hero.Turn, hero.Money, seller.Money);
         }
 
-        private static void Equip(NWGameSpace game, Item item, bool wear)
+        internal static void Equip(NWGameSpace game, Item item, bool wear)
         {
             var hero = game.Player;
             FieldPlay.RequireControl(game);
@@ -102,23 +103,101 @@ namespace NWR.Tests.Integration
             Assert.AreEqual(wear, item.InUse);
         }
 
-        public static Action<NWGameSpace> BuyArmor(NWGameSpace game)
+        // Budget for the normal village price of a bow and a stack of 24.
+        // Actual quantities and prices are checked again at each sale.
+        private const int BowBudget = 180;
+        private const int ArrowBudget = 230;
+
+        public static bool NeedsBow(NWGameSpace game)
+        {
+            var elder = game.FindCreature(GlobalVars.cid_Oldman);
+            int id = game.FindDataEntry("WeirdFume").GUID;
+            var fume = elder.CurrentField.Creatures.FindByCLSID(id) as NWCreature;
+            return fume != null && game.Player.ToHit <= 2 * fume.ArmorClass;
+        }
+
+        public static void PrepareForFume(NWGameSpace game)
         {
             var hero = game.Player;
-            Item armor = FindStock(game, item => ArmorGain(hero, item));
+            bool buyBow = hero.FindItem("LongBow") == null;
+            if (hero.FindItem("Arrow") == null) {
+                // Skip single spent arrows that landed in the shop. A low-skill
+                // archer may need many attempts even at point-blank range.
+                Item arrows = FindStock(game, "arrows",
+                    item => item.Entry.Sign == "Arrow" && item.Count >= 12 ? item.Count : 0,
+                    buyBow ? BowBudget : 0);
+                Pay(hero, arrows);
+            }
+            if (buyBow) {
+                Item bow = FindStock(game, "longbow", item => item.Entry.Sign == "LongBow" ? 1 : 0);
+                Pay(hero, bow);
+            }
+        }
+
+        // Answer the same item prompt as InventoryWindow. Do not supply a scroll.
+        private static void EnchantArmor(NWGameSpace game, Item scroll, Item armor)
+        {
+            var hero = game.Player;
+            var host = (TestHost)GlobalVars.nwrHost;
+            int turn = hero.Turn, before = hero.ArmorClass, bonus = armor.Bonus;
+            FieldPlay.RequireControl(game);
+            Assert.IsNull(host.PendingTarget);
+            game.DoPlayerAction(CreatureAction.caItemUse, scroll.UID);
+            Assert.IsNotNull(host.PendingTarget);
+            Assert.AreEqual(EffectID.eid_Enchantment, host.PendingTarget.EffID);
+            Assert.AreSame(scroll, host.PendingTarget.Source);
+            host.AnswerItemTarget(armor);
+            Assert.IsNull(host.PendingTarget);
+            game.ProcessGameStep();
+            FieldPlay.RequireSurvival(hero, turn);
+            Assert.AreEqual(turn + 1, hero.Turn);
+            Assert.AreEqual(-1, hero.Items.IndexOf(scroll));
+            Assert.Greater(armor.Bonus, bonus);
+            Assert.AreEqual(before + armor.Bonus - bonus, hero.ArmorClass);
+            Console.WriteLine("Enchanted worn {0} with starting scroll, armor now {1}", armor.Entry.Sign, hero.ArmorClass);
+        }
+
+        // Arrows and corpses can land on the purchase tile during an equip turn.
+        private static int StockAt(NWField field, int x, int y, string sign)
+        {
+            int count = 0;
+            for (int i = 0; i < field.Items.Count; i++) {
+                Item item = field.Items[i];
+                if (item.PosX == x && item.PosY == y && item.Entry.Sign == sign) count += item.Count;
+            }
+            return count;
+        }
+
+        public static Action<NWGameSpace> BuyArmor(NWGameSpace game, bool needBow)
+        {
+            var hero = game.Player;
+            var scroll = hero.FindItem("Scroll_Enchantment");
+            int reserve = 0;
+            if (needBow && hero.FindItem("LongBow") == null) reserve += BowBudget;
+            if (needBow && hero.FindItem("Arrow") == null) reserve += ArrowBudget;
+            Item armor = FindStock(game, "armor", item => {
+                int upgrade = ArmorGain(hero, item);
+                // Only some armor kinds apply the enchantment bonus to defense.
+                return upgrade > 0 && scroll != null && item.DefenceBonus ? upgrade + 5 : upgrade;
+            }, reserve);
             var part = armor.EquipmentKind;
             var old = hero.GetItemByEquipmentKind(part);
             int before = hero.ArmorClass, gain = ArmorGain(hero, armor);
             Assert.Greater(gain, 0);
             var seller = (NWCreature)hero.CurrentField.FindBuilding(hero.PosX, hero.PosY).Holder;
             int x = armor.PosX, y = armor.PosY;
-            Pay(hero, armor);
-            int till = seller.Money;
             string name = seller.Name, sign = armor.Entry.Sign;
+            int remaining = StockAt(hero.CurrentField, x, y, sign) - armor.Count;
+            Pay(hero, armor);
+            Assert.AreEqual(remaining, StockAt(hero.CurrentField, x, y, sign));
+            int till = seller.Money;
             if (old != null) Equip(game, old, false);
             Equip(game, armor, true);
             Assert.AreEqual(before + gain, hero.ArmorClass);
             Console.WriteLine("Equipped {0} in {1}, armor {2} to {3}", sign, part, before, hero.ArmorClass);
+
+            if (scroll != null && armor.DefenceBonus) EnchantArmor(game, scroll, armor);
+            int finalArmor = hero.ArmorClass;
 
             // Check the till before leaving the village and triggering a restock.
             string snapshot = PlayerSnapshot.Describe(hero);
@@ -136,8 +215,8 @@ namespace NWR.Tests.Integration
                 var slot = player.Body.GetOccupiedPart(worn);
                 Assert.IsNotNull(slot);
                 Assert.AreEqual((int)part, slot.Type);
-                Assert.IsNull(player.CurrentField.FindItem(x, y), "Purchased tile after reload");
-                Assert.AreEqual(before + gain, player.ArmorClass);
+                Assert.AreEqual(remaining, StockAt(player.CurrentField, x, y, sign), "Stock after reload");
+                Assert.AreEqual(finalArmor, player.ArmorClass);
             };
         }
     }

@@ -26,8 +26,8 @@ namespace NWR.Tests.Integration
                         return i;
                 }
                 return -1;
-            }, out index, avoidTraps);
-            nearest = targets[index];
+            }, out index, avoidTraps, allowWait: true);
+            nearest = step == Directions.DtNone ? null : targets[index];
             return step;
         }
 
@@ -45,14 +45,14 @@ namespace NWR.Tests.Integration
         }
 
         private static int Search(Player hero, int[] order, bool allowCombat,
-            Func<int, int, int> rank, out int best, bool avoidTraps = false)
+            Func<int, int, int> rank, out int best, bool avoidTraps = false, bool allowWait = false)
         {
             var field = hero.CurrentField;
             int step = Search(hero.Location, StaticData.FieldWidth, StaticData.FieldHeight, order,
                 (x, y) => (allowCombat || field.FindCreature(x, y) == null) &&
                     (!avoidTraps || !field.IsTrap(x, y)) && hero.CanMove(field, x, y),
                 rank, out best);
-            if (step == Directions.DtNone)
+            if (!allowWait && step == Directions.DtNone)
                 throw new InvalidOperationException("No reachable target on turn " + hero.Turn);
             return step;
         }
@@ -110,16 +110,17 @@ namespace NWR.Tests.Integration
                 out unused);
         }
 
-        public static void StepToShop(NWGameSpace game, Building shop)
+        public static void StepToShop(NWGameSpace game, Building shop, bool askPassage)
         {
             var hero = game.Player;
             var field = hero.CurrentField;
             int unused;
             int dir = Search(hero.Location, StaticData.FieldWidth, StaticData.FieldHeight, Order,
-                (x, y) => !field.IsTrap(x, y) && hero.CanMove(field, x, y),
-                (x, y) => shop.Area.Contains(x, y) ? 0 : -1, out unused);
+                (x, y) => (askPassage || field.FindCreature(x, y) == null) &&
+                    !field.IsTrap(x, y) && hero.CanMove(field, x, y),
+                (x, y) => (shop == null ? field.FindBuilding(x, y) == null : shop.Area.Contains(x, y)) ? 0 : -1, out unused);
             int turn = hero.Turn;
-            if (dir == Directions.DtNone) game.DoPlayerAction(CreatureAction.caWait, 0);
+            if (dir == Directions.DtNone || dir == Directions.DtPlace) game.DoPlayerAction(CreatureAction.caWait, 0);
             else game.DoPlayerAction(CreatureAction.caMove, dir);
             game.ProcessGameStep();
             RequireSurvival(hero, turn);
@@ -138,6 +139,7 @@ namespace NWR.Tests.Integration
                 if (i == limit) break;
                 NWCreature nearest;
                 int dir = NextStep(hero, targets, out nearest);
+                Assert.AreNotEqual(Directions.DtNone, dir, "No path to " + npc.Entry.Sign);
                 int turn = hero.Turn;
                 game.DoPlayerAction(CreatureAction.caMove, dir);
                 game.ProcessGameStep();
@@ -148,7 +150,7 @@ namespace NWR.Tests.Integration
         }
 
         public static void ClearAndReturn(NWGameSpace game, NWCreature ally, int limit,
-            bool avoidTraps = false, bool requireXP = true)
+            bool avoidTraps = false, bool requireXP = true, bool fightFume = false)
         {
             Player hero = game.Player;
             int startXP = hero.Experience;
@@ -168,10 +170,14 @@ namespace NWR.Tests.Integration
                         targets.Add(cr);
                     }
                 }
+                if (fightFume && targets.Exists(cr => cr.Entry.Sign != "WeirdFume"))
+                    targets.RemoveAll(cr => cr.Entry.Sign == "WeirdFume");
                 if (targets.Count == 0) targets.Add(ally);
                 NWCreature target;
                 int dir = NextStep(hero, targets, out target, avoidTraps);
-                var action = CreatureAction.caMove;
+                // Moving creatures can block the only door. Let the world advance
+                // and retry inside the same action budget.
+                var action = dir == Directions.DtNone ? CreatureAction.caWait : CreatureAction.caMove;
                 if (dir == Directions.DtPlace) {
                     if (target == ally) {
                         Assert.IsTrue(ally.FieldCleared, "Oldman still sees an enemy");
@@ -191,8 +197,17 @@ namespace NWR.Tests.Integration
                     action = CreatureAction.caAttackMelee;
                 }
                 if (i == limit) {
-                    Assert.Fail("Still pursuing {0} (HP {1}, armor {2}) after {3} total attacks. Hero ToHit {4}, strength {5}",
+                    Assert.IsNotNull(target, "No path on turn " + hero.Turn);
+                    Assert.Fail("Still pursuing {0} (HP {1}, armor {2}) after {3} melee attacks. Hero ToHit {4}, strength {5}",
                         target.Entry.Sign, target.HPCur, target.ArmorClass, attacks, hero.ToHit, hero.Strength);
+                }
+                if (fightFume && action == CreatureAction.caAttackMelee && target.Entry.Sign == "WeirdFume") {
+                    // A flying creature can occupy a tile that stops projectiles.
+                    if (!field.IsBarrier(target.PosX, target.PosY)) {
+                        ShootFume(game, target, dir);
+                        continue;
+                    }
+                    action = CreatureAction.caWait;
                 }
                 int turn = hero.Turn;
                 if (action == CreatureAction.caAttackMelee) attacks++;
@@ -201,6 +216,40 @@ namespace NWR.Tests.Integration
                 RequireSurvival(hero, turn);
                 Assert.Greater(hero.Turn, turn, "No progress on turn " + turn);
             }
+        }
+
+        // One action per iteration. Recompute the target after changing gear.
+        private static void ShootFume(NWGameSpace game, NWCreature target, int dir)
+        {
+            var hero = game.Player;
+            var bow = hero.FindItem("LongBow");
+            var arrows = hero.FindItem("Arrow");
+            Assert.IsNotNull(bow);
+            Assert.IsNotNull(arrows, "Out of arrows against WeirdFume, HP " + target.HPCur);
+            if (!bow.InUse) {
+                var weapon = hero.PrimaryWeapon;
+                var shield = hero.GetItemByEquipmentKind(BodypartType.bp_LHand);
+                if (weapon != null) VillageShop.Equip(game, weapon, false);
+                else if (shield != null) VillageShop.Equip(game, shield, false);
+                else VillageShop.Equip(game, bow, true);
+                return;
+            }
+            if (!arrows.InUse) {
+                VillageShop.Equip(game, arrows, true);
+                return;
+            }
+            int turn = hero.Turn, hp = target.HPCur, count = arrows.Count;
+            game.DoPlayerAction(CreatureAction.caAttackShoot, dir);
+            var remaining = hero.FindItem("Arrow");
+            Assert.AreEqual(count - 1, remaining == null ? 0 : remaining.Count);
+            Assert.AreSame(hero, target.LastAttacker);
+            Console.WriteLine("Shot at WeirdFume on turn {0}, HP {1} to {2} at impact, {3}, arrows left {4}",
+                turn, hp, target.HPCur, target.State, count - 1);
+            game.ProcessGameStep();
+            RequireSurvival(hero, turn);
+            Assert.Greater(hero.Turn, turn);
+            if (target.State != CreatureState.Dead)
+                Assert.Greater(target.HPCur, 0, "Living WeirdFume after recovery");
         }
 
         public static void RequireControl(NWGameSpace game)

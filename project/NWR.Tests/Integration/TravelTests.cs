@@ -90,11 +90,13 @@ namespace NWR.Tests.Integration
             }
             int meeting = shop ? first + 1 : first;
             using (new SeededEngine(69)) {
+                bool fightFume = false;
                 Action<NWGameSpace> checkPurchase = null;
                 if (shop) {
                     using (var game = Load(startSlot)) {
                         CheckStart(game, hero);
-                        checkPurchase = VillageShop.BuyArmor(game);
+                        fightFume = VillageShop.NeedsBow(game);
+                        checkPurchase = VillageShop.BuyArmor(game, fightFume);
                         game.SaveGame(first);
                     }
                     LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
@@ -120,6 +122,7 @@ namespace NWR.Tests.Integration
                         Assert.AreEqual(turn + 1, player.Turn);
                         Console.WriteLine("Equipped the starting Ring of Regeneration");
                     }
+                    if (fightFume) VillageShop.PrepareForFume(game);
                     WalkForest(game, elder);
                     AssertWaitingForClearance(game);
                     Console.WriteLine("Met Oldman on turn {0}, HP {1}, XP {2}", player.Turn, player.HPCur, player.Experience);
@@ -134,7 +137,7 @@ namespace NWR.Tests.Integration
                     Assert.AreEqual(snapshot, PlayerSnapshot.Describe(player), "At Oldman");
                     AssertWaitingForClearance(game);
                     var elder = game.FindCreature(GlobalVars.cid_Oldman);
-                    FieldPlay.ClearAndReturn(game, elder, 500, avoidTraps: true, requireXP: requireXP);
+                    FieldPlay.ClearAndReturn(game, elder, 500, avoidTraps: true, requireXP: requireXP, fightFume: fightFume);
                     Assert.IsTrue(player.IsNear(elder.Location));
                     DialogScenarios.RequireSwords(elder, player, 1, 0);
                     Assert.IsTrue(DialogScript.Check(elder, player, offer));
