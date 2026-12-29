@@ -20,7 +20,7 @@ Omit `--all-heroes` for faster feedback with Viking as the fresh start. Use `--h
 | Sage | Sai, grey cloak, stylus, identification scroll, writing 1 | Pass | Identify an item and check knowledge after reload |
 | Alchemist | Sai, leather armor, speed potion, alchemy 1 | Pass | Drink the potion and track its duration and expiry |
 | Blacksmith | Silver sword, scale mail, ingot, ironworking 1 | Pass | Exercise smithing and account for materials and equipment changes |
-| Conjurer | Sai, grey cloak, spellcasting 1, maximum MP 5 | Pass | Cast a spell and check target state, MP cost and recovery |
+| Conjurer | Sai, grey cloak, spellcasting 1, maximum MP 5 | Pass | Test the spell menu and MP recovery after Set Recall |
 
 All six must be alive with positive HP and the chosen class at turn zero in Midgard village (layer 401, field 2,2). Require food, a curing potion, a soul-trapping ring and 1,000 coins (2,000 for Blacksmith). Try other keypad directions if blocked. Require one tile and one turn for the successful step. Save, quit, relaunch, load and save again. Compare decoded player data including name, position, turn, stats, selected skills and inventory. The comparison covers selected player fields. World state needs separate checks.
 
@@ -28,7 +28,7 @@ To repeat one row, run `python3 dev_info/play_session.py --new-game --hero Woods
 
 ## Other routes
 
-All nine jobs passed locally on 2026-12-28. The final combined run covered 85 Tier B tests, 19 Tier C scenarios and eight SDL routes. After adding two last-turn remedy cases, a separate Tier B run passed all 87 tests. The known NPC save failure below is outside these totals.
+All nine jobs passed locally on 2026-12-28. The final combined run covered 85 Tier B tests, 19 Tier C scenarios and eight SDL routes. After adding two last-turn remedy cases and the recall test, a separate Tier B run passed all 88 tests. The known NPC save failure below is outside these totals.
 
 | Route | Evidence from the local run | Scope |
 | --- | --- | --- |
@@ -38,6 +38,7 @@ All nine jobs passed locally on 2026-12-28. The final combined run covered 85 Ti
 | Oldman and DemonBane | Pass. Jint runs the dialogue scripts. The Russian SDL conversation awards one sword. Reload hides the finished topic and preserves one sword | Existing Oldman moved near the player, hostile creatures cleared in setup |
 | Quest acquisition | Pass. Capture Thokk and free Balder. Solve the five-pit puzzle and deliver Mjollnir to Thor | Separate [controlled encounters](strategy-guide-tests.md) using real rewards, with travel bypassed |
 | Remedies | Six tests pass. Normal and blessed curing, lethal final ticks, petrification and phase trap escape | Conditions and items supplied. Engine controls only |
+| Set Recall | Pass. Spend the last MP, reject a second cast, reload and read a scroll to return to the marker | [Fixture test](../project/NWR.Tests/Effects/RecallTests.cs) plus a separate engine check on one fresh SDL Conjurer save |
 | Forced turns | Pass. Reload a hero affected by both paralysis and sleep. Paralysis ends first and sleep ends on the next tick | Tests automatic turns through recovery and return of control |
 | Main quest deliveries | All six pass independently. A living hero loses the item, the right recipient holds it, and completion survives a fresh engine load | Bring each deity nearby and supply the item. Hela uses a ring marked with Thokk and temporary protection during delivery |
 | Java v0.11 | Seven matching creature turn-eligibility results. The 19 report entries also include language files, save headers and C# checks | Two known text differences. No Java world turns or quest comparison |
@@ -70,14 +71,14 @@ The checked-in [item catalog](fixtures/catalogs/items.json) has 238 entries incl
 
 | Effect | Skill | MP | First outcome to check |
 | --- | ---: | ---: | --- |
-| Set Recall | 1 | 1 | A successful cast changes the saved return point. Verify a failed cast leaves it intact. |
+| Set Recall | 1 | 1 | Passed the MP and saved-marker checks. Test cross-field returns and the Bazaar next. |
 | Illusory Self | 3 | 6 | Inspect the illusion and escort target. Check for duplicated equipment. |
 | Infravision | 4 | 12 | Check actual visibility in darkness. Handler currently stubbed. |
 | Reflect | 5 | 11 | Test an incoming ray and its recipient. The handler currently emits messages. |
 | Entomb | 7 | 13 | Verify chosen direction and changed terrain. Handler currently stubbed. |
 | Draw Life | 9 | 11 | Compare bare hands against gloves and a weapon. Check both HP totals. The handler currently emits messages. |
 
-These are planned assertions. Check [EffectsFactory](../project/Effects/EffectsFactory.cs) and compare supported cases against Java before deciding disputed rules. Keep sound checks limited to whether an action triggers output.
+Except for the listed Set Recall checks, these spell cases are planned. Check [EffectsFactory](../project/Effects/EffectsFactory.cs) and compare supported cases against Java before deciding disputed rules. Keep sound checks limited to whether an action triggers output.
 
 ## Next milestones
 

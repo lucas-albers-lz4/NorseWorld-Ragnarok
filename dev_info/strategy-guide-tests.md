@@ -6,10 +6,11 @@ Use the guide to choose actions, counterexamples and outcomes that matter to pla
 
 ## Automated encounters
 
-Run `python3 dev_info/validate_gameplay.py --headless-only` after fetching the Java distribution. Search the printed headless log for `QuestAcquisitionTests` and `RemedyTests`. These eight tests exercise C# rules. Java coverage is listed separately in the [matrix](gameplay-test-matrix.md).
+Run `python3 dev_info/validate_gameplay.py --headless-only` after fetching the Java distribution. Search the printed headless log for `QuestAcquisitionTests`, `RemedyTests` and `RecallTests`. These nine tests exercise C# rules. Java coverage is listed separately in the [matrix](gameplay-test-matrix.md).
 
 | Guide pages | Action and counterexample | Required result and implementation |
 | --- | --- | --- |
+| 30 | Cast Set Recall with one MP, move and try to overwrite the marker with zero MP. Reload and read a scroll of recall. | The first cast spends one MP. The failed cast leaves the marker intact. The scroll disappears and returns the player to the original tile. See `NWCreature.UseSpell`, `e_SetRecall` and `e_Recall`. |
 | 41, 57 | Equip the starting ring, defeat the fixture's Thokk with melee attacks, remove the ring and kill a rat. Reload, approach Hela and reload again. | The rat cannot replace Thokk after removal. Hela takes that ring, Balder appears in Asgard and the quest remains complete. See `NWGameSpace.PostDeath` and `NWCreature.TakeItemDef`. |
 | 43, 57, 59 | Drop an Eye into each of the five existing pits. Pick up the hammer, visit Thor with it inside a red bag, then repeat with it unpacked. | No early hammer. The fifth pit yields Mjollnir on the player's tile. Only the unpacked hammer transfers. Completion survives reload. See `NWGameSpace.DropItem` and `NWCreature.TakeItemDef`. |
 | 62–63 | Compare normal and blessed curing with multiple active conditions. | Normal removes fever and withering. Blessed also cures contamination, pre-transformation lycanthropy and vertigo. Stoning survives a blessed cure. See `EffectsFactory.e_Cure`. |
@@ -18,6 +19,8 @@ Run `python3 dev_info/validate_gameplay.py --headless-only` after fetching the J
 | 64 | Attempt to escape a phase trap through rock before and after drinking a phasing potion. | Trap and rock block the initial attempt. After the potion the player can enter the rock tile. See `NWCreature.GetEntrapRes` and `MoveTo`. |
 
 [Quest setup](../project/NWR.Tests/Quests/QuestAcquisitionTests.cs) positions actors, supplies Eyes and the bag, resolves direct player attacks without enemy turns, and temporarily protects the player near Hela. Thor can walk away, so both offers start with him nearby. The game produces both quest rewards. [Remedy setup](../project/NWR.Tests/Effects/RemedyTests.cs) supplies conditions and items, with one controlled rock tile. The tests do not establish that the UI accepts the commands, including eating while stoning, or that all prerequisites are reachable from a new game.
+
+[Recall setup](../project/NWR.Tests/Effects/RecallTests.cs) grants the fixture hero spellcasting skill 1 and one current MP. A separate local check started from a copy of the new Conjurer's turn-zero SDL save. The engine cast Set Recall at (44,12), spent one of five MP, moved east to (45,12), saved and reloaded, then returned to (44,12) using a supplied scroll. Four MP remained. This check bypassed the spell menu.
 
 As a sensitivity check, isolated mutations removed soul capture, created the hammer one pit early, disabled fever and lycanthropy cures, swapped the clay check and disabled phasing. Each caused the corresponding test to fail. The two last-turn tests use paired survival and death outcomes.
 

@@ -52,6 +52,7 @@
     <Compile Include="NumericRoundtripTests.cs" />
     <Compile Include="NullDerefCharacterizationTests.cs" />
     <Compile Include="Combat\CombatAttackInfoTests.cs" />
+    <Compile Include="Effects\RecallTests.cs" />
     <Compile Include="Effects\RemedyTests.cs" />
     <Compile Include="Effects\ProwlingEffectsTests.cs" />
     <Compile Include="Effects\LycanthropyEffectsTests.cs" />

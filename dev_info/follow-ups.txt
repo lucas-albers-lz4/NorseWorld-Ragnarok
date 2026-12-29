@@ -20,7 +20,8 @@ duration to 1 and call DoTurn. Expect Thokk to return.
 
 Observed Werewolf after reload with Prowling false, ProwlImage absent
 and the timed effect still present. Expiry logs "ProwlImage is null"
-and leaves the werewolf. This forced setup isolates persistence. Whether
+and leaves the werewolf. In a control run without saving or reloading,
+expiry restored Thokk. This forced setup isolates persistence. Whether
 Thokk is naturally infected on a normal route needs separate testing.
 The new player save guard does not protect NPCs. RGF 1.21 omits the
 original form. Compare an uninterrupted run and a fresh-engine reload
