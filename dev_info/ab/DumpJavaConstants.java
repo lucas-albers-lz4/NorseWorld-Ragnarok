@@ -184,6 +184,35 @@ public class DumpJavaConstants {
             System.out.println("grynr-last-pit:" + scenario + "=" + grynrLastPit(game, scenario));
         }
         System.out.println("ragnarok:gjall-time-stop=" + gjallTimeStop(new NWGameSpace(null)));
+        GlobalVars.Layer_Svartalfheim2 = GlobalVars.nwrBase.findEntryBySign("Layer_Caves2").GUID;
+        GlobalVars.iid_LazlulRope = GlobalVars.nwrBase.findEntryBySign("LazlulRope").GUID;
+        for (String aid : new String[] { "bare", "levitation", "rope" }) {
+            System.out.println("cave-hole-up:" + aid + "=" + caveHoleUp(new NWGameSpace(null), aid));
+        }
+    }
+
+    private static String caveHoleUp(NWGameSpace game, String aid) {
+        int lowerLayer = GlobalVars.Layer_Svartalfheim3;
+        int upperLayer = GlobalVars.Layer_Svartalfheim2;
+        NWField lower = game.getField(lowerLayer, 1, 2);
+        NWField upper = game.getField(upperLayer, 1, 2);
+        for (NWField field : new NWField[] { lower, upper }) {
+            field.fillBackground(PlaceID.pid_Floor);
+            field.fillForeground(PlaceID.pid_Undefined);
+        }
+        lower.addGate(PlaceID.pid_HoleUp, 8, 7, upperLayer, new Point(1, 2), new Point(11, 9));
+        Player hero = bareViking(game);
+        hero.leaveField();
+        hero.setGlobalPos(lowerLayer, 1, 2, true);
+        hero.setPos(8, 7);
+        hero.checkTile(true);
+        if (aid.equals("levitation")) hero.setAbility(AbilityID.Ab_Levitation, 1);
+        if (aid.equals("rope")) give(hero, "LazlulRope", 0);
+        hero.moveToUp();
+        String field = hero.getCurrentField() == lower ? "lower" : hero.getCurrentField() == upper ? "upper" : "other";
+        return field + "/" + hero.getPosX() + "/" + hero.getPosY()
+                + "/" + hero.hasMovement(Movements.mkFly) + "/" + carriedCount(hero, "LazlulRope")
+                + "/" + (lower.findCreature(8, 7) == hero) + "/" + (upper.findCreature(11, 9) == hero);
     }
 
     private static String gjallTimeStop(NWGameSpace game) {

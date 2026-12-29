@@ -339,6 +339,8 @@ namespace NWR.Tests.Integration.Scenarios
             CompareStarterWands(stdout, game, checks, "Conjurer", 2, 3);
             CompareStarterWands(stdout, game, checks, "Sage", 3, 5);
 
+            CompareCaveHoleUp(stdout, game, checks);
+
             // This probe initializes the active player. Run it after the other probes.
             CompareGjallTimeStop(stdout, game, checks);
         }
@@ -1394,6 +1396,49 @@ namespace NWR.Tests.Integration.Scenarios
             Effect effect = hero.Effects.FindEffectByID(EffectID.eid_Confusion);
             string duration = effect == null ? "-" : effect.Duration.ToString(CultureInfo.InvariantCulture);
             return duration + ":" + hero.Confused.ToString().ToLowerInvariant();
+        }
+
+        private static void CompareCaveHoleUp(string stdout, NWGameSpace game, List<DiffCheck> checks)
+        {
+            int lowerLayer = GlobalVars.Layer_Svartalfheim3;
+            int upperLayer = GlobalVars.Layer_Svartalfheim2;
+            NWField lower = game.GetField(lowerLayer, 1, 2);
+            NWField upper = game.GetField(upperLayer, 1, 2);
+            foreach (var field in new[] { lower, upper }) {
+                field.FillBackground(PlaceID.pid_Floor);
+                field.FillForeground(PlaceID.pid_Undefined);
+            }
+            lower.AddGate(PlaceID.pid_HoleUp, 8, 7, upperLayer, new ExtPoint(1, 2), new ExtPoint(11, 9));
+            var expected = new Dictionary<string, string> {
+                ["bare"] = "lower/8/7/false/0/true/false",
+                ["levitation"] = "upper/11/9/true/0/false/true",
+                ["rope"] = "upper/11/9/false/1/false/true",
+            };
+            foreach (var scenario in expected) {
+                string key = "cave-hole-up:" + scenario.Key;
+                string java = ParseStrKV(stdout, key);
+                using (var hero = BareViking(game)) {
+                    hero.LeaveField();
+                    hero.SetGlobalPos(lowerLayer, 1, 2, true);
+                    hero.SetPos(8, 7);
+                    hero.CheckTile(true);
+                    if (scenario.Key == "levitation") hero.SetAbility(AbilityID.Ab_Levitation, 1);
+                    if (scenario.Key == "rope") Give(hero, "LazlulRope", 0);
+
+                    hero.MoveToUp();
+
+                    string field = hero.CurrentField == lower ? "lower" : hero.CurrentField == upper ? "upper" : "other";
+                    string csharp = (field + "/" + hero.PosX + "/" + hero.PosY
+                        + "/" + hero.HasMovement(ZRLib.Core.Movements.mkFly) + "/" + CarriedCount(hero, "LazlulRope")
+                        + "/" + (lower.FindCreature(8, 7) == hero) + "/" + (upper.FindCreature(11, 9) == hero))
+                        .ToLowerInvariant();
+                    checks.Add(java == scenario.Value && csharp == scenario.Value
+                        ? DiffCheck.Pass(key, "Java+C# field/x/y/flying/rope count/source occupied/exit occupied: " + csharp)
+                        : DiffCheck.Fail(key, "Java " + java + " vs C# " + csharp + ", expected " + scenario.Value));
+                    hero.CheckTile(false);
+                    hero.LeaveField();
+                }
+            }
         }
 
         private static void CompareGjallTimeStop(string stdout, NWGameSpace game, List<DiffCheck> checks)
