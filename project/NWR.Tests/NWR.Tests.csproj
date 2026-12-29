@@ -60,6 +60,7 @@
     <Compile Include="Combat\CombatAttackInfoTests.cs" />
     <Compile Include="Combat\EquipmentSlotTests.cs" />
     <Compile Include="Effects\RecallTests.cs" />
+    <Compile Include="Effects\SpellCommandTests.cs" />
     <Compile Include="Effects\RevivalTests.cs" />
     <Compile Include="Effects\RechargingTests.cs" />
     <Compile Include="Effects\RayTests.cs" />

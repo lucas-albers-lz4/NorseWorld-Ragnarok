@@ -1,0 +1,189 @@
+using System;
+using NUnit.Framework;
+using NWR.Creatures;
+using NWR.Effects;
+using NWR.Game;
+using NWR.Game.Types;
+using NWR.Tests.Integration;
+using NWR.Tests.Integration.Scenarios;
+using ZRLib.Core;
+
+namespace NWR.Tests.Effects
+{
+    // SPELL-04 / #91. Characterize the command behind the menu. The menu
+    // itself hides underfunded spells. The four unfinished effects may change.
+    [TestFixture]
+    public class SpellCommandTests
+    {
+        private const int Slot = SaveLoadScenarios.TestSlot;
+        private static TestHost Host => (TestHost)GlobalVars.nwrHost;
+
+        private static void Finish(NWGameSpace game, int turn, int mana)
+        {
+            Assert.IsNull(Host.PendingTarget);
+            game.ProcessGameStep();
+            FieldPlay.RequireSurvival(game.Player, turn);
+            Assert.AreEqual(turn + 1, game.Player.Turn);
+            Assert.AreEqual(mana, game.Player.MPCur);
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
+        private static void BeginCast(NWGameSpace game, EffectID spell, int? target)
+        {
+            FieldPlay.RequireControl(game);
+            game.Player.MPCur = game.Player.MPMax;
+            Host.Messages.Clear();
+            game.DoPlayerAction(CreatureAction.caSpellUse, (int)spell);
+            Assert.AreEqual(0, game.Player.MPCur, spell.ToString());
+            if (target.HasValue) {
+                Assert.IsNotNull(Host.PendingTarget);
+                Assert.AreEqual(spell, Host.PendingTarget.EffID);
+                Assert.IsTrue(Host.PendingTarget.Ext.IsRequire(target.Value));
+            }
+        }
+
+        private static void Cast(EffectID spell, int level, int cost, Action<Player> check,
+            int? target = null, Action<Player> prepare = null)
+        {
+            SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", Slot);
+            using (new SeededEngine(91))
+            using (var game = TravelTests.Load()) {
+                var hero = game.Player;
+                var rec = EffectsData.dbEffects[(int)spell];
+                Assert.AreEqual(level, rec.LevReq, spell.ToString());
+                Assert.AreEqual(cost, rec.MPReq, spell.ToString());
+                hero.SetSkill(SkillID.Sk_Spellcasting, level);
+                hero.MPMax = cost;
+                hero.MPCur = cost - 1;
+                FieldPlay.RequireControl(game);
+                int count = hero.CurrentField.Creatures.Count;
+                Host.Messages.Clear();
+                game.DoPlayerAction(CreatureAction.caSpellUse, (int)spell);
+                CollectionAssert.Contains(Host.Messages, BaseLocale.GetStr(RS.rs_NoEnergyToSpellcast));
+                Assert.IsNull(hero.Memory.Find("RecallPos"));
+                Assert.AreEqual(count, hero.CurrentField.Creatures.Count);
+                Finish(game, 0, cost - 1);
+
+                // Restore the exact cost independently for cancellation and use.
+                if (target.HasValue) {
+                    BeginCast(game, spell, target);
+                    Host.CancelTarget();
+                    CollectionAssert.DoesNotContain(Host.Messages, BaseLocale.GetStr(RS.rs_TouchNowDrawsEnergy));
+                    Finish(game, 1, 0);
+                    game.SaveGame(Slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+
+                prepare?.Invoke(hero);
+                int turn = hero.Turn;
+                BeginCast(game, spell, target);
+                // Inspect impact before recovery or a monster turn changes HP.
+                check(hero);
+                Finish(game, turn, 0);
+            }
+
+            // The successful cast used a fresh MP allowance after the save.
+            // Reload the cancelled request and check that its cost persisted.
+            if (target.HasValue) {
+                using (var loaded = TravelTests.Load()) {
+                    Assert.AreEqual(2, loaded.Player.Turn);
+                    Assert.AreEqual(0, loaded.Player.MPCur);
+                    Assert.AreEqual(cost, loaded.Player.MPMax);
+                    Assert.AreEqual(level, loaded.Player.GetSkill(SkillID.Sk_Spellcasting));
+                    Assert.IsNull(Host.PendingTarget);
+                    FieldPlay.RequireControl(loaded);
+                }
+            }
+        }
+
+        [Test]
+        public void SixSpells_RejectShortManaAndSpendExactCostEvenOnCancellation()
+        {
+            Cast(EffectID.eid_SetRecall, 1, 1, hero => Assert.IsNotNull(hero.Memory.Find("RecallPos")));
+            Cast(EffectID.eid_IllusorySelf, 3, 6, hero => {
+                var actors = hero.CurrentField.Creatures;
+                Assert.IsTrue(actors[actors.Count - 1].Illusion);
+            });
+            int range = 0;
+            Cast(EffectID.eid_Infravision, 4, 12, hero => {
+                Assert.AreEqual(range, hero.Survey);
+                Assert.IsFalse(hero.IsSeen(hero.PosX + range + 1, hero.PosY, true));
+            }, prepare: hero => {
+                var cave = GlobalVars.nwrGame.GetField(GlobalVars.Layer_Svartalfheim1, 1, 2);
+                Assert.IsTrue(cave.Dark);
+                Assert.IsNull(cave.FindCreature(1, 1));
+                for (int x = 1; x <= 12; x++) {
+                    cave.GetTile(x, 1).Background = PlaceID.pid_Floor;
+                    cave.GetTile(x, 1).Foreground = PlaceID.pid_Undefined;
+                }
+                hero.TransferTo(GlobalVars.Layer_Svartalfheim1, 1, 2, 1, 1, StaticData.MapArea, true, false);
+                range = hero.Survey;
+                Assert.That(range, Is.InRange(1, 10));
+                Assert.IsTrue(hero.IsSeen(hero.PosX + range, hero.PosY, true));
+                Assert.IsFalse(hero.IsSeen(hero.PosX + range + 1, hero.PosY, true));
+            });
+            Cast(EffectID.eid_Reflect, 5, 11, hero => {
+                CollectionAssert.Contains(Host.Messages, BaseLocale.GetStr(RS.rs_YouNowReflect));
+                Assert.AreEqual(0, hero.GetAbility(AbilityID.Ab_RayReflect));
+                var guard = TestWorld.PlaceCreatureNearPlayer(GlobalVars.nwrGame, GlobalVars.cid_Guardsman);
+                int hp = hero.HPCur, guardHP = guard.HPCur;
+                EffectsFactory.FireHit(EffectID.eid_Fire, guard, hero, 3);
+                Assert.AreEqual(hp - 3, hero.HPCur);
+                Assert.AreEqual(guardHP, guard.HPCur);
+                hero.SetAbility(AbilityID.Ab_RayReflect, 1);
+                EffectsFactory.FireHit(EffectID.eid_Fire, guard, hero, 3);
+                Assert.AreEqual(hp - 3, hero.HPCur);
+                Assert.AreEqual(guardHP - 3, guard.HPCur);
+            });
+            Cast(EffectID.eid_Entomb, 7, 13, hero => {
+                var west = hero.CurrentField.GetTile(hero.PosX - 1, hero.PosY);
+                var fore = west.Foreground;
+                var back = west.Background;
+                Host.AnswerDirection(Directions.DtWest);
+                Assert.AreEqual(fore, west.Foreground);
+                Assert.AreEqual(back, west.Background);
+            }, EffectParams.ep_Direction);
+            CheckDrawLife("Mace");
+            CheckDrawLife("Gauntlets");
+            CheckDrawLife(null);
+        }
+
+        private static void CheckDrawLife(string gear)
+        {
+            NWCreature guard = null;
+            int hp = 0, guardHP = 0;
+            Cast(EffectID.eid_DrawLife, 9, 11, hero => {
+                Host.AnswerCreatureTarget(guard);
+                CollectionAssert.Contains(Host.Messages, BaseLocale.GetStr(RS.rs_TouchNowDrawsEnergy));
+                Assert.AreEqual(hp, hero.HPCur, gear);
+                Assert.AreEqual(guardHP, guard.HPCur, gear);
+
+                // Probe contact separately, before a world tick can heal the caster.
+                hero.ToHit = 100;
+                guard.ArmorClass = 0;
+                guard.SetAbility(AbilityID.Ab_Parry, 0);
+                Assert.IsTrue(hero.AttackTo(AttackKind.Melee, guard, null, null), gear);
+                Assert.Less(guard.HPCur, guardHP, gear);
+                Assert.AreEqual(hp, hero.HPCur, gear);
+            }, EffectParams.ep_Creature, hero => {
+                Assert.AreEqual("Mace", hero.PrimaryWeapon.Entry.Sign);
+                if (gear != "Mace") {
+                    hero.RemoveItem(hero.PrimaryWeapon);
+                    Assert.IsNull(hero.PrimaryWeapon);
+                }
+                if (gear == "Gauntlets") {
+                    var gloves = TestWorld.SpawnItem(hero, gear, 1, true);
+                    gloves.State = ItemState.is_Normal;
+                    hero.WearItem(gloves);
+                    Assert.AreSame(gloves, hero.GetItemByEquipmentKind(BodypartType.bp_Hands));
+                } else {
+                    Assert.IsNull(hero.GetItemByEquipmentKind(BodypartType.bp_Hands));
+                }
+                guard = TestWorld.PlaceCreatureNearPlayer(GlobalVars.nwrGame, GlobalVars.cid_Guardsman);
+                hp = hero.HPCur = hero.HPMax_Renamed - 5;
+                Assert.IsTrue(guard.IsNear(hero.Location));
+                guardHP = guard.HPCur = guard.HPMax = 100;
+            });
+        }
+    }
+}

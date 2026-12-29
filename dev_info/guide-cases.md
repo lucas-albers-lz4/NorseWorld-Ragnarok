@@ -38,7 +38,7 @@ Select topics together to take their union. A run uses the [isolated harness](te
 | SPELL-01 | 30,33,47 | spells skills | Insufficient MP preserves a recall mark. A scroll uses it after reload. | RecallTests.SetRecall_InsufficientManaPreservesLastMarker_ScrollUsesItAfterReload |
 | SPELL-02 | 33,47 | spells powers | Compare Illusory Self at five and six MP after raising and restoring capacity. | RecallTests.RaiseThenRestoreMagic_EnablesIllusorySelfAtSixMP |
 | SPELL-03 | 33,47 | spells classes | Wait 100 turns from zero MP, then drink Restore Magic. Record current regeneration behavior. | RecallTests.SetRecall_OneHundredWaitsLeaveManaEmpty_RestoreMagicRefillsIt |
-| SPELL-04 | 33,47 | spells | Cast every unlocked spell at cost minus one and exact cost. Cancel a target and check MP, action count and effects. | Next |
+| SPELL-04 | 33,47 | spells | Try all six spell commands one MP short and at exact cost. Cancel Entomb and Draw Life, reload the spent MP and check the effects of answering instead. | SpellCommandTests.SixSpells_RejectShortManaAndSpendExactCostEvenOnCancellation |
 
 ## Alchemy, food and remedies
 
