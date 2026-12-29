@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using BSLib;
 using NUnit.Framework;
 using NWR.Creatures;
 using NWR.Effects;
@@ -159,6 +161,19 @@ namespace NWR.Tests.Quests
             }
         }
 
+        private static List<ExtPoint> OpenPits(NWField halls)
+        {
+            var pits = new List<ExtPoint>();
+            for (int y = 0; y < StaticData.FieldHeight; y++) {
+                for (int x = 0; x < StaticData.FieldWidth; x++) {
+                    if (halls.GetTile(x, y).ForeBase == PlaceID.pid_SmallPit) {
+                        pits.Add(new ExtPoint(x, y));
+                    }
+                }
+            }
+            return pits;
+        }
+
         [Test]
         public void FiveEyesRevealMjollnir_ThorRequiresUnpackedHammer()
         {
@@ -168,25 +183,38 @@ namespace NWR.Tests.Quests
             int startX = player.PosX, startY = player.PosY;
             NWField halls = game.GetField(GlobalVars.Layer_GrynrHalls, 0, 0);
             int id = GlobalVars.iid_Mjollnir;
-            int sealedPits = 0;
-            for (int y = 0; y < StaticData.FieldHeight; y++) {
-                for (int x = 0; x < StaticData.FieldWidth; x++) {
-                    var tile = halls.GetTile(x, y);
-                    if (tile.ForeBase != PlaceID.pid_SmallPit) {
-                        continue;
-                    }
-                    Assert.IsNull(halls.Items.FindByCLSID(id), "premature hammer");
-                    player.TransferTo(GlobalVars.Layer_GrynrHalls, 0, 0, x, y, StaticData.MapArea, true, false);
+            List<ExtPoint> pits = OpenPits(halls);
+            Assert.AreEqual(5, pits.Count);
+            for (int i = 0; i < pits.Count; i++) {
+                ExtPoint pit = pits[i];
+                var tile = halls.GetTile(pit.X, pit.Y);
+                Assert.IsNull(halls.Items.FindByCLSID(id), "premature hammer");
+                player.TransferTo(GlobalVars.Layer_GrynrHalls, 0, 0, pit.X, pit.Y, StaticData.MapArea, true, false);
+                Assert.AreSame(halls, player.CurrentField);
+                if (i == 0) {
+                    // An intact amulet of quickening is not yet an Eye of Sertrud.
+                    Item amulet = TestWorld.SpawnItem(player, "Amulet_Quickening", 1, true);
+                    Assert.IsNotNull(amulet);
+                    player.DropItem(amulet);
+                    Assert.AreEqual(PlaceID.pid_SmallPit, tile.ForeBase);
+                    Assert.AreSame(amulet, halls.Items.FindByCLSID(amulet.CLSID));
+                    Assert.IsNull(halls.Items.FindByCLSID(id));
+                }
+                Item eye = TestWorld.SpawnItem(player, "Amulet_SertrudEye", 1, true);
+                Assert.IsNotNull(eye);
+                player.DropItem(eye);
+                Assert.AreNotEqual(PlaceID.pid_SmallPit, tile.ForeBase);
+                Assert.IsNull(halls.Items.FindByCLSID(GlobalVars.iid_Amulet_SertrudEye));
+                if (i == 1) {
+                    game = Reload(game);
+                    player = game.Player;
+                    halls = game.GetField(GlobalVars.Layer_GrynrHalls, 0, 0);
                     Assert.AreSame(halls, player.CurrentField);
-                    Item eye = TestWorld.SpawnItem(player, "Amulet_SertrudEye", 1, true);
-                    Assert.IsNotNull(eye);
-                    player.DropItem(eye);
-                    Assert.AreNotEqual(PlaceID.pid_SmallPit, tile.ForeBase);
-                    Assert.IsNull(halls.Items.FindByCLSID(GlobalVars.iid_Amulet_SertrudEye));
-                    sealedPits++;
+                    Assert.IsNull(halls.Items.FindByCLSID(id));
+                    CollectionAssert.AreEqual(pits.GetRange(2, 3), OpenPits(halls),
+                        "only the last three pits should remain open after reload");
                 }
             }
-            Assert.AreEqual(5, sealedPits);
             Item hammer = (Item)halls.Items.FindByCLSID(id);
             Assert.IsNotNull(hammer);
             Assert.AreEqual(player.PosX, hammer.PosX);
