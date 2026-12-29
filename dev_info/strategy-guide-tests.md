@@ -4,6 +4,8 @@ Source reviewed on 2026-12-28 – Tom Boyd and Rob Vawter, *Ragnarok Strategy Gu
 
 Use the guide to choose actions, counterexamples and outcomes that matter to players. Follow the [test oracle policy](test-oracle-policy.txt) when the remake differs. For example, the guide suggests approaching a god. The C# implementation checks for the same field and distance up to three tiles. Use a nearby god for the delivery test and keep the exact distance as a separate question.
 
+Use the [guide case register](guide-cases.md) to filter by mechanic, run a group or find open experiments. The [profession notes](class-progression.md) compare DOS mastery with the remake's progression. These encounter notes document longer routes and supplied inputs.
+
 ## Automated encounters
 
 Run `python3 dev_info/validate_gameplay.py --compact --headless-only` after fetching the Java distribution. For a shorter C# run, use `python3 dev_info/validate_gameplay.py --compact --fixtures TravelTests QuestValidationTests QuestAcquisitionTests ArtifactRouteTests EquipmentSlotTests RecallTests RechargingTests RemedyTests`. Inspect `headless.log` in the printed directory. Java coverage is listed separately in the [matrix](gameplay-test-matrix.md).
@@ -65,7 +67,6 @@ As a sensitivity check, isolated mutations removed soul capture, created the ham
 
 | Pages | Next experiment | What to verify first |
 | --- | --- | --- |
-| 46 | Compare an Alchemist start against Sage on the same sequence of actions. Check which skills and equipment persist through advancement. | The guide describes switching classes. Establish whether the remake supports that before requiring it. |
 | 3, 40, 46, 48 | Repeat the stacked Ashes test with fewer usable fingers and with Insulation. | Track independent sources of the same effect and available slots across reload. |
 | 30, 33, 47 | Compare blessed and cursed Recharging on a non-wand target. | Check targeting, scroll consumption and the target’s charges or enchantment. |
 | 54, 56 | Cross Bifrost and enter Niflheim on foot with the wrong ring, the right ring and temporary resistance near expiry. | Check the turn when protection expires, bridge collapse, reload and the remaining route to Vigrid. |

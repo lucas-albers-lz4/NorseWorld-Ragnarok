@@ -1,0 +1,162 @@
+# Strategy guide experiments
+
+Use this register to choose work, run related tests and see what is still unverified. Printed page numbers come from the [local guide](strategy-guide-tests.md), two pages behind the PDF viewer. The introduction on p. 1 sets context. The register samples the playable material on pp. 2–64. A page reference identifies an idea, never a claim that the whole page passes.
+
+```sh
+python3 dev_info/guide_cases.py --check
+python3 dev_info/guide_cases.py --next --topic polymorph
+python3 dev_info/guide_cases.py --run --topic alchemy --topic remedies
+python3 dev_info/guide_cases.py --report /path/to/validation/headless.log
+```
+
+Select topics together to take their union. A run uses the [isolated harness](test-harness.txt) once for all selected fixture classes. Other tests in those classes run too. Only exact linked methods count toward the report. Use the same topic filters on a partial log. A missing or failed method fails the report. Full runs already capture the evidence. The PDF is unnecessary to run tests.
+
+## How to add a case
+
+1. Give one falsifiable interaction a permanent ID. List all relevant topics on that row. Start with the highest-risk **Next** interaction in the current area. Prioritize lost items, irreversible state and progression blockers. **Compare** marks a DOS claim or unclear design choice requiring evidence before a behavior change.
+2. Apply the [oracle policy](test-oracle-policy.txt). Choose a state that crosses a boundary, a control on the other side and the cheapest reproducible action. Check the effect and what it cost, including turns, charges, ownership and bystanders. Reload around a transition when persistence matters. For random behavior save the seed, setup, outcome and engine log.
+3. Start with a supplied kit or controlled fight. Replace the status with one registered `Fixture.Method` once the test passes. Split further claims into separate IDs. Keep the staged inputs explicit. Compare Java for shared operations when possible. Track earned routes and SDL independently in the [matrix](gameplay-test-matrix.md). A setup that spawns an item proves nothing about obtaining it.
+4. For broader coverage, enumerate the item, effect and creature catalogs, join rows by database sign and track missing entries. For each family vary source, blessing, target, immunity and inventory location in pairs before expanding rare combinations. A database entry or a menu opening alone is insufficient evidence of gameplay.
+
+## Professions, learned skills and powers
+
+[Class switching research](class-progression.md) separates total XP, profession training and the starting kit. CLASS-01 stages XP two points below the next level in each new world. The three skill tests supply potions. Their acquisition paths remain separate.
+
+| ID | Pages | Topics | Experiment and observable result | Evidence |
+| --- | --- | --- | --- | --- |
+| CLASS-01 | 46,48-49 | classes skills | Alchemist, Sage and Conjurer wear armor and cross level 10 to 11 by drinking experience. Each keeps their specialty and armor after reload. | GuideProgressionTests.AlchemistSageAndConjurer_LevelUpAndRetainStartingSpecialties |
+| CLASS-02 | 46 | classes skills | At mastery decline once, accept later, return to Sage. Track class levels, skills, gear, XP and the same quest journal through saves. | Compare #101 |
+| CLASS-03 | 46-49 | classes combat | Compare Viking, Woodsman and Blacksmith gains at identical XP against the first three. Check attacks, bow skill and ironworking separately. | Next |
+| CLASS-04 | 48-49 | classes | Last reachable XP threshold gives one level without wrapping. | NumericRoundtripTests.ExperienceAtLastReachableLevel_StillAwardsOneLevel |
+| SKILL-01 | 34,47 | skills powers | Compare inspecting a guard before and after learning Diagnosis. Verify actual target HP on a fresh load. | GuideProgressionTests.DiagnosisPotion_SkillReportsTargetHealthAfterReload |
+| SKILL-02 | 34,47,61 | skills powers locations | Water blocks movement. Learn Terraforming, reload, choose grass via the menu tile ID and step onto it. | GuideProgressionTests.GeologyPotion_TerraformingMakesWaterWalkableAfterReload |
+| SKILL-03 | 34,42,47,61 | powers magic locations | Learn music, reload and choose a visited village on the glass ocarina. | GuideProgressionTests.MusicPotion_AllowsChoosingAVisitedLandAfterReload |
+| SKILL-04 | 27-31,47 | skills classes | Read Knowledge twice with controlled choices. Distinguish a new skill from an increase, persist it and use it outside the starting specialty. | Next |
+| SKILL-05 | 47-48 | skills powers polymorph | Compare learning a power with borrowing it from a monster form. Revert and check skill access and costs again. | Compare |
+| SPELL-01 | 30,33,47 | spells skills | Insufficient MP preserves a recall mark. A scroll uses it after reload. | RecallTests.SetRecall_InsufficientManaPreservesLastMarker_ScrollUsesItAfterReload |
+| SPELL-02 | 33,47 | spells powers | Compare Illusory Self at five and six MP after raising and restoring capacity. | RecallTests.RaiseThenRestoreMagic_EnablesIllusorySelfAtSixMP |
+| SPELL-03 | 33,47 | spells classes | Wait 100 turns from zero MP, then drink Restore Magic. Record current regeneration behavior. | RecallTests.SetRecall_OneHundredWaitsLeaveManaEmpty_RestoreMagicRefillsIt |
+| SPELL-04 | 33,47 | spells | Cast every unlocked spell at cost minus one and exact cost. Cancel a target and check MP, action count and effects. | Next |
+
+## Alchemy, food and remedies
+
+Recipe inputs come from `Craft.dbRecipes`. The guide motivates the outcome. Supplying ingredients or a skill potion bypasses gathering and training. Check competing claims about restoration separately. The withering test measures remake HP recovery and poison resistance, while the guide describes strength.
+
+| ID | Pages | Topics | Experiment and observable result | Evidence |
+| --- | --- | --- | --- | --- |
+| MIX-01 | 33,42,46 | alchemy food | Mix drinking water and green mushroom without a corpse. Preserve a red mushroom, recycled vial and Endurance across reload. | GuideAlchemyTests.EnduranceWithoutCorpse_ConsumesOnlySelectedIngredientsAndSurvivesReload |
+| MIX-02 | 31,33,42 | alchemy remedies | Reject a missing vial or ingredient without loss. Mix Curing and Restore Magic into Rejuvenation and retain both emptied containers. | GuideAlchemyTests.RejuvenationRequiresTwoIngredientsAndAnEmptyVial |
+| MIX-03 | 34,46 | alchemy powers | Use a dwarf corpse and vary the holy water blessing. Check Mystery, then Second Life, consumed inputs and the effect after drinking. | GuideAlchemyTests.SecondLife_RequiresBlessingAndConsumesCorpseAndPotionContents |
+| MIX-04 | 34,46 | alchemy remedies | Drink brewed Second Life, save, take fatal damage twice. Check remaining protection, health, possessions and final death. | Next |
+| MIX-05 | 31-34,42,46 | alchemy | Brew the other 13 named formulas, check the product, emptied vials and consumption of selected food and bodies. | GuideAlchemyTests.RemainingRecipes_ConsumeSelectedFoodAndLeaveRegisteredVials |
+| MIX-06 | 34,42,46 | alchemy classes | Compare novice and trained mixing, extra ingredients, a second brew and an incorrect corpse. Resolve mastery and one-use claims. | Compare |
+| MIX-07 | 34,47,53 | alchemy skills locations | Compare flask filling at an ordinary water source and Mimer's Well. Establish sources for music, geology and diagnosis before claiming recipes. | Compare |
+| FOOD-01 | 24-26,30 | food scrolls | Kill a brown bat, eat the body, then read Traveling. Compare the same route after curing confusion, including hunger and the remaining corpse count. | Next |
+| FOOD-02 | 24-26,46-47 | food powers | Eat a resistance source twice. Compare temporary and permanent gains with a worn ring, then remove it after reload. | Compare |
+| CURE-01 | 32,62-63 | remedies | Normal curing removes fever and withering while leaving contamination and lycanthropy. | RemedyTests.NormalCuring_RemovesFeverAndWithering_ButLeavesContaminationAndLycanthropy |
+| CURE-02 | 32,62-63 | remedies polymorph | Blessed curing removes lycanthropy, contamination and vertigo but leaves stoning. | RemedyTests.BlessedCuring_RemovesContaminationLycanthropyAndVertigo_ButLeavesStoning |
+| CURE-03 | 32,62 | remedies | Compare the last fever tick with and without curing. | RemedyTests.Fever_LastTickIsFatalUnlessCured |
+| CURE-04 | 32,62-63 | remedies | Only a blessed cure prevents death on the final contamination turn in this fixture. | RemedyTests.Contamination_LastTickRequiresBlessedCure |
+| CURE-05 | 12,31-32,63 | remedies alchemy | Try Rejuvenation before curing withering, then cure, reload and compare blessed and cursed Rejuvenation. | GuideInteractionTests.Withering_BlocksRejuvenationUntilCured |
+| CURE-06 | 24,63 | remedies food | Clay restores turn eligibility during petrification. A green lump fails. | RemedyTests.ClayLump_StopsPetrificationAndRestoresTurn_GreenLumpDoesNot |
+| CURE-07 | 62-63 | remedies anatomy | Compare blindness with a missing eye, and immobilization with a missing leg. Check sight and movement after cure versus regeneration. | Next |
+| CURE-08 | 62-63 | remedies polymorph | Try curing lycanthropy before and after the transformation tick. Record form, control, inventory and quest identity after reload. | Next |
+
+## Anatomy, forms and combat
+
+The Weird Fume is adjacent and the engine seed selects the growth outcome. This tests what the attack does, independent of encounter frequency. Creature chapters should expand by attack and countermeasure first, then by species and statistics.
+
+| ID | Pages | Topics | Experiment and observable result | Evidence |
+| --- | --- | --- | --- | --- |
+| BODY-01 | 39-41,48 | anatomy magic | A hero with ten occupied fingers cannot wear an eleventh ring before or after reload. | EquipmentSlotTests.FullHands_RejectEleventhRingBeforeAndAfterReload |
+| BODY-02 | 12,40,48 | anatomy magic powers | Gain a finger from Weird Fume and use the new ring slot after reload. Remove and re-equip the immunity source. | GuideAnatomyTests.WeirdFumeFingerGrowth_AllowsEleventhRingAfterReload |
+| BODY-03 | 12,48 | anatomy skills | Gain a third eye and confirm it still appears in diagnosis after reload. | GuideAnatomyTests.WeirdFumeEyeGrowth_RemainsInDiagnosisAfterReload |
+| BODY-04 | 12,48 | anatomy combat | Cross 16 fingers and five eyes, then measure melee and bow hit chance at fixed armor. The remake probe reached 17 and six with no accuracy change. | Compare #100 |
+| FORM-01 | 36,48 | polymorph wands | Zap the first of two trees. Verify one Faleryn, one spent charge and an untouched second tree. | GuideInteractionTests.Polymorph_TreeBecomesOneFalerynAndStopsTheRay |
+| FORM-02 | 36,48 | polymorph wands | Fire beyond a field edge. Require no creature creation on another map. | RayTests.Polymorph_AtFieldEdgeCannotCreateCreatureOnWrongMap |
+| FORM-03 | 28-29,34-36,48 | polymorph anatomy wands | Try a self-directed ray and a transformation potion from the same save. Check equipment fit, form, HP, movement and learned powers through reversion. | Next |
+| FORM-04 | 48,62 | polymorph classes | Change size while wearing cursed gear. Check ownership, carried weight, occupied limbs and original class after returning. | Next |
+| FOE-01 | 2-5,13-17,63 | combat remedies | Compare the cockatrice special with petrification resistance active. | CreatureSpecialsTests.CockatriceGaze_RespectsPetrifyResist |
+| FOE-02 | 2-5,13-17,63 | combat remedies | Repeat the gaze without resistance and check stoning. | CreatureSpecialsTests.CockatriceGaze_AppliesStoning |
+| FOE-03 | 6-12,13-17 | combat powers | Compare adjacent breath, a blocked ray and a resistant target across dragon types. Record hit tiles separately from damage. | Next |
+| FOE-04 | 12,62 | combat polymorph | A werewolf's successful bite special can apply lycanthropy. | CreatureSpecialsTests.WerewolfBite_AppliesLycanthropyOnHitSpecial |
+| FOE-05 | 13-17,19-23 | combat skills | At fixed melee damage, changing defender armor skill changes actual damage. Preserve the adopted remake rule. | CombatAttackInfoTests.MeleeDamage_DecreasesWithEnemyArmorSkill |
+| FOE-06 | 18-22 | combat magic | Fire one arrow from an enchanted blessed stack and check the fired and remaining arrows. | EquipmentSlotTests.ShootingFromEnchantedStack_PreservesArrowBonusAndBlessing |
+| FOE-07 | 19-22 | combat | Throw light and heavy weapons at the last reachable tile and one beyond. Check landing, damage, inventory and turn. | Next |
+
+## Magic items, artifacts, wands and wishes
+
+Separate the seven lost artifacts from the six quest objectives. The equipment tests supply the gear. The wish tests use the remake's English names, actual callbacks and measured charges. Test each artifact's independent power before combining it with timed or duplicate sources.
+
+| ID | Pages | Topics | Experiment and observable result | Evidence |
+| --- | --- | --- | --- | --- |
+| LOST-01 | 18,23,60-61 | artifacts magic | Wear Might, War Vest, Crystal Gloves, Norse Boots and Knowledge Helm together. Reload and remove them, checking slots and bonuses exactly once. | GuideInteractionTests.LostEquipment_RestoresSlotsAndBonusesExactlyOnce |
+| LOST-02 | 18,60-61 | artifacts magic locations | With Ethereality check rock passage across reload, then remove it and check rock again. | GuideInteractionTests.Ethereality_PassesRockUntilRemovedAfterReload |
+| LOST-03 | 37,60-61 | artifacts wishes wands | Wish for each lost item and a legal ring. Check seven substitutes, legal award and remaining charges after reload. | GuideWishTests.LostArtifacts_WishesGiveOnlySubstitutesAcrossReload |
+| LOST-04 | 60-61 | artifacts locations | Inventory generated Crypt, Wasteland, Slaeter's Sea and Chaos across seeds. Reconcile counts, uniqueness and accessibility with the four-per-game claim. | Compare |
+| LOST-05 | 54-56,60-61 | artifacts magic combat | Compare Blazing Cape alone, Ashes alone and both against heat and melee. Remove in both orders and check attacker and wearer. | Next |
+| ITEM-01 | 23-24,30 | magic scrolls combat | Enchant a packed versus equipped shield and remove it after reload. Armor should return to baseline. | EquipmentSlotTests.EnchantEquippedShield_ReloadAndRemoveRestoresOriginalArmor |
+| ITEM-02 | 39-41 | magic anatomy | A cursed ring refuses removal without freeing a finger. | EquipmentSlotTests.CursedRing_RemovalRefusedWithoutReleasingFinger |
+| ITEM-03 | 42-45,52 | magic | Use a potion inside a red bag, then unpack and drink after reload. Each disappears once. | WorldStateTests.RedBag_UseInsideAndUnpackAfterReloadConsumeEachPotionOnce |
+| ITEM-04 | 18,33 | magic powers | Preserve the rolled Quickening bonus independently of a timed speed effect. | WorldStateTests.WornQuickening_PreservesItsRollSeparatelyFromTimedSpeed |
+| ITEM-05 | 42-45,51-52 | magic skills | Enchant an ordinary tool while packed versus wielded. Check recipe eligibility, transformed identity, weight and old references. | Next |
+| WISH-01 | 36-38,50 | wishes wands | Request a counted multiword stack. Reject trailing unknown text, missing names, zero, overflow and a multi-ring request. | GuideWishTests.WishQuantity_UsesTheEntireStackableItemName |
+| WISH-02 | 37,57-59 | wishes wands quests | Check quest substitutions after reload and try using an empty wand. | QuestAcquisitionTests.WishForQuestItems_SubstitutesPersist_EmptyWandCannotWish |
+| WISH-03 | 37-38,49-50 | wishes wands | Compare blessing, quality, plural and charge requests just below and above luck limits. Measure actual names, quantities, costs and fallback. | Compare |
+| WISH-04 | 37,42,50 | wishes alchemy magic | Compare a first and second red bag, a music potion and Second Life. Check substitutions and uniqueness when stored inside another bag. | Compare |
+| WAND-01 | 34-36 | wands combat | A fire ray hits an adjacent rat and continues without burning the caster. | RayTests.FireWand_HitsAdjacentRatAndContinuesWithoutBurningCaster |
+| WAND-02 | 34-36 | wands combat | Repeat with a tree between the caster and rat. The first tree burns and the rat is spared. | RayTests.FireWand_BurnsFirstTreeAndStopsBeforeRat |
+| WAND-03 | 30,33,47 | wands scrolls remedies | Read Recharging while confused. Loose wands and tools drain, a bagged wand survives. | RechargingTests.ConfusedReading_DrainsLooseWandsAndToolsButSpareInBagSurvives |
+| WAND-04 | 30,33,47 | wands scrolls remedies | Cure confusion first and recharge only the requested wand. | RechargingTests.CureBeforeReading_AddsChargesOnlyToSelectedWand |
+| WAND-05 | 30,34-36 | wands scrolls | Vary blessed and cursed recharge on a non-wand target. Check cancellation, item count, charge ceiling and side effects. | Next |
+| WAND-06 | 34-39 | wands powers | Hasten a friendly target and a resistant hostile. Track allegiance, duration and expiration across a save. | Next |
+
+## Routes, traps, trade and quest outcomes
+
+For each location compare preparation, safe arrival, the objective and an escape. Keep shortcut and earned runs separate. Record which map transitions, equipment, companions and protections were supplied. See [encounter notes](strategy-guide-tests.md) for the current assists.
+
+| ID | Pages | Topics | Experiment and observable result | Evidence |
+| --- | --- | --- | --- | --- |
+| SHOP-01 | 50-53 | shops locations | Sell an enchantment scroll and buy three Eyes in the Bazaar. Verify payment and ownership after reload. | BazaarTests.SellEnchantmentAndBuyThreeEyes |
+| SHOP-02 | 50-52 | shops | Repay debt with too few coins, then more than the balance. | ShopTests.PayDebt_LimitedByCoins_AndThenByBalance |
+| SHOP-03 | 50-52 | shops scrolls skills | Write a scroll on blank paper, sell it, then buy it back. Track writing cost, merchant coins, stock and knowledge. | Next |
+| SHOP-04 | 50-52 | shops locations magic | Leave a store with unpaid goods by walking versus phasing. Check debt and pursuit after reload, then attempt repayment. | Next |
+| LAND-01 | 30,52 | locations scrolls | Press a Crossroads disk, wait and reload before leaving. Check when it resets. | TravelTests.Crossroads_PressedDiskLastsUntilDeparture |
+| LAND-02 | 30,53 | locations scrolls | Read Recall in the Bazaar with a valid marker. Verify the fatal exception to normal recall. | RecallTests.Recall_InBazaar_KillsReaderDespiteValidMarker |
+| LAND-03 | 53 | locations quests scrolls | Generate traps in Grynr while confused versus clear. Compare usable pits, remaining Eyes and a route back to the stairs. | Next |
+| LAND-04 | 40,54 | locations magic | Equip Insulation in Niflheim. Survive the hazard, then try it after removal. | EquipmentSlotTests.InsulationProtectsInNiflheim_UntilRemoved |
+| LAND-05 | 40,56 | locations magic | Compare Bifrost heat with Ashes equipped and removed. | EquipmentSlotTests.AshesProtectsOnBifrost_UntilRemoved |
+| LAND-06 | 40,46,56 | magic powers locations | Stack two Ashes rings over innate resistance, reload and remove each one. Recover the original baseline. | EquipmentSlotTests.TwoAshesRings_ReloadAndRemovePreservesUnderlyingHeatResistance |
+| LAND-07 | 54-56 | locations | Verify Bifrost collapses only after entering Valhalla. | TravelTests.Bifrost_CollapsesOnlyAfterEnteringValhalla |
+| LAND-08 | 54-56 | locations combat remedies | Cross a demon's attack range with protection expiring one turn before or after the last exposed step. Check survival and retreat. | Next |
+| LAND-09 | 42,60-61 | locations magic powers | Compare an untrained ocarina trip with a guard to a chosen return to the village after reload. | TravelTests.GlassOcarina_UntrainedTripWithGuard_ThenChooseVillageAfterReload |
+| LAND-10 | 60-61 | locations artifacts skills | At the Wasteland volcano compare digging, Terraforming and phasing. Check item survival and a return path. | Compare |
+| LAND-11 | 60-61 | locations artifacts | Contrast swimming, sailing and terrain changes at Slaeter's Sea. Record access, carrying capacity and escape with loot. | Compare |
+| LAND-12 | 60-61 | locations artifacts powers | Compare a visited and unknown Chaos destination with music. Confirm arrival safety and recovery when no square is legal. | Compare |
+| TRAP-01 | 44-45,63-64 | traps locations magic | Try the grappling hook in a pit facing water versus rubble as a non-swimmer. | RayTests.GrapplingHook_LeavesNonSwimmerInPitAtWaterButPullsOntoRubble |
+| TRAP-02 | 64 | traps remedies | Attempt to escape a phase trap through rock, then drink phasing and try again. | RemedyTests.PhasingPotion_AllowsEscapeFromPhaseTrapThroughRock |
+| TRAP-03 | 63-64 | traps locations | Arrive at an occupied staircase and reload. Check both occupants and their map entries. | TravelTests.OccupiedFortressStairs_KeepBothOccupantsVisibleAfterReload |
+| TRAP-04 | 63-64 | traps remedies | Compare escape from rubble, a tree and a grab with free versus occupied hands. Check the first action after release. | Next |
+| TRAP-05 | 64 | traps locations | In a scratch world load a ghost level and a clean control. Verify isolation across fresh launches and survival of the original slot. | Next |
+| GOD-01 | 41,57 | quests magic | Trap Thokk, remove the ring before another kill and free Balder with that ring. | QuestAcquisitionTests.CaptureThokk_RemoveRingBeforeAnotherKill_ReloadAndFreeBalder |
+| GOD-02 | 43,57 | quests wishes shops | Use three purchased Eyes and two wishes, fill pits and deliver Mjollnir. | QuestAcquisitionTests.ThreePurchasedEyesAndTwoWishedEyes_FillPitsAndDeliverHammer |
+| GOD-03 | 57 | quests artifacts | Compare Quickening with actual Eyes. Find a legitimate conversion path before counting the amulet as an Eye. | Compare #94 |
+| GOD-04 | 57 | quests locations | Sacrifice three captives and deliver one spear across reload. | SacrificeRouteTests.ThreeSacrifices_ProduceOneSpear_AcrossReloadAndDelivery |
+| GOD-05 | 57 | quests locations | Release all three instead and recover Gungnir from one Vidur. | VidurRouteTests.ReleaseAllThree_OneVidurDropsGungnir_DeliverToOdin |
+| GOD-06 | 30,43,58 | quests scrolls shops | Enchant the purchased anvil, exchange once, reload and deliver Tyr's arm. | EitriRouteTests.EnchantAnvil_ExchangeOnce_ReloadAndDeliverArmToTyr |
+| GOD-07 | 58 | quests combat | Defeat Gymir and track Mimming from drop to Freyr. | QuestAcquisitionTests.DefeatGymir_PickUpMimming_ReloadAndDeliverToFreyr |
+| GOD-08 | 3,58-59 | quests locations combat | Earn DemonBane, deliver the hammer, sail for Gjall and win after two deliveries. Track assists separately. | ArtifactRouteTests.EarnDemonBane_DeliverMjollnir_SailForGjallAndWinAfterTwoDeliveries |
+| GOD-09 | 58-59 | quests locations | Sound Gjall directly and reload. Distinguish a started battle from handing in the horn. | ArtifactRouteTests.PlayerSoundsGjall_RagnarokPersistsWithoutHandIn |
+| GOD-10 | 57-59 | quests combat | Complete all six deliveries in one assisted world, reload and check the battle outcome. | CombinedDeliveryTests.SixDeliveries_GjallLast_ReloadAndWinTheBattle |
+| GOD-11 | 57-59 | quests combat classes | Repeat a chosen route with different professions. Compare earned solutions, consumables, turns and surviving allies. | Next |
+
+## Discoverable combinations
+
+Reaching extreme power is a valid result. Keep hard assertions on the actions, costs, ownership and persistence. Use measurements to understand the reward, including whether a player can discover more than one successful route.
+
+| ID | Pages | Topics | Experiment and observable result | Evidence |
+| --- | --- | --- | --- | --- |
+| BUILD-01 | 12,39-41,48 | anatomy powers magic wishes wands | Spend the last wish on a second regeneration ring, grow an eleventh finger and stack healing. Reload, try the spent wand and remove both rings in turn. | GuideAnatomyTests.WishForRegeneration_ExtraFingerStacksHealingUntilRingsAreRemoved |
+| BUILD-02 | 30,36-38,48,50 | anatomy wishes wands | Recharge a spent wand before using it again versus activating it empty first. Check whether the wand survives and whether another ring can be requested. | Next |
+| BUILD-03 | 27-31,36-38,46-47 | classes skills wishes | Combine Sage writing, blessing and recharging. Measure how many wishes the player can sustain per blank scroll, tool and turn. | Next |
+| BUILD-04 | 34,46-48 | classes alchemy powers | Compare a Conjurer who knows alchemy with a single specialist. Test which spells and brews remain available after changing training and loading. | Compare #101 |

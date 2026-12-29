@@ -1,6 +1,6 @@
 # Gameplay test matrix
 
-The immediate goal is to catch broken mechanics before the UI changes. See [tests from the strategy guide](strategy-guide-tests.md) for quest steps, remedies and differences to investigate. Run from the repository root on Linux with Mono 6.8, the pinned libraries, a JDK and the [virtual display dependencies](test-harness.txt).
+The immediate goal is to catch broken mechanics before the UI changes. Use the [guide case register](guide-cases.md) for executable checks by topic and the [encounter notes](strategy-guide-tests.md) for route details. [Profession training](class-progression.md) covers the difference between starting a new class and changing one during play. Run from the repository root on Linux with Mono 6.8, the pinned libraries, a JDK and the [virtual display dependencies](test-harness.txt).
 
 ```sh
 python3 dev_info/validate_gameplay.py --compact --fixtures QuestValidationTests WorldStateTests
@@ -26,7 +26,7 @@ Use `--fixtures` with exact class names to run only the specified engine tests w
 | Blacksmith | Silver sword, scale mail, ingot, ironworking 1 | Verify missing tool checks. Forge a steel knife of weight 2 from the ingot of weight 3. Keep the remaining steel of weight 1, equipment and total weight. |
 | Conjurer | Sai, grey cloak, spellcasting 1, maximum MP 5 | Cast Set Recall. Keep four MP and the exact marker layer, field and tile after 100 waits and reload. |
 
-All six must be alive with positive HP and the chosen class at turn zero in Midgard village (layer 401, field 2,2). Require food, a curing potion, a soul-trapping ring and 1,000 coins (2,000 for Blacksmith). Try other keypad directions if blocked. Require one tile and one turn for the successful step. Save, quit, relaunch, load and save again. Compare decoded player data including name, position, turn, stats, selected skills and inventory. The comparison covers selected player fields. World state needs separate checks.
+All six must be alive with positive HP and the chosen class at turn zero in Midgard village (layer 401, field 2,2). Require food, a curing potion, a soul-trapping ring and 1,000 coins (2,000 for Blacksmith). Use the starting map to skip trap destinations for the ordinary movement check. Try other keypad directions if blocked. Require one tile and one turn for the successful step. Save, quit, relaunch, load and save again. Compare decoded player data including name, position, turn, stats, selected skills and inventory. The comparison covers selected player fields. World state needs separate checks.
 
 The six [class checks](../project/NWR.Tests/Integration/Scenarios/StarterActions.cs) branch from the real turn-zero SDL save in a separate Mono process. Each performs an action in the engine, saves outside slots 0–9, opens a fresh engine and compares player state and the action result. The Viking and Woodsman receive a staged enemy on a trap-free tile and a seeded attack roll. The Blacksmith receives an anvil, tongs and fire wand after the missing tool checks. Other classes use their original kits.
 

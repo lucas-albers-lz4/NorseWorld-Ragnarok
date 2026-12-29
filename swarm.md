@@ -14,6 +14,8 @@ Start the next wave as soon as the current wave passes integration. Choose the h
 
 Run selected classes during development with `python3 dev_info/validate_gameplay.py --fixtures QuestValidationTests WorldStateTests`. Use the full matrix for integration. Keep agents in independent game directories and assign one writer per shared file.
 
+Choose independent guide experiments from the [case register](dev_info/guide-cases.md) with `python3 dev_info/guide_cases.py --next`. Prioritize a useful combination or progression blocker alongside the current route. Let the integrator update the shared register with each verified method, run `--check` and use `--report PATH/TO/headless.log` on the existing integration log. Preserve discoverable combinations and track differences from the guide separately.
+
 ## Handoff for the next session
 
 The [four audits](dev_info/audit/README.md), [14 deferred findings](dev_info/remake-policy.txt), [test oracle policy](dev_info/test-oracle-policy.txt) and [follow-ups](dev_info/follow-ups.txt) cover #65–#68 locally. Review the policy with the owner before adopting any disputed rules. The owner deferred the [human Midgard run](dev_info/playability-acceptance.txt) for #69 and audio quality review. Continue automated gameplay validation independently. The upstream cleanup commits are outside this validation branch.
