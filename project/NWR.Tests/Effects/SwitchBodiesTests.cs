@@ -269,5 +269,32 @@ namespace NWR.Tests.Effects
             Mixed(false, false);
             Mixed(false, true);
         }
+
+        [Test]
+        public void ConfusedRead_AfterReloadStillSelectsOnlyWeakerTarget()
+        {
+            using (new SeededEngine(58)) {
+                SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", Slot);
+                using (var game = TravelTests.Load()) {
+                    var hero = game.Player;
+                    ClearField(hero);
+                    Add(hero, "Rat", 8, 7);
+                    Item.CreateItem(hero, game.FindDataEntry(Scroll).GUID, true);
+                    Assert.AreSame(hero, hero.CurrentField.Creatures[0]);
+                    game.SaveGame(Slot);
+                }
+                using (var game = TravelTests.Load()) {
+                    var hero = game.Player;
+                    Assert.AreSame(hero, hero.CurrentField.Creatures[1]);
+                    Use(game, Scroll);
+                    Assert.AreEqual("Rat", hero.Entry.Sign);
+                    Assert.AreEqual(7, hero.Experience);
+                    Assert.AreSame(hero, hero.CurrentField.FindCreature(8, 10));
+                    Assert.IsNull(hero.CurrentField.FindCreature(10, 10));
+                    Assert.IsNull(hero.FindItem(Scroll));
+                    Assert.IsNull(hero.CurrentField.Items.FindByCLSID(game.FindDataEntry(Scroll).GUID));
+                }
+            }
+        }
     }
 }

@@ -3838,11 +3838,12 @@ namespace NWR.Effects
                             if (sf > f) {
                                 sf = f;
                                 strong = c;
-                            } else {
-                                if (wf < f) {
-                                    wf = f;
-                                    weak = c;
-                                }
+                            }
+                            // After reload the reader can follow every other
+                            // candidate. The first one may also be the weakest.
+                            if (wf < f) {
+                                wf = f;
+                                weak = c;
                             }
                         }
                     }
