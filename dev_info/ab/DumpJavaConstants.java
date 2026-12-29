@@ -186,7 +186,7 @@ public class DumpJavaConstants {
         System.out.println("ragnarok:gjall-time-stop=" + gjallTimeStop(new NWGameSpace(null)));
         GlobalVars.Layer_Svartalfheim2 = GlobalVars.nwrBase.findEntryBySign("Layer_Caves2").GUID;
         GlobalVars.iid_LazlulRope = GlobalVars.nwrBase.findEntryBySign("LazlulRope").GUID;
-        for (String aid : new String[] { "bare", "levitation", "rope" }) {
+        for (String aid : new String[] { "bare", "levitation", "rope", "packed", "unpacked" }) {
             System.out.println("cave-hole-up:" + aid + "=" + caveHoleUp(new NWGameSpace(null), aid));
         }
         for (String setup : new String[] { "alone", "rat", "pair", "confused", "rat-last", "rat-first" }) {
@@ -239,11 +239,25 @@ public class DumpJavaConstants {
         hero.checkTile(true);
         if (aid.equals("levitation")) hero.setAbility(AbilityID.Ab_Levitation, 1);
         if (aid.equals("rope")) give(hero, "LazlulRope", 0);
+        Item bag = null;
+        if (aid.equals("packed") || aid.equals("unpacked")) {
+            bag = give(hero, "RedBag", 0);
+            Item rope = give(hero, "LazlulRope", 0);
+            hero.getItems().extract(rope);
+            rope.Owner = bag;
+            bag.getContents().add(rope);
+            if (aid.equals("unpacked")) {
+                bag.getContents().extract(rope);
+                rope.Owner = hero;
+                hero.addItem(rope);
+            }
+        }
         hero.moveToUp();
         String field = hero.getCurrentField() == lower ? "lower" : hero.getCurrentField() == upper ? "upper" : "other";
         return field + "/" + hero.getPosX() + "/" + hero.getPosY()
                 + "/" + hero.hasMovement(Movements.mkFly) + "/" + carriedCount(hero, "LazlulRope")
-                + "/" + (lower.findCreature(8, 7) == hero) + "/" + (upper.findCreature(11, 9) == hero);
+                + "/" + (lower.findCreature(8, 7) == hero) + "/" + (upper.findCreature(11, 9) == hero)
+                + (bag == null ? "" : "/" + bag.getContents().getCount());
     }
 
     private static String gjallTimeStop(NWGameSpace game) {

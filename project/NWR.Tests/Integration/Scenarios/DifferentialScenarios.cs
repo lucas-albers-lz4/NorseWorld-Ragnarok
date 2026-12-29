@@ -1414,6 +1414,8 @@ namespace NWR.Tests.Integration.Scenarios
                 ["bare"] = "lower/8/7/false/0/true/false",
                 ["levitation"] = "upper/11/9/true/0/false/true",
                 ["rope"] = "upper/11/9/false/1/false/true",
+                ["packed"] = "lower/8/7/false/0/true/false/1",
+                ["unpacked"] = "upper/11/9/false/1/false/true/0",
             };
             foreach (var scenario in expected) {
                 string key = "cave-hole-up:" + scenario.Key;
@@ -1426,15 +1428,24 @@ namespace NWR.Tests.Integration.Scenarios
                     if (scenario.Key == "levitation") hero.SetAbility(AbilityID.Ab_Levitation, 1);
                     if (scenario.Key == "rope") Give(hero, "LazlulRope", 0);
 
+                    Item bag = null;
+                    if (scenario.Key == "packed" || scenario.Key == "unpacked") {
+                        bag = Give(hero, "RedBag", 0);
+                        var rope = Give(hero, "LazlulRope", 0);
+                        if (!hero.PutInBag(bag, rope) || (scenario.Key == "unpacked" && !hero.TakeFromBag(bag, rope))) {
+                            throw new InvalidOperationException("Failed to stage " + key);
+                        }
+                    }
                     hero.MoveToUp();
 
                     string field = hero.CurrentField == lower ? "lower" : hero.CurrentField == upper ? "upper" : "other";
                     string csharp = (field + "/" + hero.PosX + "/" + hero.PosY
                         + "/" + hero.HasMovement(ZRLib.Core.Movements.mkFly) + "/" + CarriedCount(hero, "LazlulRope")
-                        + "/" + (lower.FindCreature(8, 7) == hero) + "/" + (upper.FindCreature(11, 9) == hero))
+                        + "/" + (lower.FindCreature(8, 7) == hero) + "/" + (upper.FindCreature(11, 9) == hero)
+                        + (bag == null ? "" : "/" + bag.Contents.Count))
                         .ToLowerInvariant();
                     checks.Add(java == scenario.Value && csharp == scenario.Value
-                        ? DiffCheck.Pass(key, "Java+C# field/x/y/flying/rope count/source occupied/exit occupied: " + csharp)
+                        ? DiffCheck.Pass(key, "Java+C# field/x/y/flying/rope count/source occupied/exit occupied[/bag count]: " + csharp)
                         : DiffCheck.Fail(key, "Java " + java + " vs C# " + csharp + ", expected " + scenario.Value));
                     hero.CheckTile(false);
                     hero.LeaveField();
