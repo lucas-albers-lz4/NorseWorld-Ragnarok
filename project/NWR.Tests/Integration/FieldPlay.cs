@@ -64,6 +64,12 @@ namespace NWR.Tests.Integration
         internal static int Search(BSLib.ExtPoint start, int width, int height, int[] order,
             Func<int, int, bool> passable, Func<int, int, int> rank, out int best)
         {
+            return Search(start, width, height, order, (fromX, fromY, x, y) => passable(x, y), rank, out best);
+        }
+
+        internal static int Search(BSLib.ExtPoint start, int width, int height, int[] order,
+            Func<int, int, int, int, bool> canStep, Func<int, int, int> rank, out int best)
+        {
             var queue = new Queue<int>();
             var first = new int[width, height];
             queue.Enqueue(start.Y * width + start.X);
@@ -83,7 +89,7 @@ namespace NWR.Tests.Integration
                     foreach (int dir in order) {
                         int nx = x + Directions.Data[dir].DX, ny = y + Directions.Data[dir].DY;
                         if (nx < 0 || nx >= width || ny < 0 || ny >= height || first[nx, ny] != 0) continue;
-                        if (!passable(nx, ny)) continue;
+                        if (!canStep(x, y, nx, ny)) continue;
                         first[nx, ny] = first[x, y] == Directions.DtPlace ? dir : first[x, y];
                         queue.Enqueue(ny * width + nx);
                     }

@@ -22,6 +22,51 @@ namespace NWR.Tests.Integration
         private static readonly string Root = AppDomain.CurrentDomain.BaseDirectory;
 
         [Test]
+        public void OdinWalk_CrossesBesideAnEnemyBeforeFightingItInTheSameField()
+        {
+            const int x = 27, y = StaticData.FieldHeight - 1;
+            using (new SeededEngine(69)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                using (var game = Load()) {
+                    var hero = game.Player;
+                    int layer = GlobalVars.Layer_Midgard;
+                    var south = game.GetField(layer, 3, 3);
+                    var north = game.GetField(layer, 3, 2);
+                    // Two short paths north. The scout normally tries northeast first.
+                    for (int dx = 0; dx <= 1; dx++) {
+                        for (int dy = 0; dy <= 2; dy++) {
+                            var field = dy == 0 ? south : north;
+                            int ty = dy == 0 ? 0 : y + 1 - dy;
+                            Assert.IsNull(field.FindCreature(x + dx, ty));
+                            var tile = field.GetTile(x + dx, ty);
+                            tile.Background = PlaceID.pid_Grass;
+                            tile.Foreground = PlaceID.pid_Undefined;
+                        }
+                    }
+                    hero.TransferTo(layer, 3, 3, x, 0, StaticData.MapArea, true, false);
+                    var weed = game.AddCreatureEx(layer, 3, 2, x + 1, y, game.FindDataEntry("Retchweed").GUID);
+                    Assert.IsTrue(hero.IsEnemy(weed));
+                    int turn = hero.Turn, hp = weed.HPCur;
+                    OdinRoute.Walk(hero, north.GetLayerTileCoords(x + 1, y - 1));
+                    Assert.AreEqual(turn + 2, hero.Turn);
+                    Assert.AreSame(hero, north.FindCreature(x + 1, y - 1));
+                    Assert.AreSame(weed, north.FindCreature(x + 1, y));
+                    Assert.AreEqual(hp, weed.HPCur);
+
+                    // Target the occupied square from the original side. It must
+                    // remain reachable via a different crossing into this field.
+                    QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtSouthWest);
+                    QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtSouth);
+                    Assert.AreSame(hero, south.FindCreature(x, 0));
+                    OdinRoute.Walk(hero, north.GetLayerTileCoords(x + 1, y));
+                    Assert.AreEqual(CreatureState.Dead, weed.State);
+                    Assert.AreSame(hero, north.FindCreature(x + 1, y));
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
+        [Test]
         public void CavePickup_LeavesAnEmptyPocketAndReloadsTheWandAcrossTheBoundary()
         {
             const int x = 27, y = StaticData.FieldHeight - 1;

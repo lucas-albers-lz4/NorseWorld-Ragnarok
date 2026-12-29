@@ -71,7 +71,7 @@ namespace NWR.Tests.Integration
             throw new InvalidOperationException("Missing gate " + type);
         }
 
-        private static void Walk(Player hero, ExtPoint goal, string loot = null, bool protect = false,
+        internal static void Walk(Player hero, ExtPoint goal, string loot = null, bool protect = false,
             Func<int, int, int> fallback = null, bool saveSpeed = false, bool askPassage = false)
         {
             var layer = hero.CurrentField.Layer;
@@ -89,20 +89,28 @@ namespace NWR.Tests.Integration
                 }
                 var moves = hero.Movements;
                 int unused;
-                Func<int, int, bool> passable = (x, y) => {
+                Func<int, int, int, int, bool> canStep = (fromX, fromY, x, y) => {
                     var f = layer.GetField(x / W, y / H);
                     int tx = x % W, ty = y % H;
                     var tile = f.GetTile(tx, ty);
                     if (tile.BackBase == PlaceID.pid_Space || tile.ForeBase == PlaceID.pid_Vortex ||
                         tile.ForeBase == PlaceID.pid_VortexStrange || f.IsTrap(tx, ty)) return false;
                     var npc = (NWCreature)f.FindCreature(tx, ty);
+                    // MoveTo requests passage across a field edge, even from
+                    // enemies. Cross on a clear tile before engaging in melee.
+                    if (npc != null && (fromX / W != x / W || fromY / H != y / H)) return false;
+                    // While invisible, try to slip past an adjacent archmage
+                    // instead of spending repeated turns attacking it.
+                    if (npc != null && f == hero.CurrentField && f.LandID == GlobalVars.Land_DeepCaves &&
+                        npc.Entry.Sign == "Archmage" && hero.IsNear(npc.Location) &&
+                        hero.Effects.FindEffectByID(EffectID.eid_Invisibility) != null) return false;
                     return f.IsValidMove(tx, ty, moves) && (npc == null || hero.IsEnemy(npc) ||
                         (askPassage && f.LandID == GlobalVars.Land_Village));
                 };
-                int dir = FieldPlay.Search(here, layer.Width, layer.Height, FieldPlay.Order, passable,
+                int dir = FieldPlay.Search(here, layer.Width, layer.Height, FieldPlay.Order, canStep,
                     (x, y) => x == goal.X && y == goal.Y ? 0 : -1, out unused);
                 if (dir == Directions.DtNone && fallback != null) {
-                    dir = FieldPlay.Search(here, layer.Width, layer.Height, FieldPlay.Order, passable, fallback, out unused);
+                    dir = FieldPlay.Search(here, layer.Width, layer.Height, FieldPlay.Order, canStep, fallback, out unused);
                     if (dir == Directions.DtPlace) return;
                 }
                 // The Temple guardians can block an entire corridor.
