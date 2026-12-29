@@ -122,15 +122,20 @@ namespace NWR.Tests.Quests
                     x, y - 1, StaticData.MapArea, true, false);
                 Assert.AreSame(castle, player.CurrentField);
                 for (int i = 0; i < 40 && gymir.State != CreatureState.Dead; i++) {
-                    Assert.AreSame(gymir, castle.FindCreature(player.PosX, player.PosY + 1));
-                    game.DoPlayerAction(CreatureAction.caAttackMelee, Directions.DtSouth);
-                    game.ProcessGameStep();
+                    // Gymir can move between swings. Follow him and aim at his current tile.
+                    if (!player.IsNear(gymir.Location)) FieldPlay.Approach(game, gymir, 20);
+                    Assert.AreSame(castle, player.CurrentField);
+                    Assert.AreSame(gymir, castle.FindCreature(gymir.PosX, gymir.PosY));
+                    Act(game, CreatureAction.caAttackMelee,
+                        Directions.GetDirByCoords(player.PosX, player.PosY, gymir.PosX, gymir.PosY));
                 }
                 Assert.AreEqual(CreatureState.Dead, gymir.State);
                 Assert.AreEqual(CreatureState.Alive, player.State);
+                Assert.AreSame(player, gymir.LastAttacker);
                 Assert.AreSame(sword, castle.Items.FindByCLSID(id));
-                game.DoPlayerAction(CreatureAction.caMove, Directions.DtSouth);
-                game.ProcessGameStep();
+                Assert.IsTrue(player.IsNear(sword.Location));
+                Act(game, CreatureAction.caMove,
+                    Directions.GetDirByCoords(player.PosX, player.PosY, sword.PosX, sword.PosY));
                 Assert.AreEqual(sword.PosX, player.PosX);
                 Assert.AreEqual(sword.PosY, player.PosY);
                 game.DoPlayerAction(CreatureAction.caItemPickup, sword.UID);
