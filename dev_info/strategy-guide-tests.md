@@ -86,7 +86,23 @@ The guide says to defeat Uorik. Walking past him while invisible works in the re
 
 **LAND-14 and LAND-15** use the same entrance and real scroll commands. Each costs one turn and one supplied scroll. Stage knowledge of one of ten existing traps. Normal and blessed scrolls map every tile, but only blessing reveals the other nine traps. A curse clears the field visit flag and erases distant terrain memory. The previously discovered trap keeps its discovery flag, though the map requires remembered terrain to draw it. These terrain and discovery checks survive leaving, reloading outside and returning. Distant tiles in the neighboring field stay unknown. [Java v0.11](fixtures/ab/README.txt) agrees on direct use. With Confusion supplied, a normal scroll still maps the current field in C#. The guide describes a random map. The test measures memory flags, leaving the confused display and the separate learned skill open.
 
-**TRAP-05** stages death in a forest and calls the same ghost creation method as the death window. The [regression](../project/NWR.Tests/Serialization/GhostsListStreamTests.cs) loads the saved ghost list before generating a second world. A named ghost appears at full HP without gear. All three original slot files remain unchanged. Separate processes showed 29 forest actors without a list and 30 with one ghost. Saving and reloading this second world loses the actor’s ghost flag on both the old and corrected builds. See [#113](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/113). The standalone Ghost creature in the catalog is a separate case.
+**GOD-21 and GOD-22** test the timing claims on pp. 28–29, 44, 56 and 59. [BattleTimingTests](../project/NWR.Tests/Quests/BattleTimingTests.cs) starts from slot 8 with seed 58 and uses seed 59 for the horn and combat. The horn action counts as battle turn one. Reload after that action and again after the outcome. Waiting one more turn produces no repeat.
+
+| Hero and action | First damage | Result and surviving named combatants |
+| --- | ---: | --- |
+| Village, personally sound Gjall | 1 | Victory on 37. Heimdall, Thor, Tyr and Freyr |
+| Village, let Heimdall take Gjall after Odin and Thor accept their gifts | 1 | Victory on 43. All five defenders |
+| Village, read Time Stop before sounding | 1 | Victory on 36. Heimdall, Thor, Freyr and Odin |
+| Vigrid, personally sound Gjall | 1 | Defeat on 37. Jormungand, Garm and Surtr |
+| Vigrid, arrive with Time Stop and sound Gjall | 21 | Defeat on 58. Jormungand and Garm |
+
+The test supplies Gjall. The delivery branch places recipients nearby and supplies Gungnir and Mjollnir. Only delivery completes the horn quest. The timed branches spend a normal scroll and one turn in the village, leaving 21 ticks. The Vigrid branches stage travel and protect the hero. On Vigrid, all ten fighters stay at full HP with zero turns until expiry. From the village, fighting continues during Time Stop. Later random draws differ, so these results cannot establish that one route wins more often. The guide’s estimate of 80 turns to deliver items is unsafe here.
+
+**Valhalla exception.** In a separate protected C# probe, all ten Vigrid combatants still had zero turns and full HP on battle turn 111 while the hero waited in Valhalla without Time Stop. [Java and C#](fixtures/ab/README.txt) agree on a one-wait control. The intended behavior needs a decision in [#115](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/115).
+
+**TRAP-05** stages death in a forest and calls the same ghost creation method as the death window. The [regression](../project/NWR.Tests/Serialization/GhostsListStreamTests.cs) loads the saved ghost list before generating a second world. A named ghost appears at full HP without gear. All three original slot files remain unchanged. Separate processes showed 29 forest actors without a list and 30 with one ghost. The standalone Ghost creature in the catalog is a separate case.
+
+**TRAP-06 and TRAP-07** cover [#113](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/113). Load two same-name Vikings from a legacy ghost list, generate a world, add an ordinary lookalike and reload the new slot. Killing the ghosts in either order removes only the matching entries. Only the ordinary Viking leaves a body. A replacement at the same tile survives. A missing or unmigrated list cannot cause an unrelated deletion. Empty, repeated and truncated identities leave the damaged file intact on shutdown. See [format limits](test-harness.txt).
 
 [The Bazaar route](../project/NWR.Tests/Integration/BazaarTests.cs) stages travel to an unowned scroll of enchantment in Gods Fortress, then to a shop in the Bazaar. The original 1,000 coins cannot buy an Eye. Selling the scroll for 3,750 covers all three Eyes at 1,200 each. The test checks the shop floor, both purses, debt and ownership again after reload. It ends before entering the halls.
 

@@ -5,7 +5,7 @@ The immediate goal is to catch broken mechanics before the UI changes. See [game
 ```sh
 python3 dev_info/validate_gameplay.py --compact --fixtures QuestValidationTests WorldStateTests
 python3 dev_info/validate_gameplay.py --compact --fixtures SacrificeRouteTests VidurRouteTests EitriRouteTests ShopTests BazaarTests RechargingTests QuestAcquisitionTests
-python3 dev_info/validate_gameplay.py --compact --fixtures CombinedDeliveryTests RagnarokOutcomeTests PursuitTests
+python3 dev_info/validate_gameplay.py --compact --fixtures CombinedDeliveryTests BattleTimingTests RagnarokOutcomeTests PursuitTests
 python3 dev_info/validate_gameplay.py --compact --fixtures TravelTests OldmanDemonBaneTests ArtifactRouteTests
 ./dev_info/fetch-java-dist.sh                 # once per checkout for the full suite
 python3 dev_info/validate_gameplay.py --compact --all-heroes
@@ -557,6 +557,22 @@ The private driver used sight and memory for Oldman. It still used a selected wo
 
 **Full integration.** The corrected build passed 296 engine tests, 19 scenarios, ten SDL routes and 123 linked guide methods. Java v0.11 passed 116 comparisons including 14 known differences. Fuzz passed 1,000 sequences at seed 15 and 100 at seed 10033.
 
+### Wave 34 • Svein finds both herbs by sight
+
+**Assisted victory on turn 2,978.** From the same turn-zero save on seed 69, Svein spotted the forest herb on 653 and the Temple hole on 1,859. He recovered the ship on 2,292. The driver steered west toward the south bank of Vid River field (3,7), checking visibility on each step. On 2,420 Svein saw a Strange Herb at (59,15) from (60,11). He ate it on 2,426 and satiety rose from 1,344 to 2,999.
+
+Odin accepted Gungnir on 2,598. Blessed Time Stop left 119 ticks on 2,909. DemonBane killed Aspenth on 2,930. Svein took Gjall afloat on 2,932 and sounded it in the village on 2,935. Odin and Tyr fell. Svein finished with 70 HP, 36 Strength, 2,447 satiety and 3,780 coins. A fresh load retained the completed delivery, horn and 50 ticks of Time Stop. The next wait emitted no second outcome.
+
+The driver used no wishes, supplied items or checkpoint restarts. It still knew the river field and search direction, shop locations and schedule, hazards and hidden terrain, fortress stock, ship location and targets. It scripted dialogue, sacrifices, travel and combat. The first replay matched 72 of Wave 33’s 108 save components.
+
+**Final battle timing.** [GOD-21 and GOD-22](strategy-guide-tests.md) check five staged battles through reload. From the village, both personal use and delivery start combat immediately. On Vigrid, Time Stop delays the first damage until expiry. Waiting in Valhalla can stall the adjacent battle even without the scroll. See [#115](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/115).
+
+**Ghosts and escorts.** [TRAP-06 and TRAP-07](strategy-guide-tests.md) verify identity through reload, list changes, death and malformed lists. [RGT 1.25 and RGL 1.1](test-harness.txt) apply to ghost worlds and populated lists. An independent probe retained the ghost through lycanthropy, a delivery after Odin’s death and Bifrost collapse. The first southeast wedge order now sends the guard to (33,9), as does the repeated order. The test checks all eight wedge directions, a chain after reload and no free movement. A separate four-member probe checked all 32 formation and direction combinations.
+
+**Smithy credit [#116](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/116).** The first SDL shops run saved both doors open on turn 39 with the IronShield equipped and 300 coins outstanding. The smith had stepped west. In a separate test, reloading the same unpaid pack purchase and equipping the shield with seed 0 kept the smith still and both doors closed. Seed 7 moved him east and opened both. The debt stayed at 300. A direct trader step west also reopened both doors. Payment with the shield in the pack cleared the debt and opened both doors. The test and trading rules are unchanged.
+
+**Integration.** The tested build replayed the river route with an identical log and 108 of 108 matching save components. All 301 engine tests, 19 scenarios, 127 linked guide methods and 117 Java v0.11 comparisons passed, including 14 known differences. Fuzz passed 1,000 sequences at seed 15 and 100 at seed 10034. Nine of ten SDL routes passed initially. The same build passed all ten on a GUI-only rerun. The intermittent smithy check remains open.
+
 ### Immediate Traveling on six more starts
 
 A separate private probe used one fresh SDL start per class from the preceding integration run. All six met Oldman. Five earned DemonBane. The Sage died to a bandit before the reward and the Alchemist died to a ranger afterward. The Woodsman found no affordable Traveling within 600 village actions.
@@ -847,8 +863,8 @@ The four unfinished handlers and passive mana recovery are tracked in [#91](http
 
 ## Next milestones
 
-1. Replace the fixed shopping itinerary with decisions based on observed prices and returning visits. Look for the river herb by sight. Track the food budget through the Temple and ship recovery.
+1. Replace the fixed shopping itinerary with decisions based on observed prices and returning visits. Try returning after a useful village action when an offer is missing. Expand the herb search beyond the supplied river field and track the food budget.
 2. Compare longbow and crossbow tactics against archers. On the two failed arrow searches record stack sizes, prices, seller location and eligibility before varying the minimum purchase of 12. Check the Ellegiant's boulder and Slinn's luck penalty on monster ray paths.
-3. Compare remote and local battle timing with and without Time Stop in [G05](guide-coverage.md). For the Armory route, earn the access gear and reach the Great Caves scroll on foot.
+3. Compare upward and downward escapes after losing a staircase in [G06](guide-coverage.md). For the Armory route, earn the access gear and reach the Great Caves scroll on foot.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.

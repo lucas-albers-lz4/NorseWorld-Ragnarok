@@ -27,7 +27,7 @@ The source is Boyd and Vawter’s *Ragnarok Strategy Guide*. Use printed pages t
 
 ## Test groups
 
-Continue with G05 unless a more urgent case fits the current route. G01–G24 correspond to the issue checklist. The last column points to related cases or tickets to inspect first. Those references may cover only the control. Add new groups as the chapter review uncovers them.
+Continue with G06 unless a more urgent case fits the current route. G01–G24 correspond to the issue checklist. The last column points to related cases or tickets to inspect first. Those references may cover only the control. Add new groups as the chapter review uncovers them.
 
 ### Progression and irreversible outcomes
 
@@ -37,8 +37,8 @@ Continue with G05 unless a more urgent case fits the current route. G01–G24 co
 | G02 | 41, 57 | **Balder and Thokk.** Keep the soul ring on through a second kill versus taking it off. Check which soul survives and whether Hela can still accept the ring. | Verified | [GOD-01 and GOD-16](strategy-guide-tests.md). Removing the ring before killing the rat frees Balder. Removing it afterward preserves the rat soul and Hela refuses. Both states survive reload. |
 | G03 | 43, 57–59 | **Quest items in a red bag.** Extend the existing packed hammer control to the horn, spear, arm, sword and occupied soul ring. Unpack each near its recipient and verify one transfer, including after a reload. | Verified | [GOD-18](strategy-guide-tests.md) and loose control GOD-10. Each recipient waits until the gift leaves the bag. All six deliveries persist, including Thokk’s soul. See the [earned hammer](../project/NWR.Tests/Quests/QuestAcquisitionTests.cs) and [Java spear](fixtures/ab/README.txt). |
 | G04 | 58 | **Tyr’s arm.** Walk into Nidavellir from the previous field. Compare revealing the staircase with Cartography and finding it without the scroll. Track the guards, anvil exchange and return. | Verified | [GOD-19 and GOD-20](strategy-guide-tests.md) enter from the north. Invisibility lets the hero pass Uorik twice while Ethereality allows passage through the wall. Removing the ring on the stairs proved fatal. GOD-06 covers the separate Tyr hand-in. |
-| G05 | 54–59 | **Final battle timing.** Vary the order of sounding Gjall, entering Vigrid and offering items. Measure the actual onset of fighting, including while away and under Time Stop. Check one terminal result. Treat the guide’s approximate timing as a hypothesis. | Planned | GOD-09, GOD-10, GOD-21, GOD-22 |
-| G06 | 43, 64 | **Destroyed stairs.** Remove a stair in an isolated save. Compare escape up and down using a pick, tunneling, levitation or rope. Check the return link, party and inventory after crossing. | Planned | TRAP-03 |
+| G05 | 28–29, 44, 54–59 | **Final battle timing.** Vary entry, deliveries and the location of the hero during Time Stop. Check first damage and a single terminal event. | Decision needed | [GOD-21 and GOD-22](strategy-guide-tests.md) show immediate damage from Midgard and a local pause on Vigrid. The guide’s approximate 80 turns are no guarantee. Waiting in Valhalla stalls Vigrid even without Time Stop in [both engines](fixtures/ab/README.txt). See [#115](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/115). |
+| G06 | 39, 43–44, 47, 64 | **Destroyed stairs.** Remove a stair in an isolated save. Compare escape up and down using a pick, tunneling, levitation or rope. Check the return link, party and inventory after crossing. | Planned | TRAP-08 and TRAP-09. TRAP-03 covers an occupied stair. GOD-04 uses the original Temple exit. |
 | G07 | 27, 48 | **Switch Bodies.** Compare a stronger target, a weaker target and an empty field. Check identities, equipment, companions and XP. Distinguish this from drinking a Transformation potion. | Planned | FORM-03 |
 | G08 | 8, 43 | **Nymph theft.** Compare loose, worn and bagged valuables before a theft. Follow the thief across relocation, reload, then recover the item. Count owners and worn bonuses. | Planned | ITEM-03 |
 
@@ -66,7 +66,7 @@ Continue with G05 unless a more urgent case fits the current route. G01–G24 co
 | G21 | 31, 58 | **Cartography.** Compare normal, blessed and cursed scrolls. Check known terrain and trap visibility independently across field transitions. | Verified | [LAND-14 and LAND-15](strategy-guide-tests.md) and [Java](fixtures/ab/README.txt). Only blessing reveals hidden traps. A curse erases distant terrain memory but preserves discovery flags. In C# a confused reader still maps this field. |
 | G22 | 34, 47–48 | **Borrowed abilities.** Compare a learned skill with one supplied by a creature form. Restore the hero and test each source independently. | Verified | [SKILL-05 and FORM-03](guide-cases.md). Crush damaged a rat after reload. Restoration removed Crush. Learned Diagnosis still reported HP. Each skill cost one turn and no MP. |
 | G23 | 52, 60–61 | **Artifact access.** Use fixed seeds for the Crypt, Wasteland, Slaeter’s Sea and Chaos. Record uniqueness, safe approach and an actual escape carrying the artifact. | Planned | LOST-04, LAND-10 to LAND-12 |
-| G24 | 62–64 | **Recovery and isolation.** Compare free and occupied hands when grabbed or trapped. Run a ghost level separately from a clean world and verify the original save stays intact. | Planned | TRAP-04 remains open. TRAP-05 verifies the original slot after a forest ghost appears in a new game. TRAP-06 tracks a distinct [world reload defect](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/113). |
+| G24 | 62–64 | **Recovery and isolation.** Compare free and occupied hands when grabbed or trapped. Run a ghost level separately from a clean world and verify the original save stays intact. | Planned | TRAP-04 remains open. [TRAP-05 to TRAP-07](strategy-guide-tests.md) cover generation, reload, removal, malformed lists and the untouched starting slot. See [save compatibility](test-harness.txt). |
 
 ## Chapter review
 
@@ -79,10 +79,10 @@ The initial inventory covers named lists. Review prose, numerical tables, footno
 | 27–41 | Track blessing, curses, confusion, use costs, targeting, self-hits, cancellation and combinations across magic items. Include the cancellation targets on p. 35 and wish exceptions on p. 37. | G07, G17–G21, WISH-01 to WISH-04 | Unreviewed |
 | 42–45 | Check tools, ownership, crafted figures, containers, quest exceptions and breakage. | GOD-18, G03, G06, G12, G14–G16 | Unreviewed |
 | 46–52 | Compare profession progression, innate vs learned powers, ability sources, training, XP and shop tactics. | G14, G19, G22, CLASS-02, CLASS-03, BUILD-04 | Unreviewed |
-| 53–56 | Test travel restrictions, demons, bridge collapse, protections and return routes. | LAND-02 to LAND-08, LAND-13 | Unreviewed |
+| 53–56 | Test travel restrictions, demons, bridge collapse, protections and return routes. | LAND-02 to LAND-08, LAND-13, G05 and #115 | Unreviewed |
 | 57–59 | Trace all six deliveries from acquisition to hand-in. Check refusal, alternative paths, order, ally deaths, journal persistence, victory and defeat. | G01–G05, GOD-01 to GOD-22 | Unreviewed |
 | 60–61 | Check artifact selection, duplicates, access, extraction and safe return across world seeds. | G23 | Unreviewed |
-| 62–64 | Compare cures, timing, transformations, fatal transitions, ghost levels and recovery from traps. | G06, G09, G10, G24, CURE-01 to CURE-08 | Unreviewed |
+| 62–64 | Compare cures, timing, transformations, fatal transitions, ghost levels and recovery from traps. | G06, G09, G10, G24, CURE-01 to CURE-08, TRAP-04 to TRAP-09 | Unreviewed |
 
 ### Spell outcomes
 
@@ -498,7 +498,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 28 | Extinction | `Scroll_Extinction` | Planned | G20 |
 | 28 | Identification | `Scroll_Identification` | Unreviewed | — |
 | 28 | Knowledge | `Scroll_Knowledge` | Unreviewed | SKILL-04 |
-| 28 | Time stop | `Scroll_TimeStop` | Planned | G05 |
+| 28–29 | Time stop | `Scroll_TimeStop` | Planned | GOD-22 covers normal expiry and remote combat. TimeStopTests checks the Valhalla gate. Compare curses, nonhuman readers and excluded lands separately. |
 | 29 | Summoning | `Scroll_Summoning` | Unreviewed | — |
 | 29 | Recharging | `Scroll_Recharging` | Unreviewed | WAND-03 to WAND-07 |
 | 29 | Pure evil | `Scroll_PureEvil` | Unreviewed | — |
@@ -633,7 +633,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 43 | Lodestone | `Lodestone` | Unreviewed | — |
 | 44 | Grappling hook | `GrapplingHook` | Unreviewed | TRAP-01 |
 | 44 | Diamond needle | `DiamondNeedle` | Unreviewed | — |
-| 44 | Gjall | `Gjall` | Unreviewed | GOD-08 to GOD-10, GOD-18 |
+| 44 | Gjall | `Gjall` | Decision needed | GOD-08 to GOD-10, GOD-18 and GOD-21 to GOD-22. Heimdall also starts the fight immediately. See G05 and #115 for Valhalla. |
 | 44 | Stylus | `Stylus` | Unreviewed | SHOP-03, BUILD-03 |
 | 44 | Origami figures | Check name | Planned | G16 |
 | 44 | Cubes | `BlueCube`, `GreyCube`, `OrangeCube` | Unreviewed | — |
@@ -697,7 +697,7 @@ These entries have no candidate in the initial heading lists. Search prose, alte
 | 41, 57 | `Balder` | GOD-01 and GOD-16 check his presence in Asgard after an offer to Hela. His role in the final battle needs a separate check. |
 | 57, 59 | `Agnar`, `Haddingr`, `Ketill`, `Norseman`, `Odin` | The guide describes three captive adventurers. GOD-04, GOD-05, GOD-14 and GOD-15 connect their C# identities to sacrifices, recruitment and the spear hand-in. Recruitment after release is distinct from long-term escort survival. |
 | 57 | `Amulet_Infravision` | The guide places this amulet beside the rope at the Temple entrance. SPELL-06 picks it up and compares Guardian visibility with the spell. Both leave the observed range unchanged. See #91. |
-| 43, 57–59 | `Freyr`, `Heimdall`, `Thor`, `Tyr` | GOD-10 and GOD-18 compare Mimming, Gjall, Mjollnir and the arm in loose inventory and a red bag. Check travel, battle skills and each god’s survival separately. |
+| 43, 57–59 | `Freyr`, `Heimdall`, `Thor`, `Tyr` | GOD-10 and GOD-18 compare Mimming, Gjall, Mjollnir and the arm in loose inventory and a red bag. GOD-21 and GOD-22 record survivors after the horn. Check individual combat skills and travel separately. |
 | 30, 42–43, 58 | `PlatinumAnvil` | The enchanted anvil in the guide corresponds to this item. ITEM-05 checks the weight change. GOD-06 and GOD-19 trace a purchased anvil through enchantment and Eitri’s exchange. |
 
 ### Items
@@ -715,6 +715,7 @@ These comparisons cover particular uses of each [effect](fixtures/catalogs/effec
 | ID | Effect | Observed comparison |
 |---|---|---|
 | 3 | `eid_Invulnerable` | FOE-09 and FOE-10 cover direct and adjacent Crush, expiry and Second Life. LAND-08 compares one tick with two. |
+| 80 | `eid_TimeStop` | GOD-22 checks consumption, persistence and expiry. A village reader does not pause Vigrid. See G05. |
 | 82 | `eid_TrapGeneration` | LAND-13 covers the last Grynr pit, a second replacement, two ways to reveal the pit and the final Eye cost. |
 | 92 | `eid_Transformation` | FORM-03 and FORM-11 compare a dose from the pack with one on the restricted hero’s tile. Each consumes a turn and leaves a vial. |
 | 105 | `eid_Restoration` | FORM-10 spends one charge after multiple changes. Manual pickup is required even after reload. |
@@ -723,6 +724,7 @@ These comparisons cover particular uses of each [effect](fixtures/catalogs/effec
 | 125 | `eid_DrawLife` | SPELL-04 checks current and maximum HP at targeting and after a hit. See #91. |
 | 126 | `eid_Infravision` | SPELL-06 checks three Guardians against the spell and amulet with the same field of view. See #91. |
 | 149 | `eid_Hillgiant_Crush` | SKILL-05 checks the hero’s borrowed attack. FOE-09 and FOE-10 check the [protection rule](gameplay-rules.md) for an enemy attack. |
+| 201 | `eid_GjallUse` | GOD-09 and GOD-21 distinguish using the horn personally from completing the quest. Both trigger the battle. |
 
 ### Remaining effect review
 

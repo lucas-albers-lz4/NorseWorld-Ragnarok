@@ -431,10 +431,24 @@ spear, the original item. These probes omit
 dialogue selection, stale choices, combat, travel, world turns and
 save/load. The C# route fixtures cover those operations separately.
 
+Gjall and Time Stop (#115)
+--------------------------
+Use flat fields in Midgard, Vigrid and Valhalla, a Viking with 10,000 HP,
+a supplied horn and three ticks of Time Stop. C# uses seed 69. Compare
+turn counters independently of placement rolls. Direct horn use starts
+Ragnarok and retains the horn before any world tick. On a Midgard wait
+the local Orc stays still while Loki takes turns in Vigrid. Place the
+hero in Vigrid. Loki pauses on the second wait and acts on the third,
+when the effect expires. Place the hero in Valhalla. On the fourth wait,
+Loki remains alive without taking another turn. Both engines agree.
+This probe runs last because it initializes the active player. It omits
+the scroll roll, travel costs and combat outcome. BattleTimingTests
+covers actual scroll consumption, waiting and outcomes in C#.
+
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 116 checks. The 14 known differences
+fresh private report with all 117 checks. The 14 known differences
 cover two language files, two worn ring cases, invalid Wishing quantity
 input, Hastening decay on two targets, two starter wand kits, Confusion
 expiry, automatic movement into space, last-pit recovery and both
