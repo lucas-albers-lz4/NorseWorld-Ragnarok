@@ -191,11 +191,22 @@ answer to the item prompt. Each removal and equip takes its own turn.
 Slot 10 records the paid armor before leaving the shop. Check the merchant,
 remaining stock of that type on the tile, body part and player snapshot
 on reload. If WeirdFume is in Oldman's field and base ToHit cannot beat
-twice its armor, reserve 180 coins for a missing longbow and 230 for
-missing arrows. Seek stacks of at least 12 arrows. Each purchase search
-allows 180 actions including restocking waits. Slot 11 records the meeting.
-Fight other enemies before switching to the bow. Each shot logs HP and
-state at impact, then the world takes its turn. Slot 12 records the reward.
+twice its armor, the driver plans a ranged attack. Fight other enemies
+first. Slot 11 records the meeting and slot 12 records the reward.
+
+With no bow, an empty fire wand and a normal Recharging scroll, spend
+the bow budget on armor. Try another upgrade with 300 or more coins,
+wear Agility if available and use the scroll on the wand. Approach to
+within two tiles and check the full four-tile firing lane for allies.
+The test answers the item and direction prompts.
+
+Otherwise reserve 180 coins for a missing longbow and 230 for missing
+arrows. Seek stacks of at least 12. Each purchase search allows 180
+actions including restocking waits. If arrows run out, use a normal
+Strength potion below strength 18 when available. Retrieve accessible
+arrows and equip them again. The log records HP and state at impact
+before the world tick. A living enemy can leave the field, so check
+the actual death before attributing a kill.
 
 Inside a private game directory, these commands run a single action for
 the class in slot 0 or inspect a player save.
