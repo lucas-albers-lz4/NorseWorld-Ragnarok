@@ -7,12 +7,144 @@ using NWR.Game;
 using NWR.Game.Types;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
+using NWR.Tests.Quests;
+using ZRLib.Core;
 
 namespace NWR.Tests.Effects
 {
     [TestFixture]
     public class ProwlingEffectsTests
     {
+        // Guide pp. 62–63. Stage the infection, XP marker and blessing. The
+        // late drink requires walking back to recover the actual starting cure.
+        [Test]
+        public void CuringBeforeAndAfterTransformation_OnlyBlessedPreventsRelapseAfterReload()
+        {
+            foreach (bool transformed in new[] { false, true }) {
+                CheckLycanthropyCure(transformed, blessed: false);
+                CheckLycanthropyCure(transformed, blessed: true);
+            }
+        }
+
+        private static void CheckLycanthropyCure(bool transformed, bool blessed)
+        {
+            const int slot = SaveLoadScenarios.TestSlot;
+            SaveLoadScenarios.CopyFixtureToSlot(FindRepoRoot(), "slot8", slot);
+            using (new SeededEngine(58)) {
+                int turn;
+                BSLib.ExtPoint start;
+                using (var game = TravelTests.Load()) {
+                    var hero = game.Player;
+                    start = hero.Location;
+                    hero.Experience = 37;
+                    var cure = hero.FindItem("Potion_Curing");
+                    Assert.IsNotNull(cure);
+                    Assert.AreEqual(ItemState.is_Normal, cure.State);
+                    if (blessed) cure.State = ItemState.is_Blessed;
+                    hero.UseEffect(EffectID.eid_Lycanthropy, null, InvokeMode.im_Use, null);
+                    Assert.AreEqual(EffectAction.ea_RandomTurn, hero.Effects.FindEffectByID(EffectID.eid_Lycanthropy).Action);
+                    Assert.AreEqual("Mace", hero.PrimaryWeapon.Entry.Sign);
+                    Assert.IsNull(hero.FindItem("Vial"));
+                    FieldPlay.RequireControl(game);
+
+                    if (transformed) RecoverStartingCure(game);
+
+                    Assert.IsNotNull(hero.Effects.FindEffectByID(EffectID.eid_Lycanthropy));
+                    turn = hero.Turn + 1;
+                    game.DoPlayerAction(CreatureAction.caItemUse, cure.UID);
+                    game.ProcessGameStep();
+                    CheckCureResult(game, start, turn, transformed, blessed);
+                    game.SaveGame(slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = TravelTests.Load()) {
+                    CheckCureResult(game, start, turn, transformed, blessed);
+                    var ring = QuestValidationTests.RequireQuest(game, GlobalVars.iid_SoulTrapping_Ring);
+                    Assert.AreEqual(GlobalVars.cid_Hela, ring.DeityID);
+                    Assert.AreEqual(transformed ? QuestItemState.None : QuestItemState.Founded, ring.Stage);
+                    Assert.IsFalse(ring.IsComplete);
+
+                    // A remaining infection must still be able to trigger.
+                    using (new SeededEngine(14)) TestWorld.RunTurns(game, 1);
+                    Assert.AreEqual(!blessed, game.Player.Prowling);
+                    Assert.AreEqual(blessed ? TurnState.Wait : TurnState.Skip, game.TurnState);
+                    Assert.AreEqual(blessed ? GlobalVars.cid_Viking : GlobalVars.cid_Werewolf, game.Player.CLSID);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
+        private static void RecoverStartingCure(NWGameSpace game)
+        {
+            var hero = game.Player;
+            var start = hero.Location;
+            var cure = hero.FindItem("Potion_Curing");
+            int turn = hero.Turn;
+
+            // Seed the infection roll, then shorten only the forced interval.
+            using (new SeededEngine(14)) TestWorld.RunTurns(game, 1);
+            Assert.AreEqual(GlobalVars.cid_Werewolf, hero.CLSID);
+            Assert.IsTrue(hero.Prowling);
+            Assert.AreEqual(TurnState.Skip, game.TurnState);
+            Assert.AreEqual(0, hero.Items.Count);
+            Assert.AreEqual(start, cure.Location);
+            Assert.GreaterOrEqual(hero.CurrentField.Items.IndexOf(cure), 0);
+            hero.Effects.FindEffectByID(EffectID.eid_Prowling).Duration = 1;
+            game.ProcessGameStep();
+            Assert.AreEqual(TurnState.Done, game.TurnState);
+            game.ProcessGameStep();
+            FieldPlay.RequireControl(game);
+            Assert.AreEqual(GlobalVars.cid_Viking, hero.CLSID);
+            Assert.IsFalse(hero.Prowling);
+            Assert.AreEqual(0, hero.Items.Count);
+
+            Assert.AreEqual(turn + 2, hero.Turn);
+            int dir = Directions.GetDirByCoords(hero.PosX, hero.PosY, start.X, start.Y);
+            game.DoPlayerAction(CreatureAction.caMove, dir);
+            game.ProcessGameStep();
+            FieldPlay.RequireControl(game);
+            Assert.AreEqual(turn + 3, hero.Turn);
+            Assert.AreEqual(start, hero.Location);
+            game.DoPlayerAction(CreatureAction.caItemPickup, cure.UID);
+            game.ProcessGameStep();
+            FieldPlay.RequireControl(game);
+            Assert.AreEqual(turn + 4, hero.Turn);
+            Assert.AreSame(cure, hero.FindItem("Potion_Curing"));
+            Assert.AreEqual(-1, hero.CurrentField.Items.IndexOf(cure));
+        }
+
+        private static void CheckCureResult(NWGameSpace game, BSLib.ExtPoint start, int turn, bool transformed, bool blessed)
+        {
+            var hero = game.Player;
+            FieldPlay.RequireSurvival(hero, turn);
+            FieldPlay.RequireControl(game);
+            Assert.AreEqual(turn, hero.Turn);
+            Assert.AreEqual(start, hero.Location);
+            Assert.AreEqual(37, hero.Experience);
+            Assert.AreEqual(GlobalVars.cid_Viking, hero.CLSID);
+            Assert.IsFalse(hero.Prowling);
+            Assert.AreEqual(!blessed, hero.Effects.FindEffectByID(EffectID.eid_Lycanthropy) != null);
+            Assert.IsNull(hero.FindItem("Potion_Curing"));
+            Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Vial"));
+            Assert.AreEqual(transformed ? 1 : 6, hero.Items.Count);
+            Assert.AreEqual(transformed ? null : "Mace", hero.PrimaryWeapon?.Entry.Sign);
+            foreach (string sign in new[] { "Mace", "LeatherArmor", "Ring_SoulTrapping" }) {
+                if (!transformed) Assert.IsTrue(hero.FindItem(sign).InUse, sign);
+                int dropped = 0;
+                var items = hero.CurrentField.Items;
+                for (int i = 0; i < items.Count; i++) {
+                    if (items[i].Entry.Sign != sign || !items[i].Location.Equals(start)) continue;
+                    Assert.IsFalse(items[i].InUse, sign);
+                    dropped += items[i].Count;
+                }
+                Assert.AreEqual(transformed ? 1 : 0, dropped, sign);
+            }
+            var quest = QuestValidationTests.RequireQuest(game, GlobalVars.iid_Gungnir);
+            Assert.AreEqual(GlobalVars.cid_Odin, quest.DeityID);
+            Assert.AreEqual(QuestItemState.None, quest.Stage);
+            Assert.IsFalse(quest.IsComplete);
+        }
+
         [Test]
         public void ProwlingExpiresInAnotherField_PreservesOccupantAndSingleRegistration()
         {
