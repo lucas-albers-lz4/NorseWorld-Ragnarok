@@ -315,6 +315,40 @@ namespace NWR.Tests.Integration.Scenarios
                 "start/0/0/0/0>recruited/1/1/0/0>dropped/0/0/1/0>sacrificed/0/0/1/0>sacrificed/0/0/1/0");
             CompareTemple(stdout, game, checks, "kill-then-release", "RKSR",
                 "start/0/0/0/0>recruited/1/1/0/0>dropped/0/0/1/0>sacrificed/0/0/1/0>recruited/0/0/1/0");
+
+            CompareStarterWands(stdout, game, checks, "Conjurer", 2, 3);
+            CompareStarterWands(stdout, game, checks, "Sage", 3, 5);
+        }
+
+        private static void CompareStarterWands(string stdout, NWGameSpace game, List<DiffCheck> checks,
+                                                string role, int minCount, int maxCount)
+        {
+            string key = "starter-wands:" + role;
+            string java = ParseStrKV(stdout, key);
+            string[] javaWands = java.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
+            bool javaEmpty = Array.TrueForAll(javaWands, wand => wand.EndsWith(":0", StringComparison.Ordinal));
+
+            var csWands = new List<string>();
+            bool csCharged = true;
+            using (new SeededEngine(97))
+            using (var hero = new Player(game, null)) {
+                hero.InitEx(GlobalVars.nwrDB.FindEntryBySign(role).GUID, true, false);
+                for (int i = 0; i < hero.Items.Count; i++) {
+                    Item wand = hero.Items[i];
+                    if (wand.Kind != ItemKind.ik_Wand || wand.Entry.Meta) continue;
+                    var range = wand.Entry.BonusRange;
+                    csCharged &= wand.Bonus > 0 && wand.Bonus >= range.Min && wand.Bonus <= range.Max;
+                    csWands.Add(wand.Entry.Sign + ":" + wand.Bonus + "[" + range.Min + "-" + range.Max + "]");
+                }
+            }
+
+            string detail = "Java " + java + " vs C# " + string.Join(",", csWands);
+            bool validCounts = javaWands.Length >= minCount && javaWands.Length <= maxCount
+                && csWands.Count >= minCount && csWands.Count <= maxCount;
+            checks.Add(validCounts && javaEmpty && csCharged
+                ? DiffCheck.Pass(key, "KNOWN_DIFF random starter wand charges, " + detail)
+                : DiffCheck.Fail(key, detail + ", expected " + minCount + "-" + maxCount
+                    + " wands per kit with zero charges in Java and positive in-range charges in C#"));
         }
 
         private static void CompareTemple(string stdout, NWGameSpace game, List<DiffCheck> checks,

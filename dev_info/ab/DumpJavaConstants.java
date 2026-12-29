@@ -9,6 +9,7 @@ import nwr.core.types.AttackKind;
 import nwr.core.types.CreatureState;
 import nwr.core.types.DamageKind;
 import nwr.core.types.PlaceID;
+import nwr.core.types.ItemKind;
 import nwr.core.types.ItemState;
 import nwr.core.types.QuestItemState;
 import nwr.core.types.VolatileState;
@@ -142,6 +143,24 @@ public class DumpJavaConstants {
                 "amulet of Sertrud Eye", "Mjollnir", "unknown wishing test item"));
         System.out.println("wish:multiword-quantity=" + wish(wishGame, false, "3 green lump"));
         System.out.println("wish:invalid-multiword-quantity=" + wish(wishGame, false, "3 green unknown"));
+
+        // Java v0.11 enables developer inventory by default.
+        GlobalVars.Debug_DevMode = false;
+        for (String role : new String[] { "Conjurer", "Sage" }) {
+            System.out.println("starter-wands:" + role + "=" + starterWands(wishGame, role));
+        }
+    }
+
+    private static String starterWands(NWGameSpace game, String role) {
+        Player hero = new Player(game, null);
+        hero.initEx(GlobalVars.nwrBase.findEntryBySign(role).GUID, true, false);
+        java.util.StringJoiner trace = new java.util.StringJoiner(",");
+        for (int i = 0; i < hero.getItems().getCount(); i++) {
+            Item wand = hero.getItems().getItem(i);
+            if (wand.getEntry().ItmKind == ItemKind.ik_Wand && !wand.getEntry().isMeta())
+                trace.add(wand.getEntry().Sign + ":" + wand.Bonus);
+        }
+        return trace.toString();
     }
 
     private static String temple(NWGameSpace game, String choices, boolean deliver) throws ReflectiveOperationException {

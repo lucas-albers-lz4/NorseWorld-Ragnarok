@@ -287,6 +287,14 @@ and clears his original tile. His DisplacementRay resistance stays at
 targeting, generated castle layout and the ensuing fight are outside the
 comparison.
 
+The starter-wands probes initialize a fresh Conjurer and Sage through
+each engine's class initialization with developer inventory disabled.
+Require 2–3 Conjurer wands and 3–5 Sage wands per kit. Java v0.11 gives
+each wand zero charges. By design, C# retains the positive rolled amount
+within each selected wand's database range (#97). A known difference
+requires both outcomes. Wand types and counts can vary independently.
+The probes stop after class initialization.
+
 For each Temple probe, fill field (1,2) of the Temple layer with floor.
 Place a Viking at (10,10) beside Agnar, Haddingr and Ketill in that order.
 Call the engine's captive methods directly. Record the outcome and the
