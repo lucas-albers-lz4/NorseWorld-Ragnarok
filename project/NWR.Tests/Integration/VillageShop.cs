@@ -26,7 +26,7 @@ namespace NWR.Tests.Integration
         // Building.Refresh can change stock and the till while walking. Reconsider
         // the destination each turn. InventoryWindow offers the entire shop floor.
         private static Item FindStock(NWGameSpace game, string goal, Func<Item, int> score,
-            int reserve = 0, bool optional = false, int limit = 180)
+            int reserve = 0, bool optional = false, int limit = 180, Item tradeIn = null)
         {
             var hero = game.Player;
             var village = hero.CurrentField;
@@ -45,7 +45,10 @@ namespace NWR.Tests.Integration
                     var seller = shop == null ? null : shop.Holder as NWCreature;
                     if (seller == null || !seller.IsTrader || hero.IsEnemy(seller)) continue;
                     int price = item.GetTradePrice(hero, seller);
-                    if (price > hero.Money - reserve || (gain == best && price >= cost) || !hero.CanTake(item, true)) continue;
+                    int budget = hero.Money - reserve;
+                    if (price > budget && tradeIn != null && tradeIn.Ware && seller.CanBuy(tradeIn, hero))
+                        budget += tradeIn.GetTradePrice(seller, hero);
+                    if (price > budget || (gain == best && price >= cost) || !hero.CanTake(item, true)) continue;
                     choice = item;
                     destination = shop;
                     best = gain;
@@ -60,11 +63,9 @@ namespace NWR.Tests.Integration
             throw new InvalidOperationException("Could not reach affordable " + goal + " within " + limit + " actions");
         }
 
-        internal static Item BuySupply(NWGameSpace game, string sign, int limit)
+        internal static Item FindSupply(NWGameSpace game, string sign, int limit, Item tradeIn = null)
         {
-            var item = FindStock(game, sign, stock => stock.Entry.Sign == sign ? 1 : 0, limit: limit);
-            Pay(game.Player, item);
-            return item;
+            return FindStock(game, sign, stock => stock.Entry.Sign == sign ? 1 : 0, limit: limit, tradeIn: tradeIn);
         }
 
         internal static void Pay(Player hero, Item item)

@@ -71,7 +71,6 @@ namespace NWR.Tests.Quests
             Assert.AreSame(temple, hero.CurrentField);
             Assert.AreEqual(hole.TargetPos, hero.Location);
             CollectionAssert.Contains(((TestHost)GlobalVars.nwrHost).Messages, BaseLocale.GetStr(RS.rs_NoRope));
-            QuestAcquisitionTests.CollectAt(hero, "LazlulRope", hero.PosX, hero.PosY);
             return hole.TargetPos;
         }
 
@@ -114,6 +113,33 @@ namespace NWR.Tests.Quests
         }
 
         [Test]
+        public void TempleScout_RemembersAgnarWhileLookingForKetill()
+        {
+            SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+            using (new SeededEngine(57))
+            using (var game = TravelTests.Load()) {
+                BSLib.ExtPoint entrance;
+                EnterTemple(game, out entrance);
+                QuestAcquisitionTests.Act(game, CreatureAction.caWait, 0);
+                var hero = game.Player;
+                var temple = hero.CurrentField;
+                // Stage the second captive in view at the entrance. The first
+                // is across the Temple, out of sight of this starting tile.
+                var agnar = game.FindCreature(GlobalVars.cid_Agnar);
+                int x = hero.PosX, y = hero.PosY - 1;
+                Assert.IsTrue(hero.CanMove(temple, x, y));
+                Assert.IsNull(temple.FindCreature(x, y));
+                agnar.TransferTo(hero.LayerID, hero.Field.X, hero.Field.Y, x, y, StaticData.MapArea, true, false);
+                Assert.IsTrue(game.IsCreatureVisible(agnar, temple.GetTile(x, y)));
+
+                int remembered = CaveScout.RetrieveSpear(game, climbBack: false);
+                Assert.GreaterOrEqual(remembered, 1);
+                Assert.IsNotNull(hero.FindItem("Gungnir"));
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
         public void ThreeSacrifices_ProduceOneSpear_AcrossReloadAndDelivery()
         {
             using (new SeededEngine(57)) {
@@ -122,6 +148,7 @@ namespace NWR.Tests.Quests
                 game.LoadGame(Slot);
                 BSLib.ExtPoint entrance;
                 var exit = EnterTemple(game, out entrance);
+                QuestAcquisitionTests.CollectAt(game.Player, "LazlulRope", exit.X, exit.Y);
                 Resolve(game, GlobalVars.cid_Ketill, RS.rs_Ketill_DrownHim, false);
                 Resolve(game, GlobalVars.cid_Agnar, RS.rs_Agnar_KickOutStump, false);
                 game = Reload(game);

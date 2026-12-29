@@ -137,6 +137,18 @@ namespace NWR.Tests.Integration
             if (discover) game.SaveGame(discoverySlot);
             Assert.GreaterOrEqual(wand.Bonus, 2, "Need two more wishes after Invisibility");
             VillageShop.Equip(game, hero.FindItem("Ring_Invisibility"), true);
+            // Keep two charges for the crossing. Spend a spare on preventing
+            // new infections instead of replacing the starting cure later.
+            if (discover && wand.Bonus >= 3 && hero.GetAbility(AbilityID.Resist_Poison) == 0 &&
+                hero.Effects.FindEffectByID(EffectID.eid_Lycanthropy) == null) {
+                Wish(hero, wand, "ring of immunity", true);
+                var ring = hero.FindItem("Ring_Immunity");
+                Assert.IsNotNull(ring);
+                VillageShop.Equip(game, ring, true);
+                Assert.AreEqual(1, hero.GetAbility(AbilityID.Resist_Poison));
+                Assert.IsFalse(hero.HasAffect(EffectID.eid_Lycanthropy));
+                Console.WriteLine("Wearing Immunity on turn {0}, {1} charges left", hero.Turn, wand.Bonus);
+            }
             Wish(hero, wand, "potion of invulnerability", true);
             Wish(hero, wand, "potion of phasing", true);
             if (discover) {
@@ -151,7 +163,7 @@ namespace NWR.Tests.Integration
             CaveScout.RetrieveSpear(game, climbBack: false);
         }
 
-        private static void EatIfHungry(NWGameSpace game, int threshold)
+        internal static bool EatIfHungry(NWGameSpace game, int threshold)
         {
             var hero = game.Player;
             int rations = CountItems(hero, "FoodRation"), food = hero.Satiety;
@@ -160,7 +172,9 @@ namespace NWR.Tests.Integration
                 Assert.AreEqual(rations - 1, CountItems(hero, "FoodRation"));
                 Assert.Greater(hero.Satiety, food);
                 Console.WriteLine("Ate on turn {0}, satiety {1} to {2}", hero.Turn, food, hero.Satiety);
+                return true;
             }
+            return false;
         }
 
         private static void ToBazaar(NWGameSpace game, bool useWishes = true)
@@ -284,7 +298,7 @@ namespace NWR.Tests.Integration
             Walk(hero, Point(3, 7, 42, 1));
             Relocate(hero, 7, 2);
             // The long walk to the second crossing can outlast the remaining food.
-            if (!useProtection) EatIfHungry(game, 300);
+            EatIfHungry(game, 300);
             Walk(hero, Point(2, 7, 74, 1));
             Relocate(hero, 24, 3);
             if (useProtection) DrinkProtection(game);
@@ -326,12 +340,13 @@ namespace NWR.Tests.Integration
         {
             using (new SeededEngine(69)) {
                 string snapshot;
-                int food, charges;
+                int food, charges, resistance;
                 using (var game = TravelTests.Load(start)) {
                     play(game);
                     CheckSpear(game, delivered);
                     snapshot = PlayerSnapshot.Describe(game.Player);
                     food = game.Player.Satiety;
+                    resistance = game.Player.GetAbility(AbilityID.Resist_Poison);
                     var wand = game.Player.FindItem("Wand_Wishing");
                     Assert.IsNotNull(wand, "Lost the wishing wand");
                     charges = wand.Bonus;
@@ -343,6 +358,7 @@ namespace NWR.Tests.Integration
                     var hero = game.Player;
                     Assert.AreEqual(snapshot, PlayerSnapshot.Describe(hero));
                     Assert.AreEqual(food, hero.Satiety);
+                    Assert.AreEqual(resistance, hero.GetAbility(AbilityID.Resist_Poison));
                     Assert.IsNotNull(hero.Memory.Find("Wand_Wishing"));
                     var wand = hero.FindItem("Wand_Wishing");
                     Assert.IsNotNull(wand);
@@ -390,7 +406,17 @@ namespace NWR.Tests.Integration
             Walk(hero, Point(2, 2, 35, 9), fallback: (x, y) =>
                 x / W == village.Coords.X && y / H == village.Coords.Y &&
                 square.Contains(x % W, y % H) && village.FindBuilding(x % W, y % H) == null ? 0 : -1);
-            var cloak = VillageShop.BuySupply(game, "GreyCloak", 180);
+            // Armor can leave too little cash for the cloak. Sell the ring
+            // early only if needed, then recheck stock after any removal turn.
+            var ring = hero.FindItem("Ring_SoulTrapping");
+            Assert.IsNotNull(ring, "Lost the starting soul-trapping ring");
+            var cloak = VillageShop.FindSupply(game, "GreyCloak", 480, ring);
+            var seller = village.FindBuilding(hero.PosX, hero.PosY).Holder;
+            if (cloak.GetTradePrice(hero, seller) > hero.Money) {
+                SellSoulRing(game);
+                cloak = VillageShop.FindSupply(game, "GreyCloak", 180);
+            }
+            VillageShop.Pay(hero, cloak);
             VillageShop.Equip(game, cloak, true);
             RequireCloak(hero);
         }
@@ -456,16 +482,16 @@ namespace NWR.Tests.Integration
             }
         }
 
-        internal static void RunWithoutWishes(int pickup, int first)
+        internal static void RunWithoutWishes(int pickup, int first, bool observeCaptives)
         {
             ReplayWithoutWishes(pickup, first, "Village cloak", BuyVillageCloak);
             ReplayWithoutWishes(first, first + 1, "Village Phasing", game => {
-                SellSoulRing(game);
-                VillageShop.BuySupply(game, "Potion_Phasing", 475);
+                if (game.Player.FindItem("Ring_SoulTrapping") != null) SellSoulRing(game);
+                VillageShop.Pay(game.Player, VillageShop.FindSupply(game, "Potion_Phasing", 475));
             });
             ReplayWithoutWishes(first + 1, first + 2, "Temple entrance", ReachTempleWithSupplies);
             ReplayWithoutWishes(first + 2, first + 4, "Bazaar", game => {
-                CaveScout.RetrieveSpear(game, climbBack: false, observeCaptives: false);
+                CaveScout.RetrieveSpear(game, climbBack: false, observeCaptives: observeCaptives);
                 CheckSpear(game, false);
                 game.SaveGame(first + 3);
                 ToBazaar(game, useWishes: false);

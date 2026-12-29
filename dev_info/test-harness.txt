@@ -249,8 +249,11 @@ To try the Alchemist supply route without wishes or Invulnerability, run
 This selects Alchemists from the supplied directories. Start with the
 paid armor, Oldman, DemonBane and a real cave pickup. Walk back to the
 village, buy and equip a GreyCloak, sell the starting soul ring and buy
-Phasing. Drink carried Curing, Constitution if available and Speed on
-the way to the Temple. The driver uses known gates and captive paths,
+Phasing. Allow 480 actions to find a cloak. If armor left too little
+cash, sell the ring at the cloak shop before buying the cloak. Recheck
+stock after removing the ring. Drink carried Curing, Constitution if
+available and Speed on the way to the Temple.
+The driver uses known gates and captive paths,
 scripts sacrifices and stock identification, then explores east for a
 one-potion crossing. Pay for Ashes, Relocation, Traveling and Blessing.
 On the Vid River route, eat a carried ration if satiety is below
@@ -262,7 +265,17 @@ Temple entrance, Bazaar arrival and delivery. Each leg starts with
 seed 69. Slots 18 and 20 record Gungnir pickup and Nidavellir without
 restarting. The sale forfeits the starting ring for Thokk.
 
-For the same journey without tracking hidden cave wands or gates, run
+To compare the same Alchemist route with observed captive positions, run
+
+  python3 dev_info/validate_gameplay.py --compact --discover-odin-no-wish "$validation_dir"
+
+The scout still knows the cave gates. In the Temple it remembers any
+visible captive while seeking the current one. A new sighting replaces
+the previous tile. Revisiting an empty tile clears the old sighting.
+The scout must see each captive from an adjacent tile before the
+scripted dialogue. The other observed Temple searches use the same rule.
+
+For a wishing route without tracking hidden cave wands or gates, run
 
   python3 dev_info/validate_gameplay.py --compact --discover-odin "$validation_dir"
 
@@ -274,11 +287,15 @@ Allow 15 attempts with 1,000 exploration actions per search. Losing the
 pack, dying or exhausting a search fails the probe. Exploration advances
 forced world steps until control returns, up to 100 steps per episode.
 
-Search east for the stairs and favor field (1,2) for the hole. Use seen
-and visited terrain, try blind steps and skip the Time Stop search. Drink
-protection after eight Deep Caves search steps. If fever returns after
-using the starting cure, the Temple exit can cost a fourth wish. Eat a
-ration below 450 satiety if available. The Bazaar leg resumes full map
+Reserve two wishes for Invulnerability and Phasing. If a charge remains
+beyond those two, wear Immunity before further exposure when susceptible
+and still uninfected. It cannot cure an existing infection. Search north
+if the wand search ended north of the entrance row, otherwise east.
+Favor field (1,2) for the hole. Use seen and visited terrain, try blind
+steps and skip the Time Stop search. Drink protection after eight Deep
+Caves search steps. A replacement fever cure requires a spare wish. Eat
+a carried ration below 350 satiety during the gate search, 450 before
+leaving the Temple or 300 between crossings. The Bazaar resumes full map
 knowledge. The route still uses seed restarts, scripted trade, knowledge
 of supplies and dialogue choices. It ends at delivery.
 

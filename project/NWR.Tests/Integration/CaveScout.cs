@@ -26,7 +26,8 @@ namespace NWR.Tests.Integration
         private enum Aim { Surface, Loot, Stairs, Hole, Temple, East, Wand }
         private readonly Aim aim;
         private readonly int layer;
-        private readonly bool forDelivery;
+        private readonly bool forDelivery, searchNorth;
+        private readonly int[] sightings;
         // Normal Phasing lasts 11–35 turns. Leave room for drinking and
         // crossing the Bazaar's outer wall before the effect wears off.
         private const int EastTarget = W - 8;
@@ -39,6 +40,7 @@ namespace NWR.Tests.Integration
         private CaveScout(Player player, Aim aim, bool forDelivery = false)
         {
             this.forDelivery = forDelivery;
+            searchNorth = player.Field.Y < 2;
             this.aim = aim;
             layer = player.LayerID;
             // The forest leg can now start at Oldman, away from the village.
@@ -51,6 +53,7 @@ namespace NWR.Tests.Integration
             open = new bool[seen.Length];
             goal = new bool[seen.Length];
             blocked = new int[seen.Length];
+            if (aim == Aim.Temple) sightings = new int[seen.Length];
         }
 
         private int Observe(Player player)
@@ -88,7 +91,26 @@ namespace NWR.Tests.Integration
                         goal[cell] = x >= EastTarget;
                     } else if (captive != 0) {
                         var npc = field.FindCreature(x, y) as NWCreature;
-                        goal[cell] = npc != null && player.Space.IsCreatureVisible(npc, tile) && npc.CLSID == captive;
+                        // Captives can change position. A remembered tile guides
+                        // the search only until we can see it or the captive again.
+                        goal[cell] = false;
+                        if (npc == null || !player.Space.IsCreatureVisible(npc, tile) ||
+                            (npc.CLSID != GlobalVars.cid_Ketill && npc.CLSID != GlobalVars.cid_Agnar && npc.CLSID != GlobalVars.cid_Haddingr)) {
+                            sightings[cell] = 0;
+                            continue;
+                        }
+                        int id = npc.CLSID;
+                        if (sightings[cell] != id) {
+                            int previous = Array.IndexOf(sightings, id);
+                            if (previous >= 0) {
+                                sightings[previous] = 0;
+                                goal[previous] = false;
+                            } else {
+                                Console.WriteLine("Observed {0} at {1} on turn {2}", npc.Entry.Sign, npc.Location, player.Turn);
+                            }
+                            sightings[cell] = id;
+                        }
+                        goal[cell] = id == captive;
                         if (goal[cell] && player.IsNear(npc.Location)) besideCaptive = true;
                     } else if (aim == Aim.Loot) {
                         goal[cell] = field.FindItem(x, y) is Item;
@@ -115,8 +137,9 @@ namespace NWR.Tests.Integration
         {
             if (aim == Aim.East) return Math.Max(0, EastTarget - x);
             if (aim == Aim.Surface) return Math.Max(0, 2 * W - x) + Math.Max(0, 2 * H - y);
-            // Try wands near the entrance first, then sweep east for the randomly placed stairs.
-            if (aim == Aim.Stairs && forDelivery) return width - 1 - x;
+            // Continue north if the wand hunt already took us away from the
+            // entrance row. Otherwise sweep east. Neither direction is guaranteed.
+            if (aim == Aim.Stairs && forDelivery) return searchNorth ? y : width - 1 - x;
             if (aim == Aim.Hole || aim == Aim.Wand) return Math.Max(0, Math.Max(W - x, x - 2 * W + 1)) + Math.Max(0, 2 * H - y);
             return 0; // The stairs to Deep Caves can be in any of the nine fields.
         }
@@ -139,7 +162,8 @@ namespace NWR.Tests.Integration
                     int y = here / width + Directions.Data[dir].DY;
                     if (x < 0 || y < 0 || x >= width || y >= height) continue;
                     int cell = y * width + x;
-                    if (first[cell] != 0 || blocked[cell] >= (UndergroundSearch && seen[cell] ? 28 : 6)) continue;
+                    bool corridor = seen[cell] && (UndergroundSearch || aim == Aim.Temple);
+                    if (first[cell] != 0 || blocked[cell] >= (corridor ? 28 : 6)) continue;
                     int move = here == start ? dir : first[here];
                     if (!seen[cell]) {
                         int remaining = DistanceToField(x, y);
@@ -179,8 +203,8 @@ namespace NWR.Tests.Integration
                     Console.WriteLine("New fever on turn " + player.Turn);
                 return true;
             }
+            if (forDelivery) return OdinRoute.EatIfHungry(game, 350);
             // Only the original Temple route recognizes an unknown Time Stop scroll.
-            if (forDelivery) return false;
             var stop = player.FindItem("Scroll_TimeStop");
             if (aim == Aim.Hole && lastBlockCount >= 15 && stop != null && !game.TimeStop) {
                 int before = QuestAcquisitionTests.CountItems(player, "Scroll_TimeStop");
@@ -277,7 +301,8 @@ namespace NWR.Tests.Integration
             }
         }
 
-        internal static void RetrieveSpear(NWGameSpace game, bool climbBack = true, bool observeCaptives = true)
+        // Return the number of searches started from an earlier sighting.
+        internal static int RetrieveSpear(NWGameSpace game, bool climbBack = true, bool observeCaptives = true)
         {
             var player = game.Player;
             var temple = player.CurrentField;
@@ -285,12 +310,20 @@ namespace NWR.Tests.Integration
             var entrance = player.Location;
             QuestAcquisitionTests.CollectAt(player, "LazlulRope", entrance.X, entrance.Y);
             var scout = new CaveScout(player, Aim.Temple);
+            int remembered = 0;
             int[] captives = { GlobalVars.cid_Ketill, GlobalVars.cid_Agnar, GlobalVars.cid_Haddingr };
             int[] choices = { RS.rs_Ketill_DrownHim, RS.rs_Agnar_KickOutStump, RS.rs_Haddingr_TwistSpear };
             for (int i = 0; i < captives.Length; i++) {
                 if (observeCaptives) {
                     scout.captive = captives[i];
                     Array.Clear(scout.goal, 0, scout.goal.Length);
+                    Array.Clear(scout.blocked, 0, scout.blocked.Length);
+                    int cell = Array.IndexOf(scout.sightings, scout.captive);
+                    if (cell >= 0) {
+                        remembered++;
+                        scout.goal[cell] = true;
+                        Console.WriteLine("Returning to sighting at ({0},{1})", cell % W, cell / W);
+                    }
                     scout.Explore(game, 400);
                     Assert.IsTrue(scout.besideCaptive);
                 }
@@ -300,7 +333,7 @@ namespace NWR.Tests.Integration
             var spear = QuestAcquisitionTests.CollectAt(player, "Gungnir", player.PosX, player.PosY);
             Console.WriteLine("Picked up Gungnir on turn " + player.Turn);
             Assert.AreEqual(QuestItemState.Founded, game.CheckQuestItem(GlobalVars.iid_Gungnir, GlobalVars.cid_Odin));
-            if (!climbBack) return;
+            if (!climbBack) return remembered;
             scout.captive = 0;
             Array.Clear(scout.goal, 0, scout.goal.Length);
             scout.Explore(game, 250);
@@ -309,6 +342,7 @@ namespace NWR.Tests.Integration
             Act(game, CreatureAction.caMove, Directions.DtZenith);
             Assert.AreEqual(GlobalVars.Land_DeepCaves, player.CurrentField.LandID);
             Assert.AreSame(player, spear.Owner);
+            return remembered;
         }
 
         private static void ResumeControl(NWGameSpace game)

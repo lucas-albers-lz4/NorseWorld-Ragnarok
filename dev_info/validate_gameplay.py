@@ -71,7 +71,7 @@ def replay_starts(directory, sources, scenario):
     if not run("build", ["./dev_info/run-tests.sh", "--build-only"], directory, game):
         return 1
     passed = total = 0
-    hero_filter = "Alchemist" if scenario == "scout-odin-no-wish" else None
+    hero_filter = "Alchemist" if scenario in ("scout-odin-no-wish", "discover-odin-no-wish") else None
     for source in sources:
         source = source.resolve()
         starts = ([source / "player-0.json"] if (source / "player-0.json").is_file()
@@ -155,6 +155,8 @@ def main():
                        help="track cave loot, recover Gungnir and attempt delivery via the Bazaar")
     group.add_argument("--scout-odin-no-wish", nargs="+", type=Path, metavar="DIR",
                        help="attempt Gungnir delivery on saved Alchemist starts using purchased supplies")
+    group.add_argument("--discover-odin-no-wish", nargs="+", type=Path, metavar="DIR",
+                       help="use observed captive positions on the Alchemist supply route, retaining known cave gates")
     group.add_argument("--discover-odin", nargs="+", type=Path, metavar="DIR",
                        help="try unknown wands and explore for both cave gates before delivering via the Bazaar")
     group.add_argument("--gui-only", action="store_true")
@@ -163,7 +165,7 @@ def main():
     args = parser.parse_args()
     sources = (args.replay_starts or args.forest_starts or args.shop_forest_starts or
                args.scout_caves or args.scout_temple or args.scout_odin or
-               args.scout_odin_no_wish or args.discover_odin)
+               args.scout_odin_no_wish or args.discover_odin_no_wish or args.discover_odin)
     if (args.headless_only or args.fixtures or sources) and args.all_heroes:
         parser.error("--all-heroes requires the GUI tests")
     if args.extra_fuzz_seed is not None:
@@ -196,6 +198,8 @@ def main():
             scenario = "scout-odin"
         elif args.scout_odin_no_wish:
             scenario = "scout-odin-no-wish"
+        elif args.discover_odin_no_wish:
+            scenario = "discover-odin-no-wish"
         elif args.discover_odin:
             scenario = "discover-odin"
         status = replay_starts(directory, sources, scenario)
