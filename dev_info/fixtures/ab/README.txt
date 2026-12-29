@@ -7,7 +7,7 @@ differential-report.json — per-check pass/fail from language SHA, RGF constant
 seven Java/C# turn-eligibility cases, three speed traces, three recovery
 traces, four shop price traces, two movement traces, two melee calculations,
 four shooting traces, three resistance traces, four targeting traces,
-seven travel requests, three Recharging traces, five Aspenth weapon
+seven travel requests, seven Recharging traces, five Aspenth weapon
 eligibility checks, one Second Life trace and C# metadata / item /
 save-load operations.
 
@@ -96,12 +96,24 @@ the five bonuses in the order above. Repeat the two-charge case with
 Confusion of duration and magnitude 1. No random charge rolls, scroll
 consumption, world ticks or save/load enter this comparison.
 
-Java v0.11 calls NWMainWindow.showText before draining the inventory.
+The four recharge-use traces call the player's item use with no target.
+Require the Recharging use request for that scroll and a pending item
+parameter. Answer through the player effect entry point. Require one
+message after answering and verify that the target request has completed.
+For each scroll state, read the carried scroll count, wishing and fire
+wand bonuses and arrow bonus and count. Record these before reading,
+while the request is unanswered and after the answer. A clear reader
+selects seven +6 arrows with a blessed scroll, then in a separate case
+with a cursed scroll. A confused reader selects the arrows with a
+blessed scroll. The last case reads normal, blessed and cursed scrolls
+on one wishing wand starting at 14 charges. The trace compares exact
+inventory values through 17 charges. SDL cancellation, random charge
+rolls and world turns are outside these checks.
+
 The private Java helper classpath substitutes a headless window for the
-SDL window. It initializes empty message templates for Recharging,
-Blessing, Enchantment and Second Life and accepts event notifications
-from item use and damage. Both engines use their own handlers, items
-and effect lists.
+SDL window. It loads message templates, accepts event notifications from
+item use and damage and captures the item request from the Java player.
+Both engines use their own handlers, items and effect lists.
 
 Each Aspenth check gives a bare Viking an identified weapon at bonus 0.
 For the two modified maces, target a fresh mace using the first database
@@ -131,6 +143,6 @@ player-specific death handling.
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 60 checks, including two known text differences.
+fresh private report with all 64 checks, including two known text differences.
 
 See also: ../../ab-test-java-vs-cs.txt

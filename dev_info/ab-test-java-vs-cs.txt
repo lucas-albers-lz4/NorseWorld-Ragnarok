@@ -159,8 +159,11 @@ Current checks include
      accuracy against WeirdFume with two bows and two sets of class stats.
      See fixtures/ab/README.txt for stack sizes, bonuses and trace order.
  12. Compare the Recharging handler on empty and charged wishing wands
-     and a charged wand under Confusion. A headless message sink stands
-     in for the Java SDL window. See fixtures/ab/README.txt.
+     and a charged wand under Confusion. Exercise player item use with
+     blessed and cursed scrolls on arrows, a blessed scroll on arrows
+     under Confusion and three consecutive reads on one wishing wand.
+     Record inventory before use, while the item request is unanswered
+     and after the answer. See fixtures/ab/README.txt.
  13. Intercept the first transfer requested by Traveling under five
      state and Confusion combinations and by Transport from two layers.
      Both use the registered handler of the scroll's first database
@@ -186,7 +189,7 @@ Setup
 
 Report: dev_info/fixtures/ab/differential-report.json
 
-Automated results (2026-12-28)
+Automated results (2026-12-29)
 ------------------------------
 | Check                         | Result | Notes |
 |-------------------------------|--------|-------|
@@ -223,6 +226,10 @@ Automated results (2026-12-28)
 | recharge:empty                | PASS   | Wishing/Fire/whip/flute/arrow bonuses 1/3/4/5/6 |
 | recharge:charged              | PASS   | 3/3/4/5/6 |
 | recharge:confused             | PASS   | 0/0/0/0/6 |
+| recharge-use:blessed-arrow    | PASS   | The scroll is gone at the prompt. Both wands and all seven +6 arrows keep their bonuses. |
+| recharge-use:cursed-arrow     | PASS   | The same prompt, consumption and inventory outcome as blessed. |
+| recharge-use:blessed-confused-arrow | PASS | Answering the prompt with the arrows drains both loose wands. The arrows keep their count and bonus. |
+| recharge-use:repeated-wishing | PASS   | Normal, blessed and cursed reads take the same wand from 14 to 15, 16 and 17 charges. Each read consumes its scroll. |
 | travel:normal                 | PASS   | Deep Caves (0,0), controlled |
 | travel:cursed                 | PASS   | Asgard, random field, uncontrolled |
 | travel:blessed                | PASS   | Crossroads (0,0), controlled |
@@ -243,6 +250,10 @@ Automated results (2026-12-28)
 
 Known discrepancies / limits
 ----------------------------
+- The Recharging item-use checks observe the inventory while a target
+  request is unanswered. SDL cancellation, random recharging of fire wands
+  and tools, charges above 17, world turns and save/load are outside these
+  traces.
 - en_texts.xml / ru_texts.xml: C# tree replaced Java-style `%s` with .NET `{0}`
   format placeholders in several RS strings. Other changes are possible. DBs and
   dialog XML remain byte-identical. ab-diff records this as KNOWN_DIFF (non-fatal).

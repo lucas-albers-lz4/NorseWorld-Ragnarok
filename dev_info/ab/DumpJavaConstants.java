@@ -12,6 +12,8 @@ import nwr.database.NWDatabase;
 import nwr.engine.ResourceManager;
 import nwr.item.Item;
 import nwr.main.GlobalVars;
+import nwr.main.NWMainWindow;
+import nwr.main.TargetObj;
 import nwr.effects.Effect;
 import nwr.effects.EffectAction;
 import nwr.effects.EffectID;
@@ -86,7 +88,7 @@ public class DumpJavaConstants {
         travel("blessed-confused", "Scroll_Traveling", "Layer_Caves2", ItemState.is_Blessed, true);
         travel("to-bazaar", "Scroll_Transport", "Layer_GodsFortress", ItemState.is_Normal, false);
         travel("to-village", "Scroll_Transport", "Layer_Caves3", ItemState.is_Normal, false);
-        GlobalVars.nwrWin = new nwr.main.NWMainWindow();
+        GlobalVars.nwrWin = new NWMainWindow();
         System.out.println("recharge:empty=" + recharge("none", 0));
         System.out.println("recharge:charged=" + recharge("none", 2));
         System.out.println("recharge:confused=" + recharge("Confusion", 2));
@@ -95,11 +97,17 @@ public class DumpJavaConstants {
         aspenth("enchanted-mace", "Mace", "Scroll_Enchantment", EffectID.eid_Enchantment);
         aspenth("runesword", "Runesword", null, null);
         aspenth("demonbane", "DemonBane", null, null);
-        System.out.println("second-life=" + secondLife());
+        NWGameSpace game = new NWGameSpace(null);
+        System.out.println("second-life=" + secondLife(game));
+        NWCreature reader = game.getPlayer();
+        rechargeUse(reader, "blessed-arrow", "Arrow", 2, false, ItemState.is_Blessed);
+        rechargeUse(reader, "cursed-arrow", "Arrow", 2, false, ItemState.is_Cursed);
+        rechargeUse(reader, "blessed-confused-arrow", "Arrow", 2, true, ItemState.is_Blessed);
+        rechargeUse(reader, "repeated-wishing", "Wand_Wishing", 14, false,
+                ItemState.is_Normal, ItemState.is_Blessed, ItemState.is_Cursed);
     }
 
-    private static String secondLife() {
-        NWGameSpace game = new NWGameSpace(null);
+    private static String secondLife(NWGameSpace game) {
         NWCreature viking = new NWCreature(game, null);
         viking.LayerID = GlobalVars.Layer_Midgard;
         viking.getCurrentField().getTile(1, 1).Background = PlaceID.pid_Floor;
@@ -183,6 +191,48 @@ public class DumpJavaConstants {
         Item arrow = give(c, "Arrow", 6);
         useTargetedScroll(c, "Scroll_Recharging", EffectID.eid_Recharging, wand);
         return wand.Bonus + "/" + fire.Bonus + "/" + whip.Bonus + "/" + flute.Bonus + "/" + arrow.Bonus;
+    }
+
+    private static void rechargeUse(NWCreature c, String scenario, String targetSign, int charges,
+                                    boolean confused, ItemState... states) {
+        NWMainWindow window = GlobalVars.nwrWin;
+        give(c, "Wand_Wishing", charges);
+        give(c, "Wand_Fire", 3);
+        give(c, "Arrow", 6).Count = 7;
+        if (confused) addEffects(c, "Confusion");
+        try {
+            java.util.StringJoiner trace = new java.util.StringJoiner(",");
+            for (ItemState state : states) {
+                Item scroll = give(c, "Scroll_Recharging", 0);
+                scroll.State = state;
+                String before = rechargeInventory(c);
+                c.useItem(scroll, null);
+                TargetObj request = window.takeTarget();
+                if (request == null || request.Source != scroll || request.EffID != EffectID.eid_Recharging
+                        || request.InvMode != InvokeMode.im_Use || request.Ext.isValid()
+                        || !request.Ext.isRequire(EffectParams.ep_Item))
+                    throw new IllegalStateException("Expected an unanswered Recharging item request");
+                String pending = rechargeInventory(c);
+                int messages = window.getMessageCount();
+                request.Ext.setParam(EffectParams.ep_Item, c.findItem(targetSign));
+                c.useEffect(request.EffID, request.Source, request.InvMode, request.Ext);
+                request.dispose();
+                if (window.takeTarget() != null || window.getMessageCount() != messages + 1)
+                    throw new IllegalStateException("Expected one Recharging message after the answer");
+                trace.add(state + ":" + before + ">" + pending + ">" + rechargeInventory(c));
+            }
+            System.out.println("recharge-use:" + scenario + "=" + trace);
+        } finally {
+            if (confused) c.getEffects().remove(c.getEffects().findEffectByID(EffectID.eid_Confusion));
+            c.getItems().clear();
+        }
+    }
+
+    private static String rechargeInventory(NWCreature c) {
+        Item scroll = c.findItem("Scroll_Recharging");
+        Item arrow = c.findItem("Arrow");
+        return (scroll == null ? 0 : scroll.Count) + "/" + c.findItem("Wand_Wishing").Bonus
+                + "/" + c.findItem("Wand_Fire").Bonus + "/" + arrow.Bonus + "/" + arrow.Count;
     }
 
     private static void useTargetedScroll(NWCreature c, String sign, EffectID expected, Item item) {

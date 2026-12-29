@@ -265,6 +265,17 @@ namespace NWR.Tests.Integration.Scenarios
                     ? DiffCheck.Pass(key, "Java+C# wishing/fire/whip/flute/arrow " + java)
                     : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs));
             }
+            CompareRechargeUse(stdout, game.Player, checks, "blessed-arrow", "Arrow", 2, false,
+                "is_Blessed:1/2/3/6/7>0/2/3/6/7>0/2/3/6/7", ItemState.is_Blessed);
+            CompareRechargeUse(stdout, game.Player, checks, "cursed-arrow", "Arrow", 2, false,
+                "is_Cursed:1/2/3/6/7>0/2/3/6/7>0/2/3/6/7", ItemState.is_Cursed);
+            CompareRechargeUse(stdout, game.Player, checks, "blessed-confused-arrow", "Arrow", 2, true,
+                "is_Blessed:1/2/3/6/7>0/2/3/6/7>0/0/0/6/7", ItemState.is_Blessed);
+            CompareRechargeUse(stdout, game.Player, checks, "repeated-wishing", "Wand_Wishing", 14, false,
+                "is_Normal:1/14/3/6/7>0/14/3/6/7>0/15/3/6/7," +
+                "is_Blessed:1/15/3/6/7>0/15/3/6/7>0/16/3/6/7," +
+                "is_Cursed:1/16/3/6/7>0/16/3/6/7>0/17/3/6/7",
+                ItemState.is_Normal, ItemState.is_Blessed, ItemState.is_Cursed);
 
             CompareAspenth(stdout, checks, "mace", "Mace", null, EffectID.eid_None,
                 "Mace/is_Normal/0/false/false/true");
@@ -386,6 +397,58 @@ namespace NWR.Tests.Integration.Scenarios
                 UseTargetedScroll(c, "Scroll_Recharging", EffectID.eid_Recharging, wand);
                 return wand.Bonus + "/" + fire.Bonus + "/" + whip.Bonus + "/" + flute.Bonus + "/" + arrow.Bonus;
             }
+        }
+
+        private static void CompareRechargeUse(string stdout, Player reader, List<DiffCheck> checks, string scenario,
+                                               string targetSign, int charges, bool confused, string expected,
+                                               params ItemState[] states)
+        {
+            string key = "recharge-use:" + scenario;
+            string java = ParseStrKV(stdout, key);
+            var host = (TestHost)GlobalVars.nwrHost;
+            Give(reader, "Wand_Wishing", charges);
+            Give(reader, "Wand_Fire", 3);
+            Give(reader, "Arrow", 6).Count = 7;
+            if (confused) AddEffects(reader, "Confusion");
+            try {
+                var trace = new List<string>();
+                foreach (ItemState state in states) {
+                    Item scroll = Give(reader, "Scroll_Recharging", 0);
+                    scroll.State = state;
+                    string before = RechargeInventory(reader);
+                    reader.UseItem(scroll, null);
+                    var request = host.PendingTarget;
+                    if (request == null || request.Source != scroll || request.EffID != EffectID.eid_Recharging
+                        || request.InvMode != InvokeMode.im_Use || request.Ext.Valid
+                        || !request.Ext.IsRequire(EffectParams.ep_Item)) {
+                        checks.Add(DiffCheck.Fail(key, "Expected an unanswered C# Recharging item request"));
+                        return;
+                    }
+                    string pending = RechargeInventory(reader);
+                    int messages = host.Messages.Count;
+                    host.AnswerItemTarget(reader.FindItem(targetSign));
+                    if (host.PendingTarget != null || host.Messages.Count != messages + 1) {
+                        checks.Add(DiffCheck.Fail(key, "Expected one C# Recharging message after the answer"));
+                        return;
+                    }
+                    trace.Add(state + ":" + before + ">" + pending + ">" + RechargeInventory(reader));
+                }
+                string cs = string.Join(",", trace);
+                checks.Add(java == cs && cs == expected
+                    ? DiffCheck.Pass(key, "Java+C# before/pending/answered inventory " + java)
+                    : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs + ", expected " + expected));
+            } finally {
+                if (confused) reader.Effects.Remove(reader.Effects.FindEffectByID(EffectID.eid_Confusion));
+                reader.Items.Clear();
+            }
+        }
+
+        private static string RechargeInventory(NWCreature c)
+        {
+            var scroll = c.FindItem("Scroll_Recharging");
+            var arrow = c.FindItem("Arrow");
+            return (scroll == null ? 0 : scroll.Count) + "/" + c.FindItem("Wand_Wishing").Bonus
+                + "/" + c.FindItem("Wand_Fire").Bonus + "/" + arrow.Bonus + "/" + arrow.Count;
         }
 
         private static void UseTargetedScroll(NWCreature c, string sign, EffectID expected, Item item)

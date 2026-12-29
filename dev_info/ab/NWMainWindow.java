@@ -2,17 +2,29 @@ package nwr.main;
 
 import nwr.core.RS;
 import nwr.core.types.EventID;
+import nwr.effects.EffectExt;
+import nwr.effects.EffectID;
+import nwr.effects.InvokeMode;
 
 /**
  * Message sink for the headless v0.11 effect probes. Compiled only into the
  * private helper classpath. The real window constructor starts native SDL.
  */
 public final class NWMainWindow {
+    private TargetObj pendingTarget;
+    private int messageCount;
+
     private static final class Messages extends jzrlib.core.BaseLocale {
         static void init() {
             initList(RS.rs_Last + 1);
             loadStr(RS.rs_WandsDrained, "");
             loadStr(RS.rs_WandPulsates, "");
+            loadStr(RS.rs_Unknown, "");
+            loadStr(RS.rs_YouRead, "");
+            loadStr(RS.rs_ScrollDisappears, "");
+            loadStr(RS.rs_GarbleWords, "");
+            loadStr(RS.rs_Blessed, "Blessed");
+            loadStr(RS.rs_Cursed, "Cursed");
             loadStr(RS.rs_YouveBlessed, "");
             loadStr(RS.rs_ItemGlows, "");
             loadStr(RS.rs_NewfoundBeauty, "");
@@ -25,7 +37,24 @@ public final class NWMainWindow {
         Messages.init();
     }
 
-    public void showText(Object sender, String text) { }
+    public void showText(Object sender, String text) { messageCount++; }
+
+    public int getMessageCount() { return messageCount; }
+
+    public void initTarget(EffectID id, Object source, InvokeMode mode, EffectExt ext) {
+        if (pendingTarget != null) throw new IllegalStateException("Unanswered target request");
+        pendingTarget = new TargetObj();
+        pendingTarget.EffID = id;
+        pendingTarget.Source = source;
+        pendingTarget.InvMode = mode;
+        pendingTarget.Ext = ext;
+    }
+
+    public TargetObj takeTarget() {
+        TargetObj result = pendingTarget;
+        pendingTarget = null;
+        return result;
+    }
 
     public void doEvent(EventID event, Object sender, Object receiver, Object data) { }
 
