@@ -54,11 +54,9 @@ namespace NWR.Game.Quests
                 string qst = "Квест \"" + entry.Name + "\"";
                 string st = "";
     
-                // for old saves compatibility
-                QuestItemState qis;
-                qis = fSpace.CheckQuestItem(ArtefactID, DeityID);
-                if (Stage != qis) {
-                    Stage = qis;
+                // A completed hand-in remains in the journal even if the recipient dies.
+                if (!IsComplete) {
+                    Stage = fSpace.CheckQuestItem(ArtefactID, DeityID);
                 }
     
                 switch (Stage) {
@@ -81,8 +79,7 @@ namespace NWR.Game.Quests
 
         protected override bool OnPickupItem(Item item)
         {
-            bool res = (item.CLSID == ArtefactID);
-            if (res) {
+            if (!IsComplete && item.CLSID == ArtefactID) {
                 Stage = QuestItemState.Founded;
             }
             return false; // quest not complete

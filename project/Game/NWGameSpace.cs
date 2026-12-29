@@ -61,6 +61,8 @@ namespace NWR.Game
         private const ushort QuickeningRevision = 22;
         private const ushort WorldEventsRevision = 22;
         internal const ushort ProwlingRevision = 23;
+        private const ushort DeliveryRevision = 24;
+        private const byte KnownDeliveries = 0x3f;
         private const byte RagnarokStarted = 1;
         private const byte BridgeCollapsed = 2;
         private const byte OutcomeReported = 4;
@@ -1060,6 +1062,7 @@ namespace NWR.Game
             try {
                 fPlayer.LeaveField();
                 LoadPlayer(index, fPlayer);
+                byte deliveries = 0;
 
                 int total = 0;
                 int num = fLayers.Count;
@@ -1117,6 +1120,12 @@ namespace NWR.Game
                                 throw new InvalidDataException("Invalid world event flags in terrain save");
                             }
                         }
+                        if (header.Version.Revision >= DeliveryRevision) {
+                            deliveries = dis.ReadByte();
+                            if (deliveries == 0 || (deliveries & ~KnownDeliveries) != 0) {
+                                throw new InvalidDataException("Invalid quest deliveries in terrain save");
+                            }
+                        }
                         if (dis.BaseStream.Length - dis.BaseStream.Position == 0) {
                             IsRagnarok = (events & RagnarokStarted) != 0;
                             fOutcomeReported = (events & OutcomeReported) != 0;
@@ -1156,8 +1165,7 @@ namespace NWR.Game
                 fFileIndex = index;
                 fTurnState = HasForcedTurns() ? TurnState.Skip : TurnState.Wait;
 
-                // Quest registry is not serialized; rebuild and sync stages from inventories.
-                GenMainQuests();
+                GenMainQuests(deliveries);
 
                 GlobalVars.nwrHost.PlaySound("game_load.ogg", SoundEngine.sk_Sound, -1, -1);
             } catch (Exception ex) {
@@ -1196,6 +1204,7 @@ namespace NWR.Game
                 throw new InvalidOperationException(ProwlingSaveMessage);
             }
             bool saveProwling = HasProwlingNpcs();
+            byte deliveries = DeliveriesOutsideRecipientInventories();
             CheckPath();
 
             try {
@@ -1234,7 +1243,9 @@ namespace NWR.Game
                             if (fOutcomeReported) events |= OutcomeReported;
                         }
                         if (BifrostCollapsed) events |= BridgeCollapsed;
-                        if (saveProwling) {
+                        if (deliveries != 0) {
+                            header.Version.Revision = DeliveryRevision;
+                        } else if (saveProwling) {
                             header.Version.Revision = ProwlingRevision;
                         } else if (events != 0) {
                             header.Version.Revision = WorldEventsRevision;
@@ -1252,6 +1263,9 @@ namespace NWR.Game
                         SaveVolatiles(dos, header.Version);
                         if (header.Version.Revision >= WorldEventsRevision) {
                             dos.Write(events);
+                        }
+                        if (header.Version.Revision >= DeliveryRevision) {
+                            dos.Write(deliveries);
                         }
                     }
 
@@ -2689,7 +2703,38 @@ namespace NWR.Game
             fQuests.Add(quest);
         }
 
+        // RGT 1.24 uses fixed bits independent of quest order and database IDs.
+        private static byte DeliveryBit(int artefact)
+        {
+            if (artefact == GlobalVars.iid_SoulTrapping_Ring) return 1;
+            if (artefact == GlobalVars.iid_Gjall) return 2;
+            if (artefact == GlobalVars.iid_Mjollnir) return 4;
+            if (artefact == GlobalVars.iid_DwarvenArm) return 8;
+            if (artefact == GlobalVars.iid_Mimming) return 16;
+            if (artefact == GlobalVars.iid_Gungnir) return 32;
+            return 0;
+        }
+
+        // Keep the older format when the recipients' inventories still prove delivery.
+        private byte DeliveriesOutsideRecipientInventories()
+        {
+            byte deliveries = 0;
+            foreach (Quest quest in fQuests) {
+                MainQuest mq = quest as MainQuest;
+                if (mq != null && mq.IsComplete &&
+                        CheckQuestItem(mq.ArtefactID, mq.DeityID) != QuestItemState.Completed) {
+                    deliveries |= DeliveryBit(mq.ArtefactID);
+                }
+            }
+            return deliveries;
+        }
+
         public void GenMainQuests()
+        {
+            GenMainQuests(0);
+        }
+
+        private void GenMainQuests(byte deliveries)
         {
             fQuests.Clear();
 
@@ -2700,20 +2745,15 @@ namespace NWR.Game
             AddQuest(new MainQuest(this, GlobalVars.iid_Mimming, GlobalVars.cid_Freyr));
             AddQuest(new MainQuest(this, GlobalVars.iid_Gungnir, GlobalVars.cid_Odin));
 
-            SyncMainQuestStagesFromInventory();
-        }
-
-        private void SyncMainQuestStagesFromInventory()
-        {
             int num = fQuests.Count;
             for (int i = 0; i < num; i++) {
                 MainQuest mq = fQuests[i] as MainQuest;
                 if (mq == null) {
                     continue;
                 }
-                QuestItemState qis = CheckQuestItem(mq.ArtefactID, mq.DeityID);
-                mq.Stage = qis;
-                if (qis == QuestItemState.Completed && !mq.IsComplete) {
+                mq.Stage = (deliveries & DeliveryBit(mq.ArtefactID)) != 0
+                    ? QuestItemState.Completed : CheckQuestItem(mq.ArtefactID, mq.DeityID);
+                if (mq.Stage == QuestItemState.Completed) {
                     mq.CheckComplete();
                 }
             }

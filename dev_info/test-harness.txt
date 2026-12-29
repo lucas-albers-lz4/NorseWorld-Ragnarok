@@ -334,7 +334,7 @@ its range. A potion has a separate timer and magnitude. An old save has
 no equipment roll to recover. Load once and save again to retain the new
 roll. Removing the amulet returns the next player save to 1.21.
 
-Without a transformed field NPC the terrain writer uses RGT 1.22
+If no later extension is needed, the terrain writer uses RGT 1.22
 when Ragnarok has begun or Bifrost has collapsed.
 After the volatile entries one byte stores Ragnarok in bit 0, bridge
 collapse in bit 1 and an already reported battle outcome in bit 2.
@@ -344,7 +344,7 @@ require exact 1.21 payloads reject all extended saves. An old 1.21 file cannot r
 the player sounded Gjall before handing it in. Loading it clears all
 flags. Keep the pre-event 1.21 fixtures for compatibility tests.
 
-A field NPC with active Prowling selects RGT 1.23. This includes the
+A field NPC with active Prowling requires at least RGT 1.23. It includes the
 1.22 event byte even if zero. Each creature record carries a source byte.
 For Lycanthropy, Insanity or direct Prowling, a 32-bit length and the
 original 1.21 creature image follow. The reader checks the source and
@@ -352,6 +352,16 @@ length (1 byte to 1 MiB) before brain initialization. The writer checks
 active images before opening any slot file. Older terrain readers cannot
 load 1.23. Loading 1.21 or 1.22 cannot recover a previously lost form.
 Player saves during Prowling remain blocked. No RGP change.
+
+RGT 1.24 preserves a completed hand-in when the recipient no longer
+holds the item. It retains the 1.23 creature layout and appends one
+byte after the world events. Bits 0 through 5 mark the soul-trapping
+ring, Gjall, Mjollnir, Dwarven Arm, Mimming and Gungnir respectively.
+A zero mask, reserved bits or a missing byte fail the load. A delivery
+still evident in the recipient's inventory needs no bit. When no bits
+are needed, the writer uses the earlier revision for the current world.
+Older readers cannot load 1.24. An older save cannot recover a past
+delivery if the item has already changed hands.
 
 Capture from manual play
 ------------------------

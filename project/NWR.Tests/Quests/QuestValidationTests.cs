@@ -109,6 +109,188 @@ namespace NWR.Tests.Quests
             AssertComplete(game, artefact, deity, sign + " after reload");
         }
 
+        private const int Slot = SaveLoadScenarios.TestSlot;
+
+        private static void DeliverGungnir(NWGameSpace game)
+        {
+            int id = GlobalVars.iid_Gungnir;
+            int odin = GlobalVars.cid_Odin;
+            Assert.AreEqual(QuestItemState.Completed,
+                TestWorld.HandInArtefact(game, "Gungnir", id, odin, MaxHandinTurns));
+            AssertComplete(game, id, odin, "delivered");
+        }
+
+        private static Item DropGungnir(NWGameSpace game)
+        {
+            int id = GlobalVars.iid_Gungnir;
+            int odin = GlobalVars.cid_Odin;
+            var recipient = game.FindCreature(odin);
+            var spear = recipient.FindItem("Gungnir");
+            recipient.Death("Staged Ragnarok casualty", null);
+            Assert.AreEqual(VolatileState.Destroyed, game.GetVolatileState(odin));
+            Assert.AreSame(spear, game.Player.CurrentField.Items.FindByCLSID(id));
+            Assert.AreEqual(QuestItemState.None, game.CheckQuestItem(id, odin));
+            Assert.IsTrue(RequireQuest(game, id).IsComplete);
+            Assert.AreEqual(QuestItemState.Completed, RequireQuest(game, id).Stage);
+            return spear;
+        }
+
+        [Test]
+        public void JournalReadAfterOdinsDeath_PreservesDelivery()
+        {
+            using (var game = ReloadSlot8(FindRepoRoot())) {
+                DeliverGungnir(game);
+                var quest = RequireQuest(game, GlobalVars.iid_Gungnir);
+                string delivered = quest.Description;
+                DropGungnir(game);
+                Assert.AreEqual(delivered, quest.Description);
+                Assert.AreEqual(QuestItemState.Completed, quest.Stage);
+                Assert.IsTrue(quest.IsComplete);
+            }
+        }
+
+        [Test]
+        public void PickingUpDroppedGungnir_DoesNotReopenDelivery()
+        {
+            using (var game = ReloadSlot8(FindRepoRoot())) {
+                DeliverGungnir(game);
+                var spear = DropGungnir(game);
+                var hero = game.Player;
+                hero.TransferTo(hero.LayerID, hero.Field.X, hero.Field.Y, spear.PosX, spear.PosY,
+                    StaticData.MapArea, true, false);
+                hero.PickupItem(spear);
+                Assert.AreSame(spear, hero.FindItem("Gungnir"));
+                Assert.IsNull(hero.CurrentField.Items.FindByCLSID(spear.CLSID));
+                Assert.AreEqual(QuestItemState.Founded, game.CheckQuestItem(spear.CLSID, GlobalVars.cid_Odin));
+                var quest = RequireQuest(game, spear.CLSID);
+                Assert.AreEqual(QuestItemState.Completed, quest.Stage);
+                Assert.IsTrue(quest.IsComplete);
+                game.SaveGame(Slot);
+                game.LoadGame(Slot);
+                Assert.IsNotNull(game.Player.FindItem("Gungnir"));
+                Assert.AreEqual(QuestItemState.Completed, RequireQuest(game, GlobalVars.iid_Gungnir).Stage);
+                Assert.IsTrue(RequireQuest(game, GlobalVars.iid_Gungnir).IsComplete);
+            }
+        }
+
+        [Test]
+        public void ReloadAfterOdinsDeath_KeepsDeliveryAndGroundItemSeparate()
+        {
+            string root = FindRepoRoot();
+            BSLib.ExtPoint drop;
+            using (var game = ReloadSlot8(root)) {
+                DeliverGungnir(game);
+                // A living recipient is enough evidence in the legacy format.
+                game.SaveGame(Slot);
+                using (var reader = new BinaryReader(File.OpenRead(NWGameSpace.GetSaveFile(NWGameSpace.SAVEFILE_TERRAINS, Slot)))) {
+                    var header = new FileHeader();
+                    header.Read(reader);
+                    Assert.AreEqual(21, header.Version.Revision);
+                }
+                game.LoadGame(Slot);
+                AssertComplete(game, GlobalVars.iid_Gungnir, GlobalVars.cid_Odin, "legacy reload");
+                drop = DropGungnir(game).Location;
+                // No journal read or turn between the drop and the save.
+                game.SaveGame(Slot);
+            }
+            using (var game = HarnessBootstrap.Init(root)) {
+                game.LoadGame(Slot);
+                int id = GlobalVars.iid_Gungnir;
+                Assert.AreEqual(drop, game.Player.CurrentField.Items.FindByCLSID(id).Location);
+                Assert.AreEqual(QuestItemState.None, game.CheckQuestItem(id, GlobalVars.cid_Odin));
+                var quest = RequireQuest(game, id);
+                Assert.AreEqual(QuestItemState.Completed, quest.Stage);
+                Assert.IsTrue(quest.IsComplete);
+                Assert.IsFalse(RequireQuest(game, GlobalVars.iid_Mjollnir).IsComplete);
+                Assert.IsFalse(game.IsRagnarok);
+                SaveLoadScenarios.CopyFixtureToSlot(root, "slot8", Slot);
+                game.LoadGame(Slot);
+                Assert.AreEqual(QuestItemState.None, RequireQuest(game, id).Stage);
+                Assert.IsFalse(RequireQuest(game, id).IsComplete);
+            }
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
+        [Test]
+        public void AnotherGodTakesGungnir_DeliveryAndReportedVictorySurviveReload()
+        {
+            using (new SeededEngine(59))
+            using (var game = ReloadSlot8(FindRepoRoot())) {
+                DeliverGungnir(game);
+                var spear = DropGungnir(game);
+                var heimdall = game.FindCreature(GlobalVars.cid_Heimdall);
+                var hero = game.Player;
+                heimdall.TransferTo(hero.LayerID, hero.Field.X, hero.Field.Y,
+                    spear.PosX, spear.PosY, StaticData.MapArea, true, false);
+                heimdall.PickupItem(spear);
+                Assert.AreSame(spear, heimdall.FindItem("Gungnir"));
+                game.DoRagnarok();
+                foreach (int id in new[] { GlobalVars.cid_Jormungand, GlobalVars.cid_Garm,
+                        GlobalVars.cid_Loki, GlobalVars.cid_Surtr, GlobalVars.cid_Fenrir }) {
+                    game.FindCreature(id).Death("Staged Ragnarok casualty", null);
+                }
+                var host = (TestHost)GlobalVars.nwrHost;
+                TestWorld.RunTurns(game, 1);
+                CollectionAssert.AreEqual(new[] { EventID.event_Victory }, host.RagnarokOutcomes);
+                host.RagnarokOutcomes.Clear();
+
+                // The extended terrain record also includes the older event and NPC data.
+                game.BifrostCollapsed = true;
+                var thokk = game.FindCreature(GlobalVars.cid_Thokk);
+                thokk.ProwlingBegin(EffectID.eid_Lycanthropy);
+                int layer = thokk.LayerID;
+                var field = thokk.Field;
+                var tile = thokk.Location;
+                var image = thokk.ProwlImage;
+                Assert.IsNotNull(image);
+                game.SaveGame(Slot);
+                game.LoadGame(Slot);
+                Assert.IsTrue(game.IsRagnarok);
+                Assert.IsTrue(game.BifrostCollapsed);
+                var wolf = (NWCreature)game.GetField(layer, field.X, field.Y).FindCreature(tile.X, tile.Y);
+                Assert.AreEqual(GlobalVars.cid_Werewolf, wolf.CLSID);
+                CollectionAssert.AreEqual(image, wolf.ProwlImage);
+                Assert.IsNotNull(game.FindCreature(GlobalVars.cid_Heimdall).FindItem("Gungnir"));
+                Assert.AreEqual(QuestItemState.None, game.CheckQuestItem(GlobalVars.iid_Gungnir, GlobalVars.cid_Odin));
+                Assert.IsTrue(RequireQuest(game, GlobalVars.iid_Gungnir).IsComplete);
+                TestWorld.RunTurns(game, 1);
+                Assert.IsEmpty(host.RagnarokOutcomes);
+            }
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
+        [Test]
+        public void DeliveryByte_RejectsUnknownBitsAndTruncation()
+        {
+            string root = FindRepoRoot();
+            string path = NWGameSpace.GetSaveFile(NWGameSpace.SAVEFILE_TERRAINS, Slot);
+            using (var game = ReloadSlot8(root)) {
+                DeliverGungnir(game);
+                DropGungnir(game);
+                game.SaveGame(Slot);
+            }
+            using (var reader = new BinaryReader(File.OpenRead(path))) {
+                var header = new FileHeader();
+                header.Read(reader);
+                Assert.AreEqual(24, header.Version.Revision);
+                reader.BaseStream.Seek(-1, SeekOrigin.End);
+                Assert.AreEqual(32, reader.ReadByte(), "Gungnir bit");
+            }
+            using (var stream = File.OpenWrite(path)) {
+                stream.Seek(-1, SeekOrigin.End);
+                stream.WriteByte(0x60);
+            }
+            using (var game = HarnessBootstrap.Init(root)) {
+                Assert.Throws<InvalidDataException>(() => game.LoadGame(Slot));
+            }
+            using (var stream = File.OpenWrite(path)) {
+                stream.SetLength(stream.Length - 1);
+            }
+            using (var game = HarnessBootstrap.Init(root)) {
+                Assert.Throws<EndOfStreamException>(() => game.LoadGame(Slot));
+            }
+        }
+
         [Test]
         public void ThorWaitsUntilEquippedMjollnirCanBeRemoved()
         {
