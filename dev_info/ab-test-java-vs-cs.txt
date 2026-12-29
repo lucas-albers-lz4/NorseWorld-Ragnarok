@@ -178,6 +178,12 @@ Current checks include
      before use and after each step. See fixtures/ab/README.txt.
  16. C# ops (same as issue minimums): player metadata, item spawn, save/load
      snapshots recorded in the report (Java interactive A/B still manual above)
+ 17. Feed the player FireDragon and IceDragon corpses to compare satiety,
+     consumption and lasting resistance. Equip and remove Ashes and
+     Insulation around another pair of meals to check carried and worn items.
+ 18. Drink two normal Invulnerability potions, then tick the effect to
+     expiration. Check inventory, added duration, effect count and calculated
+     melee damage at each stage.
 
 Setup
 -----
@@ -243,6 +249,9 @@ Automated results (2026-12-29)
 | aspenth:runesword             | PASS   | The magic weapon flag passes the gate at zero bonus |
 | aspenth:demonbane             | PASS   | The magic weapon flag passes the gate at zero bonus |
 | second-life                   | PASS   | Potion leaves a vial. First lethal hit spends protection at 7 HP. Second lethal hit kills the Viking. |
+| food-resistance:dragons       | PASS   | Four corpses consumed, satiety 1,000 to 1,348, Heat and Cold both 2 after one effect tick |
+| food-resistance:rings         | KNOWN  | C# rings add resistance while worn. Both engines keep the resistance from food after removing the rings. |
+| invulnerability:repeat-expire | PASS   | Each potion adds 100–150 ticks and leaves one vial. Calculated melee damage returns on the final tick. |
 | displacement:gymir            | PASS   | A charge is spent at the creature prompt. Answering moves Gymir to walkable floor with Mimming and 300 HP despite DisplacementRay resistance. |
 | cs:player-metadata            | PASS   | Load fixture slot8 → name/hp/items/pos |
 | cs:item-spawn                 | PASS   | Potion_Curing GenItem |
@@ -289,9 +298,11 @@ Known discrepancies / limits
   state and original effect parameters. Item.applyEffects supplies
   Integer values 15 and 14. e_ChangeAbility casts to AbilityID, so the
   probe logs a cast error on every change. Both resistances stay zero.
-  C# EquipmentSlotTests verifies actual rings. The required comparisons
-  supply typed AbilityID values directly in both engines. They make no
-  claim about Java equipment or climate survival.
+  The food-resistance:rings comparison follows actual wear and remove
+  calls. Java v0.11 sets the worn flags and gains resistance only from
+  food. C# gains it from both sources. The resist traces still supply
+  typed AbilityID values directly in both engines. C# EquipmentSlotTests
+  covers climate survival and save/load with the rings.
 - Low strength recovery is a deliberate C# safety difference. Repeat
   the recovery probe in a private copy with Strength = 0 instead of 12
   in both runtimes. Starting at 7/10 HP, four calls in Java v0.11 give

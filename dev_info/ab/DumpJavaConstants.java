@@ -8,6 +8,7 @@ import nwr.core.types.PlaceID;
 import nwr.core.types.ItemState;
 import nwr.core.types.QuestItemState;
 import nwr.core.types.VolatileState;
+import nwr.creatures.HumanBody;
 import nwr.creatures.NWCreature;
 import nwr.database.ItemFlags;
 import nwr.database.NWDatabase;
@@ -16,6 +17,7 @@ import nwr.item.Item;
 import nwr.main.GlobalVars;
 import nwr.main.NWMainWindow;
 import nwr.main.TargetObj;
+import nwr.player.Player;
 import nwr.effects.Effect;
 import nwr.effects.EffectAction;
 import nwr.effects.EffectID;
@@ -101,6 +103,9 @@ public class DumpJavaConstants {
         aspenth("demonbane", "DemonBane", null, null);
         NWGameSpace game = new NWGameSpace(null);
         System.out.println("second-life=" + secondLife(game));
+        System.out.println("food-resistance:dragons=" + dragonMeals(game));
+        System.out.println("food-resistance:rings=" + dragonRingMeals(game));
+        System.out.println("invulnerability:repeat-expire=" + invulnerability(game));
         NWCreature reader = game.getPlayer();
         rechargeUse(reader, "blessed-arrow", "Arrow", 2, false, ItemState.is_Blessed);
         rechargeUse(reader, "cursed-arrow", "Arrow", 2, false, ItemState.is_Cursed);
@@ -303,6 +308,124 @@ public class DumpJavaConstants {
                 + "/" + (creature.findItem("Vial") != null);
     }
 
+    private static String dragonMeals(NWGameSpace game) {
+        Player eater = dragonEater(game);
+        java.util.StringJoiner trace = new java.util.StringJoiner(">");
+        trace.add(dragonMealState(eater));
+        for (String sign : new String[] { "FireDragon", "FireDragon", "IceDragon", "IceDragon" }) {
+            Item corpse = giveDragonCorpse(game, eater, sign);
+            trace.add(dragonMealState(eater));
+            eater.useItem(corpse, null);
+            trace.add(dragonMealState(eater));
+        }
+        eater.getEffects().execute();
+        trace.add(dragonMealState(eater));
+        return trace.toString();
+    }
+
+    private static String dragonRingMeals(NWGameSpace game) {
+        Player eater = dragonEater(game);
+        eater.setBody(new HumanBody(eater));
+        Item ashes = give(eater, "Ring_Ashes", 0);
+        Item insulation = give(eater, "Ring_Insulation", 0);
+        java.util.StringJoiner trace = new java.util.StringJoiner(">");
+        trace.add(ringMealState(eater, ashes, insulation));
+        eater.wearItem(ashes);
+        eater.wearItem(insulation);
+        trace.add(ringMealState(eater, ashes, insulation));
+        eater.useItem(giveDragonCorpse(game, eater, "FireDragon"), null);
+        eater.useItem(giveDragonCorpse(game, eater, "IceDragon"), null);
+        trace.add(ringMealState(eater, ashes, insulation));
+        eater.removeItem(ashes);
+        trace.add(ringMealState(eater, ashes, insulation));
+        eater.removeItem(insulation);
+        trace.add(ringMealState(eater, ashes, insulation));
+        return trace.toString();
+    }
+
+    private static Player dragonEater(NWGameSpace game) {
+        Player eater = new Player(game, null);
+        eater.LayerID = GlobalVars.Layer_Midgard;
+        eater.getCurrentField().getTile(2, 2).Background = PlaceID.pid_Floor;
+        eater.setPos(2, 2);
+        eater.setCLSID(GlobalVars.nwrBase.findEntryBySign("Viking").GUID);
+        eater.setState(CreatureState.csAlive);
+        eater.setSatiety((short)1000);
+        return eater;
+    }
+
+    private static Item giveDragonCorpse(NWGameSpace game, Player eater, String sign) {
+        NWCreature dragon = new NWCreature(game, null);
+        dragon.setCLSID(GlobalVars.nwrBase.findEntryBySign(sign).GUID);
+        dragon.setState(CreatureState.csDead);
+        dragon.Turn = -10;
+        Item corpse = give(eater, "DeadBody", 0);
+        corpse.getContents().add(dragon);
+        return corpse;
+    }
+
+    private static String dragonMealState(Player eater) {
+        return resistance(eater) + "/" + eater.getSatiety() + "/" + carriedCount(eater, "DeadBody")
+                + "/" + eater.getEffects().getCount();
+    }
+
+    private static String ringMealState(Player eater, Item ashes, Item insulation) {
+        return dragonMealState(eater) + "/" + ashes.getInUse() + "/" + insulation.getInUse();
+    }
+
+    private static String invulnerability(NWGameSpace game) {
+        NWCreature target = new NWCreature(game, null);
+        target.LayerID = GlobalVars.Layer_Midgard;
+        target.getCurrentField().getTile(3, 3).Background = PlaceID.pid_Floor;
+        target.setPos(3, 3);
+        target.setCLSID(GlobalVars.nwrBase.findEntryBySign("Rat").GUID);
+        target.setState(CreatureState.csAlive);
+        MeleeProbe attacker = new MeleeProbe();
+        attacker.setCLSID(GlobalVars.nwrBase.findEntryBySign("Viking").GUID);
+        attacker.ToHit = 50;
+        attacker.Strength = 12;
+        attacker.DBMin = attacker.DBMax = 20;
+
+        Item firstPotion = give(target, "Potion_Invulnerability", 0);
+        Item secondPotion = give(target, "Potion_Invulnerability", 0);
+        java.util.StringJoiner trace = new java.util.StringJoiner(">");
+        trace.add("start/" + protectionState(attacker, target));
+        target.useItem(firstPotion, null);
+        int first = invulnerabilityTurns(target);
+        trace.add(durationRange(first) + "/" + protectionState(attacker, target));
+        target.useItem(secondPotion, null);
+        int total = invulnerabilityTurns(target);
+        trace.add(durationRange(total - first) + "/" + protectionState(attacker, target));
+        for (int turn = 1; turn < Math.min(total, 300); turn++) target.getEffects().execute();
+        trace.add(invulnerabilityTurns(target) + "/" + protectionState(attacker, target));
+        target.getEffects().execute();
+        trace.add(invulnerabilityTurns(target) + "/" + protectionState(attacker, target));
+        return trace.toString();
+    }
+
+    private static int invulnerabilityTurns(NWCreature target) {
+        Effect effect = target.getEffects().findEffectByID(EffectID.eid_Invulnerable);
+        return effect == null ? 0 : effect.Duration;
+    }
+
+    private static String durationRange(int turns) {
+        return turns >= 100 && turns <= 150 ? "100-150" : Integer.toString(turns);
+    }
+
+    private static String protectionState(MeleeProbe attacker, NWCreature target) {
+        return attacker.damageAgainst(target) + "/" + carriedCount(target, "Potion_Invulnerability")
+                + "/" + carriedCount(target, "Vial") + "/" + target.getEffects().getCount();
+    }
+
+    private static int carriedCount(NWCreature creature, String sign) {
+        int count = 0;
+        for (int i = 0; i < creature.getItems().getCount(); i++) {
+            Item item = creature.getItems().getItem(i);
+            if (item.getEntry().Sign.equals(sign)) count += item.Count;
+        }
+        return count;
+    }
+
     // Stop at the first transfer request, before any world or map callbacks.
     private static final class TransferRequest extends RuntimeException {
         TransferRequest(String trace) { super(trace); }
@@ -499,6 +622,10 @@ public class DumpJavaConstants {
     private static final class MeleeProbe extends NWCreature {
         MeleeProbe() {
             super(null, null);
+        }
+
+        int damageAgainst(NWCreature target) {
+            return calcAttackInfo(AttackKind.akMelee, target, null, null).Damage;
         }
 
         String trace(String scenario) {

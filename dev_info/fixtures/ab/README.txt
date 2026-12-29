@@ -8,9 +8,9 @@ seven Java/C# turn-eligibility cases, three speed traces, three recovery
 traces, four shop price traces, two movement traces, two melee calculations,
 four shooting traces, three resistance traces, four targeting traces,
 seven travel requests, seven Recharging traces, five Aspenth weapon
-eligibility checks, one Second Life trace, one Displacement trace, five
-Temple decision traces, a Gungnir hand-in and C# metadata / item / save-load
-operations.
+eligibility checks, one Second Life trace, two dragon meal traces, one
+Invulnerability trace, one Displacement trace, five Temple decision traces,
+a Gungnir hand-in and C# metadata / item / save-load operations.
 
 The recovery traces start at strength 12, HP 7 of 10 and MP 0 of 5.
 Read current HP/MP before and after each of four direct recovery calls.
@@ -141,6 +141,36 @@ changing HP. After the next lethal hit the Viking is dead and carries
 no vial. The trace omits the random corpse timer, crafting and
 player-specific death handling.
 
+The dragon meal traces use a bare Viking player on Midgard floor at 1,000
+satiety. Supply fresh corpses and call the player’s item use. Record Heat,
+Cold, susceptibility to the same traps and rays as the resistance traces,
+satiety, carried corpse count and number of effects. In the first trace,
+supply and eat two FireDragon corpses and then two IceDragon corpses.
+Each meal consumes one corpse and adds one point of matching resistance.
+FireDragon adds 85 satiety and IceDragon adds 89 in both engines. The
+ability gains survive an effect tick and use no timed effects.
+
+In the ring trace, start with Ashes and Insulation in the pack, wear both,
+eat one corpse of each dragon type, then remove Ashes and Insulation in
+that order. Read both worn flags alongside each snapshot. Both engines
+equip the rings. C# grants one point per worn ring and removes only its
+own bonus. Java v0.11 leaves the ring bonuses at zero through normal item
+dispatch. Both engines retain one point from each corpse after removing
+the rings. The report records this as a known difference with fixed
+expectations for each engine. The meal checks stage the corpses and
+exclude combat, world turns, terrain hazards and reload.
+
+The Invulnerability trace gives an unarmored Rat two separate normal
+potions and calls item use on each. Read the duration gained, calculated
+damage from a Viking's fixed 20-damage melee attack, potion count,
+vial count and effect count. Each drink spends one potion, leaves one
+vial and adds 100–150 ticks to the same effect. After ticking the effect
+list until one tick remains, melee damage still calculates to zero. The
+last tick removes protection and restores calculated damage to 20.
+This compares the duration bounds, cumulative effect and expiry.
+It leaves the 750-turn cap in the item description, attack execution
+and world turns untested.
+
 The Displacement trace prepares the Jotenheim field at (5,5) on the
 Midgard layer as floor, with a mountain foreground at (2,1). Place Gymir
 on the mountain, alive at 300 HP with Mimming and DisplacementRay
@@ -181,6 +211,7 @@ save/load. The C# route fixtures cover those operations separately.
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 71 checks, including two known text differences.
+fresh private report with all 74 checks, including two known text differences
+and the known worn ring difference.
 
 See also: ../../ab-test-java-vs-cs.txt

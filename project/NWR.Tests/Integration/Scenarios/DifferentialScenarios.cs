@@ -20,7 +20,7 @@ using ZRLib.Core;
 namespace NWR.Tests.Integration.Scenarios
 {
     /// <summary>
-    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement, melee, shooting, resistance, targeting, travel requests, recharging, weapon eligibility against Aspenth, Second Life, Displacement and Temple captive decisions.
+    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement, melee, shooting, resistance, targeting, travel requests, recharging, weapon eligibility against Aspenth, Second Life, dragon meals, Invulnerability, Displacement and Temple captive decisions.
     /// The remaining gameplay snapshots run only on C#.
     /// </summary>
     public static class DifferentialScenarios
@@ -288,6 +288,9 @@ namespace NWR.Tests.Integration.Scenarios
             CompareAspenth(stdout, checks, "demonbane", "DemonBane", null, EffectID.eid_None,
                 "DemonBane/is_Normal/0/true/true/true");
             CompareSecondLife(stdout, game, checks);
+            CompareDragonMeals(stdout, game, checks);
+            CompareDragonRingMeals(stdout, game, checks);
+            CompareInvulnerability(stdout, game, checks);
             CompareDisplacement(stdout, game, checks);
             CompareTemple(stdout, game, checks, "sacrifice-all", "SSS",
                 "start/0/0/0/0>sacrificed/0/0/0/0>sacrificed/0/0/0/0>sacrificed/0/0/1/1", deliver: true);
@@ -550,6 +553,162 @@ namespace NWR.Tests.Integration.Scenarios
                 + "/" + (creature.FindItem("Vial") != null).ToString().ToLowerInvariant();
         }
 
+        private static void CompareDragonMeals(string stdout, NWGameSpace game, List<DiffCheck> checks)
+        {
+            const string key = "food-resistance:dragons";
+            const string expected = "0/0/FCFC/1000/0/0>0/0/FCFC/1000/1/0>1/0/-C-C/1085/0/0>"
+                + "1/0/-C-C/1085/1/0>2/0/-C-C/1170/0/0>2/0/-C-C/1170/1/0>2/1/----/1259/0/0>"
+                + "2/1/----/1259/1/0>2/2/----/1348/0/0>2/2/----/1348/0/0";
+            string java = ParseStrKV(stdout, key);
+            using (var eater = DragonEater(game)) {
+                var trace = new List<string> { DragonMealState(eater) };
+                foreach (string sign in new[] { "FireDragon", "FireDragon", "IceDragon", "IceDragon" }) {
+                    Item corpse = GiveDragonCorpse(game, eater, sign);
+                    trace.Add(DragonMealState(eater));
+                    eater.UseItem(corpse, null);
+                    trace.Add(DragonMealState(eater));
+                }
+                eater.Effects.Execute();
+                trace.Add(DragonMealState(eater));
+                string cs = string.Join(">", trace);
+                checks.Add(java == cs && cs == expected
+                    ? DiffCheck.Pass(key, "Java+C# heat/cold/traps+rays/satiety/corpses/effects " + java)
+                    : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs + ", expected " + expected));
+            }
+        }
+
+        private static void CompareDragonRingMeals(string stdout, NWGameSpace game, List<DiffCheck> checks)
+        {
+            const string key = "food-resistance:rings";
+            const string start = "0/0/FCFC/1000/0/0/false/false>";
+            const string end = ">1/1/----/1174/0/0/false/false";
+            const string expectedJava = start + "0/0/FCFC/1000/0/0/true/true>"
+                + "1/1/----/1174/0/0/true/true>1/1/----/1174/0/0/false/true" + end;
+            const string expectedCsharp = start + "1/1/----/1000/0/0/true/true>"
+                + "2/2/----/1174/0/0/true/true>1/2/----/1174/0/0/false/true" + end;
+            string java = ParseStrKV(stdout, key);
+            using (var eater = DragonEater(game)) {
+                eater.Body = new HumanBody(eater);
+                Item ashes = Give(eater, "Ring_Ashes", 0);
+                Item insulation = Give(eater, "Ring_Insulation", 0);
+                var trace = new List<string> { RingMealState(eater, ashes, insulation) };
+                eater.WearItem(ashes);
+                eater.WearItem(insulation);
+                trace.Add(RingMealState(eater, ashes, insulation));
+                eater.UseItem(GiveDragonCorpse(game, eater, "FireDragon"), null);
+                eater.UseItem(GiveDragonCorpse(game, eater, "IceDragon"), null);
+                trace.Add(RingMealState(eater, ashes, insulation));
+                eater.RemoveItem(ashes);
+                trace.Add(RingMealState(eater, ashes, insulation));
+                eater.RemoveItem(insulation);
+                trace.Add(RingMealState(eater, ashes, insulation));
+                string cs = string.Join(">", trace);
+                string detail = "Java " + java + " vs C# " + cs;
+                checks.Add(java == expectedJava && cs == expectedCsharp
+                    ? DiffCheck.Pass(key, "KNOWN_DIFF worn ring resistance, " + detail)
+                    : DiffCheck.Fail(key, detail + ", expected Java " + expectedJava + " and C# " + expectedCsharp));
+            }
+        }
+
+        private static Player DragonEater(NWGameSpace game)
+        {
+            var eater = new Player(game, null);
+            eater.LayerID = GlobalVars.Layer_Midgard;
+            eater.CurrentField.GetTile(2, 2).Background = PlaceID.pid_Floor;
+            eater.SetPos(2, 2);
+            eater.CLSID = GlobalVars.nwrDB.FindEntryBySign("Viking").GUID;
+            eater.State = CreatureState.Alive;
+            eater.Satiety = 1000;
+            return eater;
+        }
+
+        private static Item GiveDragonCorpse(NWGameSpace game, Player eater, string sign)
+        {
+            var dragon = new NWCreature(game, null);
+            dragon.CLSID = GlobalVars.nwrDB.FindEntryBySign(sign).GUID;
+            dragon.State = CreatureState.Dead;
+            dragon.Turn = -10;
+            Item corpse = Give(eater, "DeadBody", 0);
+            corpse.Contents.Add(dragon);
+            return corpse;
+        }
+
+        private static string DragonMealState(Player eater)
+        {
+            return Resistance(eater) + "/" + eater.Satiety + "/" + CarriedCount(eater, "DeadBody")
+                + "/" + eater.Effects.Count;
+        }
+
+        private static string RingMealState(Player eater, Item ashes, Item insulation)
+        {
+            return DragonMealState(eater) + "/" + ashes.InUse.ToString().ToLowerInvariant()
+                + "/" + insulation.InUse.ToString().ToLowerInvariant();
+        }
+
+        private static void CompareInvulnerability(string stdout, NWGameSpace game, List<DiffCheck> checks)
+        {
+            const string key = "invulnerability:repeat-expire";
+            const string expected = "start/20/2/0/0>100-150/0/1/1/1>100-150/0/0/2/1>1/0/0/2/1>0/20/0/2/0";
+            string java = ParseStrKV(stdout, key);
+            using (var target = new NWCreature(game, null))
+            using (var attacker = new MeleeProbe()) {
+                target.LayerID = GlobalVars.Layer_Midgard;
+                target.CurrentField.GetTile(3, 3).Background = PlaceID.pid_Floor;
+                target.SetPos(3, 3);
+                target.CLSID = GlobalVars.nwrDB.FindEntryBySign("Rat").GUID;
+                target.State = CreatureState.Alive;
+                attacker.CLSID = GlobalVars.cid_Viking;
+                attacker.ToHit = 50;
+                attacker.Strength = 12;
+                attacker.DBMin = attacker.DBMax = 20;
+
+                Item firstPotion = Give(target, "Potion_Invulnerability", 0);
+                Item secondPotion = Give(target, "Potion_Invulnerability", 0);
+                var trace = new List<string> { "start/" + ProtectionState(attacker, target) };
+                target.UseItem(firstPotion, null);
+                int first = InvulnerabilityTurns(target);
+                trace.Add(DurationRange(first) + "/" + ProtectionState(attacker, target));
+                target.UseItem(secondPotion, null);
+                int total = InvulnerabilityTurns(target);
+                trace.Add(DurationRange(total - first) + "/" + ProtectionState(attacker, target));
+                for (int turn = 1; turn < Math.Min(total, 300); turn++) target.Effects.Execute();
+                trace.Add(InvulnerabilityTurns(target) + "/" + ProtectionState(attacker, target));
+                target.Effects.Execute();
+                trace.Add(InvulnerabilityTurns(target) + "/" + ProtectionState(attacker, target));
+                string cs = string.Join(">", trace);
+                checks.Add(java == cs && cs == expected
+                    ? DiffCheck.Pass(key, "Java+C# duration/melee damage/potions/vials/effects " + java)
+                    : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs + ", expected " + expected));
+            }
+        }
+
+        private static int InvulnerabilityTurns(NWCreature target)
+        {
+            Effect effect = target.Effects.FindEffectByID(EffectID.eid_Invulnerable);
+            return effect == null ? 0 : effect.Duration;
+        }
+
+        private static string DurationRange(int turns)
+        {
+            return turns >= 100 && turns <= 150 ? "100-150" : turns.ToString(CultureInfo.InvariantCulture);
+        }
+
+        private static string ProtectionState(MeleeProbe attacker, NWCreature target)
+        {
+            return attacker.DamageAgainst(target) + "/" + CarriedCount(target, "Potion_Invulnerability")
+                + "/" + CarriedCount(target, "Vial") + "/" + target.Effects.Count;
+        }
+
+        private static int CarriedCount(NWCreature creature, string sign)
+        {
+            int count = 0;
+            for (int i = 0; i < creature.Items.Count; i++) {
+                Item item = creature.Items[i];
+                if (item.Entry.Sign == sign) count += item.Count;
+            }
+            return count;
+        }
+
         // Stop at the first transfer request, before any world or map callbacks.
         private sealed class TransferRequest : Exception
         {
@@ -786,6 +945,11 @@ namespace NWR.Tests.Integration.Scenarios
         private sealed class MeleeProbe : NWCreature
         {
             public MeleeProbe() : base(null, null) { }
+
+            public int DamageAgainst(NWCreature target)
+            {
+                return CalcAttackInfo(AttackKind.Melee, target, null, null).Damage;
+            }
 
             public string Trace(string scenario)
             {

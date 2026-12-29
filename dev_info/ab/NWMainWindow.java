@@ -32,6 +32,10 @@ public final class NWMainWindow {
             loadStr(RS.rs_NewfoundBeauty, "");
             loadStr(RS.rs_YouveGetASecondLife, "");
             loadStr(RS.rs_SecondLife, "");
+            loadStr(RS.rs_YouEat, "");
+            loadStr(RS.rs_MeatWasOld, "");
+            loadStr(RS.rs_Unsavoury, "{0}");
+            loadStr(RS.rs_YouAreInvulnerable, "");
             loadStr(RS.rs_Vidur_IsAngered, "");
             loadStr(RS.rs_VictimKill, "");
             loadStr(RS.rs_ItemTaked, "");
