@@ -3,11 +3,18 @@ NorseWorld Ragnarok — Test Harness Platform
 
 Overview
 --------
+Read dev_info/test-oracle-policy.txt before choosing expected results.
+See dev_info/remake-policy.txt for deferred behavior and
+dev_info/playability-acceptance.txt for the human Midgard run.
+
 Automated regression tests run headless on Linux/Mono (no SDL video, no sound).
 
   Tier B — NWR.Tests (NUnit): serialization round-trips in memory
   Tier C — NWR.Tests scenarios: save/load and gameplay via INwrHost + fixtures
 
+Use a disposable checkout. Tests overwrite and erase slot 8, update logs
+and rewrite reports. Run one suite per checkout, with private sibling
+libraries. run-tests.sh makes its own TMPDIR for journal and ghost tests.
 Run everything from repo root:
 
   ./dev_info/run-tests.sh
@@ -17,6 +24,66 @@ Or manually after building:
   mono NWR.Tests.exe              # unit tests only
   mono NWR.Tests.exe --all        # integration scenarios
   mono NWR.Tests.exe save-load-roundtrip
+
+Desktop and automated play on Linux
+-----------------------------------
+Use Python 3.8+ and the normal Mono and SDL2 launcher dependencies.
+Virtual sessions also require xvfb, xauth, xdotool and ffmpeg.
+
+  python3 dev_info/play_session.py
+  python3 dev_info/play_session.py --fixture slot8
+  python3 dev_info/play_session.py --smoke
+  python3 dev_info/play_session.py --virtual --fixture slot8
+
+Each command copies the current sources, resources and sibling libraries
+into a fresh temporary directory and builds there. This includes local
+edits. The original save directory stays untouched. To continue desktop
+play after quitting, run the printed path to that session's play-cs.sh.
+Each session remains on disk until removed or temporary storage expires.
+Keep important evidence elsewhere. Delete finished session directories
+when no longer needed.
+
+--fixture accepts slot8, container or effects. --checkpoint PATH.rgp
+copies an existing player, terrain and journal trio into slot 8. The input
+copy remains in seed/. Pick Load and slot 8 on the desktop.
+
+--virtual reads one command per line. It runs SDL in a private 800x600
+X display with dummy audio. Numbered PNGs, commands.txt, console.log and
+game/Ragnarok.log are in the printed directory. Use --fast to capture
+only startup and explicit shot commands. Send quit or EOF to stop.
+
+  load 8
+  key i
+  drag 64 76 375 175
+  drag 370 115 99 133
+  click 552 442
+  save 9
+  relaunch
+  load 9
+  key space
+  click 351 353
+  shot
+
+This example uses slot8 and the default controls. The drags move the
+mace into the pack and back. Inspect armor and damage after each move.
+Load from the startup menu. Save from the world to an empty slot 0–9.
+The printed checkpoint is a separate copy outside the game's save folder.
+From the world, relaunch uses Q and Exit. Restart terminates the process
+and starts it again. Other commands include right X Y, move X Y, log,
+wait SECONDS and key KEY [KEY ...] with X names like KP_6 or ctrl+KP_6.
+
+Replay a recorded session from the same starting save, replacing DIR with
+the printed directory. Commands reproduce inputs. Timing and random choices
+can still change results. Prefer a checkpoint close to a failure.
+
+  python3 dev_info/play_session.py --virtual --checkpoint DIR/seed/rgame_8.rgp < DIR/commands.txt
+
+--smoke loads slot 8, saves slot 9, exits, relaunches and loads slot 9.
+It checks player, terrain and journal load markers, journal write completion
+and the armor/damage region across reload. It sends I and captures the
+inventory. With the default slot8 fixture it also checks that removing
+the mace changes that region and putting it back restores it. Other
+inventories need visual inspection. Only the human run covers audible sound.
 
 Architecture
 ------------

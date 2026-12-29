@@ -145,6 +145,7 @@ namespace NWR.Game.Story
                         m.SaveToStream(dos, RSJ_Header.Version);
                     }
                 }
+                Logger.Write("journalSave(): ok");
             } catch (Exception ex) {
                 Logger.Write("Journal.save(): " + ex.Message);
             }

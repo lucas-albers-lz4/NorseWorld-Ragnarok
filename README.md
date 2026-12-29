@@ -50,6 +50,21 @@ NWR_FORCE_BUILD=1 ./play-cs.sh
 ```
 
 Requires `mono-complete`, SDL2 / SDL2_image / SDL2_mixer, and sibling repos `../BSLib` and `../ZRLib` (auto-cloned by `play-cs.sh` if missing).
+The launcher fetches compatible library revisions for Mono 6.8; it leaves existing sibling checkouts untouched. The tested revisions are recorded in [swarm.md](swarm.md).
+
+### Isolated play sessions
+
+```bash
+python3 dev_info/play_session.py                    # new desktop session with private saves
+python3 dev_info/play_session.py --fixture slot8    # start at the menu with a village save in slot 8
+python3 dev_info/play_session.py --smoke            # drive save, quit and reload in Xvfb
+```
+
+Use the printed relaunch command to return to the same session. See the
+[Midgard playthrough checklist](dev_info/playability-acceptance.txt) and
+[harness guide](dev_info/test-harness.txt) for dependencies, checkpoints and replay.
+
+### Java comparison
 
 Optional **Java v0.11** baseline (Wine), for A/B comparison only:
 
@@ -59,8 +74,11 @@ cd nwr-dist-v0.11.0-win && ./play.sh
 ```
 
 A/B protocol and differential harness: [dev_info/ab-test-java-vs-cs.txt](dev_info/ab-test-java-vs-cs.txt) (`mono NWR.Tests.exe ab-diff` after fetch).
+The automated comparison checks Java data and save-format constants, plus C# gameplay snapshots; it does not yet compare live gameplay operations in both runtimes. CI runs the comparison explicitly.
 
 ### Headless tests
+
+Use a disposable checkout. The scenarios overwrite and delete save slot 8 and rewrite fixture reports.
 
 ```bash
 ./dev_info/run-tests.sh      # NUnit + integration scenarios

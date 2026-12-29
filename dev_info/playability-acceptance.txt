@@ -1,0 +1,57 @@
+Midgard human playthrough (#69)
+================================
+
+Status: PENDING. A person still needs to play this route in the C# window.
+Mark each step after observing it. Use the default keys below or check
+Options > Keyboard for custom bindings. Use a spare save slot. The automated
+suite writes to slot 8, so keep that slot free.
+
+[ ] 1. From the repository root run python3 dev_info/play_session.py.
+       Keep the printed desktop relaunch command. Click New Game.
+       Enter a name (F1 picks one) and click a class portrait. Dismiss the
+       introduction and village splash to reach the playable map.
+
+[ ] 2. In the village press I for Inventory. Drag a wearable item from the
+       pack on the right to the upper-left equipment list. If necessary,
+       move an equipped item to the pack and back. Confirm it is equipped
+       and close the window.
+
+[ ] 3. Move with the numeric keypad. Enter a shop or stand next to a
+       friendly NPC and press Space. If prompted, click the NPC's tile.
+       Record the shop or the conversation you saw.
+
+[ ] 4. Encounter a hostile creature. Use Ctrl plus a keypad direction to
+       attack an adjacent enemy, or move away to escape. Confirm you can
+       keep playing after the encounter.
+
+[ ] 5. Note your location, HP and equipped item. Press F2 and click an
+       unused slot number (the icon to its left deletes a save). Press Q
+       and choose Exit. Run the printed relaunch command, choose Load and click the
+       same number. Compare the restored state and take another turn.
+
+[ ] 6. Press O for Options > Common. Try Sound volume at zero and above
+       zero, closing Options and opening Inventory each time. Record any
+       sound or silence, confirm neither setting crashes, then restore the
+       original volume. Music volume has a separate slider.
+
+Known OK deviations
+-------------------
+Higher armor class improves defense in the remake. Worn armor skill can
+reduce damage even though Java v0.11 omits that rule. See remake-policy.txt
+(#66) and test-oracle-policy.txt (#67). Missing audio may leave the game
+quiet. A crash, lost save or blocked step still needs investigation.
+
+Human run record
+----------------
+Use the desktop for this run. Automated play uses dummy audio. Keep any
+needed save files and logs before the temporary session directory expires.
+
+Date, tester and game revision:
+Machine, OS, Mono, display and SDL audio setup:
+Class, language and slot:
+Equipped item, shop/NPC and combat outcome:
+Location, HP and equipment before save / after load:
+Sound at zero / above zero:
+Result (PENDING / PASS / FAIL): PENDING
+If a step fails, record the step, expected and actual behavior, and bug link:
+Relevant Ragnarok.log timestamps or line numbers (keep the log local):

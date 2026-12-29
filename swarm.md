@@ -1,0 +1,85 @@
+# Gameplay validation swarm
+
+## Goal
+
+Establish evidence that the C# game mechanics work before replacing the user interface. Preserve the existing headless `INwrHost` boundary and record remaining dependencies on `NWMainWindow`; defer a broad UI rewrite until the gameplay baseline is trustworthy.
+
+The immediate scope is [Phase 7, issues #64–#69](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/64), followed by focused mechanics investigations guided by actual failures. Keep the current remake behavior distinct from Java and DOS behavior unless the owner decides which rule should govern a particular case.
+
+## Handoff for the next session
+
+The first wave ran with one integrator and three workers using the session model. The models below are recommendations for future runs. The [four audits](dev_info/audit/README.md), [14 deferred findings](dev_info/remake-policy.txt), [test oracle policy](dev_info/test-oracle-policy.txt) and [follow-ups](dev_info/follow-ups.txt) cover #65–#68 locally. Review the policy with the owner before adopting any disputed rules. Keep #69 pending until a person records the [Midgard run](dev_info/playability-acceptance.txt), including combat or escape and audible sound. The upstream cleanup commits are outside this validation branch.
+
+Run `python3 dev_info/play_session.py` for the human run or `python3 dev_info/play_session.py --smoke` for a private SDL regression run. The [harness guide](dev_info/test-harness.txt) explains how to replay input and share a checkpoint between workers. Keep screenshots, commands and the three starting save files together. The virtual display uses dummy audio.
+
+The village save exposed repeated equipment bonuses. Before the fix, armor rose from the stored 4 to 8 on first load and 12 on reload. Damage changed from 17–33 to 19–41 and then 21–49. The C# regression checks the stored totals, removal and restoration of equipment, and removal of a ring effect alongside a timed effect. The fix preserves stored totals. A save that already contains inflated values needs separate investigation.
+
+## Swarm roles and limits
+
+This session supports four concurrent agents in total, including the lead. Use one lead and up to three workers; assign another task as a worker finishes. Check current model availability and limits before starting a later session.
+
+| Role | Suggested model | Thinking | Work |
+| --- | --- | --- | --- |
+| Lead / integrator | `gpt-6.3-astra` | high | Manage dependencies and integration, adjudicate evidence, review diffs and results, communicate with the owner. |
+| Audit / documentation worker | `gpt-6.2-sol` | medium | Reconcile a bounded checklist or prepare evidence for one policy document. |
+| Mechanics / test worker | `gpt-6.2-sol` | high | Reproduce one concrete defect, establish an oracle, add a discriminating regression test and implement a focused fix. |
+| Independent reviewer | `gpt-6.3-astra` | high | Examine the author's evidence, test design, changes, and failure modes; avoid reviewing one's own implementation. |
+
+Use `xhigh` selectively for disputed or unusually complex mechanics. Use separate focused reviewers for high-risk save-format or mechanics changes; no model's agreement alone establishes correctness.
+
+## Baseline and isolation
+
+- Baseline fork revision at planning: `b0d64c2`. Record the actual fork and dependency revisions on every run.
+- The local baseline uses Mono 6.8 and xbuild, consistent with the Ubuntu 22.04 CI environment. Earlier notes mention Mono 6.12; compare it if a compatibility issue arises. Do not upgrade the target as a prerequisite for the mechanics work.
+- Tested dependency revisions: BSLib `30a4d1f241de0bf2d5192c67d2afcf09d443c87d`; ZRLib `ea2d16d88a9312a9f9b14c9ea723017643ef8002`. Current upstream heads have moved forward and do not build with the existing Mono/C# baseline. The CI workflow pins these revisions.
+- Give each headless worker a separate git worktree **and separate sibling BSLib and ZRLib checkouts and build outputs**. The solution resolves these libraries relative to the game checkout. Tests share slot 8, binaries, logs and generated reports. Wait for Mono to exit before rebuilding or restaging binaries. Replacing a running test executable coincided with a native Mono crash during validation.
+- `run-tests.sh` creates a private TMPDIR for fixed journal and ghost filenames. For direct `mono` invocations, set a separate TMPDIR per worker. The play session tool creates its own game and library copies.
+- Share only immutable reference inputs, or copy them per worker. Do not alter existing player saves. Check generated fixture diffs and do not commit regenerated timestamps or logs unless a task explicitly calls for updated fixtures.
+- Build and run `./dev_info/run-tests.sh` in the isolated workspace. Record Mono, Java, dependency revisions, test exits, skipped checks, fuzz seed, and report locations. Run targeted tests while developing, then Tier B and Tier C for integration.
+
+### Baseline recorded 2026-12-28
+
+An isolated worktree at fork revision `b0d64c2` with the test launcher corrected to stage Jint, the pinned libraries above, Mono 6.8.0.105 and OpenJDK 21 built successfully. Tier B and Tier C passed, including all 1,000 fuzz sequences with seed 15 and the Java comparison. An explicit `ab-diff` run passed all 12 checks, including two existing `KNOWN_DIFF` text-file comparisons. The baseline log was written to temporary storage. The updated GitHub Actions workflow still needs a remote run.
+
+After the equipment and effect fixes, `./dev_info/run-tests.sh` passed 68 Tier B tests and 18 Tier C scenarios, including 1,000 sequences with seed 15. Both `mono NWR.Harness.exe save-load-roundtrip` and `mono NWR.Tests.exe ab-diff` passed separately. The three bundled saves passed `--smoke`. Replaying the documented village commands with `--fast` produced the same final screenshot of the guardsman's dialogue on turn 2.
+
+## Optional MCP tools
+
+Use the local commands while all workers have shell access. If agents need a shared tool interface, wrap the play harness in a local MCP server with one isolated session per worker. Expose start, step with screenshot, checkpoint, replay and named headless scenarios. Keep file access within the session and use explicit fixture names. For workers without `gh`, [GitHub's official MCP server](https://github.com/github/github-mcp-server) can provide read-only access to issues, pull requests and Actions logs. Neither server is required for local testing.
+
+## Upstream review
+
+Keep the six commits through `upstream/master` at `186de5a` separate from this baseline. These are review recommendations. No upstream changes were merged.
+
+| Commit | Finding and recommendation |
+| --- | --- |
+| `fd429e8` | Mixes style changes with item initialization, creature logic and world generation. If porting the `ResetCLSID` extraction, recheck item construction, saved equipment and the fork's headless host calls independently. |
+| `eedb133` | Adds an audio library under `sfx/`. Keep the fork's existing generated pack while asset provenance remains unresolved. |
+| `f46ec65` | The accompanying notice says the original sources and licenses could not be verified. Keep the notice with the upstream assets. |
+| `00abbaf` | The optional fullscreen flag is a separate UI candidate. Test SDL startup, scaling and input on Linux before adopting it. Preserve windowed mode for the harness. |
+| `118a281` | Moves type definitions and changes ray dispatch. Separate the case mappings from project and namespace edits. Check the undead fallback and build all test projects. |
+| `186de5a` | Changes disposal and ownership of attributes, journal and other lists. Keep the fork's cleanup paths pending a focused lifetime review against the pinned libraries. |
+
+## Java comparison: enabled baseline and limits
+
+The Java v0.11 distribution is installed locally under the gitignored `nwr-dist-v0.11.0-win/`; `./dev_info/fetch-java-dist.sh` prepares it in another checkout. The local JDK supports `./dev_info/ab-java-constants.sh`. CI fetches the Java reference, verifies the game and library JAR hashes, and explicitly runs `mono NWR.Tests.exe ab-diff` so a missing reference cannot silently skip the comparison.
+
+The existing automated `ab-diff` checks language data and save-format constants against Java, plus C#-only gameplay snapshots. It does **not** execute comparable Java gameplay operations or prove mechanical equivalence. Text-format differences are currently marked `KNOWN_DIFF`; check and document the actual reason before expanding that allowlist. `--all` otherwise skips `ab-diff` if the JAR is absent.
+
+After the oracle policy is agreed, investigate whether an isolated Java harness can execute narrowly scoped mechanics using the available Java classes. Start with one deterministic operation where equivalent preconditions and observable outcomes can be established, then compare C# and Java outputs. Record the Java release, input fixture, game state, random seed where applicable, result, and any known differences. Java world generation and random number behavior may differ; identical seeds alone are not a valid oracle. The existing manual Java/C# Oldman protocol is in `dev_info/ab-test-java-vs-cs.txt`.
+
+## Execution waves
+
+1. **Verify the baseline.** Build with the pinned sibling libraries; run Tier B, Tier C, and `ab-diff`. Record failures separately from environment problems and investigate flaky results before assigning mechanics fixes.
+2. **Reconcile [#65](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/65).** Assign combat, effects, AI, and serialization checklists independently, at most three workers at once. For each BUG/ASYMMETRY row, cite the issue, merged fix, and applicable evidence; identify genuine `DEFER` rows. The lead owns shared README changes and integration.
+3. **Write policies in order.** Use the reconciled DEFER list for [#66](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/66), then write the Java/remake/DOS oracle policy for [#67](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/67), then refresh operational notes for [#68](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/68). Workers may collect evidence in parallel, but dependent conclusions require the preceding output.
+4. **Observe a real play session for [#69](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/69).** Prepare the Midgard checklist and assist with troubleshooting. Record the actual human-observed result and environment; do not mark a manual playthrough passed from headless test results.
+5. **Choose focused follow-ups.** After the policies and playability slice, prioritize failures and gaps in combat, effects, AI, quests, and save/load. Assign one bounded task per worktree and independently review it. Explicitly decide whether and how to extend Java gameplay comparison.
+
+## Evidence and review gates
+
+- Distinguish no-crash smoke tests, characterization tests, save round-trips, invariants, Java comparisons, and human play observations. A pass in one category is not proof of the others.
+- For each suspected bug, record reproduction steps, expected behavior and its source, actual behavior, fixture and seed, and a test that fails for the defect. Do not silently decide ambiguous game design questions.
+- Have a different agent review meaningful changes; the lead checks the final diff and reruns appropriate tests after integration. Respect the existing owner-approval and review rules for the CodeQL track; do not merge or close issues automatically on green CI alone.
+- The open CodeQL umbrellas [#73](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/73) and [#81](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/81) have status tables that lag closed child issues. Reconcile separately from the gameplay track.
+- Leave findings, incomplete checks, exact commands, revisions, and artifacts in the handoff so the next agent can continue without repeating completed work.
