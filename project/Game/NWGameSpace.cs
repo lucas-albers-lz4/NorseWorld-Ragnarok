@@ -59,6 +59,7 @@ namespace NWR.Game
         // RGP and RGT opt into their own 1.22 trailers independently.
         private const ushort QuickeningRevision = 22;
         private const ushort ItemPrefixesRevision = 23;
+        private const ushort PotionFormRevision = 24;
         private const ushort WorldEventsRevision = 22;
         internal const ushort ProwlingRevision = 23;
         private const ushort DeliveryRevision = 24;
@@ -895,7 +896,7 @@ namespace NWR.Game
                         if (item == null) {
                             throw new Exception("Assertion failure #3");
                         }
-                        if (fPlayer.IsActiveShip(item)) {
+                        if (fPlayer.IsActiveShip(item) || (fPlayer.RestrictedForm && item == fPlayer.HeldRestoration)) {
                             ShowText(fPlayer, BaseLocale.GetStr(RS.rs_NoHappens));
                             break;
                         }
@@ -1096,6 +1097,7 @@ namespace NWR.Game
                         quickening.Magnitude = magnitude;
                     }
                     
+                    player.LoadPotionForm(header.Version.Revision >= PotionFormRevision ? dis : null);
                     if (dis.BaseStream.Length - dis.BaseStream.Position == 0) {
                         Logger.Write("playerLoad(): ok");
                         return prefixes;
@@ -1262,6 +1264,7 @@ namespace NWR.Game
             if (fPlayer.Prowling) {
                 throw new InvalidOperationException(ProwlingSaveMessage);
             }
+            fPlayer.ValidatePotionForm();
             var prefixes = new ItemPrefixes();
             bool saveProwling = HasProwlingNpcs();
             byte deliveries = DeliveriesOutsideRecipientInventories();
@@ -1275,13 +1278,14 @@ namespace NWR.Game
                         Array.Copy(RGP_Sign, 0, header.Sign, 0, 3);
                         header.Version = RGF_Version.Clone();
                         Effect quickening = WornQuickening(fPlayer);
-                        header.Version.Revision = ItemPrefixesRevision;
+                        header.Version.Revision = fPlayer.HasPotionForm ? PotionFormRevision : ItemPrefixesRevision;
                         header.Write(dos);
                         fPlayer.SaveToStream(dos, RGF_Version);
                         prefixes.Write(dos);
                         if (quickening != null) {
                             dos.Write(checked((byte)quickening.Magnitude));
                         }
+                        if (fPlayer.HasPotionForm) fPlayer.SavePotionForm(dos);
                     }
 
                     int total = 0;

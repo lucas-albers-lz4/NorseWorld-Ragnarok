@@ -599,7 +599,7 @@ namespace NWR.GUI
         private void UseInvItem(Item item)
         {
             if (GlobalVars.nwrWin.TargetData == null) {
-                if (item.EquipmentKind == BodypartType.bp_None) {
+                if (item.EquipmentKind == BodypartType.bp_None || item.IsRestorationWand) {
                     if (item.Entry.Sign.Equals("RedBag")) {
                         if (fContainer == null) {
                             fContainer = item;

@@ -127,6 +127,7 @@ namespace NWR.Items
             if (creature == null) return;
 
             creature.UpdateEquipmentSlots(this);
+            if (IsRestorationWand) return; // Wielding is neither activation nor armor.
             int sign = equipped ? 1 : -1;
             creature.ArmorClass += sign * GetAttribute(ItemAttribute.ia_Defense);
             creature.DBMin += sign * GetAttribute(ItemAttribute.ia_DamageMin);
@@ -172,9 +173,13 @@ namespace NWR.Items
             }
         }
 
+        internal bool IsRestorationWand { get { return fEntry.Sign == "Wand_Restoration"; } }
+
         public BodypartType EquipmentKind
         {
             get {
+                // A player may reserve the off hand for a way back.
+                if (Owner is Player && IsRestorationWand) return BodypartType.bp_LHand;
                 return fEntry.EqKind;
             }
         }
@@ -922,7 +927,7 @@ namespace NWR.Items
             // The creature stream already includes equipment bonuses. Only
             // speed modifiers and item-sourced effects need rebuilding.
             fInUse = StreamUtils.ReadBoolean(stream);
-            if (fInUse && Owner is NWCreature) {
+            if (fInUse && Owner is NWCreature && !IsRestorationWand) {
                 var creature = (NWCreature)Owner;
                 creature.SpeedMod += GetAttribute(ItemAttribute.ia_Mdf_Speed);
                 ApplyEffects(creature, InvokeMode.im_UseBegin, null);

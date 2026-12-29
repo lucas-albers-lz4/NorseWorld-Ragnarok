@@ -376,14 +376,14 @@ namespace NWR.Effects
             if (ab != AbilityID.Ab_None) {
                 if (invokeMode != InvokeMode.im_Use && invokeMode != InvokeMode.im_UseBegin) {
                     if (invokeMode == InvokeMode.im_UseEnd) {
-                        creature.SetAbility(ab, creature.GetAbility(ab) - 1);
+                        creature.AdjustAbility(ab, -1);
                         return;
                     }
                     if (invokeMode != InvokeMode.im_ItSelf) {
                         return;
                     }
                 }
-                creature.SetAbility(ab, creature.GetAbility(ab) + 1);
+                creature.AdjustAbility(ab, 1);
             }
         }
 
@@ -1683,7 +1683,7 @@ namespace NWR.Effects
                     GlobalVars.nwrHost.ShowText(creature, BaseLocale.Format(RS.rs_YouShallNowBeKnownAsX, new object[]{ creature.Name }));
                 } else if (deadSign.Equals("FireDragon")) {
                     AuxUtils.ExStub("msg-none");
-                    creature.SetAbility(AbilityID.Resist_Heat, creature.GetAbility(AbilityID.Resist_Heat) + 1);
+                    creature.AdjustAbility(AbilityID.Resist_Heat, 1);
                 } else if (deadSign.Equals("FireGiant") || deadSign.Equals("Minion")) {
                     // check-ok
                     if (creature.GetAbility(AbilityID.Resist_Heat) <= 0) {
@@ -1726,7 +1726,7 @@ namespace NWR.Effects
                     GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_MeatHumms));
                 } else if (deadSign.Equals("IceDragon") || deadSign.Equals("IceSphere")) {
                     AuxUtils.ExStub("msg-none");
-                    creature.SetAbility(AbilityID.Resist_Cold, creature.GetAbility(AbilityID.Resist_Cold) + 1);
+                    creature.AdjustAbility(AbilityID.Resist_Cold, 1);
                 } else if (deadSign.Equals("IvyCreeper")) {
                     CureEffect(creature, EffectID.eid_BrainScarring, BaseLocale.GetStr(RS.rs_BrainScarringIsCured));
                     CureEffect(creature, EffectID.eid_Hallucination, BaseLocale.GetStr(RS.rs_HallucinationIsCured));
@@ -2316,7 +2316,7 @@ namespace NWR.Effects
             int id = StaticData.dbTeachable[i].Id;
             if (StaticData.dbTeachable[i].Kind == TeachableKind.Ability) {
                 AbilityID ab = (AbilityID)id;
-                creature.SetAbility(ab, creature.GetAbility(ab) + 1);
+                creature.AdjustAbility(ab, 1);
             } else {
                 SkillID sk = (SkillID)id;
                 creature.SetSkill(sk, creature.GetSkill(sk) + 1);
@@ -3469,6 +3469,11 @@ namespace NWR.Effects
 
         public static void e_Restoration(EffectID effectID, NWCreature creature, object source, ItemState state, InvokeMode invokeMode, EffectExt ext)
         {
+            if (creature is Player player && player.HasPotionForm) {
+                if (invokeMode == InvokeMode.im_Use) player.RestorePotionForm();
+                return;
+            }
+
             if (creature.IsPlayer) {
                 if (creature.IsPlayer && creature.CLSID == GlobalVars.cid_Werewolf) {
                     GlobalVars.nwrHost.ShowText(GlobalVars.nwrHost, BaseLocale.GetStr(RS.rs_WerebloodDissipates));
@@ -3477,6 +3482,7 @@ namespace NWR.Effects
 
                 SourceForm sf = (SourceForm)((Player)creature).Memory.Find("SourceForm");
 
+                if (sf == null || sf.SfID == creature.CLSID) return;
                 creature.CLSID = sf.SfID;
 
                 AuxUtils.ExStub("todo:  messages");
@@ -4079,12 +4085,17 @@ namespace NWR.Effects
 
         public static void e_Transformation(EffectID effectID, NWCreature creature, object source, ItemState state, InvokeMode invokeMode, EffectExt ext)
         {
-            // check-ok
+            if (creature is Player player && invokeMode == InvokeMode.im_Use &&
+                    source is Item potion && potion.Entry.Sign == "Potion_Transformation") {
+                player.DrinkTransformation();
+                return;
+            }
 
             NWField fld = creature.CurrentField;
             int id;
             if (ext != null) {
                 object obj = ext.GetParam(EffectParams.ep_MonsterID);
+                if (!(obj is int)) return;
                 id = (int)obj;
             } else {
                 List<int> validCreatures = fld.ValidCreatures;

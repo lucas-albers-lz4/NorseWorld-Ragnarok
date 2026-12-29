@@ -20,9 +20,11 @@
 
 using System;
 using System.IO;
+using System.Collections.Generic;
 using BSLib;
 using NWR.Game.Types;
 using NWR.Creatures;
+using NWR.Database;
 using NWR.Creatures.Brain;
 using NWR.Effects;
 using NWR.Game;
@@ -441,6 +443,7 @@ namespace NWR.Game
         public override void Init(int creatureID, bool total, bool setName)
         {
             try {
+                if (!Prowling) fOriginalForm = -1;
                 base.Init(creatureID, total, setName);
 
                 DeathReason = "";
@@ -562,7 +565,7 @@ namespace NWR.Game
         {
             // A pickup may have failed or merged the item into a stack.
             if (bag.Entry.Sign != "RedBag" || bag == item || bag.Owner is Item ||
-                Items.IndexOf(item) < 0 || IsActiveShip(item)) return false;
+                Items.IndexOf(item) < 0 || IsActiveShip(item) || RestrictedForm) return false;
             item.InUse = false;
             if (item.InUse) return false;
             Items.Extract(item);
@@ -573,7 +576,7 @@ namespace NWR.Game
 
         public bool TakeFromBag(Item bag, Item item)
         {
-            if (bag.Entry.Sign != "RedBag" || bag.Contents.IndexOf(item) < 0) return false;
+            if (RestrictedForm || bag.Entry.Sign != "RedBag" || bag.Contents.IndexOf(item) < 0) return false;
             bag.Contents.Extract(item);
             item.Owner = this;
             // Keep this exact item available for an immediate drop or sale.
@@ -583,6 +586,7 @@ namespace NWR.Game
 
         public override void RemoveItem(Item aItem)
         {
+            if (RestrictedForm && aItem == HeldRestoration) return;
             base.RemoveItem(aItem);
         }
 
@@ -630,7 +634,10 @@ namespace NWR.Game
             if (Effects.FindEffectByID(EffectID.eid_LegsMissing) != null && !HasMovement(Movements.mkFly)) {
                 GlobalVars.nwrHost.ShowText(this, BaseLocale.GetStr(RS.rs_YouHaveNoLegs));
             } else {
-                if (TotalWeight > MaxItemsWeight) {
+                // The dragon has zero carrying capacity. The one wielded
+                // Restoration wand must not prevent movement.
+                bool onlyWand = RestrictedForm && Items.Count == 1 && HeldRestoration != null;
+                if (!onlyWand && TotalWeight > MaxItemsWeight) {
                     GlobalVars.nwrHost.ShowText(this, BaseLocale.GetStr(RS.rs_YouOverburdened));
                 } else {
                     base.MoveTo(newX, newY);
@@ -958,12 +965,109 @@ namespace NWR.Game
             fMemory.Add("RecallPos", rp);
         }
 
+        // A potion changes the physical baseline only. The live leader,
+        // inventory, original finger slots and earned skill lists stay intact.
+        private int fOriginalForm = -1;
+        private int fOriginalHealth;
+        private int fFormHealth;
+
+        internal bool HasPotionForm { get { return fOriginalForm >= 0 && !Prowling; } }
+        internal bool RestrictedForm { get { return HasPotionForm && !Entry.Flags.Contains(CreatureFlags.esUseItems); } }
+
+        internal Item HeldRestoration
+        {
+            get {
+                var item = GetItemByEquipmentKind(BodypartType.bp_LHand);
+                return item != null && item.IsRestorationWand ? item : null;
+            }
+        }
+
+        // Giants can use the hero's equipment. The dragon cannot pick up a
+        // way back, so offer it only with a ready wand and no active ship.
+        private static readonly string[] PotionForms = { "HillGiant", "FireGiant", "IceDragon" };
+
+        internal void DrinkTransformation()
+        {
+            if (Prowling) return;
+            var choices = new List<CreatureEntry>();
+            var wand = HeldRestoration;
+            foreach (string sign in PotionForms) {
+                var entry = (CreatureEntry)Space.FindDataEntry(sign);
+                if (entry.GUID == CLSID || entry.RuntimeState == VolatileState.Extincted) continue;
+                if (!entry.Flags.Contains(CreatureFlags.esUseItems) &&
+                        (wand == null || wand.Bonus <= 0 || Sail || InWater)) continue;
+                choices.Add(entry);
+            }
+            if (choices.Count == 0) {
+                Space.ShowText(this, BaseLocale.GetStr(RS.rs_NoHappens));
+                return;
+            }
+            var next = RandomHelper.GetRandomItem(choices);
+            if (!HasPotionForm) {
+                fOriginalForm = CLSID;
+                fOriginalHealth = HPMax_Renamed;
+                fFormHealth = HPMax_Renamed;
+            }
+            int earned = HPMax_Renamed - fFormHealth;
+            fFormHealth = RandomHelper.GetBoundedRnd(next.MinHP, next.MaxHP);
+            ChangePhysique(next, Math.Max(1, fFormHealth + earned));
+            Space.ShowText(this, BaseLocale.Format(RS.rs_YouShallNowBeKnownAsXX, new object[] { Name, Race }));
+        }
+
+        internal void RestorePotionForm()
+        {
+            var original = (CreatureEntry)GlobalVars.nwrDB.GetEntry(fOriginalForm);
+            ChangePhysique(original, Math.Max(1, fOriginalHealth + HPMax_Renamed - fFormHealth));
+            fOriginalForm = -1;
+            Space.ShowText(this, BaseLocale.GetStr(RS.rs_OldSelfAgain));
+        }
+
+        internal void SavePotionForm(BinaryWriter writer)
+        {
+            writer.Write(fOriginalForm);
+            writer.Write(fOriginalHealth);
+            writer.Write(fFormHealth);
+        }
+
+        internal void ValidatePotionForm()
+        {
+            if (!HasPotionForm) return;
+            ValidatePotionForm(fOriginalForm, fOriginalHealth, fFormHealth);
+        }
+
+        private void ValidatePotionForm(int id, int originalHealth, int formHealth)
+        {
+            var original = GlobalVars.nwrDB.GetEntry(id) as CreatureEntry;
+            bool hero = false;
+            for (var i = SysCreature.sc_First; i <= SysCreature.sc_Last; i++) {
+                if (StaticData.dbSysCreatures[(int)i].Sign == original?.Sign) hero = true;
+            }
+            var source = Memory.Find("SourceForm") as SourceForm;
+            if (!hero || (source != null && source.SfID != id) || Array.IndexOf(PotionForms, Entry.Sign) < 0 ||
+                    originalHealth < 1 || formHealth < Entry.MinHP || formHealth > Entry.MaxHP ||
+                    HPMax_Renamed < 1 || (long)originalHealth + HPMax_Renamed - formHealth > int.MaxValue ||
+                    (!Entry.Flags.Contains(CreatureFlags.esUseItems) &&
+                     (HeldRestoration == null || HeldRestoration.Bonus <= 0 ||
+                      Body.GetOccupiedPart(HeldRestoration) == null))) {
+                throw new InvalidDataException("Invalid player transformation");
+            }
+        }
+
+        internal void LoadPotionForm(BinaryReader reader)
+        {
+            fOriginalForm = -1;
+            if (reader == null) return;
+            int id = reader.ReadInt32();
+            int originalHealth = reader.ReadInt32();
+            int formHealth = reader.ReadInt32();
+            ValidatePotionForm(id, originalHealth, formHealth);
+            fOriginalForm = id;
+            fOriginalHealth = originalHealth;
+            fFormHealth = formHealth;
+        }
+
         public void SetSourceForm()
         {
-            /*if (this.FMemory.Find("SourceForm") != null) {
-             this.FMemory.Delete("SourceForm");
-             }*/
-
             SourceForm sf = new SourceForm(this);
             sf.SfID = CLSID;
             fMemory.Add("SourceForm", sf);

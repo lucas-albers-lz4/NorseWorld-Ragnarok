@@ -116,6 +116,7 @@ namespace NWR.GUI
             int idx = fColList.SelIndex;
             if (idx >= 0 && idx < fColList.Items.Count) {
                 Item item = (Item)fColList.Items.GetItem(idx).Data;
+                if (GlobalVars.nwrGame.Player.RestrictedForm) return;
                 fCollocutor.DropItem(item);
                 GlobalVars.nwrGame.Player.PickupItem(item);
                 UpdateView();
@@ -143,7 +144,7 @@ namespace NWR.GUI
             int idx = fPackList.SelIndex;
             if (idx >= 0 && idx < fPackList.Items.Count) {
                 Item item = (Item)fPackList.Items.GetItem(idx).Data;
-                if (GlobalVars.nwrGame.Player.IsActiveShip(item)) return;
+                if (GlobalVars.nwrGame.Player.IsActiveShip(item) || GlobalVars.nwrGame.Player.RestrictedForm) return;
                 GlobalVars.nwrGame.Player.DropItem(item);
                 fCollocutor.PickupItem(item);
                 UpdateView();

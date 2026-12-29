@@ -328,6 +328,29 @@ namespace NWR.Creatures
             }
         }
 
+        // Switch physical baselines without reinitializing the actor, its
+        // brain or its equipment. Stat gains during a form survive reversion.
+        protected void ChangePhysique(CreatureEntry next, int hpMax)
+        {
+            var old = fEntry;
+            Strength += next.Strength - old.Strength;
+            fSpeed += next.Speed - old.Speed;
+            Attacks += next.Attacks - old.Attacks;
+            ToHit += next.ToHit - old.ToHit;
+            Constitution += next.Constitution - old.Constitution;
+            ArmorClass += next.AC - old.AC;
+            DBMin += next.MinDB - old.MinDB;
+            DBMax += next.MaxDB - old.MaxDB;
+            Dexterity = (ushort)Math.Max(0, Dexterity + next.Dexterity - old.Dexterity);
+            fSurvey = (byte)Math.Max(0, fSurvey + next.Survey - old.Survey);
+            Hear = (byte)Math.Max(0, Hear + next.Hear - old.Hear);
+            Smell = (byte)Math.Max(0, Smell + next.Smell - old.Smell);
+            Perception = (byte)Math.Max(0, Perception + next.Perception - old.Perception);
+            HPCur = Math.Max(1, (int)Math.Round((double)HPCur * hpMax / HPMax_Renamed));
+            HPMax_Renamed = hpMax;
+            CLSID = next.GUID;
+        }
+
         public void Assign(NWCreature source, bool illusion)
         {
             InitEx(source.CLSID, true, true);
@@ -551,7 +574,16 @@ namespace NWR.Creatures
 
         public int GetAbility(AbilityID ID)
         {
-            return fAbilities.GetValue((int)ID);
+            int value = fAbilities.GetValue((int)ID);
+            if (this is Player player && player.HasPotionForm)
+                value += fEntry.Abilities.GetValue((int)ID);
+            return value;
+        }
+
+        // Change the lasting value without copying a form's temporary defense.
+        internal void AdjustAbility(AbilityID id, int delta)
+        {
+            fAbilities.Add((int)id, delta);
         }
 
         public void SetAbility(AbilityID ID, int Value)
@@ -566,7 +598,10 @@ namespace NWR.Creatures
 
         public int GetSkill(SkillID ID)
         {
-            return fSkills.GetValue((int)ID);
+            int value = fSkills.GetValue((int)ID);
+            if (this is Player player && player.HasPotionForm)
+                value = Math.Max(value, fEntry.Skills.GetValue((int)ID));
+            return value;
         }
 
         public void SetSkill(SkillID ID, int Value)
@@ -577,7 +612,13 @@ namespace NWR.Creatures
         public int SkillsCount
         {
             get {
-                return fSkills.Count;
+                int count = fSkills.Count;
+                if (this is Player player && player.HasPotionForm) {
+                    for (int i = 0; i < fEntry.Skills.Count; i++) {
+                        if (fSkills.IndexOf(fEntry.Skills.GetItem(i).AID) < 0) count++;
+                    }
+                }
+                return count;
             }
         }
 
@@ -931,6 +972,7 @@ namespace NWR.Creatures
 
         public bool CanBeUsed(Item item)
         {
+            if (this is Player player && player.RestrictedForm) return false;
             return fBody != null && !item.InUse && item.EquipmentKind != BodypartType.bp_None
                 && fBody.GetUnoccupiedPart((int)item.EquipmentKind) != null
                 && (!item.TwoHanded || fBody.GetUnoccupiedPart((int)BodypartType.bp_LHand) != null);
@@ -979,6 +1021,7 @@ namespace NWR.Creatures
 
         public bool CanTake(Item aItem, bool isBuy)
         {
+            if (this is Player player && player.RestrictedForm) return false;
             bool result;
             if (aItem.CLSID == GlobalVars.iid_Coin) {
                 result = true;
@@ -1000,8 +1043,17 @@ namespace NWR.Creatures
 
         public void DropAll()
         {
-            while (fItems.Count > 0) {
-                Item it = fItems[0];
+            DropAllExcept(null);
+        }
+
+        private void DropAllExcept(Item keep)
+        {
+            for (int i = 0; i < fItems.Count; ) {
+                Item it = fItems[i];
+                if (it == keep) {
+                    i++;
+                    continue;
+                }
                 // Forced drops must end even cursed equipment effects while
                 // the wearer still owns the item and its body slots.
                 it.UnequipForDrop();
@@ -1155,7 +1207,7 @@ namespace NWR.Creatures
             for (int i = 0; i < num; i++) {
                 Item item = fItems[i];
                 BodypartType ek = item.EquipmentKind;
-                if (ek != BodypartType.bp_None && !item.InUse) {
+                if (ek != BodypartType.bp_None && !item.InUse && !item.IsRestorationWand) {
                     Item dummyItem = GetItemByEquipmentKind(ek);
                     if (dummyItem == null) {
                         item.InUse = true;
@@ -1379,7 +1431,7 @@ namespace NWR.Creatures
                     result = BaseLocale.GetStr(RS.rs_Illusion) + " " + fName;
                 } else {
                     RaceID race = fEntry.Race;
-                    if (race == RaceID.crHuman) {
+                    if (race == RaceID.crHuman || (this is Player player && player.HasPotionForm)) {
                         if (IsPlayer) {
                             result = fName;
                         } else {
@@ -3762,7 +3814,7 @@ namespace NWR.Creatures
                 }
 
                 if (effectID == EffectID.eid_Lycanthropy) {
-                    DropAll();
+                    DropAllExcept(this is Player player && player.RestrictedForm ? player.HeldRestoration : null);
                     Space.ShowText(this, BaseLocale.GetStr(RS.rs_Lycanthropy_Beg));
                 } else {
                     Space.ShowText(this, BaseLocale.GetStr(RS.rs_Insanity_Beg));
@@ -4334,6 +4386,12 @@ namespace NWR.Creatures
 
         public void UseItem(Item item, EffectExt extData)
         {
+            var player = this as Player;
+            if (player != null && player.RestrictedForm && item != player.HeldRestoration &&
+                    !(item.Entry.Sign == "Potion_Transformation" && item.Owner == CurrentField &&
+                      item.Location.Equals(Location))) return;
+
+            bool drink = item.Kind == ItemKind.ik_Potion;
             bool fin_remove = false;
 
             ItemsList itemContainer = item.ItemContainer;
@@ -4406,6 +4464,7 @@ namespace NWR.Creatures
                             item.Bonus--;
                         } else {
                             Space.ShowText(this, BaseLocale.GetStr(RS.rs_NoCharges));
+                            if (item.IsRestorationWand) item.UnequipForDrop();
                             fin_remove = true;
                         }
                         break;
@@ -4430,6 +4489,13 @@ namespace NWR.Creatures
                         else itemContainer.Remove(item);
                     }
                 }
+            }
+
+            // Consume the actual dose in its original container and create
+            // the vial before dropping the pack, including any remaining stack.
+            if (drink && player != null && player.RestrictedForm) {
+                DropAllExcept(player.HeldRestoration);
+                Space.ShowText(this, BaseLocale.GetStr(RS.rs_YourArmorFallsOff));
             }
         }
 
