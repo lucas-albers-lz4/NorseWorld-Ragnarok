@@ -1554,7 +1554,8 @@ namespace NWR.Creatures
 
         protected void Recovery()
         {
-            if (HPCur < HPMax_Renamed && fEffects.FindEffectByID(EffectID.eid_Withered) == null) {
+            // Below strength 8 the formula would drain HP, bypassing damage and death.
+            if (Strength > 8 && HPCur < HPMax_Renamed && fEffects.FindEffectByID(EffectID.eid_Withered) == null) {
                 float str = ((float)Strength);
                 float life_recovery = 0.25f;
                 int mag = 0;

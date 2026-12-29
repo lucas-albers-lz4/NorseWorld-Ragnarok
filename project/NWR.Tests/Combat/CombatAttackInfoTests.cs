@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using NWR.Creatures;
+using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
 using NWR.Items;
@@ -17,6 +18,11 @@ namespace NWR.Tests.Combat
             {
             }
 
+            public void Recover()
+            {
+                Recovery();
+            }
+
             public int MeleeToHitAgainst(NWCreature enemy)
             {
                 return CalcAttackInfo(AttackKind.Melee, enemy, null, null).ToHit;
@@ -25,6 +31,30 @@ namespace NWR.Tests.Combat
             public int MeleeDamageAgainst(NWCreature enemy)
             {
                 return CalcAttackInfo(AttackKind.Melee, enemy, null, null).Damage;
+            }
+        }
+
+        // A wounded WeirdFume stayed alive at -12 HP between two arrow hits.
+        // Isolate recovery from the next attack and any other turn effects.
+        [Test]
+        public void RecoveryCannotWoundAWeakCreature()
+        {
+            var game = TestBootstrap.EnsureGame(null);
+            using (var foe = new ProbeCreature(game)) {
+                foe.InitEx(game.FindDataEntry("WeirdFume").GUID, true, false);
+                Assert.AreEqual(0, foe.Strength);
+                Assert.AreEqual(CreatureState.Alive, foe.State);
+                foe.HPMax = 10;
+                foe.HPCur = 7;
+                for (int i = 0; i < 4; i++) foe.Recover();
+                Assert.AreEqual(7, foe.HPCur, "no damage from passive recovery");
+                foe.AddEffect(EffectID.eid_Regeneration, ItemState.is_Normal, EffectAction.ea_Persistent, 10, "");
+                Assert.IsNotNull(foe.Effects.FindEffectByID(EffectID.eid_Regeneration));
+                foe.Recover();
+                Assert.AreEqual(7, foe.HPCur, "regeneration cannot turn into damage");
+                foe.Strength = 12;
+                foe.Recover();
+                Assert.AreEqual(9, foe.HPCur, "regeneration still amplifies healing");
             }
         }
 
