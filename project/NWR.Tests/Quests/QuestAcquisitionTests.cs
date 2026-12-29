@@ -778,6 +778,7 @@ namespace NWR.Tests.Quests
                         Assert.AreEqual(5, pits.Count);
                         WalkTo(hero, 27, 8);
                         ReadTrapScroll(game, 2);
+                        CheckGlow(0);
                         Assert.IsTrue(pits.Remove(new ExtPoint(26, 7)));
                         CollectionAssert.AreEqual(pits, OpenPits(halls));
                         Assert.IsTrue(halls.IsTrap(26, 7));
@@ -788,6 +789,7 @@ namespace NWR.Tests.Quests
                         }
                         Assert.AreEqual(confused, hero.Confused);
                         ReadTrapScroll(game, 1);
+                        CheckGlow(0);
                         if (!confused) Assert.IsTrue(pits.Remove(new ExtPoint(31, 6)));
                         CheckGrynrTiles(hero, pits, confused);
 
@@ -829,10 +831,48 @@ namespace NWR.Tests.Quests
             }
         }
 
-        // #110 characterization. Stage travel and supplies, but close the first
+        [Test]
+        public void LastGrynrPit_DisposableRoofTrapCannotEraseThePitTwice()
+        {
+            using (new SeededEngine(14))
+            using (var game = Start()) {
+                var hero = game.Player;
+                var halls = game.GetField(GlobalVars.Layer_GrynrHalls, 0, 0);
+                hero.TransferTo(GlobalVars.Layer_GrynrHalls, 0, 0, 27, 8, StaticData.MapArea, true, false);
+                foreach (var pit in OpenPits(halls)) {
+                    if (!pit.Equals(26, 7)) halls.GetTile(pit.X, pit.Y).Foreground = PlaceID.pid_Undefined;
+                }
+                TestWorld.SpawnItem(hero, "Scroll_TrapGeneration", 1, true).State = ItemState.is_Normal;
+                using (new SeededEngine(14)) ReadTrapScroll(game, 1);
+                CheckGlow(1);
+
+                // Stage a one-square interior so repeated debris hits must land
+                // on the trap itself. Phase protects the hero from those hits.
+                var room = new DungeonRoom(game, halls);
+                room.SetArea(25, 6, 27, 8);
+                halls.Features.Add(room);
+                halls.AddTrap(26, 7, PlaceID.pid_CrushRoofTrap, true);
+                hero.AddEffect(EffectID.eid_Phase, ItemState.is_Normal, EffectAction.ea_EachTurn, 5, "");
+                Act(game, CreatureAction.caMove, Directions.DtNorthWest);
+                Assert.AreSame(room, hero.FindDungeonRoom());
+                CollectionAssert.Contains(((TestHost)GlobalVars.nwrHost).Messages, BaseLocale.GetStr(RS.rs_CeilingCracks));
+                Assert.AreEqual(PlaceID.pid_SmallPit, halls.GetTile(26, 7).ForeBase);
+                Assert.IsNull(halls.Items.FindByCLSID(GlobalVars.iid_Mjollnir));
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        private static void CheckGlow(int count)
+        {
+            const string clue = "A faint glow shines beneath the newly formed trap.";
+            var messages = ((TestHost)GlobalVars.nwrHost).Messages;
+            Assert.AreEqual(count, messages.FindAll(m => m == clue).Count, "last-pit hint");
+        }
+
+        // #110. Stage travel and supplies, but close the first
         // four pits with actual drops. Only the last drop can reveal Mjollnir.
         [Test]
-        public void LastGrynrPit_ClearingTheDoorTrapDoesNotRestoreTheEyeSocket()
+        public void LastGrynrPit_ClearOrEnterTrapThenSpendEyeAndDeliverOneHammer()
         {
             foreach (bool replace in new[] { false, true }) {
                 foreach (bool clear in new[] { false, true }) {
@@ -873,12 +913,19 @@ namespace NWR.Tests.Quests
                 Assert.IsFalse(hero.Confused);
                 if (replace) {
                     using (new SeededEngine(14)) ReadTrapScroll(game, 1);
+                    CheckGlow(1);
                     game = Reload(game);
+                    CheckGlow(0);
                     hero = game.Player;
                     Assert.AreEqual(PlaceID.pid_DoorTrap, hero.CurrentField.GetTile(26, 7).ForeBase);
                     Assert.IsTrue(hero.CurrentField.IsTrap(26, 7));
                     Assert.IsTrue(((NWTile)hero.CurrentField.GetTile(26, 7)).Trap_Discovered);
                     Assert.IsEmpty(OpenPits(hero.CurrentField));
+                    // Replace the trap again without uncovering the pit first.
+                    TestWorld.SpawnItem(hero, scroll, 1, true).State = ItemState.is_Normal;
+                    using (new SeededEngine(14)) ReadTrapScroll(game, 1);
+                    CheckGlow(0);
+                    Assert.IsTrue(hero.CurrentField.IsTrap(26, 7));
                 }
                 if (clear) {
                     if (replace) TestWorld.SpawnItem(hero, scroll, 1, true).State = ItemState.is_Normal;
@@ -888,10 +935,11 @@ namespace NWR.Tests.Quests
                     Assert.IsFalse(hero.Confused);
                     game = Reload(game);
                     hero = game.Player;
-                    Assert.AreEqual(replace ? PlaceID.pid_Undefined : PlaceID.pid_SmallPit,
+                    CheckGlow(0);
+                    Assert.AreEqual(PlaceID.pid_SmallPit,
                         hero.CurrentField.GetTile(26, 7).ForeBase);
                     Assert.IsFalse(hero.CurrentField.IsTrap(26, 7));
-                    Assert.AreEqual(replace ? 0 : 1, OpenPits(hero.CurrentField).Count);
+                    Assert.AreEqual(1, OpenPits(hero.CurrentField).Count);
                 }
 
                 halls = hero.CurrentField;
@@ -901,6 +949,14 @@ namespace NWR.Tests.Quests
                 Act(game, CreatureAction.caMove, Directions.DtNorthWest);
                 Assert.AreSame(halls, hero.CurrentField);
                 Assert.IsTrue(hero.Location.Equals(26, 7));
+                // Walking onto the marked door trap needs no second item.
+                Assert.AreEqual(PlaceID.pid_SmallPit, halls.GetTile(26, 7).ForeBase);
+                Assert.IsNull(halls.Items.FindByCLSID(GlobalVars.iid_Mjollnir));
+                CheckGlow(0);
+                game = Reload(game);
+                hero = game.Player;
+                CheckGlow(0);
+                CollectionAssert.AreEqual(new[] { new ExtPoint(26, 7) }, OpenPits(hero.CurrentField));
                 var last = TestWorld.SpawnItem(hero, eye, 1, true);
                 Act(game, CreatureAction.caItemDrop, last.UID);
                 Assert.AreEqual(0, CountItems(hero, eye));
@@ -913,24 +969,37 @@ namespace NWR.Tests.Quests
                 Assert.AreEqual(QuestItemState.None, game.CheckQuestItem(GlobalVars.iid_Mjollnir, GlobalVars.cid_Thor));
                 var hammer = (Item)halls.Items.FindByCLSID(GlobalVars.iid_Mjollnir);
                 var ground = (Item)halls.Items.FindByCLSID(GlobalVars.iid_Amulet_SertrudEye);
-                if (replace) {
-                    Assert.IsNull(hammer);
-                    Assert.IsNotNull(ground);
-                    Assert.IsTrue(ground.Location.Equals(26, 7));
-                } else {
-                    Assert.IsNull(ground);
-                    Assert.IsNotNull(hammer);
-                    Assert.IsTrue(hammer.Location.Equals(26, 7));
-                    Act(game, CreatureAction.caItemPickup, hammer.UID);
-                    game = Reload(game);
-                    hero = game.Player;
-                    Assert.IsNull(hero.CurrentField.Items.FindByCLSID(GlobalVars.iid_Mjollnir));
+                Assert.IsNull(ground);
+                Assert.IsNotNull(hammer);
+                Assert.IsTrue(hammer.Location.Equals(26, 7));
+                if (replace && !clear) {
+                    // Zero pits and quest None cannot identify a covered pit.
+                    // Cover the ground hammer with an ordinary trap and clear it.
+                    Act(game, CreatureAction.caMove, Directions.DtSouthEast);
+                    TestWorld.SpawnItem(hero, scroll, 1, true).State = ItemState.is_Normal;
+                    using (new SeededEngine(14)) ReadTrapScroll(game, 1);
+                    Assert.IsTrue(halls.IsTrap(26, 7));
+                    CheckGlow(0);
+                    TestWorld.SpawnItem(hero, scroll, 1, true).State = ItemState.is_Normal;
+                    hero.AddEffect(EffectID.eid_Confusion, ItemState.is_Normal, EffectAction.ea_Persistent, 1, "");
+                    ReadTrapScroll(game, 1);
+                    Assert.AreEqual(PlaceID.pid_Undefined, halls.GetTile(26, 7).ForeBase);
+                    Assert.IsEmpty(OpenPits(halls));
+                    Act(game, CreatureAction.caMove, Directions.DtNorthWest);
                 }
-                Assert.AreEqual(replace ? 0 : 1, CountItems(hero, "Mjollnir"));
-                var quest = game.CheckQuestItem(GlobalVars.iid_Mjollnir, GlobalVars.cid_Thor);
-                Assert.AreEqual(replace ? QuestItemState.None : QuestItemState.Founded, quest);
-                Console.WriteLine("Last pit replaced {0}, confused read {1}, ground Eye {2}, Mjollnir {3}, turn {4}",
-                    replace, clear, ground != null, quest, hero.Turn);
+                Act(game, CreatureAction.caItemPickup, hammer.UID);
+                game = Reload(game);
+                hero = game.Player;
+                Assert.IsNull(hero.CurrentField.Items.FindByCLSID(GlobalVars.iid_Mjollnir));
+                Assert.AreEqual(1, CountItems(hero, "Mjollnir"));
+                Assert.AreEqual(QuestItemState.Founded, game.CheckQuestItem(GlobalVars.iid_Mjollnir, GlobalVars.cid_Thor));
+                Console.WriteLine("Last pit replaced {0}, confused read {1}, Mjollnir picked up on turn {2}",
+                    replace, clear, hero.Turn);
+                if (replace) {
+                    game = GiveHammerToThor(game, viaCrossroads: false);
+                    Assert.AreEqual(1, CountItems(game.FindCreature(GlobalVars.cid_Thor), "Mjollnir"));
+                    Assert.AreEqual(0, CountItems(game.Player, "Mjollnir"));
+                }
             } finally {
                 game.Dispose();
             }

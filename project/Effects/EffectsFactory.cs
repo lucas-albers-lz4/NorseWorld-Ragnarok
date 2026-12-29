@@ -2362,7 +2362,7 @@ namespace NWR.Effects
                     ExtPoint pt = creature.GetNearestPlace(3, false);
                     if (!pt.IsEmpty) {
                         NWTile tile = (NWTile)fld.GetTile(pt.X, pt.Y);
-                        tile.Foreground = (ushort)PlaceID.pid_LavaPool;
+                        tile.ReplaceTerrain(PlaceID.pid_LavaPool);
 
                         NWCreature c = (NWCreature)fld.FindCreature(pt.X, pt.Y);
                         if (c != null) {
@@ -2444,7 +2444,7 @@ namespace NWR.Effects
                         int ty = RandomHelper.GetBoundedRnd(0, StaticData.FieldHeight - 1);
 
                         NWTile tile = (NWTile)fld.GetTile(tx, ty);
-                        tile.Foreground = (ushort)PlaceID.pid_Rock;
+                        tile.ReplaceTerrain(PlaceID.pid_Rock);
 
                         NWCreature cr = (NWCreature)fld.FindCreature(tx, ty);
                         if (cr != null && cr.Effects.FindEffectByID(EffectID.eid_Phase) == null) {
@@ -3064,7 +3064,7 @@ namespace NWR.Effects
             int pX = creature.PosX + Directions.Data[dir].DX;
             int pY = creature.PosY + Directions.Data[dir].DY;
             NWTile tile = (NWTile)creature.CurrentField.GetTile(pX, pY);
-            tile.Foreground = PlaceID.pid_Undefined;
+            tile.ReplaceTerrain(PlaceID.pid_Undefined);
         }
 
         public static void e_PitTrap(EffectID effectID, NWCreature creature, object source, ItemState state, InvokeMode invokeMode, EffectExt ext)
@@ -4177,7 +4177,7 @@ namespace NWR.Effects
                     for (int x = 0; x < StaticData.FieldWidth; x++) {
                         if (fld.IsTrap(x, y)) {
                             NWTile tile = (NWTile)fld.GetTile(x, y);
-                            tile.Foreground = PlaceID.pid_Undefined;
+                            tile.ReplaceTerrain(PlaceID.pid_Undefined);
                         }
                     }
                 }
@@ -4190,7 +4190,14 @@ namespace NWR.Effects
                     for (int x = px - 2; x <= px + 2; x++) {
                         if (x != px && y != py && AuxUtils.Chance(40)) {
                             ushort id = StaticData.dbTraps[RandomHelper.GetRandom(15)].TileID;
+                            var tile = (NWTile)fld.GetTile(x, y);
+                            if (tile == null) continue;
+                            bool coveredPit = fld.LandID == GlobalVars.Land_GrynrHalls && tile.ForeBase == PlaceID.pid_SmallPit;
                             fld.AddTrap(x, y, id, true);
+                            if (coveredPit && NWGameSpace.NoOpenGrynrPits(fld)) {
+                                tile.CoveredGrynrPit = true;
+                                GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_GrynrTrapGlow));
+                            }
                         }
                     }
                 }
@@ -4532,7 +4539,7 @@ namespace NWR.Effects
 
                         int fg = tile.ForeBase;
                         if (UniverseBuilder.IsWaters(fg)) {
-                            tile.Foreground = (ushort)PlaceID.pid_Undefined;
+                            tile.ReplaceTerrain(PlaceID.pid_Undefined);
                             tile.ForegroundExt = (ushort)PlaceID.pid_Undefined;
                         }
                         if (fg == PlaceID.pid_Mud) {
@@ -4629,7 +4636,7 @@ namespace NWR.Effects
                             for (int y = creature.PosY - 2; y <= creature.PosY + 2; y++) {
                                 for (int x = creature.PosX - 2; x <= creature.PosX + 2; x++) {
                                     if (!fld.IsBarrier(x, y) && !creature.Location.Equals(x, y)) {
-                                        fld.GetTile(x, y).Foreground = (ushort)PlaceID.pid_Tree;
+                                        ((NWTile)fld.GetTile(x, y)).ReplaceTerrain(PlaceID.pid_Tree);
                                     }
                                 }
                             }
@@ -5004,7 +5011,7 @@ namespace NWR.Effects
             }
 
             if ((StaticData.dbPlaces[tid].Signs.Contains(PlaceFlags.psForeground))) {
-                aTile.Foreground = tid;
+                aTile.ReplaceTerrain(tid);
             }
         }
 
@@ -5080,7 +5087,7 @@ namespace NWR.Effects
         private static void CrushTile(AbstractMap map, int xx, int yy)
         {
             NWTile tile = (NWTile)map.GetTile(xx, yy);
-            tile.Foreground = PlaceID.pid_Rubble;
+            tile.ReplaceTerrain(PlaceID.pid_Rubble);
 
             NWCreature cr = (NWCreature)map.FindCreature(xx, yy);
             if (cr != null && cr.Effects.FindEffectByID(EffectID.eid_Phase) == null) {

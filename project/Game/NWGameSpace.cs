@@ -2695,7 +2695,7 @@ namespace NWR.Game
             }
         }
 
-        private static bool CheckGrynrHalls(NWField field)
+        internal static bool NoOpenGrynrPits(NWField field)
         {
             int sacred_eye_pits = 0;
 
@@ -2720,7 +2720,7 @@ namespace NWR.Game
                     tile.Foreground = PlaceID.pid_Undefined;
                     item.Dispose();
                     GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_EyeFitsIntoPit) + BaseLocale.GetStr(RS.rs_PitEnclosesEye));
-                    if (CheckGrynrHalls(field)) {
+                    if (NoOpenGrynrPits(field)) {
                         Item i = AddItemEx(field.Layer.EntryID, field.Coords.X, field.Coords.Y, tx, ty, GlobalVars.iid_Mjollnir);
                         GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_ThunderousNoise) + BaseLocale.GetStr(RS.rs_BrightLight) + BaseLocale.Format(RS.rs_YouSeeThatItemAppeared, new object[]{ i.Name }));
                     }

@@ -1066,7 +1066,12 @@ namespace NWR.Game
                 bool globalMove = (LayerID != layerID || Field.X != fX || Field.Y != fY);
                 bool partyMove = (globalMove && controlled && !withoutParty);
 
+                // A real step uncovers the last pit after the normal trap effect,
+                // even if the trap teleports the hero away. Loading is not a step.
+                var landing = controlled && field.LandID == GlobalVars.Land_GrynrHalls && field.IsValid(pX, pY)
+                    && (globalMove || !Location.Equals(pX, pY)) ? (NWTile)field.GetTile(pX, pY) : null;
                 base.TransferTo(layerID, fX, fY, pX, pY, area, obligatory, controlled);
+                if (landing != null && landing.CoveredGrynrPit) landing.RevealGrynrPit();
 
                 // A random landing can fail before the player leaves the old field.
                 if (partyMove && CurrentField == field) {

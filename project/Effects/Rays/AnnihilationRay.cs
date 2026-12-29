@@ -57,7 +57,7 @@ namespace NWR.Effects.Rays
                         break;
 
                     default:
-                        tile.Foreground = PlaceID.pid_Rubble;
+                        tile.ReplaceTerrain(PlaceID.pid_Rubble);
                         break;
                 }
 

@@ -1217,6 +1217,7 @@ namespace NWR.Game
             rs_Winds = 1283,
             rs_PerfectHealth = 1284,
             rs_GiveMeTheMoney = 1285,
+            rs_GrynrTrapGlow = 1286,
 
             //
             // Bounds

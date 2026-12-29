@@ -3658,10 +3658,13 @@ namespace NWR.Creatures
                 int idx = GetTrapListIndex(pFore);
                 bool entrapped = idx >= 0 && (!Movements.HasIntersect(StaticData.dbTraps[idx].EscMovements));
                 if (entrapped) {
+                    // A collapsing roof can hit its own tile several times.
+                    bool coveredPit = tile.CoveredGrynrPit;
                     UseEffect(StaticData.dbPlaces[pFore].Effect, tile, InvokeMode.im_Use, null);
                     Space.DoEvent(EventID.event_Trap, this, null, tile);
                     if (StaticData.dbTraps[idx].Disposable) {
-                        tile.Foreground = PlaceID.pid_Undefined;
+                        if (coveredPit) tile.RevealGrynrPit();
+                        else tile.Foreground = PlaceID.pid_Undefined;
                     } else {
                         tile.Trap_Discovered = true;
                     }

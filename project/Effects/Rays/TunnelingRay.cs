@@ -21,7 +21,7 @@
 using NWR.Game;
 using NWR.Game.Types;
 using ZRLib.Core;
-using ZRLib.Map;
+using NWR.Universe;
 
 namespace NWR.Effects.Rays
 {
@@ -39,7 +39,7 @@ namespace NWR.Effects.Rays
 
             Step(aX, aY);
 
-            BaseTile tile = Field.GetTile(aX, aY);
+            NWTile tile = (NWTile)Field.GetTile(aX, aY);
             if (tile == null) {
                 aContinue = false;
                 return;
@@ -66,7 +66,7 @@ namespace NWR.Effects.Rays
                     break;
 
                 default:
-                    tile.Foreground = PlaceID.pid_Undefined;
+                    tile.ReplaceTerrain(PlaceID.pid_Undefined);
                     break;
             }
         }
