@@ -49,7 +49,12 @@ already carries the Ragnarok and Bifrost flags.
 Deferred mechanics
 ------------------
 - #90. Verify field and tile registration when a carried corpse revives.
-- #91. Measure Conjurer MP recovery and check the four unfinished spells.
+- #91. Check the zero-MP spell menu and four unfinished spells. See
+  strategy-guide-tests.md for the 100 waits and fixtures/ab/README.txt
+  for direct HP and MP recovery in Java and C#.
+- #97. Determine whether random starting wands should keep their rolled
+  charges when the inventory entry has no Status. The current empty wand
+  costs one turn and disappears. Preserve explicit overrides separately.
 
 Use audit/*-checklist.md for current status, remake-policy.txt (#66) for
 the full list of deferred findings and test-oracle-policy.txt (#67) to

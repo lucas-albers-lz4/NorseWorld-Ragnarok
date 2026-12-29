@@ -54,6 +54,11 @@ Compare turn eligibility before ticking. Both return true with no effect
 or Speedup alone, and false with Sleep, Paralysis, Stoning, CaughtInNet
 or Speedup plus Sleep. A missing or different result fails the suite.
 
+Compare three speed traces (timed, equipped and combined) and three
+recovery traces (no effect, Regeneration, Regeneration plus Withered).
+The latter call recovery directly with depleted HP and MP. See
+fixtures/ab/README.txt for the inputs and positive healing control.
+
 Checks prefixed cs: exercise player metadata, potion spawning, a snapshot
 round-trip and log markers on C# alone.
 
@@ -86,7 +91,7 @@ Coverage gaps
 -------------
 
 The automated comparison does not play Java turns, cross-load saves or
-compare combat, AI, quests or effect timing between runtimes. Matching
+compare combat, AI, quests or full turn scheduling between runtimes. Matching
 headers cannot establish full save compatibility. A C# snapshot compares
 selected player fields and counts, which can miss a changed item or effect.
 Smoke checks do not settle balance, AI intent or stub behavior. The existing

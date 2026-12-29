@@ -148,6 +148,31 @@ and runs a new Mono process for each. No display or Java required.
 
 Each start-NNN folder contains source.txt, logs and the before/after saves.
 This command reuses existing worlds. Use --all-heroes to test generation.
+After checking the Sage or Conjurer reload, the engine tries an empty
+starting wand if available. This last action leaves the checkpoint intact.
+
+To attempt the forest quest instead, supply the same turn-zero inputs.
+
+  python3 dev_info/validate_gameplay.py --compact --forest-starts "$validation_dir"
+
+Each attempt starts in slot 0 with engine seed 69. The driver sees the
+map, hidden traps, creatures and item identities. It equips a starting
+Regeneration ring if possible, walks to Oldman, waits for blocked paths
+and saves beside him in slot 10. On the fourth visit to a village
+tile it allows normal movement to request passage from villagers.
+A new engine clears the field using melee and invokes the Russian reward
+script through Jint. After loading slot 11 the test verifies the transfer
+and the closed offer. Look for the XP and attack counts.
+A clear without new XP earns the reward but does not prove a personal kill.
+The fixed TravelTests fixture requires both attacks and XP.
+
+Deaths, forced turns and navigation or combat limits return a nonzero
+status. Check the individual class log before diagnosing a game bug.
+Keep the original input directory for replay. To resume a successful
+route in a new private session, supply its saved sword checkpoint.
+
+  python3 dev_info/play_session.py --checkpoint "$forest_dir/start-001/save/rgame_11.rgp"
+
 Inside a private game directory, these commands run a single action for
 the class in slot 0 or inspect a player save.
 
