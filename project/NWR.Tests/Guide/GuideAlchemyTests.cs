@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using BSLib;
 using NUnit.Framework;
 using NWR.Creatures;
 using NWR.Effects;
@@ -9,6 +10,7 @@ using NWR.Items;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
 using NWR.Tests.Quests;
+using NWR.Universe;
 using ZRLib.Core;
 
 namespace NWR.Tests.Guide
@@ -68,6 +70,170 @@ namespace NWR.Tests.Guide
         {
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             StringAssert.DoesNotContain("Craft.alchemy():", File.ReadAllText(HarnessBootstrap.LogPath));
+        }
+
+        private static void Fill(NWGameSpace game, int x, int y, string expected)
+        {
+            var player = game.Player;
+            var vial = player.FindItem("Vial");
+            AssertInventoryItem(player, vial, "Vial", ItemState.is_Normal);
+            Assert.AreEqual(1, QuestAcquisitionTests.CountItems(player, "Vial"));
+            var host = (TestHost)GlobalVars.nwrHost;
+            FieldPlay.RequireControl(game);
+            int turn = player.Turn;
+            game.DoPlayerAction(CreatureAction.caItemUse, vial.UID);
+            Assert.IsNotNull(host.PendingTarget);
+            Assert.AreSame(vial, host.PendingTarget.Source);
+            Assert.AreEqual(EffectID.eid_FillVial, host.PendingTarget.EffID);
+            var source = new ExtPoint(x, y);
+            Assert.IsTrue(player.IsNear(source));
+            host.AnswerPlace(source);
+            Assert.IsNull(host.PendingTarget);
+            game.ProcessGameStep();
+            FieldPlay.RequireSurvival(player, turn);
+            Assert.AreEqual(turn + 1, player.Turn);
+            AssertInventoryItem(player, vial, expected, ItemState.is_Normal);
+            Console.WriteLine("Vial at {0},{1} on turn {2} became {3}", x, y, player.Turn, vial.Entry.Sign);
+            AssertHealthyLog();
+        }
+
+        // MIX-07. Stage the Flask and the two positions in Mimer's Realm.
+        [Test]
+        public void VillageAndMimerWells_FillAVialButNotAFlask()
+        {
+            foreach (bool mimer in new[] { false, true }) {
+                using (new SeededEngine(58)) {
+                    int turn;
+                    ExtPoint well;
+                    using (var game = LoadVillage()) {
+                        var hero = game.Player;
+                        Assert.IsNull(hero.FindItem("Vial"));
+                        QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, hero.FindItem("Potion_Curing").UID);
+                        var flask = Supply(hero, "Flask");
+                        var host = (TestHost)GlobalVars.nwrHost;
+                        if (mimer) {
+                            hero.TransferTo(GlobalVars.Layer_Midgard, 5, 2, 53, 2, StaticData.MapArea, true, false);
+                            Assert.AreEqual(PlaceID.pid_Water, hero.CurrentField.GetTile(54, 2).BackBase);
+                            host.Messages.Clear();
+                            Fill(game, 54, 2, "Vial");
+                            CollectionAssert.Contains(host.Messages, BaseLocale.GetStr(RS.rs_WaterSourceNotFound));
+                            hero.TransferTo(GlobalVars.Layer_Midgard, 5, 2, 38, 10, StaticData.MapArea, true, false);
+                        } else {
+                            QuestAcquisitionTests.WalkTo(hero, 46, 12, 64);
+                        }
+                        well = mimer ? game.MimerWellEntrance.Location : new ExtPoint(46, 11);
+                        Assert.AreEqual(PlaceID.pid_Well, hero.CurrentField.GetTile(well.X, well.Y).ForeBase);
+                        Assert.IsTrue(hero.IsNear(well));
+                        QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, flask.UID);
+                        Assert.IsNull(host.PendingTarget);
+                        AssertInventoryItem(hero, flask, "Flask", ItemState.is_Normal);
+                        Assert.IsNull(hero.FindItem("Potion_DrinkingWater"));
+                        Fill(game, well.X, well.Y, "Potion_DrinkingWater");
+                        turn = hero.Turn;
+                        game.SaveGame(Slot);
+                        AssertHealthyLog();
+                    }
+                    using (var game = LoadVillage(false)) {
+                        var hero = game.Player;
+                        Assert.AreEqual(turn, hero.Turn);
+                        Assert.AreEqual(mimer ? GlobalVars.Land_MimerRealm : GlobalVars.Land_Village, hero.CurrentField.LandID);
+                        Assert.AreSame(hero, hero.CurrentField.FindCreature(hero.PosX, hero.PosY));
+                        Assert.IsTrue(hero.IsNear(well));
+                        Assert.AreEqual(PlaceID.pid_Well, hero.CurrentField.GetTile(well.X, well.Y).ForeBase);
+                        if (mimer) Assert.AreEqual(well, game.MimerWellEntrance.Location);
+                        AssertInventoryItem(hero, hero.FindItem("Flask"), "Flask", ItemState.is_Normal);
+                        var water = hero.FindItem("Potion_DrinkingWater");
+                        AssertInventoryItem(hero, water, "Potion_DrinkingWater", ItemState.is_Normal);
+                        Assert.IsNull(hero.FindItem("Vial"));
+                        Assert.IsNull(hero.FindItem("Potion_Curing"));
+                        QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, water.UID);
+                        Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Vial"));
+                        Assert.IsNull(hero.FindItem("Potion_DrinkingWater"));
+                        AssertHealthyLog();
+                    }
+                }
+            }
+        }
+
+        private static void LakeDrink(NWGameSpace game, int x, int y, string sign)
+        {
+            var hero = game.Player;
+            var lake = (NWTile)hero.CurrentField.GetTile(x, y);
+            Assert.AreEqual(PlaceID.pid_Liquid, lake.BackBase);
+            int liquid = game.FindDataEntry(sign).GUID;
+            Assert.AreEqual(liquid, lake.Lake_LiquidID);
+            Assert.IsNull(hero.FindItem(sign));
+            Fill(game, x, y, sign);
+            Assert.IsNull(hero.FindItem("Vial"));
+            QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, hero.FindItem(sign).UID);
+            Assert.IsNull(hero.FindItem(sign));
+            Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Vial"));
+            Assert.AreEqual(PlaceID.pid_Liquid, lake.BackBase);
+            Assert.AreEqual(liquid, lake.Lake_LiquidID);
+        }
+
+        // MIX-09. The cursed scroll and selected seed land the Viking in
+        // Alfheim. The driver knows which banks reach the three potions.
+        [Test]
+        public void Alfheim_RecycleOneVialToLearnThreePowersAndReturnHome()
+        {
+            using (new SeededEngine(58)) {
+                int turn;
+                using (var game = LoadVillage()) {
+                    var hero = game.Player;
+                    Assert.IsNull(hero.FindItem("Vial"));
+                    var scroll = Supply(hero, "Scroll_Traveling", ItemState.is_Cursed);
+                    QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, scroll.UID);
+                    Assert.AreEqual(GlobalVars.Land_Alfheim, hero.CurrentField.LandID);
+                    Assert.IsNull(hero.FindItem("Scroll_Traveling"));
+                    Assert.AreEqual(0, hero.GetAbility(AbilityID.Ab_MusicalAcuity));
+                    Assert.AreEqual(0, hero.GetSkill(SkillID.Sk_Diagnosis));
+                    Assert.AreEqual(0, hero.GetSkill(SkillID.Sk_Terraforming));
+                    QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, hero.FindItem("Potion_Curing").UID);
+                    Assert.AreEqual(0, hero.GetAbility(AbilityID.Resist_Acid));
+                    QuestAcquisitionTests.Act(game, CreatureAction.caWait, 0);
+                    QuestAcquisitionTests.WalkTo(hero, 27, 16, 64);
+                    LakeDrink(game, 28, 16, "Potion_Music");
+                    Assert.AreEqual(1, hero.GetAbility(AbilityID.Ab_MusicalAcuity));
+                    QuestAcquisitionTests.WalkTo(hero, 14, 14, 64);
+                    LakeDrink(game, 13, 14, "Potion_Diagnosis");
+                    Assert.AreEqual(1, hero.GetSkill(SkillID.Sk_Diagnosis));
+                    LakeDrink(game, 14, 15, "Potion_Geology");
+                    Assert.AreEqual(1, hero.GetSkill(SkillID.Sk_Terraforming));
+                    turn = hero.Turn;
+                    game.SaveGame(Slot);
+                    AssertHealthyLog();
+                }
+                using (var game = LoadVillage(false)) {
+                    var hero = game.Player;
+                    Assert.AreEqual(turn, hero.Turn);
+                    Assert.AreEqual(GlobalVars.Land_Alfheim, hero.CurrentField.LandID);
+                    Assert.AreSame(hero, hero.CurrentField.FindCreature(14, 14));
+                    Assert.AreEqual(1, hero.GetAbility(AbilityID.Ab_MusicalAcuity));
+                    Assert.AreEqual(1, hero.GetSkill(SkillID.Sk_Diagnosis));
+                    Assert.AreEqual(1, hero.GetSkill(SkillID.Sk_Terraforming));
+                    LakeDrink(game, 14, 15, "Potion_Geology");
+                    Assert.AreEqual(2, hero.GetSkill(SkillID.Sk_Terraforming));
+
+                    // Supply only the instrument for the return journey.
+                    var ocarina = Supply(hero, "GlassOcarina");
+                    var host = (TestHost)GlobalVars.nwrHost;
+                    game.DoPlayerAction(CreatureAction.caItemUse, ocarina.UID);
+                    Assert.IsNotNull(host.PendingTarget);
+                    Assert.AreSame(ocarina, host.PendingTarget.Source);
+                    host.AnswerLand(GlobalVars.Land_Village);
+                    game.ProcessGameStep();
+                    Assert.AreEqual(turn + 3, hero.Turn);
+                    Assert.AreEqual(CreatureState.Alive, hero.State);
+                    Assert.AreEqual(GlobalVars.Land_Village, hero.CurrentField.LandID);
+                    Assert.AreSame(hero, hero.CurrentField.FindCreature(hero.PosX, hero.PosY));
+                    Assert.AreSame(ocarina, hero.FindItem("GlassOcarina"));
+                    Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Vial"));
+                    Console.WriteLine("Alfheim return on turn {0}, Terraforming {1}", hero.Turn,
+                        hero.GetSkill(SkillID.Sk_Terraforming));
+                    AssertHealthyLog();
+                }
+            }
         }
 
         // Craft's later Endurance recipe needs no corpse. Keep a second

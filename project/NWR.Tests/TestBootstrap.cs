@@ -75,6 +75,11 @@ namespace NWR.Tests
             AnswerTarget(EffectParams.ep_Land, land);
         }
 
+        public void AnswerPlace(BSLib.ExtPoint place)
+        {
+            AnswerTarget(EffectParams.ep_Place, place);
+        }
+
         public void AnswerDirection(int direction)
         {
             AnswerTarget(EffectParams.ep_Direction, direction);
