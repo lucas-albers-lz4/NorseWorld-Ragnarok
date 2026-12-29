@@ -78,6 +78,7 @@ The Weird Fume is adjacent and the engine seed selects the growth outcome. This 
 | FORM-04 | 48,62 | polymorph classes | Change size while wearing cursed gear. Check ownership, carried weight, occupied limbs and original class after returning. | Next |
 | FORM-05 | 36,48 | polymorph wands | Polymorph a staged guard into a Gnome. Both rings and the wand stay in the pack after reload. The curse remains and the two worn resistances end. | RayTests.Polymorph_ItemUserKeepsPackWithoutWornBonusesAfterReload |
 | FORM-06 | 36,48 | polymorph wands | Force a Rat instead. Check the same items on the guard’s tile after reload, including the curse and three restoration charges. | RayTests.Polymorph_RatDropsPackWithoutWornBonusesAfterReload |
+| FORM-07 | 62-63 | polymorph quests | Save Thokk as a werewolf in another field. Verify her return after expiry and the occupant of her original tile. | ProwlingEffectsTests.SavedWerewolf_ExpiresLikeUninterruptedThokkInAnotherField |
 | FOE-01 | 2-5,13-17,63 | combat remedies | Compare the cockatrice special with petrification resistance active. | CreatureSpecialsTests.CockatriceGaze_RespectsPetrifyResist |
 | FOE-02 | 2-5,13-17,63 | combat remedies | Repeat the gaze without resistance and check stoning. | CreatureSpecialsTests.CockatriceGaze_AppliesStoning |
 | FOE-03 | 6-12,13-17 | combat powers | Compare adjacent breath, a blocked ray and a resistant target across dragon types. Record hit tiles separately from damage. | RayTests.DragonBreath_StopsAtTreesAndPassesThroughResistantCreatures |
@@ -123,8 +124,9 @@ For each location compare preparation, safe arrival, the objective and an escape
 | --- | --- | --- | --- | --- |
 | SHOP-01 | 50-53 | shops locations | Sell an enchantment scroll and buy three Eyes in the Bazaar. Verify payment and ownership after reload. | BazaarTests.SellEnchantmentAndBuyThreeEyes |
 | SHOP-02 | 50-52 | shops | Repay debt with too few coins, then more than the balance. | ShopTests.PayDebt_LimitedByCoins_AndThenByBalance |
-| SHOP-03 | 50-52 | shops scrolls skills | Write a scroll on blank paper, sell it, then buy it back. Track writing cost, merchant coins, stock and knowledge. | Next |
+| SHOP-03 | 50-52 | shops scrolls skills | Rewrite an Identification scroll as Recall with a stylus. Sell and buy it back in the Bazaar. Check both purses, stock, debt and knowledge across reloads. | ShopTests.RewriteSellAndRepurchaseScroll_PreservesStockCoinsAndKnowledgeAcrossReload |
 | SHOP-04 | 50-52 | shops locations magic | Leave a store with unpaid goods by walking versus phasing. Check debt and pursuit after reload, then attempt repayment. | Next |
+| SHOP-05 | 50-52 | shops scrolls skills | Try a paper funnel instead of a scroll and try rewriting after dropping the stylus. Verify both turns and the unchanged targets. | ShopTests.RewriteRequiresAnExistingScrollAndStylus |
 | LAND-01 | 30,52 | locations scrolls | Press a Crossroads disk, wait and reload before leaving. Check when it resets. | TravelTests.Crossroads_PressedDiskLastsUntilDeparture |
 | LAND-02 | 30,53 | locations scrolls | Read Recall in the Bazaar with a valid marker. Verify the fatal exception to normal recall. | RecallTests.Recall_InBazaar_KillsReaderDespiteValidMarker |
 | LAND-03 | 53 | locations quests scrolls | Generate traps in Grynr while confused versus clear. Compare usable pits, remaining Eyes and a route back to the stairs. | Next |
