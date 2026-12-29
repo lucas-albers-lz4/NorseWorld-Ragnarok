@@ -141,6 +141,45 @@ namespace NWR.Tests.Quests
         }
 
         [Test]
+        public void SoundGjall_HeimdallCannotTakeItFromAnotherFieldDuringBattle()
+        {
+            using (new SeededEngine(58))
+            using (var game = ReloadSlot8(FindRepoRoot())) {
+                var player = game.Player;
+                var horn = TestWorld.SpawnItem(player, "Gjall", 1, true);
+                game.DoPlayerAction(CreatureAction.caItemUse, horn.UID);
+                game.ProcessGameStep();
+                Assert.IsTrue(game.IsRagnarok);
+                Assert.AreSame(player, horn.Owner);
+
+                // Asgard gets turns during the battle even while the hero is
+                // in Midgard. Align local coordinates on two different maps.
+                var god = game.FindCreature(GlobalVars.cid_Heimdall);
+                Assert.IsNotNull(god);
+                var battlefield = god.CurrentField;
+                Assert.AreEqual(GlobalVars.Land_Vigrid, battlefield.LandID);
+                var tile = god.GetNearestPlace(player.Location, 1, true);
+                Assert.IsFalse(tile.IsEmpty);
+                god.TransferTo(god.LayerID, god.Field.X, god.Field.Y, tile.X, tile.Y,
+                    StaticData.MapArea, true, false);
+                Assert.AreNotSame(player.CurrentField, god.CurrentField);
+                Assert.AreSame(god, battlefield.FindCreature(tile.X, tile.Y));
+                TestWorld.RunTurns(game, 2);
+                Assert.AreSame(player, horn.Owner);
+                Assert.AreSame(horn, player.Items.FindByCLSID(horn.CLSID));
+                Assert.IsNull(god.Items.FindByCLSID(horn.CLSID));
+                Assert.AreEqual(QuestItemState.Founded, game.CheckQuestItem(horn.CLSID, god.CLSID));
+                Assert.IsFalse(RequireQuest(game, horn.CLSID).IsComplete);
+
+                // The same recipient can still accept the horn on the hero's map.
+                Assert.AreSame(god, TestWorld.PlaceCreatureNearPlayer(game, god.CLSID));
+                TestWorld.RunTurns(game, 2);
+                AssertComplete(game, horn.CLSID, god.CLSID, "local Gjall delivery");
+            }
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
+        [Test]
         public void Gjall_Heimdall_PersistsAfterReload()
         {
             CheckHandin("Gjall", "Heimdall");

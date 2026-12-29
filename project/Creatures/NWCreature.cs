@@ -1433,6 +1433,8 @@ namespace NWR.Creatures
         private void TakeItemDef(int iid, string message)
         {
             NWCreature cr = Space.Player;
+            // Battle turns can run in Asgard while the player is on another map.
+            if (CurrentField != cr.CurrentField) return;
 
             Item it = (Item)cr.Items.FindByCLSID(iid);
             if (MathHelper.Distance(Location, cr.Location) <= 3 && it != null) {
