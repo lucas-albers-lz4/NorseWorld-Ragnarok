@@ -3526,8 +3526,12 @@ namespace NWR.Creatures
         public virtual void MoveToUp()
         {
             if (IsPlayer && LayerID == GlobalVars.Layer_MimerWell) {
-                ExtPoint MimerWell = Space.MimerWellPos;
-                TransferTo(GlobalVars.Layer_Midgard, 5, 2, MimerWell.X, MimerWell.Y, StaticData.MapArea, true, true);
+                Gate entrance = Space.MimerWellEntrance;
+                if (entrance == null) {
+                    Space.ShowText(this, BaseLocale.GetStr(RS.rs_ThisPassageGoesNowhere));
+                    return;
+                }
+                TransferTo(GlobalVars.Layer_Midgard, 5, 2, entrance.PosX, entrance.PosY, StaticData.MapArea, true, true);
             } else {
                 MoveToGate(true);
             }
@@ -3574,6 +3578,19 @@ namespace NWR.Creatures
                         if (fld == null) {
                             Space.ShowText(this, BaseLocale.GetStr(RS.rs_ThisPassageGoesNowhere));
                         } else {
+                            // The well gate points at Aspenth's original tile.
+                            if (newLayer == GlobalVars.Layer_MimerWell && fld.FindCreature(px, py) != null) {
+                                ExtPoint landing = fld.GetNearestPlace(px, py, 1, true, Movements);
+                                if (landing.IsEmpty) {
+                                    landing = SearchRndLocation(fld, fld.AreaRect);
+                                }
+                                if (landing.IsEmpty) {
+                                    Space.ShowText(this, BaseLocale.GetStr(RS.rs_CannotGoDown));
+                                    return;
+                                }
+                                px = landing.X;
+                                py = landing.Y;
+                            }
                             TransferTo(newLayer, fx, fy, px, py, fld.AreaRect, true, true);
                         }
                     }

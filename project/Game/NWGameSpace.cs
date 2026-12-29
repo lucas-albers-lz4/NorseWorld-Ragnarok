@@ -72,7 +72,21 @@ namespace NWR.Game
         private readonly Journal fJournal;
         private List<Quest> fQuests;
 
-        public ExtPoint MimerWellPos;
+        // The gate is serialized with the field. Its location varies by world.
+        public Gate MimerWellEntrance
+        {
+            get {
+                var features = GetField(GlobalVars.Layer_Midgard, 5, 2).Features;
+                for (int i = 0; i < features.Count; i++) {
+                    Gate gate = features[i] as Gate;
+                    if (gate != null && gate.TargetLayer == GlobalVars.Layer_MimerWell) {
+                        return gate;
+                    }
+                }
+                return null;
+            }
+        }
+
         public NWCreature rt_Jormungand;
         //public TCreature rt_Raven;
 
@@ -1677,12 +1691,12 @@ namespace NWR.Game
         private void GenLink_MimerRealm_MimerWell()
         {
             NWField fldMimerRealm = GetField(GlobalVars.Layer_Midgard, 5, 2);
-            MimerWellPos = fldMimerRealm.SearchFreeLocation();
+            ExtPoint well = fldMimerRealm.SearchFreeLocation();
 
             NWCreature aspenth = AddCreatureEx(GlobalVars.Layer_MimerWell, 0, 0, -1, -1, GlobalVars.cid_Aspenth);
             ExtPoint aspPt = aspenth.Location;
 
-            fldMimerRealm.AddGate(PlaceID.pid_Well, MimerWellPos.X, MimerWellPos.Y, GlobalVars.Layer_MimerWell, new ExtPoint(0, 0), aspPt);
+            fldMimerRealm.AddGate(PlaceID.pid_Well, well.X, well.Y, GlobalVars.Layer_MimerWell, new ExtPoint(0, 0), aspPt);
         }
 
         private void GenLink_SlaeterSea_Caves1()

@@ -67,6 +67,7 @@
     <Compile Include="SingleOp\SingleOpSmokeTests.cs" />
     <Compile Include="Integration\JsonBuilder.cs" />
     <Compile Include="Integration\CaveGenerationTests.cs" />
+    <Compile Include="Integration\MimerWellTests.cs" />
     <Compile Include="Integration\Scenarios\CatalogScenarios.cs" />
     <Compile Include="Integration\Scenarios\SingleOpScenarios.cs" />
     <Compile Include="Integration\Scenarios\DslScenarios.cs" />
