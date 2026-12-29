@@ -16,6 +16,13 @@ Preferred isolated runs (Linux, Python 3.8+, Mono 6.8, xbuild, JDK)
   python3 dev_info/validate_gameplay.py --gui-only --all-heroes
   python3 dev_info/validate_gameplay.py --headless-only
 
+For the SDL launch and relaunch checks (#118), run
+  python3 -B -m unittest discover -s dev_info -p test_play_session.py
+The driver waits for a fresh menu marker before searching for the
+visible window belonging to the new process. The tests simulate
+window replacement, timeouts and early exit without launching SDL.
+Use --gui-only --all-heroes to exercise the game itself.
+
 Use --fixtures with exact Tier B class names for a quick isolated run.
 It skips Java, integration scenarios and SDL. Unknown names fail the run,
 even when another requested fixture passes. Inspect headless.log for each

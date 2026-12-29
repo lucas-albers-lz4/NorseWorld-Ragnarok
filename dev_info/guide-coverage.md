@@ -27,7 +27,7 @@ The source is Boyd and Vawter’s *Ragnarok Strategy Guide*. Use printed pages t
 
 ## Test groups
 
-Continue with G07 unless a more urgent case fits the current route. G01–G24 correspond to the issue checklist. The last column points to related cases or tickets to inspect first. Those references may cover only the control. Add new groups as the chapter review uncovers them.
+Continue with G08 unless a more urgent case fits the current route. G01–G24 correspond to the issue checklist. The last column points to related cases or tickets to inspect first. Those references may cover only the control. Add new groups as the chapter review uncovers them.
 
 ### Progression and irreversible outcomes
 
@@ -37,10 +37,10 @@ Continue with G07 unless a more urgent case fits the current route. G01–G24 co
 | G02 | 41, 57 | **Balder and Thokk.** Keep the soul ring on through a second kill versus taking it off. Check which soul survives and whether Hela can still accept the ring. | Verified | [GOD-01 and GOD-16](strategy-guide-tests.md). Removing the ring before killing the rat frees Balder. Removing it afterward preserves the rat soul and Hela refuses. Both states survive reload. |
 | G03 | 43, 57–59 | **Quest items in a red bag.** Extend the existing packed hammer control to the horn, spear, arm, sword and occupied soul ring. Unpack each near its recipient and verify one transfer, including after a reload. | Verified | [GOD-18](strategy-guide-tests.md) and loose control GOD-10. Each recipient waits until the gift leaves the bag. All six deliveries persist, including Thokk’s soul. See the [earned hammer](../project/NWR.Tests/Quests/QuestAcquisitionTests.cs) and [Java spear](fixtures/ab/README.txt). |
 | G04 | 58 | **Tyr’s arm.** Walk into Nidavellir from the previous field. Compare revealing the staircase with Cartography and finding it without the scroll. Track the guards, anvil exchange and return. | Verified | [GOD-19 and GOD-20](strategy-guide-tests.md) enter from the north. Invisibility lets the hero pass Uorik twice while Ethereality allows passage through the wall. Removing the ring on the stairs proved fatal. GOD-06 covers the separate Tyr hand-in. |
-| G05 | 28–29, 44, 54–59 | **Final battle timing.** Vary entry, deliveries and the location of the hero during Time Stop. Check first damage and a single terminal event. | Decision needed | [GOD-21 and GOD-22](strategy-guide-tests.md) show immediate damage from Midgard and a local pause on Vigrid. The guide’s approximate 80 turns are no guarantee. Waiting in Valhalla stalls Vigrid even without Time Stop in [both engines](fixtures/ab/README.txt). See [#115](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/115). |
-| G06 | 39, 43–44, 47, 64 | **Destroyed stairs.** Remove a stair in an isolated save. Compare escape up and down using a pick, tunneling, levitation or rope. Check the return link, party and inventory after crossing. | Decision needed | [TRAP-08 to TRAP-11](strategy-guide-tests.md) verify replacement exits, party and gear. Terraforming opens both directions. A pick and Tunneling cannot dig vertically ([#117](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/117)). Ascend with levitation or a loose rope. GOD-04 uses the original Temple rope. |
-| G07 | 27, 48 | **Switch Bodies.** Compare a stronger target, a weaker target and an empty field. Check identities, equipment, companions and XP. Distinguish this from drinking a Transformation potion. | Planned | FORM-12 and FORM-13. EquipmentSlotTests calls SwitchBody directly. FORM-03 covers the potion. |
-| G08 | 8, 43 | **Nymph theft.** Compare loose, worn and bagged valuables before a theft. Follow the thief across relocation, reload, then recover the item. Count owners and worn bonuses. | Planned | ITEM-03 |
+| G05 | 28–29, 44, 54–59 | **Final battle timing.** Vary entry, deliveries and the location of the hero during Time Stop. Check first damage and a single terminal event. | Planned | [GOD-21 and GOD-22](strategy-guide-tests.md) show immediate damage from Midgard and a local pause on Vigrid. The guide’s approximate 80 turns are no guarantee. Waiting in Valhalla stalls Vigrid even without Time Stop in [both engines](fixtures/ab/README.txt). The [approved rule](gameplay-rules.md) keeps Vigrid active and awaits implementation under [#115](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/115). |
+| G06 | 39, 43–44, 47, 64 | **Destroyed stairs.** Remove a stair in an isolated save. Compare escape up and down using a pick, tunneling, levitation or rope. Check the return link, party and inventory after crossing. | Planned | [TRAP-08 to TRAP-11](strategy-guide-tests.md) verify replacement exits, party and gear. Terraforming opens both directions. Vertical tool use is [approved](gameplay-rules.md) and pending implementation ([#117](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/117)). Ascend with levitation or a loose rope. GOD-04 uses the original Temple rope. |
+| G07 | 27, 48 | **Switch Bodies.** Compare a stronger target, a weaker target and an empty field. Check identities, equipment, companions and XP. Distinguish this from drinking a Transformation potion. | Decision needed | [FORM-12 to FORM-17](strategy-guide-tests.md) cover the three candidate setups, Confusion, gear, XP and party. Both engines remove the target. The guide describes an exchange. See [#119](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/119) for identity and potion overlap. FORM-03 covers the potion alone. |
+| G08 | 8, 43 | **Nymph theft.** Compare loose, worn and bagged valuables before a theft. Follow the thief across relocation, reload, then recover the item. Count owners and worn bonuses. | Planned | ITEM-06 and the ITEM-03 bag control |
 
 ### Items, food and creatures
 
@@ -194,7 +194,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 8 | Mudman | `Mudman` | Unreviewed | — |
 | 8 | Nidhogg | `Nidhogg` | Unreviewed | — |
 | 8 | Nidslacr | `Nidslacr` | Unreviewed | — |
-| 8 | Nymph | `Nymph` | Planned | G08 |
+| 8 | Nymph | `Nymph` | Planned | G08 and ITEM-06. Check the charm and relocation independently. |
 | 8 | Ogre | `Ogre` | Unreviewed | — |
 | 8 | Orc | `Orc` | Unreviewed | — |
 | 8 | Pale moss | `PaleMoss` | Unreviewed | — |
@@ -274,7 +274,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 18 | Ethereality | `Amulet_Ethereality` | Planned | LOST-02, GOD-19, GOD-20 |
 | 18 | Might | `Amulet_Might` | Unreviewed | LOST-01 |
 | 18 | Eternal life | `Amulet_Eternal_Life` | Unreviewed | — |
-| 18 | Quickening | `Amulet_Quickening` | Unreviewed | ITEM-04, GOD-03, [#94](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/94) |
+| 18 | Quickening | `Amulet_Quickening` | Planned | ITEM-04 covers speed. GOD-03 tracks the approved conversion in [#94](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/94) |
 | 18 | Eye of Sertrud | `Amulet_SertrudEye` | Unreviewed | GOD-02, LAND-13, [#110](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/110) |
 
 </details>
@@ -494,7 +494,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 27 | Dispel hex | `Scroll_DispelHex` | Unreviewed | — |
 | 27 | Twelve gates | `Scroll_TwelveGates` | Unreviewed | — |
 | 27 | Flame | `Scroll_Flame` | Unreviewed | — |
-| 27 | Switch bodies | `Scroll_BodiesSwitch` | Planned | G07, FORM-12 and FORM-13 |
+| 27 | Switch bodies | `Scroll_BodiesSwitch` | Decision needed | G07, FORM-12 to FORM-17 and #119. FORM-18 tracks the untested wish and writing claims. |
 | 28 | Extinction | `Scroll_Extinction` | Planned | G20 |
 | 28 | Identification | `Scroll_Identification` | Unreviewed | — |
 | 28 | Knowledge | `Scroll_Knowledge` | Unreviewed | SKILL-04 |
@@ -583,7 +583,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 39 | Sleep | `Wand_Sleep` | Unreviewed | — |
 | 39 | Trap detection | `Wand_TrapDetection` | Unreviewed | — |
 | 39 | Amusement | `Wand_Amusement` | Unreviewed | — |
-| 39 | Tunneling | `Wand_Tunneling` | Decision needed | G06, TRAP-08 and TRAP-10, vertical use only (#117) |
+| 39 | Tunneling | `Wand_Tunneling` | Planned | G06, TRAP-08 and TRAP-10, vertical use only (#117) |
 
 </details>
 
@@ -624,7 +624,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 42 | Ocarina | `Ocarina` | Unreviewed | LAND-09 |
 | 42 | Anvil | `Anvil` | Planned | GOD-06, GOD-19, ITEM-05 |
 | 43 | Green stone | `GreenStone` | Unreviewed | — |
-| 43 | Pick axe | `PickAxe` | Decision needed | G06, TRAP-08 and TRAP-10, vertical use only (#117) |
+| 43 | Pick axe | `PickAxe` | Planned | G06, TRAP-08 and TRAP-10, vertical use only (#117) |
 | 43 | Disruption horn | `DisruptionHorn` | Planned | G15 |
 | 43 | Statues, boulders, blue rocks | `Boulder`, `BlueRock` | Unreviewed | — |
 | 43 | Dwarven arm | `DwarvenArm` | Planned | GOD-06, GOD-18, GOD-19, G03, G04 |
@@ -633,7 +633,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 43 | Lodestone | `Lodestone` | Unreviewed | — |
 | 44 | Grappling hook | `GrapplingHook` | Unreviewed | TRAP-01 |
 | 44 | Diamond needle | `DiamondNeedle` | Unreviewed | — |
-| 44 | Gjall | `Gjall` | Decision needed | GOD-08 to GOD-10, GOD-18 and GOD-21 to GOD-22. Heimdall also starts the fight immediately. See G05 and #115 for Valhalla. |
+| 44 | Gjall | `Gjall` | Planned | GOD-08 to GOD-10, GOD-18 and GOD-21 to GOD-22. Heimdall also starts the fight immediately. See G05 and #115 for Valhalla. |
 | 44 | Stylus | `Stylus` | Unreviewed | SHOP-03, BUILD-03 |
 | 44 | Origami figures | Check name | Planned | G16 |
 | 44 | Cubes | `BlueCube`, `GreyCube`, `OrangeCube` | Unreviewed | — |
@@ -696,8 +696,8 @@ These entries have no candidate in the initial heading lists. Search prose, alte
 |---|---|---|
 | 41, 57 | `Balder` | GOD-01 and GOD-16 check his presence in Asgard after an offer to Hela. His role in the final battle needs a separate check. |
 | 57, 59 | `Agnar`, `Haddingr`, `Ketill`, `Norseman`, `Odin` | The guide describes three captive adventurers. GOD-04, GOD-05, GOD-14 and GOD-15 connect their C# identities to sacrifices, recruitment and the spear hand-in. Recruitment after release is distinct from long-term escort survival. |
-| 39, 43, 51, 63–64 | `Wand_Tunneling`, `PickAxe` | Vertical use after losing stairs is unsupported (#117). SHOP-07 separates tool effects on closed shop doors from a moving trader. Check the water trap and planar digging separately. |
-| 27, 37, 50 | `Scroll_BodiesSwitch` | FORM-12 and FORM-13 address targeting and Confusion. Compare the wish restriction and rewriting exception separately. |
+| 39, 43, 51, 63–64 | `Wand_Tunneling`, `PickAxe` | Vertical use is approved and awaits implementation (#117). SHOP-07 separates tool effects on closed shop doors from a moving trader. Check the water trap and planar digging separately. |
+| 27, 37, 50 | `Scroll_BodiesSwitch` | FORM-12 to FORM-17 cover targeting, Confusion, identity and inventories. FORM-18 tracks the wish restriction and rewriting exception separately. |
 | 57 | `Amulet_Infravision` | The guide places this amulet beside the rope at the Temple entrance. SPELL-06 picks it up and compares Guardian visibility with the spell. Both leave the observed range unchanged. See #91. |
 | 43, 57–59 | `Freyr`, `Heimdall`, `Thor`, `Tyr` | GOD-10 and GOD-18 compare Mimming, Gjall, Mjollnir and the arm in loose inventory and a red bag. GOD-21 and GOD-22 record survivors after the horn. Check individual combat skills and travel separately. |
 | 30, 42–43, 58 | `PlatinumAnvil` | The enchanted anvil in the guide corresponds to this item. ITEM-05 checks the weight change. GOD-06 and GOD-19 trace a purchased anvil through enchantment and Eitri’s exchange. |

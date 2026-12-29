@@ -14,9 +14,10 @@ Quickening conversion (#94)
 ---------------------------
 https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/94
 The amulet stayed equipped for 10,000 turns with satiety maintained.
-Its speed effect has no countdown. The description promises an Eye
-without specifying when or how. Look for a conversion trigger during
-play before deciding how to interpret the description.
+Its current speed effect has no countdown. Implement the approved
+conversion after 300 accumulated turns of wear. Check both warnings,
+separate amulets, interrupted wear, a saved roll alongside other speed
+sources and actual use of the resulting Eye in Grynr. See GOD-03.
 
 The speed reroll was a separate save defect (#95, fixed in 44e2744).
 RGP 1.21 omitted the worn bonus. On seed 94, speed rose from 10 to 16,
@@ -42,20 +43,23 @@ Deferred mechanics
   original intermittent trigger is unknown. Shared locale readers now
   work. A cold read failure previously left the Bifrost death format
   null, interrupting the turn before death. See LocaleLoadsAndDisposesTests.
-- #117. Decide whether vertical digging with a pick or Tunneling should
-  be available, the eligible layers and how to aim. Terraforming can
-  create a paired hole now. See TRAP-08 to TRAP-11.
+- #117. Implement the approved vertical digging rules in gameplay-rules.md.
+  Test both ends, interruptions, reload and SDL input. Retain the
+  Terraforming and legacy exit controls in TRAP-08 to TRAP-11.
+- #119. Decide whether Switch Bodies exchanges actors or replaces one.
+  Define XP, skills, eligible targets and Restoration after overlapping
+  changes. FORM-12 to FORM-17 cover the one-way transfer and the save
+  safeguard. A refused overlap takes a turn and retains the item.
 - #116. After buying the IronShield on credit in SDL, a trader step
   can reopen both doors on the equip turn. SHOP-06 covers seeds 0 and
-  7. The F3 branch holds the smith still for the credit check. Decide
-  whether a trader moving inside should reopen exits while debt remains.
+  7. Keep the doors closed during ordinary interior steps while
+  credit is outstanding. Test deliberate escape, pursuit, repayment
+  and the F3 route with a moving trader. See SHOP-07.
 - #115. Both engines pause Vigrid fighters while the hero waits in
-  Valhalla without Time Stop. Decide whether the other Asgard field
-  should keep fighting and how a local Time Stop should affect it.
-  See GOD-21 and GOD-22 and the Java comparison.
-- #118. Midgard hit X11 BadWindow before any game command. Test
-  waiting for a fresh menu marker before looking up the visible
-  window on launch and relaunch. Preserve early exit diagnostics.
+  Valhalla without Time Stop. Keep the Vigrid battle active while
+  the hero is in Valhalla.
+  Only pause the fight during Time Stop on Vigrid itself. Check both
+  directions, expiry and reload against GOD-21, GOD-22 and Java.
 - #112. A dummy SDL window crashed during final surface disposal after
   a reload probe. Desktop shutdown is unverified. Keep dependency
   work separate from the gameplay checks.

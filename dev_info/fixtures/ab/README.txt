@@ -454,13 +454,29 @@ Viking below and transfer the other two, updating both occupant pointers.
 The rope remains in inventory. This comparison omits creation, turns,
 companions, bags and saving. StairRecoveryTests covers those in C#.
 
+Switch Bodies (G07)
+-------------------
+Give one normal scroll to a Viking on flat cave floor. Set attacks to
+one and both damage bounds and HP to 10 for the Viking, 2 for the rat
+and 30 for the Hill Giant. Call UseItem directly. Check the x position,
+HP, actor count, original and current tile pointers, carried scrolls
+and floor item count before a turn. Both engines keep the Viking alone
+or with just the rat when clear. With both creatures the giant wins
+unless the reader is confused. Neither engine leaves an actor behind.
+
+With only a rat and Confusion, reverse field list order without moving
+anyone. Java v0.11 misses a rat listed before the player. C# selects it
+in either order. Java leaves the spent scroll on the floor for its
+three successful switches. C# consumes it. SwitchBodiesTests covers
+actual turns, equipment, party, mixed forms and reload separately.
+
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 120 checks. The 14 known differences
+fresh private report with all 126 checks. The 18 known differences
 cover two language files, two worn ring cases, invalid Wishing quantity
 input, Hastening decay on two targets, two starter wand kits, Confusion
-expiry, automatic movement into space, last-pit recovery and both
-protected Crush comparisons.
+expiry, automatic movement into space, last-pit recovery, both
+protected Crush comparisons and four Switch Bodies traces.
 
 See also: ../../ab-test-java-vs-cs.txt

@@ -4,7 +4,25 @@ This page records deliberate choices that affect how people play. **Approved** r
 
 ## Approved
 
-No rules are awaiting publication.
+### Vertical digging [#117](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/117)
+
+Use a pick axe or Wand of Tunneling and choose Up or Down to open a passage between connected levels. Digging is possible between the mapped part of Midgard and the caves, and between adjoining cave levels, including the Temple and Crypt. The Bazaar and isolated realms remain sealed. Digging preserves existing entrances.
+
+A wand opens the passage in one turn for one charge. A pick normally takes 10–20 turns. Other creatures and the world keep acting while you dig. Escape, danger, injury, movement or loss of control pauses the work. Return to the same tile and dig in the same direction to resume, even after a reload.
+
+Opening a hole leaves you in place. Anyone can descend. The game warns before you go down without a way to climb back. To climb, fly, levitate or carry Lazlul’s rope outside a bag. The rope is reusable. If no safe landing is available, you stay where you are.
+
+### Ragnarök in Valhalla [#115](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/115)
+
+Once Ragnarök begins, the battle on Vigrid continues while you are in Valhalla. Time Stop affects your current field. It pauses the battle only while you are on Vigrid.
+
+### Shopping on credit [#116](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/116)
+
+While you owe a shop money, the doors stay closed when the trader moves inside. You can still escape by other means. The trader’s steps leave any breach alone. You still owe the money and the trader can pursue you until you pay.
+
+### Amulet of Quickening [#94](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/94)
+
+Each amulet grants its full speed bonus for 300 turns of wear. Taking it off pauses the count. Putting it back on resumes it, even after saving and loading. Its glow begins to fade after 225 turns, and a faint eye appears after 285. At 300 turns the amulet becomes an Eye of Sertrud and stays around the wearer’s neck. Only its own speed bonus ends. The Eye works in the sacred pits of Grynr.
 
 ## Published
 

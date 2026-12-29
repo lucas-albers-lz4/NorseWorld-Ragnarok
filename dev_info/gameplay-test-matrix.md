@@ -581,11 +581,25 @@ Blessed Time Stop granted 111 turns on 2,918. Svein killed Aspenth on 2,971 and 
 
 **Assistance.** Both branches started at turn zero without wishes, supplied items or checkpoint restarts. The driver still knows item identities, rooms, search waypoints, shop timing, the ship area, terrain, hazards and occupants. It scripts targets, dialogue, sacrifices, travel and combat. The winning delay was selected after observing defeat. An earlier market experiment on `adab870` returned to two merchants three times each but found no affordable Grey Cloak within 240 actions. The winning run kept the scheduled purchases.
 
-**Recovery and trading.** [TRAP-08 to TRAP-11](strategy-guide-tests.md) cover a replacement hole that previously sent the hero to the destroyed staircase’s destination. In an older save with both exits, the party now reaches the new cave field beside the occupied reverse link. [SHOP-06](strategy-guide-tests.md) separates stationary and moving traders. Only the SDL equipment purchase holds the smith in place. The pack and repayment branch keeps ordinary movement. The door rule remains open in [#116](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/116).
+**Recovery and trading.** [TRAP-08 to TRAP-11](strategy-guide-tests.md) cover a replacement hole that previously sent the hero to the destroyed staircase’s destination. In an older save with both exits, the party now reaches the new cave field beside the occupied reverse link. [SHOP-06](strategy-guide-tests.md) separates stationary and moving traders. Only the SDL equipment purchase holds the smith in place. The pack and repayment branch keeps ordinary movement. The [approved rule](gameplay-rules.md) for interior movement awaits implementation under [#116](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/116).
 
 **Startup.** With a second reader holding the English text file, a cold start could leave the Bifrost message missing. The formatting exception interrupted the turn before the unprotected hero died. Opening the locale files read-only restored the expected death. An exclusive text lock now fails English initialization in the test host. This does not establish the original cause of [#92](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/92).
 
 **Integration.** All 309 engine tests, 19 scenarios, 132 linked guide methods and 120 Java v0.11 comparisons passed, including 14 known differences. Seed 15 passed 1,000 sequences and seed 10035 passed 100. The first run passed nine of ten SDL routes. Midgard failed at X11 window focus before gameplay. All ten passed on the same source in a GUI-only rerun. A separate launch showed the first visible window being destroyed and replaced before menu readiness. See [#118](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/118).
+
+### Wave 36 • buying after the stock changes
+
+**Svein delivered Gungnir on turn 2,799.** From the same generated Viking start and seed 69, the driver watched the merchant’s shop from (51,9). It compared descriptions at the same visible tiles, ignoring a temporary loss of sight. On turn 137 a Grey Cloak replaced a ring of agility at (56,10). Svein entered and paid 300 on 138. He sold the soul ring for 5,000 on 140. After four other goods changed on 338, he returned and bought Immunity for 1,620 on 339. Only the local offer list revealed that ring. Both scheduled shopping legs were disabled.
+
+The forest herb came into view on 797 and the Temple hole on 1,955. Carrying Gungnir, Svein drank cave loot to phase past Jacchus on 2,154 and reached Midgard on 2,329. The first ship search failed. A diagnostic located Skidbladnir on an Orc. With access to hidden inventories, a fresh run recovered the ship on 2,450 and spotted the river herb on 2,588. Loading the delivery in a separate process confirmed Odin alive, one spear in his inventory, none on Svein, the completed quest and the collapsed bridge.
+
+**Final battle.** After sighting 19 fortress supplies, Svein requested passage to reach the vortex, killed Aspenth on 3,139 and took Gjall on 3,141. On `170b4bb`, waiting one or two turns before sounding the horn led to defeat on 3,181 and 3,182. Crossing to the eastern village and sounding it on 3,192 led to defeat on 3,229. Svein survived all three. On `e14e452`, sounding Gjall immediately on 3,144 led to defeat on 3,180 with 69 HP left. The two runs from the same village tile with zero and one turn of delay matched for all 573 log lines before sounding the horn and 99 of 105 save components, including all three delivery files. Both deliveries passed fresh process checks.
+
+**Assistance.** No wishes, supplied kit or checkpoint restarts in these fresh runs. They still use the selected world, known shop and room locations, item types, terrain, hazards, creature and carrier lookups, scripted dialogue, sacrifices, travel and combat. The old scheduled shopping control on `170b4bb` matched the earlier victory on 3,031 and all 108 save components.
+
+**Saves and targeting.** [FORM-12 to FORM-17](strategy-guide-tests.md) reproduce a lost bag inventory, an unspent scroll, stale body and party records and selection changes after reload. Ordinary switches now move the target’s actual gear. Combining the scroll and a Transformation potion could write an unreadable save. The second use is refused when the potion record cannot represent the result. It costs a turn and preserves the item. The two-way exchange and restoration rules remain open in [#119](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/119).
+
+**Integration.** The first run at `e14e452` passed all 315 engine tests, 19 scenarios, ten SDL routes, 138 linked guide methods and 126 Java v0.11 checks including 18 known differences. Seed 15 passed 1,000 sequences and seed 10036 passed 100. The [SDL driver](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/118) now waits for the current launch’s menu before focusing its visible window. Five driver regressions and both Midgard volume checks passed.
 
 ### Immediate Traveling on six more starts
 
@@ -843,7 +857,7 @@ A private probe supplied a potion and Restoration wand to one generated start pe
 
 Before wave 13 a save during forced lycanthropy left Thokk permanently transformed. [RGT 1.23](test-harness.txt) preserves her original form and the cause of the transformation. After loading, expiry in a different field restored Thokk without displacing the rat on her old tile. In a private probe, staged infection, proximity, protection and direct attacks allowed capture in the ring and delivery to Hela. Balder returned and survived reload. Natural infection and off-field passengers remain unverified. Older saves cannot recover a lost form.
 
-The Quickening amulet stayed equipped through 10,000 player turns with satiety maintained. No conversion timing was found. Loading 1.21 rerolls speed. Player formats from 1.22 onward record the roll when the amulet is worn. Repeated reloads preserve the bonus independently of a speed potion. See [#94](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/94) and [#95](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/95).
+The Quickening amulet stayed equipped through 10,000 player turns with satiety maintained. The [approved conversion after 300 worn turns](gameplay-rules.md) awaits implementation. Loading 1.21 rerolls speed. Player formats from 1.22 onward record the roll when the amulet is worn. Repeated reloads preserve the bonus independently of a speed potion. See [#94](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/94) and [#95](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/95).
 
 ## Item and spell coverage plan
 
@@ -877,8 +891,8 @@ The four unfinished handlers and passive mana recovery are tracked in [#91](http
 
 ## Next milestones
 
-1. Replace the fixed shopping itinerary with decisions based on observed prices and returning visits. Try returning after a useful village action when an offer is missing. Expand the herb search beyond the supplied river field and track the food budget.
+1. Keep the observed shop visits and replace the ship carrier lookup. Search visible scavengers around the missing ship and verify the drop, pursuit cost, food budget and delivery. Broaden the herb search beyond the supplied river field.
 2. Compare longbow and crossbow tactics against archers. On the two failed arrow searches record stack sizes, prices, seller location and eligibility before varying the minimum purchase of 12. Check the Ellegiant's boulder and Slinn's luck penalty on monster ray paths.
-3. Compare Switch Bodies with strong, weak and absent candidates, including Confusion and reload in [G07](guide-coverage.md). For the Armory route, earn the access gear and reach the Great Caves scroll on foot.
+3. Compare loose, worn and bagged valuables in a Nymph encounter for [G08](guide-coverage.md). Test both sexes, relocation and recovery. For the Armory route, earn the access gear and reach the Great Caves scroll on foot.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
