@@ -6,6 +6,7 @@ using NWR.Game;
 using NWR.Game.Types;
 using NWR.Universe;
 using NWR.Items;
+using NWR.Tests.Quests;
 
 namespace NWR.Tests.Integration.Scenarios
 {
@@ -26,8 +27,14 @@ namespace NWR.Tests.Integration.Scenarios
                 game.SaveGame(5);
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
+            using (new SeededEngine(69))
             using (var game = HarnessBootstrap.Init(root)) {
                 game.LoadGame(8);
+                var hero = game.Player;
+                hero.TransferTo(GlobalVars.Layer_GodsFortress, 0, 0, 56, 16, StaticData.MapArea, true, false);
+                var wand = QuestAcquisitionTests.PickUpWand(hero, 56, stage: false);
+                QuestAcquisitionTests.Wish(hero, wand, "Red bag", spendTurn: true);
+                Assert.IsNotNull(hero.FindItem("RedBag"));
                 BazaarTests.VisitShop(game);
                 game.SaveGame(8);
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
@@ -47,15 +54,19 @@ namespace NWR.Tests.Integration.Scenarios
             return count;
         }
 
-        private static void Check(string root, int slot, bool bazaar, bool bought, bool paid)
+        private enum Location { Shop, Bag, Pack, Equipped }
+
+        private static void Check(string root, int slot, bool bazaar, Location location, bool paid)
         {
+            bool bought = location != Location.Shop;
+            bool bagged = location == Location.Bag;
+            bool equipped = location == Location.Equipped;
             using (var game = HarnessBootstrap.Init(root)) {
                 game.LoadGame(slot);
                 LogAssert.RequireLogMarkers(HarnessBootstrap.LogPath, "playerLoad(): ok",
                     "terrainsLoad(): ok", "journalLoad(): ok");
                 var hero = game.Player;
                 Assert.AreEqual(CreatureState.Alive, hero.State);
-                Assert.AreEqual(bazaar ? 1 : 38, hero.Turn);
                 var shop = hero.CurrentField.FindBuilding(hero.PosX, hero.PosY);
                 var seller = (NWCreature)shop.Holder;
                 Assert.IsTrue(seller.IsTrader);
@@ -71,15 +82,28 @@ namespace NWR.Tests.Integration.Scenarios
                 Assert.AreEqual(debt, hero.GetDebt(seller.Name));
 
                 string sign = bazaar ? "Amulet_SertrudEye" : "IronShield";
+                Assert.AreEqual(bought && !bagged ? 1 : 0, QuestAcquisitionTests.CountItems(hero, sign),
+                    "Loose or worn " + sign + " in slot " + slot);
                 var purchase = hero.FindItem(sign);
+                if (bazaar) {
+                    Assert.AreEqual(3, hero.FindItem("Wand_Wishing").Bonus);
+                    var bag = hero.FindItem("RedBag");
+                    Assert.AreSame(hero, bag.Owner);
+                    Assert.AreEqual(bagged ? 1 : 0, bag.Contents.Count, "Bag in slot " + slot);
+                    if (bagged) {
+                        purchase = (Item)bag.Contents[0];
+                        Assert.AreSame(bag, purchase.Owner);
+                    }
+                }
                 if (bought) {
                     Assert.IsNotNull(purchase);
-                    Assert.AreSame(hero, purchase.Owner);
+                    Assert.AreEqual(sign, purchase.Entry.Sign);
+                    if (!bagged) Assert.AreSame(hero, purchase.Owner);
+                    Assert.AreEqual(equipped, purchase.InUse);
                     Assert.IsTrue(purchase.Identified);
                     Assert.AreEqual(1, purchase.Count);
-                } else {
-                    Assert.IsNull(purchase);
                 }
+                Assert.AreEqual((bazaar ? 3 : 38) + (equipped ? 1 : 0), hero.Turn);
                 if (bazaar) {
                     Assert.AreEqual(GlobalVars.Field_Bazaar, hero.CurrentField.EntryID);
                     Assert.AreEqual(bought ? 2 : 3, Stock(shop, sign));
@@ -94,6 +118,7 @@ namespace NWR.Tests.Integration.Scenarios
                         }
                     }
                 } else {
+                    Assert.IsNull(hero.FindItem("RedBag"));
                     Assert.AreEqual(GlobalVars.Land_Village, hero.CurrentField.LandID);
                     Assert.AreEqual(bought ? 0 : 1, Stock(shop, sign));
                     Assert.AreEqual(2, shop.Doors.Count);
@@ -108,12 +133,14 @@ namespace NWR.Tests.Integration.Scenarios
 
         public static void Verify(string root)
         {
-            Check(root, 6, bazaar: true, bought: false, paid: false);
-            Check(root, 9, bazaar: true, bought: true, paid: false);
-            Check(root, 7, bazaar: true, bought: true, paid: true);
-            Check(root, 5, bazaar: false, bought: false, paid: false);
-            Check(root, 4, bazaar: false, bought: true, paid: false);
-            Check(root, 3, bazaar: false, bought: true, paid: true);
+            Check(root, 6, bazaar: true, location: Location.Shop, paid: false);
+            Check(root, 9, bazaar: true, location: Location.Bag, paid: false);
+            Check(root, 7, bazaar: true, location: Location.Bag, paid: true);
+            Check(root, 1, bazaar: true, location: Location.Pack, paid: true);
+            Check(root, 5, bazaar: false, location: Location.Shop, paid: false);
+            Check(root, 0, bazaar: false, location: Location.Equipped, paid: false);
+            Check(root, 4, bazaar: false, location: Location.Pack, paid: false);
+            Check(root, 3, bazaar: false, location: Location.Pack, paid: true);
         }
     }
 }

@@ -47,7 +47,7 @@ def prepare(args):
 HELP = """Commands (one per line):
   click X Y   right X Y   move X Y   drag X Y X2 Y2
   key KEY [KEY ...]   wait SECONDS   shot   log
-  load SLOT (startup menu)   save SLOT (in world)
+  load SLOT (startup menu)   reload SLOT (F3 in world)   save SLOT (in world)
   relaunch (Q and Exit from world)   restart (force)   quit
 Use X key names e.g. i, Escape, KP_6, ctrl+KP_6. EOF stops the session."""
 
@@ -124,6 +124,9 @@ class Driver:
         return self.log.read_text(errors="replace") if self.log.exists() else ""
 
     def slot(self, action, slot):
+        in_game = action == "reload"
+        if in_game:
+            action = "load"
         paths = [Path(f"save/rgame_{slot}.{ext}") for ext in PARTS]
         offset = len(self.read_log())
 
@@ -140,7 +143,10 @@ class Driver:
         if action == "load":
             if not all(p.is_file() and p.stat().st_size for p in paths):
                 raise ValueError(f"Missing save in slot {slot}")
-            self.click(400, 260)
+            if in_game:
+                self.input("key", "F3")
+            else:
+                self.click(400, 260)
         else:
             if any(p.exists() for p in paths):
                 raise ValueError("Choose an empty slot for a new checkpoint")
@@ -172,7 +178,7 @@ class Driver:
             if self.process.wait(timeout=10) != 0:
                 raise RuntimeError("Game failed on exit")
             self.start()
-        elif name in ("save", "load") and len(args) == 1 and re.fullmatch("[0-9]", args[0]):
+        elif name in ("save", "load", "reload") and len(args) == 1 and re.fullmatch("[0-9]", args[0]):
             self.slot(name, args[0])
         elif name == "key" and args and all(re.fullmatch(r"[a-zA-Z0-9_+]+", k) for k in args):
             for key in args:

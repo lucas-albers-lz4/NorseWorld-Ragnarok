@@ -306,14 +306,31 @@ def shops(driver, dev):
 
     step("load 8")
     step("key i")
-    step("drag 130 256 463 176")  # Eye costs more than the initial purse.
+    step("right 430 136")  # Open the red bag in the equipment pane.
+    step("drag 130 256 120 150")  # Eye costs more than the initial purse.
+    step("shot")
+    step("right 430 196")  # Close the bag. Worn gear had joined the pack rows.
     checkpoint(6)
     step("key i")
     step("drag 439 76 142 333")  # Sell the fortress scroll.
+    step("right 430 116")
     step("shot")
-    step("drag 130 256 463 176")
+    step("drag 130 256 120 150")  # Buy directly into the bag.
     checkpoint(9)
+
+    # Load in the same window with the bag still selected. This Viking has
+    # no bag, so the shield must go into the equipment slot on credit.
+    step("reload 5")
+    step("key i")
+    step("drag 130 316 120 150")
+    checkpoint(0)
+
     pay(9, 7)
+    step("key i")
+    step("right 430 116")
+    step("shot")
+    step("drag 120 56 463 176")  # Unpack the paid Eye.
+    checkpoint(1)
 
     step("relaunch")
     step("load 5")
@@ -329,4 +346,4 @@ def shops(driver, dev):
             not any(i["sign"] == "IronShield" and i["equipped"] for i in after["items"])):
         raise RuntimeError("Expected one turn to equip the paid shield for four armor")
     subprocess.run(["mono", "NWR.Tests.exe", "verify-shops"], check=True, timeout=45)
-    print("OK  Bazaar and smithy purchases, debt on reload, both purses and smithy exits")
+    print("OK  Bazaar bag purchase and smithy equipment after F3, debt on reload, both purses and smithy exits")

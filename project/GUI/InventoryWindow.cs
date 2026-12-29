@@ -313,6 +313,8 @@ namespace NWR.GUI
                 bool onlyIcons = GlobalVars.nwrWin.InventoryOnlyIcons;
                 Player player = GlobalVars.nwrGame.Player;
                 NWField fld = player.CurrentField;
+                // F3 reuses this window and player but replaces the inventory.
+                if (fContainer != null && player.Items.IndexOf(fContainer) < 0) fContainer = null;
                 bool blindness = player.Blindness;
 
                 int debt = 0;
