@@ -6,6 +6,8 @@ using NWR.Game;
 using NWR.Game.Types;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
+using NWR.Universe;
+using ZRLib.Core;
 
 namespace NWR.Tests.Quests
 {
@@ -13,7 +15,62 @@ namespace NWR.Tests.Quests
     public class BattleTimingTests
     {
         private const int Slot = SaveLoadScenarios.TestSlot;
-        private enum Start { Village, Vigrid, HandIn }
+        private enum Start { Village, Vigrid, Valhalla, HandIn }
+
+        [Test]
+        public void CrossingAsgard_TimeStopFollowsHeroAndEachFieldTicksOnce()
+        {
+            string root = AppDomain.CurrentDomain.BaseDirectory;
+            using (new SeededEngine(58))
+            using (var game = HarnessBootstrap.Init(root)) {
+                SaveLoadScenarios.CopyFixtureToSlot(root, "slot8", Slot);
+                game.LoadGame(Slot);
+                var hero = game.Player;
+                var horn = TestWorld.SpawnItem(hero, "Gjall", 1, true);
+                // Stage a walkable border. All four crossings below use normal movement.
+                var west = game.GetField(GlobalVars.Layer_Asgard, 0, 0).GetTile(StaticData.FieldWidth - 1, 10);
+                var east = game.GetField(GlobalVars.Layer_Asgard, 1, 0).GetTile(0, 10);
+                west.Background = east.Background = PlaceID.pid_Floor;
+                west.Foreground = east.Foreground = PlaceID.pid_Undefined;
+                hero.TransferTo(GlobalVars.Layer_Asgard, 0, 0, StaticData.FieldWidth - 1, 10,
+                    StaticData.MapArea, true, false);
+                hero.AddEffect(EffectID.eid_Invulnerable, ItemState.is_Normal, EffectAction.ea_Persistent, 20, "");
+                hero.AddEffect(EffectID.eid_TimeStop, ItemState.is_Normal, EffectAction.ea_Persistent, 4, "");
+                QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, horn.UID);
+                Assert.IsTrue(game.IsRagnarok);
+                Cross(game, true, 2);
+                game.SaveGame(Slot);
+                game.LoadGame(Slot);
+                Cross(game, false, 1);
+                Cross(game, true, 0);
+                Cross(game, false, 0);
+                var loki = game.FindCreature(GlobalVars.cid_Loki);
+                int before = loki.Turn;
+                game.Player.TransferTo(GlobalVars.Layer_Midgard, 3, 1, 7, 8, StaticData.MapArea, true, false);
+                TestWorld.RunTurns(game, 1);
+                Assert.AreEqual(GlobalVars.Layer_Midgard, game.Player.LayerID);
+                Assert.Greater(loki.Turn, before);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        private static void Cross(NWGameSpace game, bool east, int remaining)
+        {
+            var valhalla = game.GetField(GlobalVars.Layer_Asgard, 0, 0);
+            var vigrid = game.GetField(GlobalVars.Layer_Asgard, 1, 0);
+            var home = (NWTile)valhalla.GetTile(1, 1);
+            var battle = (NWTile)vigrid.GetTile(1, 1);
+            home.ScentAge = battle.ScentAge = 9;
+            var loki = game.FindCreature(GlobalVars.cid_Loki);
+            int before = loki.Turn;
+            int rounds = (loki.Stamina + loki.Speed) / game.Player.Speed;
+            QuestAcquisitionTests.Act(game, CreatureAction.caMove, east ? Directions.DtEast : Directions.DtWest);
+            Assert.AreSame(east ? vigrid : valhalla, game.Player.CurrentField, "crossing with " + remaining + " ticks left");
+            Assert.AreEqual(remaining, Remaining(game));
+            Assert.AreEqual(east && remaining > 0 ? 0 : rounds, loki.Turn - before, "Loki turns");
+            Assert.AreEqual(remaining == 0 ? 8 : 9, home.ScentAge);
+            Assert.AreEqual(east && remaining > 0 ? 9 : 8, battle.ScentAge);
+        }
 
         [Test]
         public void Gjall_FirstDamageAndOutcomeAfterPersonalUseOrThreeDeliveries()
@@ -28,6 +85,8 @@ namespace NWR.Tests.Quests
             Fight(Start.Village, true);
             Fight(Start.Vigrid, false);
             Fight(Start.Vigrid, true);
+            Fight(Start.Valhalla, false);
+            Fight(Start.Valhalla, true);
         }
 
         private static int Remaining(NWGameSpace game)
@@ -63,11 +122,14 @@ namespace NWR.Tests.Quests
                     TestWorld.RunTurns(game, 1);
                 }
                 // Read in Midgard first to avoid summoning a gate on Vigrid.
-                if (start == Start.Vigrid) {
-                    hero.TransferTo(GlobalVars.Layer_Asgard, 1, 0, 12, 10, StaticData.MapArea, true, false);
+                if (start == Start.Vigrid || start == Start.Valhalla) {
+                    bool local = start == Start.Vigrid;
+                    hero.TransferTo(GlobalVars.Layer_Asgard, local ? 1 : 0, 0, local ? 12 : 36, 10,
+                        StaticData.MapArea, true, false);
                     hero.AddEffect(EffectID.eid_Invulnerable, ItemState.is_Normal, EffectAction.ea_Persistent, 200, "");
                 }
-                Assert.AreEqual(start == Start.Vigrid ? GlobalVars.Land_Vigrid : GlobalVars.Land_Village,
+                Assert.AreEqual(start == Start.Vigrid ? GlobalVars.Land_Vigrid :
+                    start == Start.Valhalla ? GlobalVars.Land_Valhalla : GlobalVars.Land_Village,
                     hero.CurrentField.LandID);
                 Assert.AreEqual(start == Start.HandIn ? 2 : 1, hero.Turn);
                 Assert.IsFalse(game.IsRagnarok);
@@ -100,7 +162,7 @@ namespace NWR.Tests.Quests
                     Assert.AreEqual(firstTurn, CheckFighters(game, !paused));
                     Assert.AreEqual(Math.Max(0, duration - 1), Remaining(game));
 
-                    // Compare the same fighter at the same elapsed time in all four
+                    // Compare the same fighter at the same elapsed time in all
                     // personal uses, including the first wait after restoring the slot.
                     var heimdall = game.FindCreature(GlobalVars.cid_Heimdall);
                     for (int i = 2; i <= Math.Max(2, duration); i++) {

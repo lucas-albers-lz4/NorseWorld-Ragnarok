@@ -430,15 +430,17 @@ namespace NWR.Game
                         PrepareDeads(playerField, fPlayer.Items, fPlayer.Location);
                     }
 
-                    /* If Ragnarok is already go, but the player is not in Asgard - must further process the fields of Asgard.
-                     * Otherwise, if he in Asgard - layer has been processed.
-                     * TimeStop does not affect. */
-                    if (IsRagnarok && fPlayer.LayerID != GlobalVars.Layer_Asgard) {
-                        NWField fld = GetField(GlobalVars.Layer_Asgard, 0, 0);
-                        PrepareFieldTurn(fld, true);
-
-                        fld = GetField(GlobalVars.Layer_Asgard, 1, 0);
-                        PrepareFieldTurn(fld, true);
+                    // A normal Asgard turn updates terrain across the whole layer,
+                    // but only schedules creatures in the player's field.
+                    if (IsRagnarok) {
+                        NWField valhalla = GetField(GlobalVars.Layer_Asgard, 0, 0);
+                        NWField vigrid = GetField(GlobalVars.Layer_Asgard, 1, 0);
+                        if (playerField == valhalla) {
+                            PrepareFieldTurn(vigrid, true, timeStop);
+                        } else if (playerField != vigrid) {
+                            PrepareFieldTurn(valhalla, true);
+                            PrepareFieldTurn(vigrid, true);
+                        }
                     }
 
                     if (fPlayer.State == CreatureState.Dead) {
@@ -2197,11 +2199,18 @@ namespace NWR.Game
 
         public void PrepareFieldTurn(NWField fld, bool local)
         {
+            PrepareFieldTurn(fld, local, true);
+        }
+
+        private void PrepareFieldTurn(NWField fld, bool local, bool updateTerrain)
+        {
             try {
-                if (local) {
-                    fld.DoTurn();
-                } else {
-                    fld.Layer.DoTurn();
+                if (updateTerrain) {
+                    if (local) {
+                        fld.DoTurn();
+                    } else {
+                        fld.Layer.DoTurn();
+                    }
                 }
 
                 if (!GlobalVars.Debug_Freeze) {
