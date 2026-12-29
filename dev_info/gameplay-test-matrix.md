@@ -99,7 +99,25 @@ In repeated private replays from turn zero with seed 69, the Viking read Traveli
 7. Climb the stairs at (40,11) to Gods Fortress on turn 1,610. Walk to (60,16). The only wishing wand on the floor has three charges. Pick it up on turn 1,651 and verify all three charges after reload. The slot 8 helper expected four charges, so this probe checks against the actual floor value.
 8. Spend one charge on a scripted wish for a potion of invulnerability. Walk to (39,16), collect a Recharging scroll and use it on the wand. Reload on turn 1,697 and verify the three charges, the new potion and the completed delivery to Odin.
 
-This is one assisted delivery. No final battle was attempted.
+### Generated Viking victory after two deliveries
+
+The Wave 9 transcript records a private replay from turn zero through Odin and the fortress above. **This was an assisted victory.** The driver used seed 69 in a selected world, map and item knowledge, scripted dialogue, targets and wishes, marked stock and direct trading. It supplied no equipment, effects, kills or travel. The starting soul-trapping ring was sold. The original world and checkpoints were lost on reboot. The reconstructed driver compiled, but seed 69 alone cannot regenerate that world. The following turns are historical observations outside the integration suite.
+
+1. Collect Recall, Time Stop, Blessing, Traveling, Recharging and Phasing in the fortress. Bless Time Stop and as many Strength potions as the scrolls allow. Drinking the potions took strength from 18 to 65. Recall without a marker reached the village on turn 1,896. Drink the wished protection potion and follow the vortex in field (4,4) to (5,7), stopping time before entry.
+2. Eat a ration on arrival. An earlier attempt lost control to hunger. Two Traveling scrolls brought the Viking to (8,2). Walk to (26,6) and collect Skidbladnir on turn 2,114. Renew protection, remove Invisibility and head north. Phase, descend into Mimer's Well, launch and wait for Phasing to expire. Kill Aspenth with DemonBane on turn 2,238. Pick up Gjall on turn 2,240 and reload afloat.
+3. Surface with the horn unused. Bifrost has collapsed. Wish for food, walk to (64,11) in field (5,5), wish for Phasing and cross the castle wall. Wait on the floor until solid, kill Gymir and take Mimming on turn 2,341. Recharge the wand when empty. Wish for music and a glass ocarina, drink the potion and play for previously visited Valhalla. Freyr received Mimming on turn 2,362.
+4. Play the ocarina again for the village. Sound Gjall personally on turn 2,364, save, reload and wait. **Victory came on turn 2,396 with 82 HP, 1,944 coins and no wishes left.** The reload check required all five attackers destroyed and the hero still holding Gjall. Waiting to turn 2,397 gave no second outcome. Only Gungnir and Mimming were delivered.
+
+Sounding Gjall afloat immediately after the first delivery led to defeat. After both deliveries, one attempt in Valhalla ended in death and another had no result within 100 turns. The attempts differ in timing and actions, so the village alone cannot explain the win.
+
+The separate SDL trial stopped the driver at the village Sage shop on turn 498. It recorded a drag into inventory, a save, relaunch, payment click and second save. The transcript ends before the paid save was verified in the driver. To repeat this experiment, match all three pre-trade files before joining the paid save. Confirm ownership of one identified Traveling scroll, zero debt and the same turn. The direct purchase cost 258, leaving 742 with the buyer and 23,467 with the seller. Recompute balances for a new world.
+
+### Fresh Viking purchase after the reboot
+
+Two new turn-zero saves tested the reconstructed approach on seed 69. One Viking met Oldman on turn 78 and died to a womera after turn 96. The second returned to Oldman on turn 255, earned DemonBane, defeated a kobold and took Traveling on turn 308. The nearest brown bat survived the 220-action pursuit limit. Replaying from turn zero and heading for the village alchemist instead reached the counter on turn 515 with 38 HP. No shop purchase was needed for the sword or scroll.
+
+* The headless driver marked the mead identified and bought it for 60. Drink it, then read Traveling while confused. This reached Vid River (1,2) at (3,15) on turn 517. Reload, drink the starting cure and reload again. The Viking had 39 HP and 940 coins on turn 518.
+* A private SDL session started from the same three pre-purchase files, with the mead still unidentified. Drag mead into the pack and save on credit. Relaunch, load and pay, then save and relaunch again. Engine loads confirmed one identified mead, stock removed, debt 60 then zero, buyer 1,000 to 940 and merchant 21,882 to 21,942. Drinking the mead on turn 516 left a vial, confusion and the scroll. The next save dialog timed out after reading Traveling. The SDL destination and survival remain unknown.
 
 ### Generated Sage victory with one random stream
 
@@ -124,7 +142,7 @@ This private route replaces the direct trade. It still uses a selected world and
 
 ## Other routes
 
-A full local run on 2026-12-28 passed all eleven jobs with **172 Tier B tests, 19 Tier C scenarios and ten SDL routes**. All ten routes used private Xvfb displays. Earlier sandboxed attempts failed while opening SDL windows. Keep monitoring [#92](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/92). The optional forest attempts and the NPC transformation failure below are outside this gate.
+A full local run on 2026-12-29 passed all eleven jobs with **193 Tier B tests, 19 Tier C scenarios and ten SDL routes**. All 67 linked guide methods passed. All ten routes used private Xvfb displays. The launcher needs `ldconfig` on the shell path to detect SDL Mixer. Keep monitoring [#92](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/92). The optional generated journeys and the NPC transformation failure below are outside this gate.
 
 | Route | Evidence from the local run | Scope |
 | --- | --- | --- |
@@ -150,8 +168,8 @@ A full local run on 2026-12-28 passed all eleven jobs with **172 Tier B tests, 1
 | Recall and mana | Pass. Cross-layer replacement, no marker, low MP, Jotenheim, lethal Bazaar, Raise versus Restore Magic, six-MP Illusory Self and 100 waits at zero MP | [Ten engine tests](../project/NWR.Tests/Effects/RecallTests.cs) supply skill and items. Fresh Conjurer SDL covers the empty menu at zero MP, cancellation, a supplied potion and recasting |
 | Forced turns | Pass. Reload a hero affected by both paralysis and sleep. Paralysis ends first and sleep ends on the next tick | Tests automatic turns through recovery and return of control |
 | Main quest deliveries | All six pass independently. A living hero loses the item, the recipient owns it, and completion survives a fresh engine load. Thor waits for an equipped hammer to be uncursed | Bring each deity nearby and supply the item. Hela uses a ring marked with Thokk and temporary protection during delivery |
-| Java v0.11 | Seven matching creature turn-eligibility results, three speed traces, three direct HP/MP recovery traces, four price traces, two movement traces, two unarmed melee calculations, four bow and ammunition traces, three resistance traces, four item targeting traces, seven scroll transfer requests and three Recharging traces. The 54 report entries also include language files, save headers and C# checks | Two known text differences. The [typed handler comparison](ab-test-java-vs-cs.txt) bypasses a Java ring parameter cast failure. Blessed IronShield rounding also differs outside the gate. No Java world turns or quest comparison |
-| Random sequences | 1,000 short sequences at master seed 15, 100 more at 10008 and a separate 500 longer sequences at seed 69 | See [replay instructions](fixtures/fuzz/README.txt) for limits and controls |
+| Java v0.11 | Seven matching creature turn-eligibility results, three speed traces, three direct HP/MP recovery traces, four price traces, two movement traces, two unarmed melee calculations, four bow and ammunition traces, three resistance traces, four item targeting traces, seven scroll transfer requests, three Recharging traces and five weapon checks against Aspenth and a rat. The 59 report entries also include language files, save headers and C# checks | Two known text differences. The [typed handler comparison](ab-test-java-vs-cs.txt) bypasses a Java ring parameter cast failure. Blessed IronShield rounding also differs outside the gate. The Aspenth checks stop before hit rolls. No Java world turns or quest delivery |
+| Random sequences | 1,000 short sequences at master seed 15 and 100 more at 10009. Earlier runs covered 100 at 10008 and 500 longer sequences at 69 | See [replay instructions](fixtures/fuzz/README.txt) for limits and controls |
 
 The six [delivery tests](../project/NWR.Tests/Quests/QuestValidationTests.cs) cover Gjall → Heimdall, Mjollnir → Thor, DwarvenArm → Tyr, Mimming → Freyr, Gungnir → Odin and the soul-trapping ring containing Thokk → Hela. Each starts from the same saved village. The combined test visits all six original recipients in order from Hela through Thor, Tyr, Freyr and Odin to Heimdall. It checks inventory ownership and the journal after each transfer and after reload. Victory took 25 additional turns in the integration run. The test allows 100. A complete unassisted victory from a new game remains unverified.
 
@@ -187,6 +205,8 @@ The SDL shop regression now makes both attempts with a wished bag open. A refusa
 
 [RayTests](../project/NWR.Tests/Effects/RayTests.cs) stages a westward firing lane. Fire used to skip an adjacent rat or tree while damaging a rat two tiles away. Directional and creature-targeted rays now include the first tile after the caster and retain their original endpoints. Fire stops at the first tree. A supplied Wyvern breath reaches its adjacent target. The hook pulls one tile, hits a blocker instead of moving and can pull a trapped non-swimmer onto rubble but not water. Rays stop at the field edge. Looking up a neighboring tree with local coordinates previously let Polymorph add a creature to the wrong field. Cross-field targeting would need coordinate translation for movement, spawns and drops.
 
+The Wyvern AI previously supplied a creature without initializing the ray's required parameters. The attack produced no hit. Monster rays now initialize missing requirements and reject targets in other fields. An adjacent target also used to select the stationary direction outside the eight directional frames. The eastward Wyvern check verifies the frame as well as the path and HP. Four breath skills now have tree and resistance controls in the [guide experiments](strategy-guide-tests.md).
+
 [TimeStopTests](../project/NWR.Tests/Effects/TimeStopTests.cs) supplies a blessed scroll in Valhalla at (36,10). On seed 58 the gate put 17 TimeMasters at (31,5), leaving a single visible occupant. Gate summons now use distinct walkable tiles within five steps. The count and occupancy survive reload and a wait while time is stopped. A controlled corner has only one free tile at (0,0) and admits one creature. These changes prevent new overlaps. They do not reconstruct old saves.
 
 Java v0.11 bytecode also skips the adjacent ray tile and subtracts five at both ends of each gate coordinate range. These are intentional C# differences based on the actual target, barrier and occupancy failures. Neither Java world interaction was played.
@@ -203,7 +223,7 @@ The untrained ocarina test intermittently failed when Muspelheim changed walkabl
 
 With a guard on seed 5, cursed Traveling selects Mimer's Well. The old fallback placed a non-swimmer on rock at (0,0) even after reload. The player now checks for a free legal tile after random attempts fail. With none, the player stays put and sees a failure message. The scroll and turn are spent. A swimmer reaches water without the guard. A targeted ocarina cannot move either party member to an inaccessible well. A separate one-tile control permits a legal (0,0). These [tests](../project/NWR.Tests/Integration/TravelTests.cs) supply items, recruitment and selected abilities. They do not repair existing saves or prevent hazardous landings on legal tiles.
 
-A blessed scroll also exposed a Crossroads reload failure. Waiting or reloading on a pressed disk sent the player to another land. The regression checks the pressed disk and player occupancy after both actions, then walks to Grynr Halls, checking that each disk falls on departure.
+A blessed scroll also exposed a Crossroads reload failure. Waiting or reloading on a pressed disk sent the player to another land. The regression checks the pressed disk and player occupancy after both actions, then walks to Grynr Halls, checking that each disk falls on departure. One landing at (44,11) exposed the hero to fire breath from (43,10) and a fatal Preden attack on the arrival turn. At those same coordinates, one point of heat resistance left the hero alive with 30 HP. This disk test supplies that resistance after the reload and wait, then checks occupancy in the halls. The earned quest routes still use their own equipment.
 
 [Skidbladnir reload #98](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/98) no longer reproduces. Loading the player previously entered a tile before terrain was ready. An embarked mercenary also appeared in both the ship and the terrain and could throw an invalid cast during load. The ship now owns its passengers. An old guard save loaded with one escort and disembarked correctly. No save format change. No recovery claim for already lost effects, missing ships or repeated passengers inside a ship.
 
@@ -249,8 +269,8 @@ The four unfinished handlers and passive mana recovery are tracked in [#91](http
 
 ## Next milestones
 
-1. Continue the generated Viking from Gods Fortress after delivering Gungnir. Gather Strength, Phasing, Recall and Traveling, then look for a route to the ship and Gjall. Replace scripted shop identification, buying and payment with SDL actions on the way to Odin.
-2. Compare longbow and crossbow tactics against archers. Check fire resistance in the actual ray path.
+1. Resume the fresh Viking from the paid mead and post-drink saves. Capture the outcome of reading Traveling before trying to save. Compare the landing with the headless route. For a start without a dropped scroll, test the Traveling purchase in SDL.
+2. Compare longbow and crossbow tactics against archers. Check the Ellegiant's boulder and Slinn's luck penalty on monster ray paths.
 3. Compare random starting wands with the generated Viking’s charged floor wand and check shop stock under [#97](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/97).
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
