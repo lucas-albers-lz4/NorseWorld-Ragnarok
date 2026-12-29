@@ -274,7 +274,7 @@ namespace NWR.Universe
 
         public static void Build_Caves(AbstractMap map, ExtRect area)
         {
-            CaveBuilder cavesBuilder = new CaveBuilder(map, area);
+            var cavesBuilder = new ConnectedCaveBuilder(map, area);
             cavesBuilder.Build();
         }
 

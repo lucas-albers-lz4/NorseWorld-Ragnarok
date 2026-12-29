@@ -336,6 +336,7 @@
     <Compile Include="Universe\NWTile.cs" />
     <Compile Include="Universe\Region.cs" />
     <Compile Include="Universe\UniverseBuilder.cs" />
+    <Compile Include="Universe\ConnectedCaveBuilder.cs" />
     <Compile Include="Universe\Village.cs" />
   </ItemGroup>
   <ItemGroup>
