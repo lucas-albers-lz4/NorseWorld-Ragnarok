@@ -9,9 +9,10 @@ traces, four shop price traces, two movement traces, one Phasing trace,
 two melee calculations, four shooting traces, three resistance traces,
 four targeting traces, seven travel requests, seven Recharging traces,
 three Wishing traces, five Aspenth weapon eligibility checks, one Second
-Life trace, two dragon meal traces, two Invulnerability traces, three
-Hastening traces, one Displacement trace, five Temple decision traces,
-a Gungnir hand-in and C# metadata / item / save-load operations.
+Life trace, two dragon meal traces, four lycanthropy traces, two
+Invulnerability traces, three Hastening traces, one Displacement trace,
+five Temple decision traces, a Gungnir hand-in and C# metadata / item /
+save-load operations.
 
 The recovery traces start at strength 12, HP 7 of 10 and MP 0 of 5.
 Read current HP/MP before and after each of four direct recovery calls.
@@ -192,6 +193,27 @@ the rings. The report records this as a known difference with fixed
 expectations for each engine. The meal checks stage the corpses and
 exclude combat, world turns, terrain hazards and reload.
 
+Each lycanthropy trace uses a bare Viking player on Midgard floor. Call
+the registered Lycanthropy use effect to simulate exposure. Record poison
+resistance, susceptibility and the presence and action of the infection.
+The Immunity trace also records the number of carried rings and the worn
+flag at each step. Equip the normal ring, expose the Viking, remove the
+ring, expose the Viking again and re-equip it. C# adds one point of poison
+resistance when the ring is worn and blocks the first exposure. Java
+v0.11 keeps resistance at zero and the first exposure infects the Viking.
+In both engines an existing infection remains after re-equipping. A
+separate trace sets poison resistance to one without a ring, verifies that
+both engines block exposure, then clears the ability and verifies infection.
+
+In the two Curing traces, infect a Viking at 9/10 HP. Supply one normal or
+blessed potion and drink it through the player item entry point. Record
+HP and counts of potions and vials before and after drinking and after a
+fresh exposure. Each drink restores 1 HP and spends a potion to leave one
+vial. Normal Curing leaves the infection in place. Blessed Curing clears
+it, and both engines can be reinfected. These traces omit melee hits,
+world turns, transformation and save/load. ProwlingEffectsTests covers
+C# transformation, recovery, turn cost and reload separately.
+
 The Invulnerability trace gives an unarmored Rat two separate normal
 potions and calls item use on each. Read the duration gained, calculated
 damage from a Viking's fixed 20-damage melee attack, potion count,
@@ -272,8 +294,8 @@ save/load. The C# route fixtures cover those operations separately.
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 82 checks, including two known text
-differences, worn ring resistance, invalid Wishing quantity input
+fresh private report with all 86 checks, including two known text
+differences, worn ring resistances, invalid Wishing quantity input
 and Hastening decay rounding for each susceptible target.
 
 See also: ../../ab-test-java-vs-cs.txt

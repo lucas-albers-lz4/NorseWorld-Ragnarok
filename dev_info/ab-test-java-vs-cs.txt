@@ -193,6 +193,10 @@ Current checks include
  21. Spend the final Hastening charge on a friendly guard, a hostile guard
      or a resistant hostile guard. Compare prompt, reaction, speed gain
      and expiry by ticking just the target's effects.
+ 22. Call Lycanthropy use against a Viking wearing Immunity, then after
+     removing it. Compare susceptibility and infection to a Viking with
+     poison resistance set directly. Drink normal and blessed Curing
+     after exposure and compare HP, potion use, vials and reinfection.
 
 Setup
 -----
@@ -263,6 +267,10 @@ Automated results (2026-12-29)
 | second-life                   | PASS   | Potion leaves a vial. First lethal hit spends protection at 7 HP. Second lethal hit kills the Viking. |
 | food-resistance:dragons       | PASS   | Four corpses consumed, satiety 1,000 to 1,348, Heat and Cold both 2 after one effect tick |
 | food-resistance:rings         | KNOWN  | C# rings add resistance while worn. Both engines keep the resistance from food after removing the rings. |
+| lycanthropy:immunity-ring      | KNOWN  | C# adds one poison resistance and blocks exposure while worn. Java v0.11 equips the ring and remains susceptible. |
+| lycanthropy:poison-resistance  | PASS   | One point of poison resistance blocks exposure. Removing it allows infection in both engines. |
+| lycanthropy:curing:is_Normal   | PASS   | Use one potion, gain one vial and recover from 9 to 10 HP. Infection remains. |
+| lycanthropy:curing:is_Blessed  | PASS   | Same potion, vial and HP outcome. Infection clears and a new exposure can infect again. |
 | invulnerability:repeat-expire | PASS   | Each potion adds 100–150 ticks and leaves one vial. Calculated melee damage returns on the final tick. |
 | invulnerability:hill-giant-crush | PASS | Melee falls from 20 to zero. Crush still deals 4–32 physical damage in both engines (#106). |
 | haste:ally, haste:hostile     | KNOWN  | 3–10 extra speed initially. With one tick left Java retains +1, C# has +0. Both remove the effect on expiry. |
@@ -275,6 +283,9 @@ Automated results (2026-12-29)
 
 Known discrepancies / limits
 ----------------------------
+- The Immunity and Curing traces call the registered Lycanthropy use
+  effect directly. They compare item effects and costs without melee
+  attacks, forced turns, transformation or save/load.
 - The Recharging item-use checks observe the inventory while a target
   request is unanswered. SDL cancellation, random recharging of fire wands
   and tools, charges above 17, world turns and save/load are outside these

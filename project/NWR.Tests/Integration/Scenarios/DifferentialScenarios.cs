@@ -20,7 +20,7 @@ using ZRLib.Core;
 namespace NWR.Tests.Integration.Scenarios
 {
     /// <summary>
-    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement, phasing, melee, shooting, resistance, targeting, travel requests, recharging, wishing, weapon eligibility against Aspenth, Second Life, dragon meals, Invulnerability, Hastening, Displacement and Temple captive decisions.
+    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement, phasing, melee, shooting, resistance, targeting, travel requests, recharging, wishing, weapon eligibility against Aspenth, Second Life, dragon meals, lycanthropy, Invulnerability, Hastening, Displacement and Temple captive decisions.
     /// The remaining gameplay snapshots run only on C#.
     /// </summary>
     public static class DifferentialScenarios
@@ -290,6 +290,10 @@ namespace NWR.Tests.Integration.Scenarios
             CompareSecondLife(stdout, game, checks);
             CompareDragonMeals(stdout, game, checks);
             CompareDragonRingMeals(stdout, game, checks);
+            CompareImmunityRing(stdout, game, checks);
+            ComparePoisonResistance(stdout, game, checks);
+            CompareCuring(stdout, game, checks, ItemState.is_Normal, "ea_RandomTurn");
+            CompareCuring(stdout, game, checks, ItemState.is_Blessed, "clear");
             CompareInvulnerability(stdout, game, checks);
             CompareHillGiantCrush(stdout, game, checks);
             ComparePhasing(stdout, game, checks);
@@ -714,14 +718,20 @@ namespace NWR.Tests.Integration.Scenarios
 
         private static Player DragonEater(NWGameSpace game)
         {
-            var eater = new Player(game, null);
-            eater.LayerID = GlobalVars.Layer_Midgard;
-            eater.CurrentField.GetTile(2, 2).Background = PlaceID.pid_Floor;
-            eater.SetPos(2, 2);
-            eater.CLSID = GlobalVars.nwrDB.FindEntryBySign("Viking").GUID;
-            eater.State = CreatureState.Alive;
+            var eater = BareViking(game);
             eater.Satiety = 1000;
             return eater;
+        }
+
+        private static Player BareViking(NWGameSpace game)
+        {
+            var hero = new Player(game, null);
+            hero.LayerID = GlobalVars.Layer_Midgard;
+            hero.CurrentField.GetTile(2, 2).Background = PlaceID.pid_Floor;
+            hero.SetPos(2, 2);
+            hero.CLSID = GlobalVars.nwrDB.FindEntryBySign("Viking").GUID;
+            hero.State = CreatureState.Alive;
+            return hero;
         }
 
         private static Item GiveDragonCorpse(NWGameSpace game, Player eater, string sign)
@@ -745,6 +755,102 @@ namespace NWR.Tests.Integration.Scenarios
         {
             return DragonMealState(eater) + "/" + ashes.InUse.ToString().ToLowerInvariant()
                 + "/" + insulation.InUse.ToString().ToLowerInvariant();
+        }
+
+        private static void CompareImmunityRing(string stdout, NWGameSpace game, List<DiffCheck> checks)
+        {
+            const string key = "lycanthropy:immunity-ring";
+            const string expectedJava = "1/false/0/true/clear>1/true/0/true/clear>1/true/0/true/ea_RandomTurn>"
+                + "1/false/0/true/ea_RandomTurn>1/false/0/true/ea_RandomTurn>1/true/0/true/ea_RandomTurn";
+            const string expectedCsharp = "1/false/0/true/clear>1/true/1/false/clear>1/true/1/false/clear>"
+                + "1/false/0/true/clear>1/false/0/true/ea_RandomTurn>1/true/1/false/ea_RandomTurn";
+            string java = ParseStrKV(stdout, key);
+            using (var hero = BareViking(game)) {
+                hero.Body = new HumanBody(hero);
+                Item ring = Give(hero, "Ring_Immunity", 0);
+                var trace = new List<string> { ImmunityRingState(hero, ring) };
+                hero.WearItem(ring);
+                trace.Add(ImmunityRingState(hero, ring));
+                ExposeToLycanthropy(hero);
+                trace.Add(ImmunityRingState(hero, ring));
+                hero.RemoveItem(ring);
+                trace.Add(ImmunityRingState(hero, ring));
+                ExposeToLycanthropy(hero);
+                trace.Add(ImmunityRingState(hero, ring));
+                hero.WearItem(ring);
+                trace.Add(ImmunityRingState(hero, ring));
+                string cs = string.Join(">", trace);
+                string detail = "Java " + java + " vs C# " + cs;
+                checks.Add(java == expectedJava && cs == expectedCsharp
+                    ? DiffCheck.Pass(key, "KNOWN_DIFF worn Immunity ring resistance, " + detail)
+                    : DiffCheck.Fail(key, detail + ", expected Java " + expectedJava + " and C# " + expectedCsharp));
+            }
+        }
+
+        private static string ImmunityRingState(Player hero, Item ring)
+        {
+            return CarriedCount(hero, "Ring_Immunity") + "/" + ring.InUse.ToString().ToLowerInvariant()
+                + "/" + LycanthropyState(hero);
+        }
+
+        private static void ComparePoisonResistance(string stdout, NWGameSpace game, List<DiffCheck> checks)
+        {
+            const string key = "lycanthropy:poison-resistance";
+            const string expected = "1/false/clear>1/false/clear>0/true/ea_RandomTurn";
+            string java = ParseStrKV(stdout, key);
+            using (var hero = BareViking(game)) {
+                hero.SetAbility(AbilityID.Resist_Poison, 1);
+                string before = LycanthropyState(hero);
+                ExposeToLycanthropy(hero);
+                string protectedState = LycanthropyState(hero);
+                hero.SetAbility(AbilityID.Resist_Poison, 0);
+                ExposeToLycanthropy(hero);
+                string cs = before + ">" + protectedState + ">" + LycanthropyState(hero);
+                checks.Add(java == cs && cs == expected
+                    ? DiffCheck.Pass(key, "Java+C# poison resistance/susceptibility/infection " + java)
+                    : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs + ", expected " + expected));
+            }
+        }
+
+        private static void CompareCuring(string stdout, NWGameSpace game, List<DiffCheck> checks, ItemState state, string infectionAfterDrink)
+        {
+            string key = "lycanthropy:curing:" + state;
+            string expected = "9/1/0/0/true/ea_RandomTurn>10/0/1/0/true/" + infectionAfterDrink
+                + ">10/0/1/0/true/ea_RandomTurn";
+            string java = ParseStrKV(stdout, key);
+            using (var hero = BareViking(game)) {
+                hero.HPMax = 10;
+                hero.HPCur = 9;
+                ExposeToLycanthropy(hero);
+                Item cure = Give(hero, "Potion_Curing", 0);
+                cure.State = state;
+                string before = CuringState(hero);
+                hero.UseItem(cure, null);
+                string after = CuringState(hero);
+                ExposeToLycanthropy(hero);
+                string cs = before + ">" + after + ">" + CuringState(hero);
+                checks.Add(java == cs && cs == expected
+                    ? DiffCheck.Pass(key, "Java+C# HP/potions/vials/poison resistance/susceptibility/infection " + java)
+                    : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs + ", expected " + expected));
+            }
+        }
+
+        private static string CuringState(Player hero)
+        {
+            return hero.HPCur + "/" + CarriedCount(hero, "Potion_Curing") + "/" + CarriedCount(hero, "Vial")
+                + "/" + LycanthropyState(hero);
+        }
+
+        private static void ExposeToLycanthropy(Player hero)
+        {
+            hero.UseEffect(EffectID.eid_Lycanthropy, null, InvokeMode.im_Use, null);
+        }
+
+        private static string LycanthropyState(Player hero)
+        {
+            Effect infection = hero.Effects.FindEffectByID(EffectID.eid_Lycanthropy);
+            return hero.GetAbility(AbilityID.Resist_Poison) + "/" + hero.HasAffect(EffectID.eid_Lycanthropy).ToString().ToLowerInvariant()
+                + "/" + (infection == null ? "clear" : infection.Action.ToString());
         }
 
         private static void CompareInvulnerability(string stdout, NWGameSpace game, List<DiffCheck> checks)

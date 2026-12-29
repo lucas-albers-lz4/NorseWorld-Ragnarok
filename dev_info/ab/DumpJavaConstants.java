@@ -108,6 +108,11 @@ public class DumpJavaConstants {
         System.out.println("second-life=" + secondLife(game));
         System.out.println("food-resistance:dragons=" + dragonMeals(game));
         System.out.println("food-resistance:rings=" + dragonRingMeals(game));
+        System.out.println("lycanthropy:immunity-ring=" + immunityRing(game));
+        System.out.println("lycanthropy:poison-resistance=" + poisonResistance(game));
+        for (ItemState state : new ItemState[] { ItemState.is_Normal, ItemState.is_Blessed }) {
+            System.out.println("lycanthropy:curing:" + state + "=" + curing(game, state));
+        }
         System.out.println("invulnerability:repeat-expire=" + invulnerability(game));
         System.out.println("invulnerability:hill-giant-crush=" + hillGiantCrush(game));
         System.out.println("phasing:trap-and-rock=" + phasing(game));
@@ -438,13 +443,18 @@ public class DumpJavaConstants {
     }
 
     private static Player dragonEater(NWGameSpace game) {
+        Player eater = bareViking(game);
+        eater.setSatiety((short)1000);
+        return eater;
+    }
+
+    private static Player bareViking(NWGameSpace game) {
         Player eater = new Player(game, null);
         eater.LayerID = GlobalVars.Layer_Midgard;
         eater.getCurrentField().getTile(2, 2).Background = PlaceID.pid_Floor;
         eater.setPos(2, 2);
         eater.setCLSID(GlobalVars.nwrBase.findEntryBySign("Viking").GUID);
         eater.setState(CreatureState.csAlive);
-        eater.setSatiety((short)1000);
         return eater;
     }
 
@@ -465,6 +475,69 @@ public class DumpJavaConstants {
 
     private static String ringMealState(Player eater, Item ashes, Item insulation) {
         return dragonMealState(eater) + "/" + ashes.getInUse() + "/" + insulation.getInUse();
+    }
+
+    private static String immunityRing(NWGameSpace game) {
+        Player hero = bareViking(game);
+        hero.setBody(new HumanBody(hero));
+        Item ring = give(hero, "Ring_Immunity", 0);
+        java.util.StringJoiner trace = new java.util.StringJoiner(">");
+        trace.add(immunityRingState(hero, ring));
+        hero.wearItem(ring);
+        trace.add(immunityRingState(hero, ring));
+        exposeToLycanthropy(hero);
+        trace.add(immunityRingState(hero, ring));
+        hero.removeItem(ring);
+        trace.add(immunityRingState(hero, ring));
+        exposeToLycanthropy(hero);
+        trace.add(immunityRingState(hero, ring));
+        hero.wearItem(ring);
+        trace.add(immunityRingState(hero, ring));
+        return trace.toString();
+    }
+
+    private static String immunityRingState(Player hero, Item ring) {
+        return carriedCount(hero, "Ring_Immunity") + "/" + ring.getInUse() + "/" + lycanthropyState(hero);
+    }
+
+    private static String poisonResistance(NWGameSpace game) {
+        Player hero = bareViking(game);
+        hero.setAbility(AbilityID.Resist_Poison, 1);
+        String before = lycanthropyState(hero);
+        exposeToLycanthropy(hero);
+        String protectedState = lycanthropyState(hero);
+        hero.setAbility(AbilityID.Resist_Poison, 0);
+        exposeToLycanthropy(hero);
+        return before + ">" + protectedState + ">" + lycanthropyState(hero);
+    }
+
+    private static String curing(NWGameSpace game, ItemState state) {
+        Player hero = bareViking(game);
+        hero.setHPMax(10);
+        hero.HPCur = 9;
+        exposeToLycanthropy(hero);
+        Item cure = give(hero, "Potion_Curing", 0);
+        cure.State = state;
+        String before = curingState(hero);
+        hero.useItem(cure, null);
+        String after = curingState(hero);
+        exposeToLycanthropy(hero);
+        return before + ">" + after + ">" + curingState(hero);
+    }
+
+    private static String curingState(Player hero) {
+        return hero.HPCur + "/" + carriedCount(hero, "Potion_Curing") + "/" + carriedCount(hero, "Vial")
+                + "/" + lycanthropyState(hero);
+    }
+
+    private static void exposeToLycanthropy(Player hero) {
+        hero.useEffect(EffectID.eid_Lycanthropy, null, InvokeMode.im_Use, null);
+    }
+
+    private static String lycanthropyState(Player hero) {
+        Effect infection = hero.getEffects().findEffectByID(EffectID.eid_Lycanthropy);
+        return hero.getAbility(AbilityID.Resist_Poison) + "/" + hero.hasAffect(EffectID.eid_Lycanthropy)
+                + "/" + (infection == null ? "clear" : infection.Action);
     }
 
     private static String invulnerability(NWGameSpace game) {
