@@ -1,11 +1,13 @@
 using System;
 using NUnit.Framework;
+using NWR.Creatures;
 using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
 using NWR.Items;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
+using NWR.Tests.Quests;
 using ZRLib.Core;
 
 namespace NWR.Tests.Combat
@@ -41,6 +43,77 @@ namespace NWR.Tests.Combat
             game.LoadGame(Slot);
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             return game;
+        }
+
+        // ITEM-06. Exercise actual hostile turns across a save boundary. The
+        // guide's charm, theft and escape currently have no Nymph handler.
+        [Test]
+        public void Nymph_AdjacentAttacksLeaveArmorAndLooseWornOrPackedAshesIntact()
+        {
+            foreach (var sex in new[] { CreatureSex.csMale, CreatureSex.csFemale })
+            foreach (var storage in new[] { "loose", "worn", "packed" }) {
+                using (new SeededEngine(58))
+                using (var game = Start()) {
+                    var hero = game.Player;
+                    var field = game.GetField(GlobalVars.Layer_Midgard, 4, 4);
+                    field.Creatures.Clear();
+                    field.Items.Clear();
+                    field.FillBackground(PlaceID.pid_Grass);
+                    field.FillForeground(PlaceID.pid_Undefined);
+                    hero.TransferTo(field.Layer.EntryID, 4, 4, 10, 10, StaticData.MapArea, true, false);
+                    hero.Sex = sex;
+                    // With the original mace damage this opponent flees. Lower the
+                    // threat rating while keeping actual armor and equipped items.
+                    hero.DBMin = hero.DBMax = 1;
+                    var bag = Supply(hero, "RedBag");
+                    var ring = Supply(hero, "Ring_Ashes");
+                    if (storage == "worn") hero.WearItem(ring);
+                    if (storage == "packed") Assert.IsTrue(hero.PutInBag(bag, ring));
+                    int armor = hero.ArmorClass;
+                    Assert.Greater(armor, 0);
+                    var nymph = field.AddCreature(11, 10, game.FindDataEntry("Nymph").GUID);
+                    Assert.IsTrue(nymph.IsEnemy(hero));
+                    nymph.ToHit = 100;
+                    nymph.HPCur = nymph.HPMax = 60;
+                    nymph.DBMin = nymph.DBMax = 4;
+                    Assert.Less(nymph.GetAttackRate(hero, 0), 0.25f);
+                    int hp = hero.HPCur;
+                    for (int step = 0; step < 4; step++) {
+                        if (step == 2) {
+                            game.SaveGame(Slot);
+                            game.LoadGame(Slot);
+                            hero = game.Player;
+                            field = hero.CurrentField;
+                            nymph = (NWCreature)field.FindCreature(11, 10);
+                            Assert.IsNotNull(nymph);
+                        }
+                        int turn = nymph.Turn;
+                        TestWorld.RunTurns(game, 1);
+                        Assert.Greater(nymph.Turn, turn);
+                        Assert.AreSame(nymph, field.FindCreature(11, 10));
+                        Assert.AreSame(hero, field.FindCreature(10, 10));
+                        Assert.AreEqual(sex, hero.Sex);
+                        Assert.AreEqual(armor, hero.ArmorClass);
+                        Assert.IsTrue(hero.FindItem("LeatherArmor").InUse);
+                        Assert.IsTrue(hero.FindItem("Mace").InUse);
+                        bag = hero.FindItem("RedBag");
+                        Assert.AreSame(hero, bag.Owner);
+                        Assert.AreEqual(storage == "packed" ? 1 : 0, bag.Contents.Count);
+                        Assert.AreEqual(storage == "packed" ? 0 : 1, QuestAcquisitionTests.CountItems(hero, "Ring_Ashes"));
+                        ring = storage == "packed" ? (Item)bag.Contents[0] : hero.FindItem("Ring_Ashes");
+                        Assert.AreEqual("Ring_Ashes", ring.Entry.Sign);
+                        Assert.AreSame(storage == "packed" ? (object)bag : hero, ring.Owner);
+                        Assert.AreEqual(storage == "worn", ring.InUse);
+                        Assert.AreEqual(storage == "worn" ? 1 : 0, hero.GetAbility(AbilityID.Resist_Heat));
+                        Assert.AreEqual(0, nymph.Items.Count);
+                        Assert.AreEqual(0, field.Items.Count);
+                    }
+                    Console.WriteLine("Nymph {0} {1}: HP {2} to {3}, armor {4}", sex, storage, hp, hero.HPCur, armor);
+                    Assert.Less(hero.HPCur, hp);
+                    Assert.AreSame(nymph, hero.LastAttacker);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
         }
 
         [Test]
