@@ -960,6 +960,7 @@ namespace NWR.Tests.Integration
                     ((TestHost)GlobalVars.nwrHost).CircularFOV = false;
                     Walk(game, Directions.DtSouthEast, 1);
                     CheckVillageSight(game, false);
+                    Assert.AreEqual(Directions.DtSouthEast, ((LeaderBrain)game.Player.Brain).Dir);
                     game.SaveGame(Slot);
                     LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
                 }
@@ -968,6 +969,8 @@ namespace NWR.Tests.Integration
                         ((TestHost)GlobalVars.nwrHost).CircularFOV = circular;
                         game.LoadGame(Slot);
                         CheckVillageSight(game, circular);
+                        Assert.AreEqual(Directions.DtPlace, ((LeaderBrain)game.Player.Brain).Dir,
+                            "Reload must not issue a new formation order");
                         LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
                     }
                 }

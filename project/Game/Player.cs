@@ -891,15 +891,15 @@ namespace NWR.Game
         {
             try {
                 base.SetPos(posX, posY);
-                // Placing the hero back on the saved tile produces DtPlace,
-                // which has no sight directions. Consume the facing before tile effects.
+                if (!Prowling) {
+                    ((LeaderBrain)fBrain).Dir = LastDir;
+                }
+
+                // A reload restores sight without issuing a movement order to the party.
+                // Consume the facing before tile effects can cause another transfer.
                 if (fSavedFacing.HasValue) {
                     if (LastDir == Directions.DtPlace) LastDir = fSavedFacing.Value;
                     fSavedFacing = null;
-                }
-
-                if (!Prowling) {
-                    ((LeaderBrain)fBrain).Dir = LastDir;
                 }
 
                 AbstractMap fld = CurrentField;
