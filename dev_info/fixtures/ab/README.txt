@@ -6,6 +6,7 @@ Requires:     ./dev_info/fetch-java-dist.sh
 differential-report.json — per-check pass/fail from language SHA, RGF constants,
 seven Java/C# turn-eligibility cases, four speed traces, three recovery
 traces, four shop price traces, two movement traces, one Phasing trace,
+one confused Trap Generation trace,
 two melee calculations, four shooting traces, two throw boundaries,
 three resistance traces, two starter wand kits,
 four targeting traces, seven travel requests, seven Recharging traces,
@@ -51,6 +52,18 @@ PhaseTrap effect survives the crossing and blocks movement again after
 Phase expires. The trace uses direct creature movement, item use and
 effect ticks. It stages the terrain and omits world turns, SDL and
 save/load.
+
+The Trap Generation trace (LAND-03) places a confused Viking on flat
+Midgard floor at (7,8). Stage a discovered phase trap at (8,8), a hidden
+arrow trap at (75,17), a small pit at (9,8), stairs down at (10,8) and a
+north wall at (11,8). Read one identified normal Trap Generation scroll
+through Player item use. Record the five foreground IDs and trap flags
+in that order, then Confusion, carried scroll count and the turn counter.
+Both engines must independently match the staged baseline and the result.
+The two traps clear, the small pit, stairs and wall keep their foregrounds,
+and the reader spends one scroll while remaining confused at turn zero.
+The confused branch is deterministic. The trace stages terrain and calls
+direct item use without advancing the world.
 
 The melee traces call CalcAttackInfo on a bare Viking entry facing a
 visible Rat entry. Set ToHit to 50, both damage bounds to 20 and target

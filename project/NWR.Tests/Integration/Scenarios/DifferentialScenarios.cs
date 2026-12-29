@@ -21,7 +21,7 @@ using ZRLib.Core;
 namespace NWR.Tests.Integration.Scenarios
 {
     /// <summary>
-    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement, phasing, melee, shooting, resistance, targeting, travel requests, recharging, wishing, weapon eligibility against Aspenth, Second Life, alchemy, dragon meals, lycanthropy, Invulnerability, Hastening, Displacement and Temple captive decisions.
+    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement, phasing, trap generation, melee, shooting, resistance, targeting, travel requests, recharging, wishing, weapon eligibility against Aspenth, Second Life, alchemy, dragon meals, lycanthropy, Invulnerability, Hastening, Displacement and Temple captive decisions.
     /// The remaining gameplay snapshots run only on C#.
     /// </summary>
     public static class DifferentialScenarios
@@ -303,6 +303,7 @@ namespace NWR.Tests.Integration.Scenarios
             CompareInvulnerability(stdout, game, checks);
             CompareHillGiantCrush(stdout, game, checks);
             ComparePhasing(stdout, game, checks);
+            CompareConfusedTrapGeneration(stdout, game, checks);
             CompareDrinkingSpeed(stdout, game, checks);
             CompareThrowBoundary(stdout, game, checks, "FlintKnife", 24, 4, 8, 8);
             CompareThrowBoundary(stdout, game, checks, "CrudeSpear", 22, 8, 11, 10);
@@ -1188,6 +1189,53 @@ namespace NWR.Tests.Integration.Scenarios
                 + phaseTrap.ToString().ToLowerInvariant() + "/" + turns + "/"
                 + viking.CanMove(field, 9, y).ToString().ToLowerInvariant() + "/"
                 + CarriedCount(viking, "Potion_Phasing") + "/" + CarriedCount(viking, "Vial");
+        }
+
+        private static void CompareConfusedTrapGeneration(string stdout, NWGameSpace game, List<DiffCheck> checks)
+        {
+            const string key = "trap-generation:confused";
+            const string scrollSign = "Scroll_TrapGeneration";
+            const string expected = "60:true/61:true/88:false/45:false/23:false/true/1/0>"
+                + "0:false/0:false/88:false/45:false/23:false/true/0/0";
+            string java = ParseStrKV(stdout, key);
+            NWField field = game.GetField(GlobalVars.Layer_Midgard, 1, 0);
+            field.FillBackground(PlaceID.pid_Floor);
+            field.FillForeground(PlaceID.pid_Undefined);
+            field.AddTrap(8, 8, PlaceID.pid_PhaseTrap, true);
+            field.AddTrap(75, 17, PlaceID.pid_ArrowTrap, false);
+            field.GetTile(9, 8).Foreground = PlaceID.pid_SmallPit;
+            field.GetTile(10, 8).Foreground = PlaceID.pid_StairsDown;
+            field.GetTile(11, 8).Foreground = PlaceID.pid_WallN;
+            using (var hero = BareViking(game)) {
+                hero.SetGlobalPos(GlobalVars.Layer_Midgard, 1, 0, true);
+                hero.SetPos(7, 8);
+                try {
+                    AddEffects(hero, "Confusion");
+                    Item scroll = Give(hero, scrollSign, 0);
+                    string before = TrapGenerationState(hero, scrollSign);
+                    hero.UseItem(scroll, null);
+                    string cs = before + ">" + TrapGenerationState(hero, scrollSign);
+                    checks.Add(java == expected && cs == expected
+                        ? DiffCheck.Pass(key, "Java+C# five foregrounds and trap flags/confused/scroll count/turn " + cs)
+                        : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs + ", expected " + expected));
+                } finally {
+                    hero.LeaveField();
+                }
+            }
+        }
+
+        private static string TrapGenerationState(Player hero, string scrollSign)
+        {
+            NWField field = hero.CurrentField;
+            return TrapGenerationTile(field, 8, 8) + "/" + TrapGenerationTile(field, 75, 17) + "/"
+                + TrapGenerationTile(field, 9, 8) + "/" + TrapGenerationTile(field, 10, 8) + "/"
+                + TrapGenerationTile(field, 11, 8) + "/" + hero.Confused.ToString().ToLowerInvariant() + "/"
+                + CarriedCount(hero, scrollSign) + "/" + hero.Turn;
+        }
+
+        private static string TrapGenerationTile(NWField field, int x, int y)
+        {
+            return field.GetTile(x, y).Foreground + ":" + field.IsTrap(x, y).ToString().ToLowerInvariant();
         }
 
         private static void CompareThrowBoundary(string stdout, NWGameSpace game, List<DiffCheck> checks,

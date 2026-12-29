@@ -135,6 +135,7 @@ public class DumpJavaConstants {
         System.out.println("invulnerability:repeat-expire=" + invulnerability(game));
         System.out.println("invulnerability:hill-giant-crush=" + hillGiantCrush(game));
         System.out.println("phasing:trap-and-rock=" + phasing(game));
+        System.out.println("trap-generation:confused=" + confusedTrapGeneration(game));
         System.out.println("speed:drink-and-quickening=" + drinkSpeed(game));
         throwBoundary(game, "FlintKnife", 24, 4, 8, 8);
         throwBoundary(game, "CrudeSpear", 22, 8, 11, 10);
@@ -851,6 +852,42 @@ public class DumpJavaConstants {
         return (valid ? Integer.toString(x) : "invalid") + "/" + phaseTrap + "/" + turns + "/"
                 + viking.canMove(field, 9, y) + "/" + carriedCount(viking, "Potion_Phasing")
                 + "/" + carriedCount(viking, "Vial");
+    }
+
+    private static String confusedTrapGeneration(NWGameSpace game) {
+        String scrollSign = "Scroll_TrapGeneration";
+        NWField field = game.getField(GlobalVars.Layer_Midgard, 1, 0);
+        field.fillBackground(PlaceID.pid_Floor);
+        field.fillForeground(PlaceID.pid_Undefined);
+        field.addTrap(8, 8, PlaceID.pid_PhaseTrap, true);
+        field.addTrap(75, 17, PlaceID.pid_ArrowTrap, false);
+        field.getTile(9, 8).setFore(PlaceID.pid_SmallPit);
+        field.getTile(10, 8).setFore(PlaceID.pid_StairsDown);
+        field.getTile(11, 8).setFore(PlaceID.pid_WallN);
+        Player hero = bareViking(game);
+        hero.setGlobalPos(GlobalVars.Layer_Midgard, 1, 0, true);
+        hero.setPos(7, 8);
+        try {
+            addEffects(hero, "Confusion");
+            Item scroll = give(hero, scrollSign, 0);
+            String before = trapGenerationState(hero, scrollSign);
+            hero.useItem(scroll, null);
+            return before + ">" + trapGenerationState(hero, scrollSign);
+        } finally {
+            hero.leaveField();
+        }
+    }
+
+    private static String trapGenerationState(Player hero, String scrollSign) {
+        NWField field = hero.getCurrentField();
+        return trapGenerationTile(field, 8, 8) + "/" + trapGenerationTile(field, 75, 17) + "/"
+                + trapGenerationTile(field, 9, 8) + "/" + trapGenerationTile(field, 10, 8) + "/"
+                + trapGenerationTile(field, 11, 8) + "/" + hero.isConfused() + "/"
+                + carriedCount(hero, scrollSign) + "/" + hero.Turn;
+    }
+
+    private static String trapGenerationTile(NWField field, int x, int y) {
+        return field.getTile(x, y).Foreground + ":" + field.isTrap(x, y);
     }
 
     private static void throwBoundary(NWGameSpace game, String sign, int range, int minDamage, int maxDamage, int y)
