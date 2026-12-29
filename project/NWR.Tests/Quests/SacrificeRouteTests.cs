@@ -92,10 +92,12 @@ namespace NWR.Tests.Quests
             Assert.AreEqual(CreatureState.Alive, victim.State);
             Assert.IsNull(field.Items.FindByCLSID(GlobalVars.iid_Gungnir));
 
+            int turn = hero.Turn;
             var choice = brain.GetTopic(hero, 0, root, BaseLocale.GetStr(phrase));
             var messages = ((TestHost)GlobalVars.nwrHost).Messages;
             messages.Clear();
             Assert.IsTrue(DialogScript.Check(victim, hero, choice.Action));
+            Assert.AreEqual(turn, hero.Turn);
             Assert.AreEqual(CreatureState.Dead, victim.State);
             Assert.AreEqual(VolatileState.Destroyed, game.GetVolatileState(id));
             Assert.IsFalse(DialogScript.Check(victim, hero, choice.Action), "stale choice");

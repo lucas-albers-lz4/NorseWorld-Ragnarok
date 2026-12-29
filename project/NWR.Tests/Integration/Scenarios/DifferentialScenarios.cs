@@ -323,6 +323,10 @@ namespace NWR.Tests.Integration.Scenarios
                 "start/0/0/0/0>recruited/1/1/0/0>recruited/1/1/0/0>recruited/1/1/0/0");
             CompareTemple(stdout, game, checks, "release-last", "SSR",
                 "start/0/0/0/0>sacrificed/0/0/0/0>sacrificed/0/0/0/0>recruited/1/1/0/0");
+            CompareTemple(stdout, game, checks, "release-first-then-kill", "RSSK",
+                "start/0/0/0/0>recruited/1/1/0/0>sacrificed/1/1/0/0>sacrificed/1/1/0/0>dropped/0/0/1/0");
+            CompareTemple(stdout, game, checks, "release-last-then-kill", "SSRK",
+                "start/0/0/0/0>sacrificed/0/0/0/0>sacrificed/0/0/0/0>recruited/1/1/0/0>dropped/0/0/1/0");
             CompareTemple(stdout, game, checks, "kill-then-sacrifice", "RKSS",
                 "start/0/0/0/0>recruited/1/1/0/0>dropped/0/0/1/0>sacrificed/0/0/1/0>sacrificed/0/0/1/0");
             CompareTemple(stdout, game, checks, "kill-then-release", "RKSR",

@@ -158,6 +158,8 @@ public class DumpJavaConstants {
         System.out.println("temple:sacrifice-all=" + temple(new NWGameSpace(null), "SSS", true));
         System.out.println("temple:release-all=" + temple(new NWGameSpace(null), "RRR", false));
         System.out.println("temple:release-last=" + temple(new NWGameSpace(null), "SSR", false));
+        System.out.println("temple:release-first-then-kill=" + temple(new NWGameSpace(null), "RSSK", false));
+        System.out.println("temple:release-last-then-kill=" + temple(new NWGameSpace(null), "SSRK", false));
         System.out.println("temple:kill-then-sacrifice=" + temple(new NWGameSpace(null), "RKSS", false));
         System.out.println("temple:kill-then-release=" + temple(new NWGameSpace(null), "RKSR", false));
         NWGameSpace wishGame = new NWGameSpace(null);
