@@ -246,6 +246,42 @@ namespace NWR.Tests.Combat
         }
 
         [Test]
+        public void TwoAshesRings_ReloadAndRemovePreservesUnderlyingHeatResistance()
+        {
+            foreach (int initial in new[] { 0, 1 }) {
+                var game = Start();
+                var player = game.Player;
+                player.SetAbility(AbilityID.Resist_Heat, initial);
+                player.WearItem(Supply(player, "Ring_Ashes"));
+                Assert.AreEqual(initial + 1, player.GetAbility(AbilityID.Resist_Heat));
+                player.WearItem(Supply(player, "Ring_Ashes"));
+                Assert.AreEqual(initial + 2, player.GetAbility(AbilityID.Resist_Heat));
+
+                using (var loaded = Reload(game)) {
+                    player = loaded.Player;
+                    Assert.AreEqual(initial + 2, player.GetAbility(AbilityID.Resist_Heat));
+                    int remaining = 2;
+                    for (int i = 0; i < player.Items.Count; i++) {
+                        var ring = player.Items[i];
+                        if (ring.Entry.Sign != "Ring_Ashes") continue;
+                        Assert.IsTrue(ring.InUse);
+                        Assert.IsNotNull(player.Body.GetOccupiedPart(ring));
+                        player.RemoveItem(ring);
+                        Assert.IsFalse(ring.InUse);
+                        Assert.IsNull(player.Body.GetOccupiedPart(ring));
+                        remaining--;
+                        int heat = initial + remaining;
+                        Assert.AreEqual(heat, player.GetAbility(AbilityID.Resist_Heat));
+                        Assert.AreEqual(heat == 0, player.HasAffect(EffectID.eid_Fire));
+                        Assert.AreEqual(heat == 0, player.HasAffect(EffectID.eid_FireTrap));
+                        Assert.IsTrue(player.HasAffect(EffectID.eid_Ice));
+                    }
+                    Assert.AreEqual(0, remaining);
+                }
+            }
+        }
+
+        [Test]
         public void CursedRing_RemovalRefusedWithoutReleasingFinger()
         {
             Player player = Start().Player;
