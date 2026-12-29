@@ -353,7 +353,8 @@ namespace NWR.Creatures
 
         public void Assign(NWCreature source, bool illusion)
         {
-            InitEx(source.CLSID, true, true);
+            // A detached ghost has no name generator. Assign copies the source name below.
+            InitEx(source.CLSID, true, Space != null);
 
             Level = source.Level;
             fExperience = source.fExperience;
