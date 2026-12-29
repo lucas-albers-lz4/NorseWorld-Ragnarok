@@ -341,6 +341,109 @@ namespace NWR.Tests.Integration
             }
         }
 
+        // SHOP-06, #116. Characterize the current interior step separately from the
+        // inventory refresh. Neither Buy nor PayDebt itself changes the doors.
+        [Test]
+        public void UnpaidShield_InteriorStepAndStationarySmithAcrossEquipmentAndPayment()
+        {
+            using (new SeededEngine(69))
+            using (var game = HarnessBootstrap.Init(Root)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                game.LoadGame(Slot);
+                var hero = game.Player;
+                var shield = VillageShop.FindArmor(game, VillageShop.NeedsBow(game));
+                Assert.AreEqual("IronShield", shield.Entry.Sign);
+                var seller = Merchant(hero);
+                var shop = seller.FindHouse();
+                ShopScenarios.CheckSmithyDoors(hero, shop, true);
+                shield.Identified = true;
+                Assert.IsTrue(hero.CanTake(shield, true) && hero.CanBuy(shield, seller));
+                hero.Buy(shield, seller, true);
+                Assert.AreSame(shield, hero.FindItem("IronShield"));
+                Assert.AreEqual(-1, hero.CurrentField.Items.IndexOf(shield));
+                CheckShieldBalance(hero, seller, 1000, 21888, 300);
+                // Stage the inventory refresh. The SDL route checks the real one.
+                shop.SwitchDoors(DoorState.Closed);
+                ShopScenarios.CheckSmithyDoors(hero, shop, false);
+                game.SaveGame(Slot);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+
+            using (var game = HarnessBootstrap.Init(Root)) {
+                game.LoadGame(Slot);
+                CheckLoad();
+                var hero = game.Player;
+                var seller = Merchant(hero);
+                CheckSmithyCredit(hero, 22, false, false);
+                Assert.IsTrue(seller.FindHouse().Area.Contains(21, 12));
+                ((TraderBrain)seller.Brain).StepTo(21, 12);
+                CheckSmithyCredit(hero, 21, false, true);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+
+            CheckShieldTurn(0, 22, false);
+            CheckShieldTurn(7, 23, true);
+
+            // Apply the SDL preparation to the same credit save. Even seed 7
+            // must now leave the smith in place during the equipment turn.
+            using (var game = HarnessBootstrap.Init(Root)) {
+                game.LoadGame(Slot);
+                CheckLoad();
+                ShopScenarios.SaveEquipmentBranch(game, Slot);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+            CheckShieldTurn(7, 22, false);
+        }
+
+        private static void CheckSmithyCredit(Player hero, int smithX, bool equipped, bool open, bool paid = false)
+        {
+            var seller = Merchant(hero);
+            Assert.AreEqual(CreatureState.Alive, hero.State);
+            Assert.AreEqual(new ExtPoint(24, 12), hero.Location);
+            Assert.AreEqual(equipped ? 39 : 38, hero.Turn);
+            Assert.AreEqual(equipped, hero.FindItem("IronShield").InUse);
+            CheckShieldBalance(hero, seller, paid ? 700 : 1000, paid ? 22188 : 21888, paid ? 0 : 300);
+            ShopScenarios.CheckSmithyDoors(hero, seller.FindHouse(), open);
+            Assert.AreEqual(new ExtPoint(smithX, 12), seller.Location);
+        }
+
+        private static void CheckShieldTurn(int seed, int smithX, bool open)
+        {
+            using (var game = HarnessBootstrap.Init(Root)) {
+                game.LoadGame(Slot);
+                CheckLoad();
+                var hero = game.Player;
+                CheckSmithyCredit(hero, 22, false, false);
+                using (new SeededEngine(seed)) VillageShop.Equip(game, hero.FindItem("IronShield"), true);
+                var seller = Merchant(hero);
+                var doors = seller.FindHouse().Doors;
+                Console.WriteLine("Shield seed {0}, smith {1}, doors {2}/{3}, debt {4}", seed, seller.Location,
+                    doors[0].State, doors[1].State, hero.GetDebt(seller.Name));
+                CheckSmithyCredit(hero, smithX, true, open);
+                game.SaveGame(9);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+            using (var game = HarnessBootstrap.Init(Root)) {
+                game.LoadGame(9);
+                CheckLoad();
+                var hero = game.Player;
+                CheckSmithyCredit(hero, smithX, true, open);
+                var seller = Merchant(hero);
+                hero.PayDebt(seller);
+                CheckShieldBalance(hero, seller, 700, 22188, 0);
+                seller.FindHouse().SwitchDoors(DoorState.Opened); // Inventory refresh after payment.
+                CheckSmithyCredit(hero, smithX, true, true, paid: true);
+                game.SaveGame(9);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+            using (var game = HarnessBootstrap.Init(Root)) {
+                game.LoadGame(9);
+                CheckLoad();
+                CheckSmithyCredit(game.Player, smithX, true, true, paid: true);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
         [Test]
         public void UnpaidShield_WalkingAndPhasingPreserveDebtAndAllowRepayment()
         {

@@ -1,7 +1,9 @@
 using System;
 using System.IO;
+using BSLib;
 using NUnit.Framework;
 using NWR.Creatures;
+using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
 using NWR.Universe;
@@ -24,7 +26,8 @@ namespace NWR.Tests.Integration.Scenarios
                 game.LoadGame(8);
                 var shield = VillageShop.FindArmor(game, VillageShop.NeedsBow(game));
                 Assert.AreEqual("IronShield", shield.Entry.Sign);
-                game.SaveGame(5);
+                game.SaveGame(2); // Ordinary smith for the pack purchase and payment.
+                SaveEquipmentBranch(game, 5);
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
             using (new SeededEngine(69))
@@ -39,6 +42,31 @@ namespace NWR.Tests.Integration.Scenarios
                 game.SaveGame(8);
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
+        }
+
+        internal static void SaveEquipmentBranch(NWGameSpace game, int slot)
+        {
+            // #116. Direct equipment spends a turn. Hold only this seller so an
+            // interior step cannot reopen both doors after the credit refresh.
+            var hero = game.Player;
+            var seller = (NWCreature)hero.CurrentField.FindBuilding(hero.PosX, hero.PosY).Holder;
+            seller.AddEffect(EffectID.eid_Paralysis, ItemState.is_Normal, EffectAction.ea_Persistent, 2, "");
+            game.SaveGame(slot);
+        }
+
+        internal static void CheckSmithyDoors(Player hero, Building shop, bool open)
+        {
+            Assert.AreEqual(2, shop.Doors.Count);
+            var exits = new[] { new ExtPoint(24, 12), new ExtPoint(20, 11) };
+            var positions = new ExtPoint[2];
+            for (int i = 0; i < shop.Doors.Count; i++) {
+                var door = shop.Doors[i];
+                positions[i] = new ExtPoint(door.X, door.Y);
+                string where = "Smithy door " + door.X + "," + door.Y;
+                Assert.AreEqual(open ? DoorState.Opened : DoorState.Closed, door.State, where);
+                Assert.AreEqual(open, hero.CanMove(hero.CurrentField, door.X, door.Y), where);
+            }
+            CollectionAssert.AreEquivalent(exits, positions);
         }
 
         private static int Stock(Building shop, string sign)
@@ -121,11 +149,11 @@ namespace NWR.Tests.Integration.Scenarios
                     Assert.IsNull(hero.FindItem("RedBag"));
                     Assert.AreEqual(GlobalVars.Land_Village, hero.CurrentField.LandID);
                     Assert.AreEqual(bought ? 0 : 1, Stock(shop, sign));
-                    Assert.AreEqual(2, shop.Doors.Count);
-                    foreach (var door in shop.Doors) {
-                        Assert.AreEqual(debt == 0 ? DoorState.Opened : DoorState.Closed, door.State, "Smithy slot " + slot);
-                        Assert.AreEqual(debt == 0, hero.CanMove(hero.CurrentField, door.X, door.Y));
-                    }
+                    Assert.AreEqual(new ExtPoint(24, 12), hero.Location);
+                    bool held = slot == 5 || slot == 0;
+                    Assert.AreEqual(held, seller.Effects.FindEffectByID(EffectID.eid_Paralysis) != null);
+                    if (held) Assert.AreEqual(new ExtPoint(22, 12), seller.Location);
+                    CheckSmithyDoors(hero, shop, debt == 0);
                 }
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
@@ -141,6 +169,7 @@ namespace NWR.Tests.Integration.Scenarios
             Check(root, 0, bazaar: false, location: Location.Equipped, paid: false);
             Check(root, 4, bazaar: false, location: Location.Pack, paid: false);
             Check(root, 3, bazaar: false, location: Location.Pack, paid: true);
+            Check(root, 2, bazaar: false, location: Location.Equipped, paid: true);
         }
     }
 }
