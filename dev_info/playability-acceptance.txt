@@ -1,7 +1,7 @@
 Midgard human playthrough (#69)
 ================================
 
-Status: PENDING. A person still needs to play this route in the C# window.
+Status: DEFERRED by the owner. See gameplay-test-matrix.md for automated coverage.
 Mark each step after observing it. Use the default keys below or check
 Options > Keyboard for custom bindings. Use a spare save slot. The automated
 suite writes to slot 8, so keep that slot free.
@@ -43,7 +43,7 @@ quiet. A crash, lost save or blocked step still needs investigation.
 
 Human run record
 ----------------
-Use the desktop for this run. Automated play uses dummy audio. Keep any
+Use the desktop for this run. Automated play uses dummy or disk audio. Keep any
 needed save files and logs before the temporary session directory expires.
 
 Date, tester and game revision:
@@ -52,6 +52,6 @@ Class, language and slot:
 Equipped item, shop/NPC and combat outcome:
 Location, HP and equipment before save / after load:
 Sound at zero / above zero:
-Result (PENDING / PASS / FAIL): PENDING
+Result (DEFERRED / PASS / FAIL): DEFERRED
 If a step fails, record the step, expected and actual behavior, and bug link:
 Relevant Ragnarok.log timestamps or line numbers (keep the log local):

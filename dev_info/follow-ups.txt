@@ -1,7 +1,7 @@
 Gameplay follow-ups (#68)
 =========================
 
-Start with the human Midgard run in playability-acceptance.txt (#69).
+Follow gameplay-test-matrix.md. The human Midgard run (#69) is deferred.
 Record the first failed step, the observed state and a local log pointer.
 For reproducible crashes, lost saves or blocked steps, keep the affected
 save and report the failure even if it involves unfinished content.

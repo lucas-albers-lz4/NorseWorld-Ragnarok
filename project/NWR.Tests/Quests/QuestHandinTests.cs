@@ -1,12 +1,14 @@
 using System.IO;
 using NUnit.Framework;
 using NWR.Creatures;
+using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Quests;
 using NWR.Game.Types;
 using NWR.Items;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
+using ZRLib.Core;
 
 namespace NWR.Tests.Quests
 {
@@ -96,9 +98,15 @@ namespace NWR.Tests.Quests
             Assert.IsNotNull(ring);
             Assert.AreEqual(0, ring.Bonus);
 
+            // Hela can kill the unprotected hero in the same turn as her refusal.
+            // Isolate the hand-in with a temporary in-game defensive effect.
+            game.Player.AddEffect(EffectID.eid_Invulnerable, ItemState.is_Normal,
+                EffectAction.ea_Persistent, 10, "");
             TestWorld.PlaceCreatureNearPlayer(game, GlobalVars.cid_Hela);
-            TestWorld.RunTurns(game, MaxHandinTurns);
-
+            TestWorld.RunTurns(game, 1);
+            CollectionAssert.Contains(((TestHost)GlobalVars.nwrHost).Messages,
+                BaseLocale.GetStr(RS.rs_HelaIsNotImpressed));
+            Assert.AreEqual(CreatureState.Alive, game.Player.State);
             Assert.AreEqual(QuestItemState.Founded,
                 game.CheckQuestItem(GlobalVars.iid_SoulTrapping_Ring, GlobalVars.cid_Hela));
             Assert.IsNotNull(game.Player.Items.FindByCLSID(GlobalVars.iid_SoulTrapping_Ring));
@@ -120,9 +128,11 @@ namespace NWR.Tests.Quests
                 }
             }
 
+            game.Player.AddEffect(EffectID.eid_Invulnerable, ItemState.is_Normal,
+                EffectAction.ea_Persistent, 10, "");
             TestWorld.PlaceCreatureNearPlayer(game, GlobalVars.cid_Hela);
-            TestWorld.RunTurns(game, MaxHandinTurns);
-
+            TestWorld.RunTurns(game, 1);
+            Assert.AreEqual(CreatureState.Alive, game.Player.State);
             Assert.AreEqual(QuestItemState.Completed,
                 game.CheckQuestItem(GlobalVars.iid_SoulTrapping_Ring, GlobalVars.cid_Hela));
             Assert.IsTrue(RequireQuest(game, GlobalVars.iid_SoulTrapping_Ring).IsComplete);

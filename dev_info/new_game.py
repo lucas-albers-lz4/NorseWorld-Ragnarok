@@ -1,0 +1,150 @@
+"""Exercise the default 800x600 New Game flow in play_session's private display."""
+from pathlib import Path
+import re
+import json
+import subprocess
+
+
+def portrait(frame):
+    # The Viking portrait replaces this piece of the static title artwork.
+    # The generation progress box and the mouse cursor are outside the crop.
+    return subprocess.check_output([
+        "ffmpeg", "-nostdin", "-loglevel", "error", "-i", str(frame),
+        "-vf", "crop=64:68:176:218", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"
+    ], timeout=10)
+
+
+# Click centres of the six visible portraits in StaticData.dbSysCreatures.
+# Required kit is the fixed part of RDatabase.xml. Extra random items vary.
+HEROES = {
+    "Viking": ((204, 250), ("Mace", "LeatherArmor"), {}),
+    "Woodsman": ((400, 250), ("LongBow", "LeatherArmor", "Arrow"), {"longBow": 50, "crossBow": 30}),
+    "Sage": ((590, 250), ("Sai", "GreyCloak", "Stylus", "Scroll_Identification"), {"writing": 1}),
+    "Alchemist": ((204, 400), ("Sai", "LeatherArmor", "Potion_Speed"), {"alchemy": 1}),
+    "Blacksmith": ((400, 400), ("SilverSword", "ScaleMail", "Ingot"), {"ironworking": 1}),
+    "Conjurer": ((590, 400), ("Sai", "GreyCloak"), {"spellcasting": 1, "mpMax": 5}),
+}
+
+
+def read_player(slot):
+    # Read with the game's own deserializer in a separate Mono process.
+    data = subprocess.check_output(["mono", "NWR.Tests.exe", "inspect-player", str(slot)],
+                                   timeout=20, text=True)
+    state = json.loads(data)
+    Path(f"../player-{slot}.json").write_text(data)
+    return state
+
+
+def player(slot, hero):
+    state = read_player(slot)
+    if (state["class"] != hero or state["name"] in ("", "Unknown") or state["state"] != "Alive"
+            or state["hp"] <= 0 or (state["layer"], state["fieldX"], state["fieldY"]) != (401, 2, 2)):
+        raise RuntimeError(f"Expected a living {hero} in Midgard village in slot {slot}: {state}")
+    return state
+
+
+def check_kit(hero, state):
+    _, kit, skills = HEROES[hero]
+    expected = dict(skills, money=2000 if hero == "Blacksmith" else 1000, turn=0)
+    for key, value in expected.items():
+        if state[key] != value:
+            raise RuntimeError(f"{hero} started with {key}={state[key]}, expected {value}")
+    items = {i["sign"] for i in state["items"] if i["count"] > 0}
+    missing = set(kit).union(("Coin", "FoodRation", "Ring_SoulTrapping", "Potion_Curing")) - items
+    if missing:
+        raise RuntimeError(f"{hero} missing starting items {sorted(missing)}")
+
+
+def run(driver, hero):
+    def command(line):
+        frame = driver.command(line, True)
+        error = re.search(r"Critical error.*|NWGameSpace\.(?:genWorld|InitBegin|InitEnd|"
+                          r"doGameTurn|processGameStep)\(\):.*", driver.read_log())
+        if error:
+            raise RuntimeError(error.group())
+        return frame
+
+    title = portrait(command("shot"))
+    command("click 400 220")  # New Game
+    driver.wait_for(lambda: portrait(command("shot")) != title, "hero selection", timeout=60)
+    command("key F1")         # Random name
+    x, y = HEROES[hero][0]
+    command(f"click {x} {y}")
+    command("key Escape")     # Skip introduction
+    command("click 492 386")  # Close village description
+    command("key Escape")     # Leave village splash
+    command("save 0")
+    initial = player(0, hero)
+    check_kit(hero, initial)
+    origin = initial["x"], initial["y"]
+    turn = initial["turn"]
+    print(f"OK  New {hero} with starting kit in Midgard village at {origin}, turn 0")
+
+    # The village and spawn vary. Try other directions only if still blocked.
+    for slot, key in enumerate((6, 4, 2, 8, 3, 1, 9, 7), 1):
+        command(f"key KP_{key}")
+        command(f"save {slot}")
+        moved = player(slot, hero)
+        position = moved["x"], moved["y"]
+        current = moved["turn"]
+        if moved["name"] != initial["name"]:
+            raise RuntimeError("Player name changed during movement")
+        if position == origin:
+            turn = current
+            continue
+        expected = (origin[0] + (key - 1) % 3 - 1, origin[1] + 1 - (key - 1) // 3)
+        if position != expected or current != turn + 1:
+            raise RuntimeError(f"KP_{key}: expected {expected} turn {turn + 1}, got {position} turn {current}")
+        print(f"OK  KP_{key} moved to {position} on turn {current}")
+        break
+    else:
+        raise RuntimeError(f"No keypad direction moved the {hero} from {origin}")
+
+    command("relaunch")
+    command(f"load {slot}")
+    command("save 9")
+    if player(9, hero) != moved:
+        raise RuntimeError("Player position, turn, name, stats or inventory changed across relaunch")
+    print("OK  Reload preserved position, turn, name, combat stats and inventory")
+
+
+def oldman(driver, dev, pixels):
+    import shutil
+    shutil.copytree(dev / "fixtures/save/slot8", Path("dev_info/fixtures/save/slot8"))
+    subprocess.run(["mono", "NWR.Tests.exe", "prepare-oldman"], check=True, timeout=30)
+    shutil.copytree("save", driver.folder / "seed")
+
+    def step(line):
+        return driver.command(line, False)
+
+    def visit(slot):
+        step(f"load {slot}")
+        step("key space")
+        step("click 288 352")
+        step("move 160 380")
+        return step("shot")
+
+    def swords(slot):
+        return sum(item["count"] for item in read_player(slot)["items"] if item["sign"] == "DemonBane")
+
+    before = visit(8)
+    step("click 485 252")  # Russian quest topic
+    step("shot")
+    step("click 141 179")  # Report that the field is clear.
+    step("shot")
+    step("click 556 444")
+    step("save 9")
+    if swords(8) != 0 or swords(9) != 1:
+        raise RuntimeError("Expected one new DemonBane from Oldman")
+    step("relaunch")
+    after = visit(9)
+    # Same speaker, same first four options, no longer a fifth quest row.
+    if (pixels(before, "300:22:35:32") != pixels(after, "300:22:35:32") or
+            pixels(before, "140:80:450:162") != pixels(after, "140:80:450:162") or
+            pixels(before, "140:18:450:244") == pixels(after, "140:18:450:244")):
+        raise RuntimeError("Expected the completed Oldman quest to disappear after reload")
+    step("click 556 444")
+    step("save 7")
+    if swords(7) != 1:
+        raise RuntimeError("Unexpected reward count after reload")
+    print("OK  Oldman dialogue awarded one DemonBane and hid the finished quest after reload")

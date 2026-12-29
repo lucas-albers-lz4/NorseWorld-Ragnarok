@@ -7,12 +7,31 @@ Read dev_info/test-oracle-policy.txt before choosing expected results.
 See dev_info/remake-policy.txt for deferred behavior and
 dev_info/playability-acceptance.txt for the human Midgard run.
 
-Automated regression tests run headless on Linux/Mono (no SDL video, no sound).
+Preferred isolated runs (Linux, Python 3.8+, Mono 6.8, xbuild, JDK)
+----------------------------------------------------------------
+  ./dev_info/fetch-java-dist.sh      # once, except for GUI-only
+  python3 dev_info/validate_gameplay.py
+  python3 dev_info/validate_gameplay.py --all-heroes
+  python3 dev_info/validate_gameplay.py --gui-only --all-heroes
+  python3 dev_info/validate_gameplay.py --headless-only
+
+The default runs Tier B/C including Java plus Midgard, Oldman and Viking.
+See gameplay-test-matrix.md for expected results and coverage limits.
+The runner creates a temporary directory and keeps logs and sessions
+for investigation. Each job builds and runs in a separate copy.
+
+Tests and play_session.py disable Debug_DevMode, Debug_Divinity and
+Debug_Fury. For the same gameplay settings in the main checkout run
+NWR_FORCE_BUILD=1 ./play-cs.sh --normal-play. The plain launcher keeps
+the existing debug defaults. Saving during temporary beast form is
+blocked until control returns because RGF 1.21 cannot store that form.
+
+Direct engine tests (no SDL display or sound)
 
   Tier B — NWR.Tests (NUnit): serialization round-trips in memory
   Tier C — NWR.Tests scenarios: save/load and gameplay via INwrHost + fixtures
 
-Use a disposable checkout. Tests overwrite and erase slot 8, update logs
+For direct commands below use a disposable checkout. Tests overwrite and erase slot 8, update logs
 and rewrite reports. Run one suite per checkout, with private sibling
 libraries. run-tests.sh makes its own TMPDIR for journal and ghost tests.
 Run everything from repo root:
@@ -33,12 +52,15 @@ Virtual sessions also require xvfb, xauth, xdotool and ffmpeg.
   python3 dev_info/play_session.py
   python3 dev_info/play_session.py --fixture slot8
   python3 dev_info/play_session.py --smoke
+  python3 dev_info/play_session.py --midgard
+  python3 dev_info/play_session.py --oldman
+  python3 dev_info/play_session.py --new-game --hero Conjurer
   python3 dev_info/play_session.py --virtual --fixture slot8
 
 Each command copies the current sources, resources and sibling libraries
 into a fresh temporary directory and builds there. This includes local
 edits. The original save directory stays untouched. To continue desktop
-play after quitting, run the printed path to that session's play-cs.sh.
+play after quitting, use the printed relaunch command with --normal-play.
 Each session remains on disk until removed or temporary storage expires.
 Keep important evidence elsewhere. Delete finished session directories
 when no longer needed.
@@ -84,6 +106,16 @@ and the armor/damage region across reload. It sends I and captures the
 inventory. With the default slot8 fixture it also checks that removing
 the mace changes that region and putting it back restores it. Other
 inventories need visual inspection. Only the human run covers audible sound.
+
+--midgard extends the slot8 equipment check with guardsman dialogue
+and SDL disk audio for opening Inventory at zero and full volume.
+--oldman creates its own slot8 checkpoint and uses the Russian dialogue.
+Repeat it with --oldman so the language and setup match.
+--new-game selects the requested class (default Viking) in a new world.
+It uses an independent process to read the saved state as JSON. To
+inspect a save from a staged session run this inside its game directory:
+
+  mono NWR.Tests.exe inspect-player 8
 
 Architecture
 ------------
@@ -140,7 +172,8 @@ Scenarios
   ab-diff               Java vs C# differential (#18; needs fetch-java-dist.sh)
   edge-cases            Roguelike edge/invariant smoke (#17)
   sequence-fuzz         Seeded random op sequences (#15; NWR_FUZZ_N/SEED)
-  oldman-demonbane      Jint Oldman DemonBane dialog scripts (#59)
+  oldman-demonbane      Jint reward, save, reload and reject repeat transfer
+  village-combat        Rat ambush, melee kill, XP, reload and survive a turn
 
 Java vs C# A/B
 --------------

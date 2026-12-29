@@ -1,5 +1,7 @@
 using System.IO;
 using NUnit.Framework;
+using NWR.Creatures;
+using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Quests;
 using NWR.Game.Types;
@@ -47,42 +49,99 @@ namespace NWR.Tests.Quests
             return game;
         }
 
-        [Test]
-        public void AllSixArtefacts_HandIn_CompleteWithIsComplete()
+        private static void AssertComplete(NWGameSpace game, int artefact, int deity, string label)
         {
-            // Fresh fixture per artefact so deities do not crowd the player's field.
-            string repoRoot = FindRepoRoot();
-
-            var cases = new[] {
-                new { Sign = "Gjall", Artefact = GlobalVars.iid_Gjall, Deity = GlobalVars.cid_Heimdall },
-                new { Sign = "Mjollnir", Artefact = GlobalVars.iid_Mjollnir, Deity = GlobalVars.cid_Thor },
-                new { Sign = "DwarvenArm", Artefact = GlobalVars.iid_DwarvenArm, Deity = GlobalVars.cid_Tyr },
-                new { Sign = "Mimming", Artefact = GlobalVars.iid_Mimming, Deity = GlobalVars.cid_Freyr },
-                new { Sign = "Gungnir", Artefact = GlobalVars.iid_Gungnir, Deity = GlobalVars.cid_Odin },
-            };
-
-            for (int i = 0; i < cases.Length; i++) {
-                NWGameSpace game = ReloadSlot8(repoRoot);
-                Assert.AreEqual(QuestItemState.Completed,
-                    TestWorld.HandInArtefact(game, cases[i].Sign, cases[i].Artefact, cases[i].Deity, MaxHandinTurns),
-                    cases[i].Sign);
-                Assert.IsTrue(RequireQuest(game, cases[i].Artefact).IsComplete, cases[i].Sign);
+            Assert.AreEqual(CreatureState.Alive, game.Player.State, label);
+            Assert.Greater(game.Player.HPCur, 0, label);
+            Assert.IsNull(game.Player.Items.FindByCLSID(artefact), label + " still in pack");
+            NWCreature recipient = game.FindCreature(deity);
+            Assert.IsNotNull(recipient, label + " missing recipient");
+            Item delivered = (Item)recipient.Items.FindByCLSID(artefact);
+            Assert.IsNotNull(delivered, label + " missing from recipient");
+            if (deity == GlobalVars.cid_Hela) {
+                Assert.AreEqual(GlobalVars.cid_Thokk, delivered.Bonus, label + " lost Thokk");
             }
+            Assert.AreEqual(QuestItemState.Completed, game.CheckQuestItem(artefact, deity), label);
+            MainQuest quest = RequireQuest(game, artefact);
+            Assert.AreEqual(deity, quest.DeityID, label);
+            Assert.AreEqual(QuestItemState.Completed, quest.Stage, label);
+            Assert.IsTrue(quest.IsComplete, label);
+        }
 
-            NWGameSpace helaGame = ReloadSlot8(repoRoot);
-            Item ring = TestWorld.SpawnItem(helaGame.Player, "Ring_SoulTrapping", 1, true);
-            Assert.IsNotNull(ring);
-            for (int i = 0; i < helaGame.Player.Items.Count; i++) {
-                Item it = helaGame.Player.Items[i];
-                if (it.CLSID == GlobalVars.iid_SoulTrapping_Ring) {
-                    it.Bonus = GlobalVars.cid_Thokk;
+        private static void CheckHandin(string sign, string recipient)
+        {
+            string repoRoot = FindRepoRoot();
+            NWGameSpace game = ReloadSlot8(repoRoot);
+            int artefact = game.FindDataEntry(sign).GUID;
+            int deity = game.FindDataEntry(recipient).GUID;
+            Assert.IsFalse(RequireQuest(game, artefact).IsComplete, sign + " already complete");
+
+            // Use the starting ring when present so the pack contains only one quest item.
+            Item item = (Item)game.Player.Items.FindByCLSID(artefact)
+                ?? TestWorld.SpawnItem(game.Player, sign, 1, true);
+            Assert.IsNotNull(item, sign);
+            if (deity == GlobalVars.cid_Hela) {
+                item.Bonus = GlobalVars.cid_Thokk;
+                // Hela can attack during the same turn as the hand-in.
+                game.Player.AddEffect(EffectID.eid_Invulnerable, ItemState.is_Normal,
+                    EffectAction.ea_Persistent, 10, "");
+            }
+            TestWorld.PlaceCreatureNearPlayer(game, deity);
+            Assert.AreEqual(QuestItemState.Founded, game.CheckQuestItem(artefact, deity), sign);
+            for (int turn = 0; turn < MaxHandinTurns; turn++) {
+                TestWorld.RunTurns(game, 1);
+                Assert.AreEqual(CreatureState.Alive, game.Player.State, sign + " hero died during hand-in");
+                if (RequireQuest(game, artefact).IsComplete) {
+                    break;
                 }
             }
-            TestWorld.PlaceCreatureNearPlayer(helaGame, GlobalVars.cid_Hela);
-            TestWorld.RunTurns(helaGame, MaxHandinTurns);
-            Assert.AreEqual(QuestItemState.Completed,
-                helaGame.CheckQuestItem(GlobalVars.iid_SoulTrapping_Ring, GlobalVars.cid_Hela));
-            Assert.IsTrue(RequireQuest(helaGame, GlobalVars.iid_SoulTrapping_Ring).IsComplete);
+            AssertComplete(game, artefact, deity, sign + " before save");
+            game.SaveGame(SaveLoadScenarios.TestSlot);
+            game.Dispose();
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+
+            game = HarnessBootstrap.Init(repoRoot);
+            game.LoadGame(SaveLoadScenarios.TestSlot);
+            LogAssert.RequireLogMarkers(HarnessBootstrap.LogPath, "playerLoad(): ok", "terrainsLoad(): ok", "journalLoad(): ok");
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            Assert.AreEqual(6, game.QuestsCount, sign);
+            AssertComplete(game, artefact, deity, sign + " after reload");
+        }
+
+        [Test]
+        public void Gjall_Heimdall_PersistsAfterReload()
+        {
+            CheckHandin("Gjall", "Heimdall");
+        }
+
+        [Test]
+        public void Mjollnir_Thor_PersistsAfterReload()
+        {
+            CheckHandin("Mjollnir", "Thor");
+        }
+
+        [Test]
+        public void DwarvenArm_Tyr_PersistsAfterReload()
+        {
+            CheckHandin("DwarvenArm", "Tyr");
+        }
+
+        [Test]
+        public void Mimming_Freyr_PersistsAfterReload()
+        {
+            CheckHandin("Mimming", "Freyr");
+        }
+
+        [Test]
+        public void Gungnir_Odin_PersistsAfterReload()
+        {
+            CheckHandin("Gungnir", "Odin");
+        }
+
+        [Test]
+        public void SoulTrappingRing_Hela_PersistsAfterReload()
+        {
+            CheckHandin("Ring_SoulTrapping", "Hela");
         }
     }
 }

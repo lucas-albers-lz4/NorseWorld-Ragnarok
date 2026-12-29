@@ -33,6 +33,7 @@ namespace NWR.Tests
             { "edge-cases", EdgeCaseScenarios.EdgeCaseSmoke },
             { "sequence-fuzz", FuzzScenarios.SequenceFuzz },
             { "oldman-demonbane", DialogScenarios.OldmanDemonBane },
+            { "village-combat", GameplayScenarios.VillageCombat },
             { "build-fixture", FixtureBuilder.BuildSlot8Fixture },
             { "build-container-fixture", FixtureBuilder.BuildContainerFixture },
             { "build-effects-fixture", FixtureBuilder.BuildEffectsFixture },
@@ -41,6 +42,22 @@ namespace NWR.Tests
         public static int Run(string[] args)
         {
             string repoRoot = ResolveRepoRoot(args);
+            if (args.Length == 1 && args[0] == "prepare-oldman") {
+                DialogScenarios.PrepareOldmanVisit(repoRoot);
+                return 0;
+            }
+            // Read-only inspection for the SDL driver. Never run against --all's scratch saves.
+            if (args.Length > 0 && args[0] == "inspect-player") {
+                int slot;
+                if (args.Length != 2 || !int.TryParse(args[1], out slot) || slot < 0 || slot > 9) {
+                    Console.Error.WriteLine("Usage: mono NWR.Tests.exe inspect-player SLOT");
+                    return 1;
+                }
+                var game = HarnessBootstrap.Init(repoRoot);
+                NWGameSpace.LoadPlayer(slot, game.Player);
+                Console.WriteLine(PlayerSnapshot.Describe(game.Player));
+                return 0;
+            }
             bool runAll = false;
             var names = new List<string>();
 

@@ -1,4 +1,6 @@
 using System;
+using System.IO;
+using System.Xml;
 using NWR.Creatures;
 using NWR.Game;
 using NWR.Game.Types;
@@ -13,76 +15,116 @@ namespace NWR.Tests.Integration.Scenarios
     /// </summary>
     public static class DialogScenarios
     {
-        public static void OldmanDemonBane(string repoRoot)
+        public static void PrepareOldmanVisit(string repoRoot)
         {
+            if (Directory.Exists(Path.Combine(repoRoot, "save"))) {
+                throw new InvalidOperationException("Prepare the visit only in a fresh play session");
+            }
             NWGameSpace game = HarnessBootstrap.Init(repoRoot);
             SaveLoadScenarios.CopyFixtureToSlot(repoRoot, "slot8", SaveLoadScenarios.TestSlot);
             game.LoadGame(SaveLoadScenarios.TestSlot);
-
-            Player player = game.Player;
-            NWCreature oldman = FindOrPlaceOldman(game);
-            EnsureDemonBane(oldman);
-
-            // Topic visible only if NPC.hasItem('DemonBane')
-            if (!DialogScript.Check(oldman, player, "NPC.hasItem('DemonBane')")) {
-                throw new InvalidOperationException("expected NPC.hasItem('DemonBane') true");
+            NWCreature oldman = PlaceOldman(game);
+            if (oldman.PosX != game.Player.PosX - 1 || oldman.PosY != game.Player.PosY) {
+                throw new InvalidOperationException("Expected Oldman immediately west of the player");
             }
-
-            // Without the sword, condition fails
-            Item sword = oldman.FindItem("DemonBane");
-            oldman.Items.Extract(sword);
-            if (DialogScript.Check(oldman, player, "NPC.hasItem('DemonBane')")) {
-                throw new InvalidOperationException("expected hasItem false after extract");
-            }
-            oldman.AddItem(sword);
-
-            // Clear hostiles so isFieldCleared matches reward topic
             ClearHostileCreatures(oldman);
-            if (!DialogScript.Check(oldman, player, "NPC.isFieldCleared()")) {
-                throw new InvalidOperationException("expected NPC.isFieldCleared() true after clear");
-            }
-
-            bool hadBefore = player.HasItem("DemonBane");
-            DialogScript.RunAction(oldman, player, "NPC.transferItem(player, 'DemonBane');");
-            if (!player.HasItem("DemonBane")) {
-                throw new InvalidOperationException("player missing DemonBane after transferItem");
-            }
-            if (oldman.HasItem("DemonBane")) {
-                throw new InvalidOperationException("Oldman still holds DemonBane after transfer");
-            }
-            if (hadBefore) {
-                throw new InvalidOperationException("player already had DemonBane before transfer");
-            }
-
-            Console.WriteLine("oldman-demonbane: hasItem/isFieldCleared/transferItem ok");
+            game.SaveGame(SaveLoadScenarios.TestSlot);
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }
 
-        private static NWCreature FindOrPlaceOldman(NWGameSpace game)
+        private static NWCreature PlaceOldman(NWGameSpace game)
         {
+            NWCreature oldman = game.FindCreature(GlobalVars.cid_Oldman);
+            if (oldman == null || TestWorld.PlaceCreatureNearPlayer(game, GlobalVars.cid_Oldman) != oldman) {
+                throw new InvalidOperationException("Expected the fixture's Oldman");
+            }
+            RequireSwords(oldman, game.Player, 1, 0);
+            return oldman;
+        }
+
+        public static void OldmanDemonBane(string repoRoot)
+        {
+            var dialog = new XmlDocument();
+            dialog.Load(Path.Combine(repoRoot, "languages", "ru_dlg_oldman.xml"));
+            XmlNode reward = dialog.SelectSingleNode("/Dialog/Conversation/Topic/Topic[contains(Action, 'DemonBane')]");
+            if (reward == null) {
+                throw new InvalidOperationException("Missing Oldman DemonBane reward topic");
+            }
+            string offer = RequiredText(reward.ParentNode, "Condition");
+            string cleared = RequiredText(reward, "Condition");
+            string transfer = RequiredText(reward, "Action");
+
+            const int slot = SaveLoadScenarios.TestSlot;
+            NWGameSpace game = HarnessBootstrap.Init(repoRoot);
+            SaveLoadScenarios.CopyFixtureToSlot(repoRoot, "slot8", slot);
+            game.LoadGame(slot);
             Player player = game.Player;
-            NWField fld = player.CurrentField;
-            for (int i = 0; i < fld.Creatures.Count; i++) {
-                NWCreature cr = fld.Creatures[i];
-                if (cr != null && cr.CLSID == GlobalVars.cid_Oldman) {
-                    return cr;
+            // Bring the fixture's forest NPC into dialogue range only during setup.
+            NWCreature oldman = PlaceOldman(game);
+            int x = oldman.PosX, y = oldman.PosY;
+            if (!DialogScript.Check(oldman, player, offer)) {
+                throw new InvalidOperationException("Oldman did not offer the quest");
+            }
+            ClearHostileCreatures(oldman);
+            if (!DialogScript.Check(oldman, player, cleared)) {
+                throw new InvalidOperationException("Reward unavailable after clearing the field");
+            }
+            if (!DialogScript.Check(oldman, player, transfer)) {
+                throw new InvalidOperationException("DemonBane transfer failed");
+            }
+            RequireSwords(oldman, player, 0, 1);
+            game.SaveGame(slot);
+            game.Dispose();
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+
+            game = HarnessBootstrap.Init(repoRoot);
+            game.LoadGame(slot);
+            player = game.Player;
+            oldman = game.FindCreature(GlobalVars.cid_Oldman);
+            if (oldman == null || oldman.State == CreatureState.Dead || oldman.CurrentField != player.CurrentField ||
+                oldman.PosX != x || oldman.PosY != y) {
+                throw new InvalidOperationException("Oldman missing from his saved tile");
+            }
+            RequireSwords(oldman, player, 0, 1);
+            if (DialogScript.Check(oldman, player, offer)) {
+                throw new InvalidOperationException("Quest condition still true after reward");
+            }
+            // Even a stale dialog link must not transfer the reward twice.
+            if (DialogScript.Check(oldman, player, transfer)) {
+                throw new InvalidOperationException("Repeated DemonBane transfer succeeded");
+            }
+            RequireSwords(oldman, player, 0, 1);
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            Console.WriteLine("oldman-demonbane: exactly one reward after reload and replay");
+        }
+
+        private static string RequiredText(XmlNode topic, string element)
+        {
+            XmlNode node = topic[element];
+            if (node == null || string.IsNullOrWhiteSpace(node.InnerText)) {
+                throw new InvalidOperationException("Missing Oldman dialog " + element);
+            }
+            return node.InnerText;
+        }
+
+        private static int Swords(NWCreature owner)
+        {
+            int count = 0;
+            for (int i = 0; i < owner.Items.Count; i++) {
+                Item item = owner.Items[i];
+                if (item.Entry.Sign == "DemonBane") {
+                    count += item.Count;
                 }
             }
-            return TestWorld.PlaceCreatureNearPlayer(game, GlobalVars.cid_Oldman);
+            return count;
         }
 
-        private static void EnsureDemonBane(NWCreature oldman)
+        private static void RequireSwords(NWCreature oldman, Player player, int npcCount, int playerCount)
         {
-            if (oldman.HasItem("DemonBane")) {
-                return;
-            }
-            int id = GlobalVars.nwrGame.FindDataEntry("DemonBane").GUID;
-            var item = new Item(GlobalVars.nwrGame, oldman);
-            item.CLSID = id;
-            item.Count = 1;
-            item.Identified = true;
-            oldman.AddItem(item);
-            if (!oldman.HasItem("DemonBane")) {
-                throw new InvalidOperationException("failed to give Oldman DemonBane");
+            int npc = Swords(oldman), pc = Swords(player);
+            if (npc != npcCount || pc != playerCount) {
+                throw new InvalidOperationException(string.Format(
+                    "Expected DemonBane counts Oldman/player {0}/{1}, got {2}/{3}", npcCount, playerCount, npc, pc));
             }
         }
 

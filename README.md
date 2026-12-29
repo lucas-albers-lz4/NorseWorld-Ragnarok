@@ -46,11 +46,20 @@ Primary play path is the **C# Mono** build:
 
 ```bash
 ./play-cs.sh                 # build if needed + run
-NWR_FORCE_BUILD=1 ./play-cs.sh
+NWR_FORCE_BUILD=1 ./play-cs.sh --normal-play   # disable developer mode, divinity and fury
 ```
 
 Requires `mono-complete`, SDL2 / SDL2_image / SDL2_mixer, and sibling repos `../BSLib` and `../ZRLib` (auto-cloned by `play-cs.sh` if missing).
 The launcher fetches compatible library revisions for Mono 6.8; it leaves existing sibling checkouts untouched. The tested revisions are recorded in [swarm.md](swarm.md).
+
+### Automated gameplay
+
+```bash
+./dev_info/fetch-java-dist.sh                    # once for Java comparisons
+python3 dev_info/validate_gameplay.py --all-heroes
+```
+
+The [gameplay test matrix](dev_info/gameplay-test-matrix.md) tracks all six classes, combat, quest deliveries and remaining playthroughs. The runner builds private copies and leaves local saves alone. Omit `--all-heroes` for a shorter run with Viking. See the [harness guide](dev_info/test-harness.txt) for Linux dependencies.
 
 ### Isolated play sessions
 
@@ -74,14 +83,14 @@ cd nwr-dist-v0.11.0-win && ./play.sh
 ```
 
 A/B protocol and differential harness: [dev_info/ab-test-java-vs-cs.txt](dev_info/ab-test-java-vs-cs.txt) (`mono NWR.Tests.exe ab-diff` after fetch).
-The automated comparison checks Java data and save-format constants, plus C# gameplay snapshots; it does not yet compare live gameplay operations in both runtimes. CI runs the comparison explicitly.
+CI compares creature turn eligibility under seven effect combinations in both runtimes, plus language files and save headers. Gameplay snapshots and quest checks currently run on C# alone.
 
 ### Headless tests
 
-Use a disposable checkout. The scenarios overwrite and delete save slot 8 and rewrite fixture reports.
+The wrapper below runs in a private copy. Use a disposable checkout if running `./dev_info/run-tests.sh` directly because it overwrites slot 8 and fixture reports.
 
 ```bash
-./dev_info/run-tests.sh      # NUnit + integration scenarios
+python3 dev_info/validate_gameplay.py --headless-only  # private NUnit + integration scenarios with Java
 ```
 
 See [dev_info/test-harness.txt](dev_info/test-harness.txt).

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Run a private copy of the C# game on the desktop or in a driven Xvfb session."""
 import argparse
+import configparser
 import os
 from pathlib import Path
 import re
@@ -19,7 +20,7 @@ def prepare(args):
     subprocess.run([DEV / "ensure-sibling-libs.sh"], check=True)
     session = Path(tempfile.mkdtemp(prefix="nwr-play-"))
     game = session / "game"
-    print(f"Session: {session}\nRelaunch on desktop: {game}/play-cs.sh", flush=True)
+    print(f"Session: {session}\nRelaunch on desktop: {game}/play-cs.sh --normal-play", flush=True)
     # The launcher builds beside the sources. Give this session its own outputs.
     exclude = shutil.ignore_patterns(".git", "bin", "obj", "__pycache__")
     for name in ("BSLib", "ZRLib"):
@@ -74,7 +75,7 @@ class Driver:
 
     def start(self):
         with (self.folder / "console.log").open("a") as output:
-            self.process = subprocess.Popen(["./play-cs.sh"], stdin=subprocess.DEVNULL,
+            self.process = subprocess.Popen(["./play-cs.sh", "--normal-play"], stdin=subprocess.DEVNULL,
                                             stdout=output, stderr=subprocess.STDOUT)
 
         def find_window():
@@ -154,6 +155,8 @@ class Driver:
             print(f"Checkpoint: {checkpoint / paths[0].name}")
 
     def command(self, line, auto_shot):
+        with (self.folder / "commands.txt").open("a") as trace:
+            print(line, file=trace)
         name, *args = line.split()
         if name == "restart" and not args:
             self.stop()
@@ -193,87 +196,182 @@ class Driver:
             return self.shot()
 
 
-def combat_panel(path):
-    # Compare only armor and damage in the default 800x600 HUD. World animations vary.
+def pixels(path, crop):
     return subprocess.check_output(["ffmpeg", "-nostdin", "-loglevel", "error", "-i", str(path),
-                                    "-vf", "crop=154:32:640:302", "-f", "rawvideo",
+                                    "-vf", "crop=" + crop, "-f", "rawvideo",
                                     "-pix_fmt", "rgb24", "-"], timeout=10)
 
 
-def drive(mode):
+def combat_panel(path):
+    # Compare only armor and damage in the default 800x600 HUD. World animations vary.
+    return pixels(path, "154:32:640:302")
+
+
+def smoke_test(driver, village):
+    def step(line):
+        return driver.command(line, True)
+
+    before = combat_panel(step("load 8"))
+    step("save 9")
+    step("relaunch")
+    if combat_panel(step("load 9")) != before:
+        raise RuntimeError("Armor/damage display changed across save and reload")
+    print("OK  Armor and damage display matched across relaunch")
+    inventory = step("key i")
+    # Only the original village fixture has this known inventory layout.
+    if village:
+        if combat_panel(step("drag 64 76 375 175")) == before:
+            raise RuntimeError("Moving the mace to the pack did not change armor/damage")
+        if combat_panel(step("drag 370 115 99 133")) != before:
+            raise RuntimeError("Re-equipping the mace did not restore armor/damage")
+        print("OK  Mace removal changed the display and re-equipping restored it")
+    return inventory
+
+
+def midgard(driver, inventory):
+    def step(line):
+        return driver.command(line, False)
+
+    step("click 552 442")
+    step("key space")
+    step("click 351 353")
+    step("move 170 380")
+    dialogue = step("shot")
+    step("click 482 97")  # Ask the guardsman to trade.
+    step("move 170 380")
+    response = step("shot")
+    # Text appears in the previously blank first response row. The NPC title stays put.
+    if (pixels(dialogue, "160:16:32:72") == pixels(response, "160:16:32:72") or
+            pixels(dialogue, "300:22:35:32") != pixels(response, "300:22:35:32")):
+        raise RuntimeError("No stable NPC dialogue with a response to Trade")
+    print("OK  Guardsman responded to Trade")
+    step("click 552 442")
+    step("save 7")
+    mix = driver.folder / "mix.raw"
+    title = pixels(inventory, "220:16:60:29")
+    for volume, drag in ((0, "drag 578 219 197 219"), (255, "drag 220 219 600 219")):
+        step("key o")
+        step(drag)
+        step("move 120 390")
+        step("shot")
+        step("click 570 459")
+        # Let previously queued buffers drain before measuring the next action.
+        step("wait 0.6")
+        if not mix.exists():
+            raise RuntimeError("No output from the SDL disk driver")
+        start = mix.stat().st_size
+        step("key i")
+        frame = step("shot")
+        driver.wait_for(lambda: mix.stat().st_size - start >= 65536, "SDL audio buffers", 4)
+        with mix.open("rb") as raw:
+            raw.seek(start)
+            signal = any(raw.read())
+        if pixels(frame, "220:16:60:29") != title:
+            raise RuntimeError(f"Inventory failed to open at sound volume {volume}")
+        if signal != bool(volume):
+            raise RuntimeError(f"Unexpected mixer output at sound volume {volume}: signal={signal}")
+        step("click 552 442")
+        step("relaunch")
+        options = configparser.ConfigParser(interpolation=None)
+        options.read("Ragnarok.Options.xml")
+        if options.getint("Common", "SoundsVolume") != volume or options.getint("Common", "SongsVolume") != 0:
+            raise RuntimeError(f"Volume settings failed to persist at {volume}")
+        step("load 7")
+        print(f"OK  Sound volume {volume} persisted, SDL signal={signal}")
+    step("shot")
+
+
+def drive(mode, hero):
     driver = Driver()
-    smoke = mode in ("smoke", "village")
-    remove_mace = "drag 64 76 375 175"
-    equip_mace = "drag 370 115 99 133"
     try:
         driver.start()
         driver.shot()
-        if smoke:
-            commands = ["load 8", "save 9", "relaunch", "load 9", "key i"]
-            # Only the original village fixture has this known inventory layout.
-            if mode == "village":
-                commands.extend([remove_mace, equip_mace])
+        if mode in ("new-game", "oldman"):
+            import new_game
+            for name in ("NWR.Tests.exe", "nunit.framework.dll"):
+                shutil.copy2(Path("project/NWR.Tests/bin/Release") / name, name)
+            if mode == "oldman":
+                new_game.oldman(driver, DEV, pixels)
+            else:
+                new_game.run(driver, hero)
+        elif mode in ("smoke", "village", "midgard"):
+            inventory = smoke_test(driver, mode != "smoke")
+            if mode == "midgard":
+                midgard(driver, inventory)
         else:
             print(HELP)
-            commands = sys.stdin
-        with (driver.folder / "commands.txt").open("w") as trace:
-            for line in commands:
+            for line in sys.stdin:
                 line = line.strip()
                 if not line or line.startswith("#"):
                     continue
                 if line == "quit":
                     break
-                print(line, file=trace, flush=True)
-                frame = driver.command(line, mode != "fast")
-                if smoke and line == "load 8":
-                    before = combat_panel(frame)
-                if smoke and line == "load 9":
-                    if combat_panel(frame) != before:
-                        raise RuntimeError("Armor/damage display changed across save and reload")
-                    print("OK  Armor and damage display matched across relaunch")
-                if mode == "village" and line == remove_mace and combat_panel(frame) == before:
-                    raise RuntimeError("Moving the mace to the pack did not change armor/damage")
-                if mode == "village" and line == equip_mace:
-                    if combat_panel(frame) != before:
-                        raise RuntimeError("Re-equipping the mace did not restore armor/damage")
-                    print("OK  Mace removal changed the display and re-equipping restored it")
+                driver.command(line, mode != "fast")
+        if mode not in ("interactive", "fast"):
+            errors = [line for line in driver.read_log().splitlines()
+                      if re.search(r"Critical error|SFX kernel not initialized|SoundEngine\.|"
+                                   r"Mix_Play|OggChunkLoader\.|NWMainWindow\.Options|\(\): fail", line)]
+            if errors:
+                raise RuntimeError("\n".join(errors[-10:]))
     finally:
         driver.stop()
 
 
 def main():
+    sys.dont_write_bytecode = True
+    from new_game import HEROES
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--virtual", action="store_true", help="read commands on stdin in a private X display")
     mode.add_argument("--smoke", action="store_true", help="load fixture, save, restart, reload and open inventory")
+    mode.add_argument("--new-game", action="store_true", help="start a fresh game and exercise village controls")
+    mode.add_argument("--midgard", action="store_true", help="test village save, equipment, dialogue and mixer output")
+    mode.add_argument("--oldman", action="store_true", help="collect DemonBane via the Russian dialogue and reload")
     parser.add_argument("--fast", action="store_true", help="with --virtual, only capture startup and explicit shot commands")
+    parser.add_argument("--hero", choices=HEROES, help="starting class for --new-game (default Viking)")
     seed = parser.add_mutually_exclusive_group()
     seed.add_argument("--fixture", choices=["slot8", "container", "effects"])
     seed.add_argument("--checkpoint", type=Path, help="copy an existing .rgp and its siblings into slot 8")
     args = parser.parse_args()
+    if args.hero and not args.new_game:
+        parser.error("--hero requires --new-game")
     if args.fast and not args.virtual:
         parser.error("--fast requires --virtual")
-    if args.smoke and not args.checkpoint:
+    if (args.new_game or args.midgard or args.oldman) and (args.checkpoint or args.fixture):
+        parser.error("This route requires its own starting state")
+    if (args.smoke or args.midgard) and not args.checkpoint:
         args.fixture = args.fixture or "slot8"
-    if args.virtual or args.smoke:
+    virtual = args.virtual or args.smoke or args.new_game or args.midgard or args.oldman
+    if virtual:
         for tool in ("xvfb-run", "Xvfb", "xauth", "xdotool", "ffmpeg"):
             if not shutil.which(tool):
                 parser.error(f"Install {tool} for virtual play")
     game = prepare(args)
     os.chdir(game)
-    if not (args.virtual or args.smoke):
-        os.execl("./play-cs.sh", "./play-cs.sh")
+    if not virtual:
+        os.execl("./play-cs.sh", "./play-cs.sh", "--normal-play")
     # Only the virtual display receives synthetic input. Keep the real desktop untouched.
     os.environ["SDL_AUDIODRIVER"] = "dummy"
     os.environ["SDL_VIDEODRIVER"] = "x11"
     mode = "fast" if args.fast else "interactive"
     if args.smoke:
         mode = "village" if args.fixture == "slot8" else "smoke"
+    elif args.new_game:
+        mode = "new-game"
+    elif args.oldman:
+        mode = "oldman"
+        Path("Ragnarok.Options.xml").write_text("[Common]\nLanguage=Русский\nSongsVolume=0\n", encoding="utf-8")
+    elif args.midgard:
+        mode = "midgard"
+        # Measure the mix independently of the desktop. Keep the music channel muted.
+        Path("Ragnarok.Options.xml").write_text("[Common]\nSongsVolume=0\nSoundsVolume=255\n")
+        os.environ["SDL_AUDIODRIVER"] = "disk"
+        os.environ["SDL_DISKAUDIOFILE"] = str(game.parent / "mix.raw")
     os.execvp("xvfb-run", ["xvfb-run", "-a", "-s", "-screen 0 800x600x24 -nolisten tcp",
                            sys.executable, "-B", "-u", "-c",
                            "import sys; sys.path.insert(0, sys.argv[1]); import play_session; "
-                           "play_session.drive(sys.argv[2])",
-                           str(DEV), mode])
+                           "play_session.drive(sys.argv[2], sys.argv[3])",
+                           str(DEV), mode, args.hero or "Viking"])
 
 
 if __name__ == "__main__":

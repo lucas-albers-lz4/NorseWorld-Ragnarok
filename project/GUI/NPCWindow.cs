@@ -76,10 +76,9 @@ namespace NWR.GUI
 
             fServices.Items.EndUpdate();
 
-            UpdateConversations();
-
             GlobalVars.nwrWin.SetScriptVar("NPC", fCollocutor);
             GlobalVars.nwrWin.SetScriptVar("dialog", this);
+            UpdateConversations();
 
             GlobalVars.nwrWin.DoEvent(EventID.event_DialogBegin, GlobalVars.nwrGame.Player, fCollocutor, null);
         }
@@ -180,7 +179,12 @@ namespace NWR.GUI
 
             int num = dlg.ConversationsCount;
             for (int i = 0; i < num; i++) {
-                fConversations.Items.Add(dlg.GetConversation(i).Name, null);
+                var conversation = dlg.GetConversation(i);
+                var root = conversation.GetTopic(0);
+                if (root == null || CheckScript(root.Condition)) {
+                    // Keep the source index when earlier conversations are hidden.
+                    fConversations.Items.Add(conversation.Name, i);
+                }
             }
 
             fConversations.Items.EndUpdate();
@@ -190,7 +194,7 @@ namespace NWR.GUI
 
         private void ShowTopic(TopicEntry topic, bool isRoot)
         {
-            if (topic == null) {
+            if (topic == null || !CheckScript(topic.Condition)) {
                 AddText(BaseLocale.GetStr(RS.rs_NothingToSay));
             } else {
                 if (isRoot) {
@@ -234,7 +238,7 @@ namespace NWR.GUI
         {
             fTextBox.Lines.Clear();
 
-            int idx = fConversations.SelIndex;
+            int idx = (int)item.Data;
 
             SentientBrain colBrain = (SentientBrain)fCollocutor.Brain;
             fCurTopic = colBrain.GetTopic(GlobalVars.nwrGame.Player, idx, null, "");
@@ -247,7 +251,8 @@ namespace NWR.GUI
 
             if (idx != -1) {
                 SentientBrain b = (SentientBrain)fCollocutor.Brain;
-                fCurTopic = b.GetTopic(GlobalVars.nwrGame.Player, idx, fCurTopic, linkValue);
+                int sourceIndex = (int)fConversations.Items.GetItem(idx).Data;
+                fCurTopic = b.GetTopic(GlobalVars.nwrGame.Player, sourceIndex, fCurTopic, linkValue);
                 ShowTopic(fCurTopic, false);
             }
         }

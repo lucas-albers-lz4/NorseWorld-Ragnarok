@@ -1,6 +1,7 @@
 using System;
 using NWR.Creatures;
 using NWR.Game;
+using NWR.Game.Types;
 
 namespace NWR.Tests.Integration
 {
@@ -17,6 +18,53 @@ namespace NWR.Tests.Integration
         public int ArmorClass;
         public int DBMin;
         public int DBMax;
+
+        public static string Describe(Player player)
+        {
+            var json = new JsonBuilder();
+            json.BeginObject();
+            json.Property("class", player.Entry.Sign);
+            json.Property("name", player.Name);
+            json.Property("x", player.PosX);
+            json.Property("y", player.PosY);
+            json.Property("layer", player.LayerID);
+            json.Property("fieldX", player.Field.X);
+            json.Property("fieldY", player.Field.Y);
+            json.Property("turn", player.Turn);
+            json.Property("state", player.State.ToString());
+            json.Property("hp", player.HPCur);
+            json.Property("hpMax", player.HPMax_Renamed);
+            json.Property("mp", player.MPCur);
+            json.Property("mpMax", player.MPMax);
+            json.Property("armor", player.ArmorClass);
+            json.Property("damageMin", player.DBMin);
+            json.Property("damageMax", player.DBMax);
+            json.Property("strength", player.Strength);
+            json.Property("attacks", player.Attacks);
+            json.Property("toHit", player.ToHit);
+            json.Property("money", player.Money);
+            json.Property("xp", player.Experience);
+            json.Property("alchemy", player.GetSkill(SkillID.Sk_Alchemy));
+            json.Property("ironworking", player.GetSkill(SkillID.Sk_Ironworking));
+            json.Property("writing", player.GetSkill(SkillID.Sk_Writing));
+            json.Property("spellcasting", player.GetSkill(SkillID.Sk_Spellcasting));
+            json.Property("longBow", player.GetAbility(AbilityID.Ab_LongBow));
+            json.Property("crossBow", player.GetAbility(AbilityID.Ab_CrossBow));
+            json.Key("items");
+            json.BeginArray();
+            for (int i = 0; i < player.Items.Count; ++i) {
+                var item = player.Items[i];
+                json.BeginObject();
+                json.Property("sign", item.Entry.Sign);
+                json.Property("count", (int)item.Count);
+                json.Property("equipped", item.InUse);
+                json.Property("bonus", item.Bonus);
+                json.EndObject();
+            }
+            json.EndArray();
+            json.EndObject();
+            return json.ToString();
+        }
 
         public static PlayerSnapshot Capture(Player player)
         {
