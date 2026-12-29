@@ -472,6 +472,10 @@ namespace NWR.Effects
 
         public static void e_Confusion(EffectID effectID, NWCreature creature, object source, ItemState state, InvokeMode invokeMode, EffectExt ext)
         {
+            // The last tick runs before removal. Adding a dose here would
+            // extend the expiring cumulative effect indefinitely.
+            if (invokeMode == InvokeMode.im_FinAction) return;
+
             AuxUtils.ExStub("todo:  messages");
             AuxUtils.ExStub("todo: You are no longer confused.");
             AuxUtils.ExStub("duration: ~ 26-47 turns;");

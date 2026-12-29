@@ -111,6 +111,66 @@ namespace NWR.Tests.Effects
             Assert.AreEqual(7, packed.Bonus);
         }
 
+        // Use the rolled timer from real mead. Only another dose should
+        // extend it. A scroll read on the last tick still sees Confusion.
+        [Test]
+        public void Mead_OneWaitAtExpirySparesTheWandsWithoutCuring()
+        {
+            const int slot = SaveLoadScenarios.TestSlot;
+            SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", slot);
+            using (new SeededEngine(58)) {
+                using (var game = TravelTests.Load()) {
+                    var hero = game.Player;
+                    Supply(hero, "Wand_Wishing", 2);
+                    Supply(hero, "Wand_Fire", 7);
+                    Supply(hero, "Scroll_Recharging");
+                    Assert.IsFalse(hero.Confused);
+                    Drink(game, Supply(hero, "Potion_Mead"));
+                    var effect = hero.Effects.FindEffectByID(EffectID.eid_Confusion);
+                    Assert.IsNotNull(effect);
+                    int ticks = effect.Duration;
+                    Assert.Greater(ticks, 1);
+                    for (int i = ticks; i > 1; --i) {
+                        Assert.AreEqual(i, effect.Duration);
+                        QuestAcquisitionTests.Act(game, CreatureAction.caWait, 0);
+                    }
+                    Assert.AreEqual(1, effect.Duration);
+                    game.SaveGame(slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+
+                using (var game = TravelTests.Load()) {
+                    var hero = game.Player;
+                    var effect = hero.Effects.FindEffectByID(EffectID.eid_Confusion);
+                    Assert.AreEqual(1, effect.Duration);
+                    Drink(game, Supply(hero, "Potion_Mead"));
+                    Assert.AreSame(effect, hero.Effects.FindEffectByID(EffectID.eid_Confusion));
+                    Assert.Greater(effect.Duration, 1);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                foreach (bool wait in new[] { true, false }) {
+                    using (var game = TravelTests.Load()) {
+                        var hero = game.Player;
+                        Assert.AreEqual(1, hero.Effects.FindEffectByID(EffectID.eid_Confusion).Duration);
+                        if (wait) QuestAcquisitionTests.Act(game, CreatureAction.caWait, 0);
+                        var target = hero.FindItem("Wand_Wishing");
+                        var remaining = hero.Effects.FindEffectByID(EffectID.eid_Confusion);
+                        int atRead = remaining == null ? 0 : remaining.Duration;
+                        FieldPlay.UseScrollOn(game, hero.FindItem("Scroll_Recharging"), EffectID.eid_Recharging, target);
+                        Console.WriteLine("Mead, waited {0}, duration at read {1}, Wishing {2}, Fire {3}, turn {4}",
+                            wait, atRead, target.Bonus, hero.FindItem("Wand_Fire").Bonus, hero.Turn);
+                        Assert.AreEqual(wait ? 3 : 0, target.Bonus);
+                        Assert.AreEqual(wait ? 0 : 1, atRead);
+                        Assert.AreEqual(wait ? 7 : 0, hero.FindItem("Wand_Fire").Bonus);
+                        Assert.IsFalse(hero.Confused);
+                        Assert.IsNull(hero.FindItem("Scroll_Recharging"));
+                        Assert.IsNotNull(hero.FindItem("Potion_Curing"));
+                        LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                    }
+                }
+            }
+        }
+
         // Characterize C# charge changes with a supplied kit. The village
         // Viking drinks the starting cure either before the read or after reload.
         private static void ReadAfterMead(bool cureFirst)
