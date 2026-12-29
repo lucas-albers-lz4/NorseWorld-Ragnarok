@@ -30,13 +30,24 @@ Deferred mechanics
   controls in strategy-guide-tests.md (SPELL-03 to SPELL-08). Decide
   recovery, sight range, reflected attack types and duration, Entomb
   terrain and targets, and Draw Life healing before changing the rules.
-  Higher-level menu thresholds still need SDL checks.
+  A dummy SDL probe passed all 12 skill and MP menu boundaries for
+  these four spells. This used staged stats and inspected menu rows.
 - #101. See class-progression.md for the open decision about retraining
   a living hero. Keep new-character tests separate.
 - #92. If startup fails again, preserve the first exception, harness.log
   and private game before running another test. The XML stream leak
   was fixed in 2d43481. A locked database now reports the load error
-  directly (a71d8e6). The original intermittent trigger is unknown.
+  directly (a71d8e6). A failed English translation no longer leaves
+  the test host with a reusable untranslated world (42bce15). The
+  original intermittent trigger is unknown.
+- #113. A forest ghost survives RGL import into a new game, then loses
+  ghost identity on a normal slot reload. Verify list identity and
+  removal independently before extending the world format.
+- #114. Repeating a southeast wedge order while stationary changes
+  the guard target. Check relative offsets after rotating the mask.
+- #112. A dummy SDL window crashed during final surface disposal after
+  a reload probe. Desktop shutdown is unverified. Keep dependency
+  work separate from the gameplay checks.
 
 Use audit/*-checklist.md for current status, remake-policy.txt (#66) for
 the full list of deferred findings and test-oracle-policy.txt (#67) to

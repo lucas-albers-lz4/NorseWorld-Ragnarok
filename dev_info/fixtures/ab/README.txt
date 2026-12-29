@@ -7,7 +7,7 @@ differential-report.json — per-check pass/fail from language SHA, RGF constant
 seven Java/C# turn-eligibility cases, four speed traces, three recovery
 traces, four shop price traces, two movement traces, one space step, one Phasing trace,
 one Transformation potion dispatch trace, one Confusion expiry trace, one confused Trap Generation trace,
-three last-pit traces in Grynr Halls,
+three Cartography traces, three last-pit traces in Grynr Halls,
 two melee calculations, four shooting traces, two throw boundaries,
 three resistance traces, two starter wand kits,
 four targeting traces, seven travel requests, seven Recharging traces,
@@ -16,6 +16,16 @@ Life traces, two alchemy traces, two dragon meal traces, four lycanthropy traces
 Curing traces, seven anatomy growth checks, two Invulnerability traces, three Hastening traces, one Displacement trace,
 seven Temple decision traces, a Gungnir hand-in and C# metadata / item /
 save-load operations.
+
+For LAND-14 a bare Viking reads normal, blessed or cursed Cartography.
+Each trace checks a hidden arrow trap (61), a discovered phase trap (60),
+local and neighboring stairs (45), both field visit flags, scroll count
+and player turn. V, S and D stand for visited, seen and discovered.
+Normal maps the local tiles. Blessed also discovers the arrow trap.
+Cursed removes local visit memory while preserving sight and discovery
+on the nearby trap. The remote field stays unchanged. All three consume
+the scroll without ticking the world in this direct call. EitriRouteTests
+covers the one-turn command, travel and reload in C#.
 
 For #102 a bare Viking uses one normal Transformation potion. Both probes
 temporarily replace the transformation procedure with an observer and
@@ -424,7 +434,7 @@ save/load. The C# route fixtures cover those operations separately.
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 113 checks. The 14 known differences
+fresh private report with all 116 checks. The 14 known differences
 cover two language files, two worn ring cases, invalid Wishing quantity
 input, Hastening decay on two targets, two starter wand kits, Confusion
 expiry, automatic movement into space, last-pit recovery and both
