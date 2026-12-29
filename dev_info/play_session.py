@@ -211,7 +211,7 @@ def combat_panel(path):
     return pixels(path, "154:32:640:302")
 
 
-def smoke_test(driver, village):
+def smoke_test(driver, village, trade=False):
     def step(line):
         return driver.command(line, True)
 
@@ -221,6 +221,9 @@ def smoke_test(driver, village):
     if combat_panel(step("load 9")) != before:
         raise RuntimeError("Armor/damage display changed across save and reload")
     print("OK  Armor and damage display matched across relaunch")
+    if trade:
+        # Equipping the mace advances turns. Talk while the guard is still beside us.
+        guardsman_trade(driver)
     inventory = step("key i")
     # Only the original village fixture has this known inventory layout.
     if village:
@@ -232,11 +235,10 @@ def smoke_test(driver, village):
     return inventory
 
 
-def midgard(driver, inventory):
+def guardsman_trade(driver):
     def step(line):
         return driver.command(line, False)
 
-    step("click 552 442")
     step("key space")
     step("click 351 353")
     step("move 170 380")
@@ -249,6 +251,13 @@ def midgard(driver, inventory):
             pixels(dialogue, "300:22:35:32") != pixels(response, "300:22:35:32")):
         raise RuntimeError("No stable NPC dialogue with a response to Trade")
     print("OK  Guardsman responded to Trade")
+    step("click 552 442")
+
+
+def midgard_audio(driver, inventory):
+    def step(line):
+        return driver.command(line, False)
+
     step("click 552 442")
     step("save 7")
     mix = driver.folder / "mix.raw"
@@ -301,9 +310,9 @@ def drive(mode, hero):
             else:
                 new_game.run(driver, hero)
         elif mode in ("smoke", "village", "midgard"):
-            inventory = smoke_test(driver, mode != "smoke")
+            inventory = smoke_test(driver, mode != "smoke", trade=mode == "midgard")
             if mode == "midgard":
-                midgard(driver, inventory)
+                midgard_audio(driver, inventory)
         else:
             print(HELP)
             for line in sys.stdin:
