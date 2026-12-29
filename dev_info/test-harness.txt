@@ -483,10 +483,15 @@ are needed, the writer uses the earlier revision for the current world.
 Older readers cannot load 1.24. An older save cannot recover a past
 delivery if the item has already changed hands.
 
+Preparing additional save fixtures
+----------------------------------
+Keep the bundled 1.21 fixtures unchanged. Use a disposable game copy
+for capture or generation. Review the three files together and keep
+a new baseline in its own directory. See fixtures/save/README.txt.
+
 Capture from manual play
-------------------------
   1. ./play-cs.sh → new game → slot 8 → ./dev_info/verify-save.sh 8
-  2. cp save/rgame_8.* dev_info/fixtures/save/slot8/
+  2. Copy save/rgame_8.* to the new fixture directory.
 
 Or regenerate headlessly (non-deterministic world gen):
 

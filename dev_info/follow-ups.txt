@@ -10,55 +10,30 @@ Persistence and quest checks
 ----------------------------
 See strategy-guide-tests.md for acquisition tests and the route backlog.
 
-Quickening amulet (#94 and #95), 2026-12-28
---------------------------------------------
+Quickening conversion (#94)
+---------------------------
 https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/94
-https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/95
-The normal amulet remained equipped after 10,000 player turns with
-satiety maintained. Its sourced speed effect has no countdown. The
-description promises conversion to an Eye without specifying a turn.
-With seed 94, speed rose from 10 to 16. Four fresh loads yielded 18,
-15, 17 and 18 without changing gear. Removal restored 10. Equipment
-effects get recreated on load, which rerolls the magnitude. Keep the
-save issue distinct from any new rule for conversion.
+The amulet stayed equipped for 10,000 turns with satiety maintained.
+Its speed effect has no countdown. The description promises an Eye
+without specifying when or how. Look for a conversion trigger during
+play before deciding how to interpret the description.
 
-NPC transformation saves (#89), 2026-12-29
----------------------------------------------
-https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/89
-Reproduced in a private slot8 fixture. Move the existing Thokk next to
-the player with TestWorld.PlaceCreatureNearPlayer and record the tile.
-Call ProwlingBegin(eid_Lycanthropy) on her. Confirm Werewolf, Prowling
-true and ProwlImage present. Save, dispose the game and load in a fresh
-engine. Find the creature at that tile. Set the remaining eid_Prowling
-duration to 1 and call DoTurn. Expect Thokk to return.
-
-Before the fix, reloading left a werewolf with Prowling false and no
-ProwlImage. The timed effect persisted. Expiry logged "ProwlImage is
-null" and left the werewolf. In a control run without saving or reloading,
-expiry restored Thokk. This forced setup isolates persistence. Whether
-Thokk is naturally infected on a normal route needs separate testing.
-
-Wave 13 restored field NPCs in RGT 1.23. See test-harness.txt for the
-format. ProwlingEffectsTests checks expiry after a field change with a
-rat on the original tile. A private forced-infection replay then captured
-Thokk in the starting ring and handed it to Hela. Balder returned after
-reload. The probe staged proximity, protection and direct melee. Check
-passengers outside the field list separately. Player forms remain #102.
-
-Carried corpses (#90), 2026-12-29
----------------------------------
-Wave 22 fixed destination registration and blocked revival. RevivalTests
-checks the old and new occupants, fresh load and first move. The effect
-tests bypass the skill menu. See gameplay-test-matrix.md for limits.
+The speed reroll was a separate save defect (#95, fixed in 44e2744).
+RGP 1.21 omitted the worn bonus. On seed 94, speed rose from 10 to 16,
+then four loads gave 18, 15, 17 and 18. Loading that legacy file still
+rolls a new bonus. Save again to keep it. RGP 1.22 and later preserve
+the roll separately from a speed potion. See WorldStateTests.
 
 Deferred mechanics
 ------------------
-- #104. Deep Caves seed 238 has five open tiles in one field. Of 25
-  creatures, 20 were in rock and 19 failed their own tile lookup. Check
-  placement and registration separately from the seed 555 solid field.
 - #91. Check the zero-MP spell menu and four unfinished spells. See
   strategy-guide-tests.md for the 100 waits and fixtures/ab/README.txt
   for direct HP and MP recovery in Java and C#.
+- #101. See class-progression.md for the open decision about retraining
+  a living hero. Keep new-character tests separate.
+- #92. If startup fails again, preserve the first exception, harness.log
+  and private game before running another test. The XML stream leak
+  was fixed in 2d43481. Other causes remain unconfirmed.
 
 Use audit/*-checklist.md for current status, remake-policy.txt (#66) for
 the full list of deferred findings and test-oracle-policy.txt (#67) to
@@ -74,18 +49,21 @@ decide which behavior a test should expect.
 
 Branch and test outputs
 -----------------------
-Start new work from current master. PR #1 merged feature/linux-sound.
+The gameplay validation branch is validation/phase-7. Verified snapshots
+are promoted to master. PR #1 merged feature/linux-sound.
 A remaining local or remote branch may be stale. PR #30 restored ambient
 loops. The Oldman dialog harness and armor skill fix landed in PRs #62
 and #63 respectively.
 
-The harness overwrites and deletes runtime slot 8. Use a separate checkout
-for tests if that slot holds a real save. See fixtures/*/README.txt for
-the commands to regenerate each set.
+Use python3 dev_info/validate_gameplay.py --compact --all-heroes for
+isolated validation. The direct harness overwrites and deletes slot 8.
+Run it only in disposable copies with private sibling libraries. See
+fixtures/*/README.txt for generator commands.
 
 - Commit intentional scenario changes with the tests they exercise.
-- Refresh golden saves when the save format or intended starting state
-  changes. Verify each affected player, terrain and journal file together.
+- Keep the 1.21 saves as compatibility cases. Add a separate fixture for
+  a new format or starting state when a test needs it. Review the player,
+  terrain and journal files together.
 - Regenerate the affected catalogs after database, brain mapping or effect
   changes. Review the actual differences before committing them.
 - Keep routine report and timestamp changes out of commits. Include a report

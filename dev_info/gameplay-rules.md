@@ -1,0 +1,44 @@
+# Gameplay rules for the C# remake
+
+This page records deliberate choices that affect how people play. **Approved** rules describe intended behavior. **Published** rules have been verified on this fork’s `master` branch. See the [gameplay test matrix](gameplay-test-matrix.md) for evidence and the [test policy](test-oracle-policy.txt) for how to interpret differences from Java and DOS.
+
+## Approved
+
+### Transformation potions [#102](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/102)
+
+Drinking a potion gives the hero a random form from a selection of powerful creatures. The hero gains the form’s physical attributes, powers and defenses while keeping earned experience, learned skills, companions and quest progress. Another potion rolls a new form. A Wand of Restoration returns the hero to their original form, even after several changes and a reload.
+
+Preparation matters because the new body may be unable to carry everything.
+
+- Items set down beforehand stay where the hero left them.
+- Compatible gear stays equipped. Incompatible gear falls to the ground and stops granting its bonuses. Curses persist.
+- A form that can carry the backpack keeps it. Otherwise the pack drops with its contents intact.
+- A **wielded Wand of Restoration** stays usable even if the form cannot handle other items.
+
+Changing shape never destroys gear or severs fingers. Dropped items remain part of the world. The hero must return and pick them up, even after restoration.
+
+### The last Grynr pit [#110](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/110)
+
+Trap Generation can replace any sacred pit. Replacing two pits still lets the hero summon Mjollnir with three Eyes of Sertrud. If a trap covers the last open pit, the game gives one hint.
+
+> A faint glow shines beneath the newly formed trap.
+
+Clearing that trap reveals the pit again, even after a reload. Recovery requires no extra rare item. The hero must still place an Eye in the final pit to summon the hammer. This keeps the shortcut available without permanently blocking the quest.
+
+### Automatic movement over open space [#96](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/96)
+
+When the game chooses a grounded hero’s steps, it takes a safe route around lethal space or stops if none exists. This applies during Insanity, which retains its other dangers. A deliberate manual step into space can still be fatal. Flying heroes can cross safely.
+
+### Invulnerability and Hill Giant Crush [#106](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/106)
+
+Crush is a physical attack. While Invulnerability is active, Crush deals no damage and leaves Second Life available. The protection timer runs normally. Fever and unrelated hazards keep their existing effects.
+
+## Published
+
+### Starting wand charges [#97](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/97)
+
+New Sages and Conjurers keep the charges rolled for their random starting wands. An explicitly empty wand still starts empty. Existing saves keep their original charges.
+
+### Armor training [#60](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/60)
+
+The defender’s armor skill reduces melee and projectile damage by one tenth of the skill, rounded to the nearest whole point. Damage cannot fall below zero. For example, 50 points of Heavy Armor reduce a 20-point hit to 15 before other effects apply.
