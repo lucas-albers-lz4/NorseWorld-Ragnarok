@@ -145,6 +145,115 @@ namespace NWR.Tests.Integration
             Console.WriteLine("Walked to Mimer's Well in {0} turns, HP {1}", hero.Turn - start, hero.HPCur);
         }
 
+        // Cache a long route across Midgard. Once on Bifrost, follow the
+        // moving god even when the closest reachable tile is out of range.
+        private static Stack<int> BridgePath(Player hero, NWCreature god, HashSet<int> blocked)
+        {
+            var layer = hero.CurrentField.Layer;
+            var here = hero.CurrentField.GetLayerTileCoords(hero.Location);
+            var goal = god.CurrentField.GetLayerTileCoords(god.Location);
+            int width = layer.Width, height = layer.Height;
+            int w = StaticData.FieldWidth, h = StaticData.FieldHeight;
+            int start = here.Y * width + here.X;
+            var incoming = new int[width * height];
+            var queue = new Queue<int>();
+            incoming[start] = Directions.DtPlace;
+            queue.Enqueue(start);
+            // Model a launch on water without changing the hero's abilities.
+            var walking = hero.Movements;
+            var sailing = hero.Movements;
+            sailing.Include(Movements.mkSwim);
+            int nearest = start, best = int.MaxValue;
+            while (queue.Count > 0) {
+                int cell = queue.Dequeue(), x = cell % width, y = cell / width;
+                int distance = Math.Max(Math.Abs(goal.X - x), Math.Abs(goal.Y - y));
+                if (distance < best) {
+                    best = distance;
+                    nearest = cell;
+                    if (best <= 1) break;
+                }
+                for (int dir = Directions.DtFlatFirst; dir <= Directions.DtFlatLast; dir++) {
+                    int nx = x + Directions.Data[dir].DX, ny = y + Directions.Data[dir].DY;
+                    if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
+                    int next = ny * width + nx;
+                    if (incoming[next] != 0 || blocked.Contains(next)) continue;
+                    var field = layer.GetField(nx / w, ny / h);
+                    if (hero.CurrentField == god.CurrentField && field != god.CurrentField) continue;
+                    int tx = nx % w, ty = ny % h;
+                    // The northern edge collapses the bridge and enters Asgard.
+                    if (field.LandID == GlobalVars.Land_Bifrost && ty == 0) continue;
+                    var tile = field.GetTile(tx, ty);
+                    if (tile.BackBase == PlaceID.pid_Space || tile.ForeBase == PlaceID.pid_Vortex ||
+                        tile.ForeBase == PlaceID.pid_VortexStrange || field.IsTrap(tx, ty) ||
+                        field.FindCreature(tx, ty) != null) continue;
+                    var moves = tile.BackBase == PlaceID.pid_Water ? sailing : walking;
+                    if (!field.IsValidMove(tx, ty, moves)) continue;
+                    incoming[next] = dir;
+                    queue.Enqueue(next);
+                }
+            }
+            var path = new Stack<int>();
+            for (int cell = nearest; cell != start;) {
+                int dir = incoming[cell];
+                path.Push(dir);
+                cell -= Directions.Data[dir].DY * width + Directions.Data[dir].DX;
+            }
+            return path;
+        }
+
+        public static void ReachHeimdall(NWGameSpace game, NWCreature god)
+        {
+            var hero = game.Player;
+            var layer = hero.CurrentField.Layer;
+            var bridge = god.CurrentField;
+            var blocked = new HashSet<int>();
+            var path = new Stack<int>();
+            int start = hero.Turn, launches = 0;
+            for (int i = 0; i < 500 && !game.IsRagnarok; i++) {
+                RequireControl(game);
+                Assert.AreEqual(CreatureState.Alive, god.State);
+                Assert.AreSame(bridge, god.CurrentField);
+                Assert.AreSame(layer, hero.CurrentField.Layer);
+                if (path.Count == 0 || hero.CurrentField == bridge)
+                    path = BridgePath(hero, god, blocked);
+                int turn = hero.Turn;
+                if (path.Count == 0) {
+                    Assert.AreSame(bridge, hero.CurrentField, "No path to Bifrost");
+                    game.DoPlayerAction(CreatureAction.caWait, 0);
+                    game.ProcessGameStep();
+                } else {
+                    var here = hero.CurrentField.GetLayerTileCoords(hero.Location);
+                    int dir = path.Pop();
+                    int x = here.X + Directions.Data[dir].DX, y = here.Y + Directions.Data[dir].DY;
+                    var field = layer.GetField(x / StaticData.FieldWidth, y / StaticData.FieldHeight);
+                    int tx = x % StaticData.FieldWidth, ty = y % StaticData.FieldHeight;
+                    if (!hero.Sail && field.GetTile(tx, ty).BackBase == PlaceID.pid_Water) {
+                        // Choose a clear launch site within the current field.
+                        if (field != hero.CurrentField || field.FindCreature(tx, ty) != null) {
+                            blocked.Add(y * layer.Width + x);
+                            path.Clear();
+                            continue;
+                        }
+                        TravelTests.LaunchShip(game, dir);
+                        launches++;
+                    } else {
+                        game.DoPlayerAction(CreatureAction.caMove, dir);
+                        game.ProcessGameStep();
+                    }
+                    if (hero.CurrentField != field || hero.PosX != tx || hero.PosY != ty) {
+                        blocked.Add(y * layer.Width + x);
+                        path.Clear();
+                    }
+                }
+                RequireSurvival(hero, turn);
+                Assert.AreEqual(turn + 1, hero.Turn);
+            }
+            Assert.AreSame(bridge, hero.CurrentField);
+            Assert.IsFalse(game.BifrostCollapsed);
+            Assert.IsTrue(game.IsRagnarok, "Failed to reach Heimdall");
+            Console.WriteLine("Reached Heimdall in {0} turns with {1} ship launches", hero.Turn - start, launches);
+        }
+
         public static void StepToShop(NWGameSpace game, Building shop, bool askPassage)
         {
             var hero = game.Player;

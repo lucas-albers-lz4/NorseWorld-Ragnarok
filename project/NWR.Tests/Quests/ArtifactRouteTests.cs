@@ -251,6 +251,15 @@ namespace NWR.Tests.Quests
             }
         }
 
+        private static int WishingCharges(Player player)
+        {
+            int charges = 0;
+            for (int i = 0; i < player.Items.Count; i++) {
+                if (player.Items[i].Entry.Sign == "Wand_Wishing") charges += player.Items[i].Bonus;
+            }
+            return charges;
+        }
+
         [Test]
         public void EarnDemonBane_DeliverMjollnir_SailForGjallAndWinAfterTwoDeliveries()
         {
@@ -267,11 +276,7 @@ namespace NWR.Tests.Quests
                 Assert.AreEqual(31, player.Strength);
                 Assert.IsNotNull(player.FindItem("Skidbladnir"));
                 Assert.AreEqual(1150, player.Money);
-                int charges = 0;
-                for (int i = 0; i < player.Items.Count; i++) {
-                    if (player.Items[i].Entry.Sign == "Wand_Wishing") charges += player.Items[i].Bonus;
-                }
-                Assert.AreEqual(2, charges);
+                Assert.AreEqual(2, WishingCharges(player));
                 Assert.AreEqual(QuestItemState.Completed, game.CheckQuestItem(GlobalVars.iid_Mjollnir, GlobalVars.cid_Thor));
                 Act(game, CreatureAction.caMove, Directions.DtZenith);
                 Assert.IsFalse(player.Sail);
@@ -283,11 +288,23 @@ namespace NWR.Tests.Quests
                 Assert.AreEqual(GlobalVars.Land_Bifrost, bridge.LandID);
                 Assert.IsTrue(player.FindItem("Ring_Ashes").InUse);
                 Assert.IsFalse(player.HasAffect(EffectID.eid_Fire));
-                player.TransferTo(heimdall.LayerID, bridge.Coords.X, bridge.Coords.Y,
-                    heimdall.PosX - 1, heimdall.PosY, StaticData.MapArea, true, false);
-                Assert.AreSame(bridge, player.CurrentField);
                 Assert.IsFalse(game.IsRagnarok);
-                Act(game, CreatureAction.caWait, 0);
+                Act(game, CreatureAction.caItemWear, player.FindItem("Ring_Invisibility").UID);
+                Assert.IsNotNull(player.Effects.FindEffectByID(EffectID.eid_Invisibility));
+                for (int remaining = 2; remaining > 0; remaining--) {
+                    // A spent wand can still be the first one in the pack.
+                    Item wand = null;
+                    for (int i = 0; i < player.Items.Count; i++) {
+                        Item item = player.Items[i];
+                        if (item.Entry.Sign == "Wand_Wishing" && item.Bonus > 0) wand = item;
+                    }
+                    Assert.IsNotNull(wand);
+                    QuestAcquisitionTests.Wish(player, wand, "potion of invulnerability", spendTurn: true);
+                    DrinkProtection(game);
+                    Assert.AreEqual(remaining - 1, WishingCharges(player));
+                }
+                FieldPlay.ReachHeimdall(game, heimdall);
+                Assert.AreSame(heimdall, horn.Owner);
                 Assert.AreSame(horn, heimdall.Items.FindByCLSID(id));
                 Assert.IsNull(player.Items.FindByCLSID(id));
                 Assert.IsTrue(game.IsRagnarok);
@@ -297,6 +314,12 @@ namespace NWR.Tests.Quests
                 Assert.AreEqual(QuestItemState.Completed, game.CheckQuestItem(id, GlobalVars.cid_Heimdall));
                 Assert.AreEqual(QuestItemState.Completed, game.CheckQuestItem(GlobalVars.iid_Mjollnir, GlobalVars.cid_Thor));
                 Assert.IsTrue(game.IsRagnarok, "sounding Gjall should survive a fresh reload");
+                heimdall = game.FindCreature(GlobalVars.cid_Heimdall);
+                Assert.IsNull(game.Player.Items.FindByCLSID(id));
+                var delivered = heimdall.Items.FindByCLSID(id);
+                Assert.IsNotNull(delivered);
+                Assert.AreSame(heimdall, delivered.Owner);
+                Assert.AreEqual(0, WishingCharges(game.Player));
                 CombinedDeliveryTests.WaitForVictory(game, "Two deliveries");
             }
         }
