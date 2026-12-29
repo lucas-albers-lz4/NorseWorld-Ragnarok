@@ -1002,9 +1002,10 @@ namespace NWR.Tests.Integration
 
         internal static void ScoutCaves(string hero, string route)
         {
-            bool observeCaptives = route == "discover-odin-no-wish";
+            bool viaRiver = route == "river-odin-no-wish";
+            bool observeCaptives = viaRiver || route == "discover-odin-no-wish";
             bool noWish = route == "scout-odin-no-wish" || observeCaptives;
-            bool provisionEarly = observeCaptives && hero == "Viking";
+            bool provisionEarly = route == "discover-odin-no-wish" && hero == "Viking";
             if (noWish && !provisionEarly) Assert.AreEqual("Alchemist", hero);
             bool temple = route != "scout-caves";
             int start = temple ? ForestRoute(hero, 0, requireXP: false, shop: true) : 0;
@@ -1046,7 +1047,7 @@ namespace NWR.Tests.Integration
             }
             if (route == "discover-odin") OdinRoute.Run(slot, FreeSlots(7), discover: true);
             else if (route == "scout-odin") OdinRoute.Run(slot, FreeSlots(4));
-            else if (noWish) OdinRoute.RunWithoutWishes(slot, FreeSlots(7), observeCaptives);
+            else if (noWish) OdinRoute.RunWithoutWishes(slot, FreeSlots(7), observeCaptives, viaRiver);
             else if (temple) ScoutTemple(slot);
         }
 

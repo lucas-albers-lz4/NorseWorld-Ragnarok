@@ -278,6 +278,27 @@ Bazaar, 18 for Nidavellir and 19 for delivery. The Alchemist keeps
 the pickup and slots listed above. If carrying Speed, drink it within
 four tiles of the known hole instead of on entry to Deep Caves.
 
+For an alternative Alchemist route, run
+
+  python3 dev_info/validate_gameplay.py --compact --river-odin-no-wish "$validation_dir"
+
+After selling the ring this variant looks for normal Phasing in the
+pack. The driver knows internal item signs. If needed, it reads an
+available normal Identification scroll on the potion. Without a
+confirmed dose it tries to buy one. It drinks Speed on entering Deep
+Caves and uses the same observed captive search. After blessing
+Traveling, wait one turn and take a blue Crossroads exit. This timing
+was selected in replays. The exit can also lead to Slaeter Sea, which
+fails this probe. Slot 20 records the river landing. Wear Relocation
+only if the route planner cannot walk to Bifrost. Check each new
+position for a path, with a limit of 350 waits, then remove the ring.
+Slot 21 checks the delivery on reload.
+
+The map-aware walks avoid crossing a field boundary onto a plant.
+Plants refuse passage and the hero can only start melee from the
+same field. While invisible in Deep Caves the driver also avoids an
+adjacent archmage. A blocked corridor can still end the attempt.
+
 The scout still knows the cave gates. In the Temple it remembers any
 visible captive while seeking the current one. A new sighting replaces
 the previous tile. Revisiting an empty tile clears the old sighting.

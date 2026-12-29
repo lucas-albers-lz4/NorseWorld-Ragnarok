@@ -72,6 +72,7 @@ def replay_starts(directory, sources, scenario):
         return 1
     passed = total = 0
     hero_filter = {"scout-odin-no-wish": ("Alchemist",),
+                   "river-odin-no-wish": ("Alchemist",),
                    "discover-odin-no-wish": ("Alchemist", "Viking")}.get(scenario)
     for source in sources:
         source = source.resolve()
@@ -156,6 +157,8 @@ def main():
                        help="track cave loot, recover Gungnir and attempt delivery via the Bazaar")
     group.add_argument("--scout-odin-no-wish", nargs="+", type=Path, metavar="DIR",
                        help="attempt Gungnir delivery on saved Alchemist starts using purchased supplies")
+    group.add_argument("--river-odin-no-wish", nargs="+", type=Path, metavar="DIR",
+                       help="try carried Phasing, early Speed and a blue Crossroads exit on Alchemist starts")
     group.add_argument("--discover-odin-no-wish", nargs="+", type=Path, metavar="DIR",
                        help="attempt a no-wish Alchemist or Viking delivery using observed captives and known cave gates")
     group.add_argument("--discover-odin", nargs="+", type=Path, metavar="DIR",
@@ -166,7 +169,7 @@ def main():
     args = parser.parse_args()
     sources = (args.replay_starts or args.forest_starts or args.shop_forest_starts or
                args.scout_caves or args.scout_temple or args.scout_odin or
-               args.scout_odin_no_wish or args.discover_odin_no_wish or args.discover_odin)
+               args.scout_odin_no_wish or args.river_odin_no_wish or args.discover_odin_no_wish or args.discover_odin)
     if (args.headless_only or args.fixtures or sources) and args.all_heroes:
         parser.error("--all-heroes requires the GUI tests")
     if args.extra_fuzz_seed is not None:
@@ -199,6 +202,8 @@ def main():
             scenario = "scout-odin"
         elif args.scout_odin_no_wish:
             scenario = "scout-odin-no-wish"
+        elif args.river_odin_no_wish:
+            scenario = "river-odin-no-wish"
         elif args.discover_odin_no_wish:
             scenario = "discover-odin-no-wish"
         elif args.discover_odin:

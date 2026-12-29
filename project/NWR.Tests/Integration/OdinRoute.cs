@@ -88,37 +88,46 @@ namespace NWR.Tests.Integration
                     DrinkCarriedPotion(hero.Space, "Potion_Speed", optional: true);
                     saveSpeed = false;
                 }
-                var moves = hero.Movements;
-                int unused;
-                Func<int, int, int, int, bool> canStep = (fromX, fromY, x, y) => {
-                    var f = layer.GetField(x / W, y / H);
-                    int tx = x % W, ty = y % H;
-                    var tile = f.GetTile(tx, ty);
-                    if (tile.BackBase == PlaceID.pid_Space || tile.ForeBase == PlaceID.pid_Vortex ||
-                        tile.ForeBase == PlaceID.pid_VortexStrange || f.IsTrap(tx, ty)) return false;
-                    var npc = (NWCreature)f.FindCreature(tx, ty);
-                    // MoveTo requests passage across an edge, even from enemies.
-                    // Plants never yield. Approach them from their own field.
-                    if (npc != null && (fromX / W != x / W || fromY / H != y / H) &&
-                        npc.Entry.Flags.Contains(CreatureFlags.esPlant)) return false;
-                    // While invisible, try to slip past an adjacent archmage
-                    // instead of spending repeated turns attacking it.
-                    if (npc != null && f == hero.CurrentField && f.LandID == GlobalVars.Land_DeepCaves &&
-                        npc.Entry.Sign == "Archmage" && hero.IsNear(npc.Location) &&
-                        hero.Effects.FindEffectByID(EffectID.eid_Invisibility) != null) return false;
-                    return f.IsValidMove(tx, ty, moves) && (npc == null || hero.IsEnemy(npc) ||
-                        (askPassage && f.LandID == GlobalVars.Land_Village));
-                };
-                int dir = FieldPlay.Search(here, layer.Width, layer.Height, FieldPlay.Order, canStep,
-                    (x, y) => x == goal.X && y == goal.Y ? 0 : -1, out unused);
-                if (dir == Directions.DtNone && fallback != null) {
-                    dir = FieldPlay.Search(here, layer.Width, layer.Height, FieldPlay.Order, canStep, fallback, out unused);
-                    if (dir == Directions.DtPlace) return;
-                }
+                int dir = StepTowards(hero, goal, fallback, askPassage);
+                if (dir == Directions.DtPlace) return;
                 // The Temple guardians can block an entire corridor.
                 if (dir == Directions.DtNone) Assert.Less(step, 150, "No path from " + here + " toward " + goal);
                 Act(hero.Space, dir == Directions.DtNone ? CreatureAction.caWait : CreatureAction.caMove, dir);
             }
+        }
+
+        private static int StepTowards(Player hero, ExtPoint goal, Func<int, int, int> fallback = null,
+            bool askPassage = false)
+        {
+            var layer = hero.CurrentField.Layer;
+            var here = hero.CurrentField.GetLayerTileCoords(hero.Location);
+            var moves = hero.Movements;
+            int unused;
+            Func<int, int, int, int, bool> canStep = (fromX, fromY, x, y) => {
+                var f = layer.GetField(x / W, y / H);
+                int tx = x % W, ty = y % H;
+                var tile = f.GetTile(tx, ty);
+                if (tile.BackBase == PlaceID.pid_Space || tile.ForeBase == PlaceID.pid_Vortex ||
+                    tile.ForeBase == PlaceID.pid_VortexStrange || f.IsTrap(tx, ty)) return false;
+                var npc = (NWCreature)f.FindCreature(tx, ty);
+                // MoveTo requests passage across an edge, even from enemies.
+                // Plants never yield. Approach them from their own field.
+                if (npc != null && (fromX / W != x / W || fromY / H != y / H) &&
+                    npc.Entry.Flags.Contains(CreatureFlags.esPlant)) return false;
+                // While invisible, try to slip past an adjacent archmage
+                // instead of spending repeated turns attacking it.
+                if (npc != null && f == hero.CurrentField && f.LandID == GlobalVars.Land_DeepCaves &&
+                    npc.Entry.Sign == "Archmage" && hero.IsNear(npc.Location) &&
+                    hero.Effects.FindEffectByID(EffectID.eid_Invisibility) != null) return false;
+                return f.IsValidMove(tx, ty, moves) && (npc == null || hero.IsEnemy(npc) ||
+                    (askPassage && f.LandID == GlobalVars.Land_Village));
+            };
+            int dir = FieldPlay.Search(here, layer.Width, layer.Height, FieldPlay.Order, canStep,
+                (x, y) => x == goal.X && y == goal.Y ? 0 : -1, out unused);
+            if (dir == Directions.DtNone && fallback != null) {
+                dir = FieldPlay.Search(here, layer.Width, layer.Height, FieldPlay.Order, canStep, fallback, out unused);
+            }
+            return dir;
         }
 
         private static Item Recover(Player hero, string sign)
@@ -264,7 +273,7 @@ namespace NWR.Tests.Integration
             Console.WriteLine("Sold the soul-trapping ring for {0} on turn {1}", price, hero.Turn);
         }
 
-        private static void ToMidgard(NWGameSpace game, bool useWishes = true)
+        private static void ToMidgard(NWGameSpace game, bool useWishes = true, bool viaRiver = false)
         {
             var hero = game.Player;
             if (useWishes) SellSoulRing(game);
@@ -284,21 +293,28 @@ namespace NWR.Tests.Integration
             }
             FieldPlay.UseScrollOn(game, bless, EffectID.eid_Blessing, travel);
             Assert.AreEqual(ItemState.is_Blessed, travel.State);
+            // Selected timing for the blue disk experiment. It can also
+            // deposit the player in Slaeter Sea instead of the river.
+            if (viaRiver) Act(game, CreatureAction.caWait, 0);
             Act(game, CreatureAction.caItemUse, travel.UID);
             int[] order = { Directions.DtNorth, Directions.DtEast, Directions.DtSouth, Directions.DtWest,
                 Directions.DtNorthWest, Directions.DtNorthEast, Directions.DtSouthWest, Directions.DtSouthEast };
-            FieldPlay.CrossDisks(game, order, tile => tile == PlaceID.pid_cr_k);
-            Assert.AreEqual(GlobalVars.Land_Nidavellir, hero.CurrentField.LandID);
-            Console.WriteLine("Entered Nidavellir at {0} {1} on turn {2}", hero.Field, hero.Location, hero.Turn);
+            FieldPlay.CrossDisks(game, order, tile => viaRiver
+                ? tile == PlaceID.pid_cr_b || tile == PlaceID.pid_cr_ba
+                : tile == PlaceID.pid_cr_k);
+            Assert.AreEqual(viaRiver ? GlobalVars.Land_VidRiver : GlobalVars.Land_Nidavellir,
+                hero.CurrentField.LandID);
+            Console.WriteLine("Entered {0} at {1} {2} on turn {3}", hero.CurrentField.LandEntry.Sign,
+                hero.Field, hero.Location, hero.Turn);
         }
 
-        private static void Relocate(Player hero, int maxX, int maxY)
+        private static void Relocate(Player hero, Func<bool> reachedBank)
         {
             Assert.AreEqual(GlobalVars.Land_VidRiver, hero.CurrentField.LandID);
             var field = hero.CurrentField;
             var ring = hero.FindItem("Ring_Relocation");
             VillageShop.Equip(hero.Space, ring, true);
-            for (int i = 0; hero.PosX > maxX || hero.PosY > maxY; i++) {
+            for (int i = 0; !reachedBank(); i++) {
                 Assert.Less(i, 350, "Relocation limit");
                 Act(hero.Space, CreatureAction.caWait, 0);
             }
@@ -316,13 +332,26 @@ namespace NWR.Tests.Integration
             // bank instead of waiting for its corner. On the second bank
             // aim closer to Bifrost to avoid the long inland detour.
             bool shortOnFood = conserveFood && hero.Satiety < 850;
-            Relocate(hero, shortOnFood ? W / 2 : 7, 2);
+            Relocate(hero, () => hero.PosX <= (shortOnFood ? W / 2 : 7) && hero.PosY <= 2);
             // The long walk to the second crossing can outlast the remaining food.
             EatIfHungry(game, 300);
             Walk(hero, Point(2, 7, 74, 1));
-            Relocate(hero, shortOnFood ? 14 : 24, 3);
+            Relocate(hero, () => hero.PosX <= (shortOnFood ? 14 : 24) && hero.PosY <= 3);
             if (useProtection) DrinkProtection(game);
-            Walk(hero, Point(1, 6, 46, 1));
+            FinishDelivery(game);
+        }
+
+        private static void FinishDelivery(NWGameSpace game, bool viaRiver = false)
+        {
+            var hero = game.Player;
+            var bridge = Point(1, 6, 46, 1);
+            if (viaRiver) {
+                // The blue exit can land on either bank. Only spend turns
+                // on Relocation when there is no walking path to Bifrost.
+                Func<bool> connected = () => StepTowards(hero, bridge) != Directions.DtNone;
+                if (!connected()) Relocate(hero, connected);
+            }
+            Walk(hero, bridge);
             CheckSpear(game, false);
             int crossing = hero.Turn;
             Act(game, CreatureAction.caMove, Directions.DtNorth);
@@ -509,15 +538,32 @@ namespace NWR.Tests.Integration
             }
         }
 
-        internal static void RunWithoutWishes(int start, int first, bool observeCaptives)
+        private static bool TryIdentifyCarriedPhasing(NWGameSpace game)
+        {
+            var hero = game.Player;
+            var potion = hero.FindItem("Potion_Phasing");
+            if (potion == null || potion.State != ItemState.is_Normal) return false;
+            if (!potion.Identified) {
+                var scroll = hero.FindItem("Scroll_Identification");
+                if (scroll == null || scroll.State != ItemState.is_Normal) return false;
+                FieldPlay.UseScrollOn(game, scroll, EffectID.eid_Identify, potion);
+                Assert.IsTrue(potion.Identified);
+                Assert.IsNotNull(hero.Memory.Find("Potion_Phasing"));
+            }
+            Console.WriteLine("Carried {0} confirmed on turn {1}", potion.GetName(false), hero.Turn);
+            return true;
+        }
+
+        internal static void RunWithoutWishes(int start, int first, bool observeCaptives, bool viaRiver = false)
         {
             ReplayWithoutWishes(start, first, "Village cloak", BuyVillageCloak);
             ReplayWithoutWishes(first, first + 1, "Village Phasing", game => {
                 if (game.Player.FindItem("Ring_SoulTrapping") != null) SellSoulRing(game);
+                if (viaRiver && TryIdentifyCarriedPhasing(game)) return;
                 VillageShop.Pay(game.Player, VillageShop.FindSupply(game, "Potion_Phasing", 475));
             });
             ReplayWithoutWishes(first + 1, first + 2, "Temple entrance", game =>
-                ReachTempleWithSupplies(game, saveSpeed: observeCaptives));
+                ReachTempleWithSupplies(game, saveSpeed: observeCaptives && !viaRiver));
             ReplayWithoutWishes(first + 2, first + 4, "Bazaar", game => {
                 CaveScout.RetrieveSpear(game, climbBack: false, observeCaptives: observeCaptives);
                 CheckSpear(game, false);
@@ -526,9 +572,10 @@ namespace NWR.Tests.Integration
             }, QuestItemState.Founded);
             ReplayWithoutWishes(first + 4, first + 6, "Odin delivery", game => {
                 if (observeCaptives) EatIfHungry(game, 650);
-                ToMidgard(game, useWishes: false);
+                ToMidgard(game, useWishes: false, viaRiver: viaRiver);
                 game.SaveGame(first + 5);
-                Deliver(game, useProtection: false, conserveFood: observeCaptives);
+                if (viaRiver) FinishDelivery(game, viaRiver: true);
+                else Deliver(game, useProtection: false, conserveFood: observeCaptives);
             }, QuestItemState.Completed);
         }
 
