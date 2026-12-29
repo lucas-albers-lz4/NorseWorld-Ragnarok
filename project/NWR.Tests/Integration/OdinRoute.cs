@@ -14,9 +14,9 @@ using static NWR.Tests.Quests.QuestAcquisitionTests;
 
 namespace NWR.Tests.Integration
 {
-    // Opt-in route for generated starts with a charged cave wand. Knows the map,
-    // traps, stock and monster inventories on the original route. Discovery
-    // skips Locate and Gate in the caves. No gifts, forced kills or transfers.
+    // Opt-in delivery routes for generated starts. The original route knows
+    // maps, traps, stock and monster inventories. Discovery skips Locate and Gate
+    // in the caves. The Alchemist route buys Phasing and wears a GreyCloak.
     internal static class OdinRoute
     {
         private const int W = StaticData.FieldWidth, H = StaticData.FieldHeight;
@@ -58,19 +58,21 @@ namespace NWR.Tests.Integration
             return goal;
         }
 
-        private static ExtPoint Gate(Player hero, int type)
+        private static ExtPoint Gate(Player hero, int type, int? targetLayer = null)
         {
             var layer = hero.CurrentField.Layer;
             for (int x = 0; x < layer.Width; x++)
                 for (int y = 0; y < layer.Height; y++) {
                     var field = layer.GetField(x / W, y / H);
-                    if (field.GetTile(x % W, y % H).ForeBase == type && field.FindGate(x % W, y % H) != null)
-                        return new ExtPoint(x, y);
+                    if (field.GetTile(x % W, y % H).ForeBase != type) continue;
+                    var gate = field.FindGate(x % W, y % H);
+                    if (gate != null && (!targetLayer.HasValue || gate.TargetLayer == targetLayer.Value)) return new ExtPoint(x, y);
                 }
             throw new InvalidOperationException("Missing gate " + type);
         }
 
-        private static void Walk(Player hero, ExtPoint goal, string loot = null, bool protect = false)
+        private static void Walk(Player hero, ExtPoint goal, string loot = null, bool protect = false,
+            Func<int, int, int> fallback = null)
         {
             var layer = hero.CurrentField.Layer;
             for (int step = 0; step <= 600; step++) {
@@ -78,12 +80,12 @@ namespace NWR.Tests.Integration
                 if (loot != null) goal = Locate(hero, loot);
                 var here = hero.CurrentField.GetLayerTileCoords(hero.Location);
                 if (here.Equals(goal)) return;
-                Assert.Less(step, 600, "Walk limit toward " + goal);
+                Assert.Less(step, 600, "Walk limit from " + here + " toward " + goal + " on turn " + hero.Turn);
                 // Save protection for the exposed corridor beyond the arrival room.
                 if (protect && step == 8) DrinkProtection(hero.Space);
                 var moves = hero.Movements;
                 int unused;
-                int dir = FieldPlay.Search(here, layer.Width, layer.Height, FieldPlay.Order, (x, y) => {
+                Func<int, int, bool> passable = (x, y) => {
                     var f = layer.GetField(x / W, y / H);
                     int tx = x % W, ty = y % H;
                     var tile = f.GetTile(tx, ty);
@@ -91,9 +93,15 @@ namespace NWR.Tests.Integration
                         tile.ForeBase == PlaceID.pid_VortexStrange || f.IsTrap(tx, ty)) return false;
                     var npc = (NWCreature)f.FindCreature(tx, ty);
                     return f.IsValidMove(tx, ty, moves) && (npc == null || hero.IsEnemy(npc));
-                }, (x, y) => x == goal.X && y == goal.Y ? 0 : -1, out unused);
+                };
+                int dir = FieldPlay.Search(here, layer.Width, layer.Height, FieldPlay.Order, passable,
+                    (x, y) => x == goal.X && y == goal.Y ? 0 : -1, out unused);
+                if (dir == Directions.DtNone && fallback != null) {
+                    dir = FieldPlay.Search(here, layer.Width, layer.Height, FieldPlay.Order, passable, fallback, out unused);
+                    if (dir == Directions.DtPlace) return;
+                }
                 // The Temple guardians can block an entire corridor.
-                if (dir == Directions.DtNone) Assert.Less(step, 150, "No path toward " + goal);
+                if (dir == Directions.DtNone) Assert.Less(step, 150, "No path from " + here + " toward " + goal);
                 Act(hero.Space, dir == Directions.DtNone ? CreatureAction.caWait : CreatureAction.caMove, dir);
             }
         }
@@ -143,11 +151,12 @@ namespace NWR.Tests.Integration
             CaveScout.RetrieveSpear(game, climbBack: false);
         }
 
-        private static void ToBazaar(NWGameSpace game)
+        private static void ToBazaar(NWGameSpace game, bool useWishes = true)
         {
             var hero = game.Player;
             if (hero.Effects.FindEffectByID(EffectID.eid_Fever) != null) {
                 if (hero.FindItem("Potion_Curing") == null) {
+                    Assert.IsTrue(useWishes, "No carried cure for fever before leaving the Temple");
                     var wand = hero.FindItem("Wand_Wishing");
                     Assert.IsNotNull(wand, "Lost the wand before replacing the cure");
                     Assert.Greater(wand.Bonus, 0, "No wish left to replace the cure");
@@ -200,33 +209,44 @@ namespace NWR.Tests.Integration
             throw new InvalidOperationException("Shop lacks " + sign);
         }
 
-        private static void ToMidgard(NWGameSpace game)
+        private static void SellSoulRing(NWGameSpace game)
         {
             var hero = game.Player;
             // Selling the starting ring gives up the Thokk route with that ring.
             var ring = hero.FindItem("Ring_SoulTrapping");
+            Assert.IsNotNull(ring, "Lost the starting soul-trapping ring");
             if (ring.InUse) VillageShop.Equip(game, ring, false);
             var field = hero.CurrentField;
             var seller = (NWCreature)field.FindBuilding(hero.PosX, hero.PosY).Holder;
             Assert.IsTrue(ring.Ware && seller.CanBuy(ring, hero));
+            int quantity = CountItems(hero, ring.Entry.Sign) - ring.Count;
             int price = ring.GetTradePrice(seller, hero), purse = hero.Money, till = seller.Money;
             seller.Buy(ring, hero, true);
             Assert.AreSame(field, ring.Owner);
             Assert.AreEqual(purse + price, hero.Money);
             Assert.AreEqual(till - price, seller.Money);
+            Assert.AreEqual(quantity, CountItems(hero, ring.Entry.Sign));
             Console.WriteLine("Sold the soul-trapping ring for {0} on turn {1}", price, hero.Turn);
+        }
+
+        private static void ToMidgard(NWGameSpace game, bool useWishes = true)
+        {
+            var hero = game.Player;
+            if (useWishes) SellSoulRing(game);
             var ashes = Buy(hero, "Ring_Ashes");
             Buy(hero, "Ring_Relocation");
             VillageShop.Equip(game, ashes, true);
             Walk(hero, Point(2, 2, 8, 11));
             var travel = Buy(hero, "Scroll_Traveling");
             var bless = Buy(hero, "Scroll_Blessing");
-            var recharge = Buy(hero, "Scroll_Recharging");
-            var wand = hero.FindItem("Wand_Wishing");
-            int charges = wand.Bonus;
-            FieldPlay.UseScrollOn(game, recharge, EffectID.eid_Recharging, wand);
-            Assert.AreEqual(charges + 1, wand.Bonus);
-            Wish(hero, wand, "potion of invulnerability", true);
+            if (useWishes) {
+                var recharge = Buy(hero, "Scroll_Recharging");
+                var wand = hero.FindItem("Wand_Wishing");
+                int charges = wand.Bonus;
+                FieldPlay.UseScrollOn(game, recharge, EffectID.eid_Recharging, wand);
+                Assert.AreEqual(charges + 1, wand.Bonus);
+                Wish(hero, wand, "potion of invulnerability", true);
+            }
             FieldPlay.UseScrollOn(game, bless, EffectID.eid_Blessing, travel);
             Assert.AreEqual(ItemState.is_Blessed, travel.State);
             Act(game, CreatureAction.caItemUse, travel.UID);
@@ -239,6 +259,8 @@ namespace NWR.Tests.Integration
 
         private static void Relocate(Player hero, int maxX, int maxY)
         {
+            Assert.AreEqual(GlobalVars.Land_VidRiver, hero.CurrentField.LandID);
+            var field = hero.CurrentField;
             var ring = hero.FindItem("Ring_Relocation");
             VillageShop.Equip(hero.Space, ring, true);
             for (int i = 0; hero.PosX > maxX || hero.PosY > maxY; i++) {
@@ -246,16 +268,18 @@ namespace NWR.Tests.Integration
                 Act(hero.Space, CreatureAction.caWait, 0);
             }
             VillageShop.Equip(hero.Space, ring, false);
+            Assert.AreSame(field, hero.CurrentField);
+            Console.WriteLine("Relocated to {0} {1} on turn {2}", hero.Field, hero.Location, hero.Turn);
         }
 
-        private static void Deliver(NWGameSpace game)
+        private static void Deliver(NWGameSpace game, bool useProtection = true)
         {
             var hero = game.Player;
             Walk(hero, Point(3, 7, 42, 1));
             Relocate(hero, 7, 2);
             Walk(hero, Point(2, 7, 74, 1));
             Relocate(hero, 24, 3);
-            DrinkProtection(game);
+            if (useProtection) DrinkProtection(game);
             Walk(hero, Point(1, 6, 46, 1));
             CheckSpear(game, false);
             int crossing = hero.Turn;
@@ -324,10 +348,131 @@ namespace NWR.Tests.Integration
             }
         }
 
+        private static void DrinkCarriedPotion(NWGameSpace game, string sign, bool optional = false)
+        {
+            var hero = game.Player;
+            var potion = hero.FindItem(sign);
+            if (optional && potion == null) return;
+            Assert.IsNotNull(potion, "Missing carried " + sign);
+            int doses = CountItems(hero, sign), vials = CountItems(hero, "Vial");
+            Act(game, CreatureAction.caItemUse, potion.UID);
+            Assert.AreEqual(doses - 1, CountItems(hero, sign));
+            Assert.AreEqual(vials + 1, CountItems(hero, "Vial"));
+            Console.WriteLine("Drank {0} on turn {1}, HP {2}", sign, hero.Turn, hero.HPCur);
+        }
+
+        private static void RequireCloak(Player hero)
+        {
+            var cloak = hero.FindItem("GreyCloak");
+            Assert.IsNotNull(cloak, "Lost the purchased GreyCloak");
+            Assert.IsTrue(cloak.InUse);
+            Assert.IsNotNull(hero.Effects.FindEffectByID(EffectID.eid_Invisibility));
+        }
+
+        private static void BuyVillageCloak(NWGameSpace game)
+        {
+            var hero = game.Player;
+            Walk(hero, Gate(hero, PlaceID.pid_StairsUp, GlobalVars.Layer_Midgard));
+            Act(game, CreatureAction.caMove, Directions.DtZenith);
+            Assert.AreEqual(GlobalVars.Layer_Midgard, hero.LayerID);
+            // Approach the shops before waiting for stock. A generated
+            // building can obstruct the usual square.
+            var village = game.GetField(hero.LayerID, 2, 2);
+            var square = village.FindVillage().Area;
+            Walk(hero, Point(2, 2, 35, 9), fallback: (x, y) =>
+                x / W == village.Coords.X && y / H == village.Coords.Y &&
+                square.Contains(x % W, y % H) && village.FindBuilding(x % W, y % H) == null ? 0 : -1);
+            var cloak = VillageShop.BuySupply(game, "GreyCloak", 180);
+            VillageShop.Equip(game, cloak, true);
+            RequireCloak(hero);
+        }
+
+        private static void ReachTempleWithSupplies(NWGameSpace game)
+        {
+            var hero = game.Player;
+            RequireCloak(hero);
+            Assert.Greater(CountItems(hero, "Potion_Phasing"), 0);
+            // The first cave trip can leave low HP and fever. Heal before the walk.
+            DrinkCarriedPotion(game, "Potion_Curing");
+            DrinkCarriedPotion(game, "Potion_Constitution", optional: true);
+            Walk(hero, Gate(hero, PlaceID.pid_StairsDown, GlobalVars.Layer_Svartalfheim1));
+            Act(game, CreatureAction.caMove, Directions.DtNadir);
+            Assert.AreEqual(GlobalVars.Land_Caves, hero.CurrentField.LandID);
+            Walk(hero, Gate(hero, PlaceID.pid_StairsDown, GlobalVars.Layer_Svartalfheim2));
+            Act(game, CreatureAction.caMove, Directions.DtNadir);
+            Assert.AreEqual(GlobalVars.Land_DeepCaves, hero.CurrentField.LandID);
+            DrinkCarriedPotion(game, "Potion_Speed");
+            Walk(hero, Gate(hero, PlaceID.pid_HoleDown, GlobalVars.Layer_Svartalfheim3));
+            Act(game, CreatureAction.caMove, Directions.DtNadir);
+            Assert.AreEqual(GlobalVars.Land_Temple, hero.CurrentField.LandID);
+        }
+
+        private static void ReplayWithoutWishes(int start, int end, string leg, Action<NWGameSpace> play,
+            QuestItemState stage = QuestItemState.None)
+        {
+            Action<NWGameSpace> check = game => {
+                var hero = game.Player;
+                Assert.AreEqual(CreatureState.Alive, hero.State);
+                Assert.AreSame(hero, hero.CurrentField.FindCreature(hero.PosX, hero.PosY));
+                Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Invulnerable));
+                RequireCloak(hero);
+                if (stage == QuestItemState.None)
+                    Assert.AreEqual(stage, game.CheckQuestItem(GlobalVars.iid_Gungnir, GlobalVars.cid_Odin));
+                else
+                    CheckSpear(game, stage == QuestItemState.Completed);
+            };
+
+            Console.WriteLine("Starting {0} from slot {1}", leg, start);
+            string snapshot;
+            int satiety;
+            using (new SeededEngine(69))
+            using (var game = TravelTests.Load(start)) {
+                play(game);
+                check(game);
+                snapshot = PlayerSnapshot.Describe(game.Player);
+                satiety = game.Player.Satiety;
+                game.SaveGame(end);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+
+            using (new SeededEngine(69))
+            using (var game = TravelTests.Load(end)) {
+                var hero = game.Player;
+                check(game);
+                Assert.AreEqual(snapshot, PlayerSnapshot.Describe(hero));
+                Assert.AreEqual(satiety, hero.Satiety);
+                Console.WriteLine("{0} reloaded slot {1}, {2} {3} {4}, turn {5}, HP {6}, satiety {7}, purse {8}, Gungnir {9}",
+                    leg, end, hero.CurrentField.LandEntry.Sign, hero.Field, hero.Location, hero.Turn,
+                    hero.HPCur, hero.Satiety, hero.Money, stage);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        internal static void RunWithoutWishes(int pickup, int first)
+        {
+            ReplayWithoutWishes(pickup, first, "Village cloak", BuyVillageCloak);
+            ReplayWithoutWishes(first, first + 1, "Village Phasing", game => {
+                SellSoulRing(game);
+                VillageShop.BuySupply(game, "Potion_Phasing", 475);
+            });
+            ReplayWithoutWishes(first + 1, first + 2, "Temple entrance", ReachTempleWithSupplies);
+            ReplayWithoutWishes(first + 2, first + 4, "Bazaar", game => {
+                CaveScout.RetrieveSpear(game, climbBack: false, observeCaptives: false);
+                CheckSpear(game, false);
+                game.SaveGame(first + 3);
+                ToBazaar(game, useWishes: false);
+            }, QuestItemState.Founded);
+            ReplayWithoutWishes(first + 4, first + 6, "Odin delivery", game => {
+                ToMidgard(game, useWishes: false);
+                game.SaveGame(first + 5);
+                Deliver(game, useProtection: false);
+            }, QuestItemState.Completed);
+        }
+
         internal static void Run(int pickup, int first, bool discover = false)
         {
             Replay(pickup, first, game => ToTemple(game, discover ? first + 4 : 0));
-            Replay(first, first + 1, ToBazaar);
+            Replay(first, first + 1, game => ToBazaar(game));
             Replay(first + 1, first + 3, game => {
                 ToMidgard(game);
                 // Keep the same random stream from the Bazaar to the delivery.

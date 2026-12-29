@@ -59,7 +59,8 @@ namespace NWR.Tests
                 return 0;
             }
             if (args.Length == 2 && (args[0] == "scout-caves" || args[0] == "scout-temple" ||
-                                     args[0] == "scout-odin" || args[0] == "discover-odin")) {
+                                     args[0] == "scout-odin" || args[0] == "discover-odin" ||
+                                     args[0] == "scout-odin-no-wish")) {
                 try {
                     TravelTests.ScoutCaves(args[1], args[0]);
                     return 0;

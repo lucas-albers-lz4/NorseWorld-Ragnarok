@@ -242,6 +242,25 @@ due east. The normal potion lasts 11 to 35 ticks. A blocked crossing or
 bad protection timing can still end a run. Full map knowledge resumes
 inside the Bazaar.
 
+To try the Alchemist supply route without wishes or Invulnerability, run
+
+  python3 dev_info/validate_gameplay.py --compact --scout-odin-no-wish "$validation_dir"
+
+This selects Alchemists from the supplied directories. Start with the
+paid armor, Oldman, DemonBane and a real cave pickup. Walk back to the
+village, buy and equip a GreyCloak, sell the starting soul ring and buy
+Phasing. Drink carried Curing, Constitution if available and Speed on
+the way to the Temple. The driver uses known gates and captive paths,
+scripts sacrifices and stock identification, then explores east for a
+one-potion crossing. Pay for Ashes, Relocation, Traveling and Blessing.
+It uses the same black disk and Vid River route. World generation,
+available stock and enemy actions can prevent completion.
+
+Typical slots 15, 16, 17, 19 and 21 reload after the cloak, Phasing,
+Temple entrance, Bazaar arrival and delivery. Each leg starts with
+seed 69. Slots 18 and 20 record Gungnir pickup and Nidavellir without
+restarting. The sale forfeits the starting ring for Thokk.
+
 For the same journey without tracking hidden cave wands or gates, run
 
   python3 dev_info/validate_gameplay.py --compact --discover-odin "$validation_dir"

@@ -71,6 +71,7 @@ def replay_starts(directory, sources, scenario):
     if not run("build", ["./dev_info/run-tests.sh", "--build-only"], directory, game):
         return 1
     passed = total = 0
+    hero_filter = "Alchemist" if scenario == "scout-odin-no-wish" else None
     for source in sources:
         source = source.resolve()
         starts = ([source / "player-0.json"] if (source / "player-0.json").is_file()
@@ -79,6 +80,16 @@ def replay_starts(directory, sources, scenario):
             print(f"No turn-zero sessions in {source}", file=sys.stderr)
             return 1
         for metadata in starts:
+            try:
+                hero = json.loads(metadata.read_text())["class"]
+                if hero not in HEROES:
+                    raise ValueError(f"Unknown hero {hero!r}")
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                print(f"FAIL {metadata}: {exc}", file=sys.stderr)
+                total += 1
+                continue
+            if hero_filter and hero != hero_filter:
+                continue
             total += 1
             case = directory / f"start-{total:03d}"
             case.mkdir()
@@ -86,9 +97,6 @@ def replay_starts(directory, sources, scenario):
             saves = game / "save"
             saves.mkdir()
             try:
-                hero = json.loads(metadata.read_text())["class"]
-                if hero not in HEROES:
-                    raise ValueError(f"Unknown hero {hero!r}")
                 for ext in PARTS:
                     shutil.copyfile(metadata.parent / "game/save" / f"rgame_0.{ext}", saves / f"rgame_0.{ext}")
                 passed += run(hero, ["mono", "NWR.Tests.exe", scenario, hero], case, game)
@@ -98,6 +106,9 @@ def replay_starts(directory, sources, scenario):
                 saves.rename(case / "save")
                 if (game / "harness.log").exists():
                     (game / "harness.log").rename(case / "harness.log")
+    if not total:
+        print(f"No {hero_filter} turn-zero sessions in the supplied directories", file=sys.stderr)
+        return 1
     print(f"{passed}/{total} starts passed. Checkpoints and logs in {directory}")
     return int(passed != total)
 
@@ -142,6 +153,8 @@ def main():
                        help="buy armor, earn DemonBane and scout for Gungnir and a way back to Deep Caves")
     group.add_argument("--scout-odin", nargs="+", type=Path, metavar="DIR",
                        help="track cave loot, recover Gungnir and attempt delivery via the Bazaar")
+    group.add_argument("--scout-odin-no-wish", nargs="+", type=Path, metavar="DIR",
+                       help="attempt Gungnir delivery on saved Alchemist starts using purchased supplies")
     group.add_argument("--discover-odin", nargs="+", type=Path, metavar="DIR",
                        help="try unknown wands and explore for both cave gates before delivering via the Bazaar")
     group.add_argument("--gui-only", action="store_true")
@@ -149,7 +162,8 @@ def main():
     group.add_argument("--fixtures", nargs="+", metavar="CLASS", help="run only named Tier B classes, without Java or SDL")
     args = parser.parse_args()
     sources = (args.replay_starts or args.forest_starts or args.shop_forest_starts or
-               args.scout_caves or args.scout_temple or args.scout_odin or args.discover_odin)
+               args.scout_caves or args.scout_temple or args.scout_odin or
+               args.scout_odin_no_wish or args.discover_odin)
     if (args.headless_only or args.fixtures or sources) and args.all_heroes:
         parser.error("--all-heroes requires the GUI tests")
     if args.extra_fuzz_seed is not None:
@@ -180,6 +194,8 @@ def main():
             scenario = "scout-temple"
         elif args.scout_odin:
             scenario = "scout-odin"
+        elif args.scout_odin_no_wish:
+            scenario = "scout-odin-no-wish"
         elif args.discover_odin:
             scenario = "discover-odin"
         status = replay_starts(directory, sources, scenario)

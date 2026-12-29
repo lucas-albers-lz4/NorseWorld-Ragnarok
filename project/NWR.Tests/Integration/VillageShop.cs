@@ -26,12 +26,12 @@ namespace NWR.Tests.Integration
         // Building.Refresh can change stock and the till while walking. Reconsider
         // the destination each turn. InventoryWindow offers the entire shop floor.
         private static Item FindStock(NWGameSpace game, string goal, Func<Item, int> score,
-            int reserve = 0, bool optional = false)
+            int reserve = 0, bool optional = false, int limit = 180)
         {
             var hero = game.Player;
             var village = hero.CurrentField;
             Assert.AreEqual(GlobalVars.Land_Village, village.LandID);
-            for (int turn = 0; turn <= 180; turn++) {
+            for (int turn = 0; turn <= limit; turn++) {
                 FieldPlay.RequireControl(game);
                 Assert.AreSame(village, hero.CurrentField);
                 int best = 0, cost = int.MaxValue;
@@ -53,11 +53,18 @@ namespace NWR.Tests.Integration
                 }
                 if (choice != null && destination.Area.Contains(hero.PosX, hero.PosY)) return choice;
                 if (optional && choice == null) return null;
-                if (turn == 180) break;
+                if (turn == limit) break;
                 // Stock can disappear en route. Wait outside for the next refresh.
                 FieldPlay.StepToShop(game, destination, turn > 40);
             }
-            throw new InvalidOperationException("Could not reach affordable " + goal + " within 180 actions");
+            throw new InvalidOperationException("Could not reach affordable " + goal + " within " + limit + " actions");
+        }
+
+        internal static Item BuySupply(NWGameSpace game, string sign, int limit)
+        {
+            var item = FindStock(game, sign, stock => stock.Entry.Sign == sign ? 1 : 0, limit: limit);
+            Pay(game.Player, item);
+            return item;
         }
 
         internal static void Pay(Player hero, Item item)

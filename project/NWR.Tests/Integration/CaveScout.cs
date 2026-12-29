@@ -277,7 +277,7 @@ namespace NWR.Tests.Integration
             }
         }
 
-        internal static void RetrieveSpear(NWGameSpace game, bool climbBack = true)
+        internal static void RetrieveSpear(NWGameSpace game, bool climbBack = true, bool observeCaptives = true)
         {
             var player = game.Player;
             var temple = player.CurrentField;
@@ -288,10 +288,12 @@ namespace NWR.Tests.Integration
             int[] captives = { GlobalVars.cid_Ketill, GlobalVars.cid_Agnar, GlobalVars.cid_Haddingr };
             int[] choices = { RS.rs_Ketill_DrownHim, RS.rs_Agnar_KickOutStump, RS.rs_Haddingr_TwistSpear };
             for (int i = 0; i < captives.Length; i++) {
-                scout.captive = captives[i];
-                Array.Clear(scout.goal, 0, scout.goal.Length);
-                scout.Explore(game, 400);
-                Assert.IsTrue(scout.besideCaptive);
+                if (observeCaptives) {
+                    scout.captive = captives[i];
+                    Array.Clear(scout.goal, 0, scout.goal.Length);
+                    scout.Explore(game, 400);
+                    Assert.IsTrue(scout.besideCaptive);
+                }
                 SacrificeRouteTests.Resolve(game, captives[i], choices[i], i == 2);
             }
             Assert.AreEqual(QuestItemState.None, game.CheckQuestItem(GlobalVars.iid_Gungnir, GlobalVars.cid_Odin));
