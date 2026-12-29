@@ -7,6 +7,8 @@ using NWR.Game.Types;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
 using ZRLib.Core;
+using ZRLib.Map;
+using static NWR.Tests.Quests.QuestAcquisitionTests;
 
 namespace NWR.Tests.Effects
 {
@@ -96,6 +98,91 @@ namespace NWR.Tests.Effects
             }
         }
 
+        // SPELL-06 / #91. The map uses the base field of view, while
+        // IsAvailable uses the shorter Survey in a dark field.
+        private static void CheckGuardianSight(NWGameSpace game, string stage)
+        {
+            var hero = game.Player;
+            var temple = hero.CurrentField;
+            Assert.AreEqual(GlobalVars.Land_Temple, temple.LandID);
+            Assert.IsTrue(temple.Dark);
+            Assert.AreEqual(new BSLib.ExtPoint(14, 15), hero.Location);
+            Assert.AreEqual(2, hero.Survey, stage);
+            foreach (int distance in new[] { 2, 4, 6 }) {
+                int y = hero.PosY - distance;
+                string label = stage + ", distance " + distance;
+                var guard = (NWCreature)temple.FindCreature(14, y);
+                Assert.IsNotNull(guard, label);
+                Assert.AreEqual("Guardian", guard.Entry.Sign, label);
+                Assert.IsTrue(temple.LineOfSight(14, 15, 14, y), label);
+                Assert.AreEqual(distance == 2, hero.IsAvailable(guard, true), label);
+                var tile = temple.GetTile(14, y);
+                Assert.AreEqual(distance <= 4, tile.HasState(BaseTile.TS_SEEN), label);
+                Assert.AreEqual(distance <= 4, game.IsCreatureVisible(guard, tile), label);
+            }
+        }
+
+        [Test]
+        public void Infravision_TempleAmuletAndSpellLeaveGuardianSightUnchanged()
+        {
+            string root = AppDomain.CurrentDomain.BaseDirectory;
+            SaveLoadScenarios.CopyFixtureToSlot(root, "slot8", Slot);
+            using (new SeededEngine(91))
+            using (var game = TravelTests.Load()) {
+                var hero = game.Player;
+                var temple = game.GetField(GlobalVars.Layer_Svartalfheim3, 1, 2);
+                // Clear a lane through two original Guardians and move a third
+                // beyond sight. Keep all three still during the comparison.
+                for (int y = 9; y <= 15; y++) {
+                    temple.GetTile(14, y).Background = PlaceID.pid_Floor;
+                    temple.GetTile(14, y).Foreground = PlaceID.pid_Undefined;
+                }
+                Assert.IsNull(temple.FindCreature(14, 9));
+                var far = (NWCreature)temple.FindCreature(8, 10);
+                far.TransferTo(temple.Layer.EntryID, 1, 2, 14, 9, StaticData.MapArea, true, false);
+                foreach (int y in new[] { 9, 11, 13 }) {
+                    var guard = (NWCreature)temple.FindCreature(14, y);
+                    guard.SpeedMod = -guard.Speed;
+                    guard.Stamina = 0;
+                }
+                Assert.AreEqual(PlaceID.pid_HoleUp, temple.GetTile(13, 10).ForeBase);
+                hero.TransferTo(temple.Layer.EntryID, 1, 2, 13, 10, StaticData.MapArea, true, false);
+                var amulet = CollectAt(hero, "Amulet_Infravision", 13, 10);
+                hero.TransferTo(hero.LayerID, 1, 2, 14, 15, StaticData.MapArea, true, false);
+
+                // Wait after each action to refresh the circular field of view.
+                Act(game, CreatureAction.caWait, 0);
+                CheckGuardianSight(game, "in pack");
+                Act(game, CreatureAction.caItemWear, amulet.UID);
+                Assert.AreSame(amulet, hero.GetItemByEquipmentKind(BodypartType.bp_Neck));
+                Act(game, CreatureAction.caWait, 0);
+                CheckGuardianSight(game, "worn");
+                Act(game, CreatureAction.caItemRemove, amulet.UID);
+                Assert.IsNull(hero.GetItemByEquipmentKind(BodypartType.bp_Neck));
+                Act(game, CreatureAction.caWait, 0);
+                CheckGuardianSight(game, "removed");
+                hero.SetSkill(SkillID.Sk_Spellcasting, 4);
+                hero.MPMax = hero.MPCur = 12;
+                Act(game, CreatureAction.caSpellUse, (int)EffectID.eid_Infravision);
+                Assert.AreEqual(0, hero.MPCur);
+                CheckGuardianSight(game, "cast");
+                Act(game, CreatureAction.caWait, 0);
+                CheckGuardianSight(game, "after wait");
+                game.SaveGame(Slot);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+            using (var loaded = HarnessBootstrap.Init(root)) {
+                // Match WaitTurn's view on arrival, before any Guardian can move.
+                Host.CircularFOV = true;
+                loaded.LoadGame(Slot);
+                Assert.AreEqual(0, loaded.Player.MPCur);
+                Assert.IsNotNull(loaded.Player.FindItem("Amulet_Infravision"));
+                Assert.IsNull(loaded.Player.GetItemByEquipmentKind(BodypartType.bp_Neck));
+                CheckGuardianSight(loaded, "reload");
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
         [Test]
         public void SixSpells_RejectShortManaAndSpendExactCostEvenOnCancellation()
         {
@@ -151,11 +238,12 @@ namespace NWR.Tests.Effects
         private static void CheckDrawLife(string gear)
         {
             NWCreature guard = null;
-            int hp = 0, guardHP = 0;
+            int hp = 0, maxHP = 0, guardHP = 0;
             Cast(EffectID.eid_DrawLife, 9, 11, hero => {
                 Host.AnswerCreatureTarget(guard);
                 CollectionAssert.Contains(Host.Messages, BaseLocale.GetStr(RS.rs_TouchNowDrawsEnergy));
                 Assert.AreEqual(hp, hero.HPCur, gear);
+                Assert.AreEqual(maxHP, hero.HPMax_Renamed, gear);
                 Assert.AreEqual(guardHP, guard.HPCur, gear);
 
                 // Probe contact separately, before a world tick can heal the caster.
@@ -165,6 +253,7 @@ namespace NWR.Tests.Effects
                 Assert.IsTrue(hero.AttackTo(AttackKind.Melee, guard, null, null), gear);
                 Assert.Less(guard.HPCur, guardHP, gear);
                 Assert.AreEqual(hp, hero.HPCur, gear);
+                Assert.AreEqual(maxHP, hero.HPMax_Renamed, gear);
             }, EffectParams.ep_Creature, hero => {
                 Assert.AreEqual("Mace", hero.PrimaryWeapon.Entry.Sign);
                 if (gear != "Mace") {
@@ -180,9 +269,71 @@ namespace NWR.Tests.Effects
                     Assert.IsNull(hero.GetItemByEquipmentKind(BodypartType.bp_Hands));
                 }
                 guard = TestWorld.PlaceCreatureNearPlayer(GlobalVars.nwrGame, GlobalVars.cid_Guardsman);
-                hp = hero.HPCur = hero.HPMax_Renamed - 5;
+                maxHP = hero.HPMax_Renamed;
+                hp = hero.HPCur = maxHP - 5;
                 Assert.IsTrue(guard.IsNear(hero.Location));
                 guardHP = guard.HPCur = guard.HPMax = 100;
+            });
+        }
+
+        // The English message specifically mentions physical attacks. Use the
+        // same attack roll on either side of the cast, before a world tick.
+        [Test]
+        public void Reflect_MeleeStillHitsCasterAndLeavesAttackerUnharmed()
+        {
+            NWCreature rat = null;
+            Cast(EffectID.eid_Reflect, 5, 11, hero => {
+                CollectionAssert.Contains(Host.Messages, BaseLocale.GetStr(RS.rs_YouNowReflect));
+                CheckRatHit(rat, hero);
+            }, prepare: hero => {
+                rat = TestWorld.PlaceCreatureNearPlayer(hero.Space, hero.Space.FindDataEntry("Rat").GUID);
+                rat.DBMin = rat.DBMax = 8;
+                hero.HPMax = hero.HPCur = 100;
+                CheckRatHit(rat, hero);
+            });
+        }
+
+        private static void CheckRatHit(NWCreature rat, Player hero)
+        {
+            int hp = hero.HPCur, attackerHP = rat.HPCur;
+            Assert.IsTrue(hero.IsNear(rat.Location));
+            using (new SeededEngine(1)) {
+                Assert.IsTrue(rat.AttackTo(AttackKind.Melee, hero, null, null));
+            }
+            Assert.AreEqual(hp - 8, hero.HPCur);
+            Assert.AreEqual(attackerHP, rat.HPCur);
+        }
+
+        [Test]
+        public void Entomb_OpenOccupiedAndBlockedTilesRemainUnchanged()
+        {
+            CheckEntomb(PlaceID.pid_Floor, false);
+            CheckEntomb(PlaceID.pid_Floor, true);
+            CheckEntomb(PlaceID.pid_Rock, false);
+        }
+
+        private static void CheckEntomb(ushort terrain, bool occupied)
+        {
+            NWCreature rat = null;
+            Cast(EffectID.eid_Entomb, 7, 13, hero => {
+                var field = hero.CurrentField;
+                int x = hero.PosX - 1, y = hero.PosY;
+                Host.AnswerDirection(Directions.DtWest);
+                Assert.AreEqual(terrain, field.GetTile(x, y).Background);
+                Assert.AreEqual(PlaceID.pid_Undefined, field.GetTile(x, y).Foreground);
+                Assert.AreSame(rat, field.FindCreature(x, y));
+                if (occupied) Assert.AreEqual(CreatureState.Alive, rat.State);
+            }, EffectParams.ep_Direction, hero => {
+                var field = hero.CurrentField;
+                int x = hero.PosX - 1, y = hero.PosY;
+                Assert.IsNull(field.FindCreature(x, y));
+                field.GetTile(x, y).Background = terrain;
+                field.GetTile(x, y).Foreground = PlaceID.pid_Undefined;
+                Assert.AreEqual(terrain == PlaceID.pid_Floor, hero.CanMove(field, x, y));
+                if (occupied) {
+                    rat = field.AddCreature(x, y, hero.Space.FindDataEntry("Rat").GUID);
+                    Assert.IsNotNull(rat);
+                }
             });
         }
     }
