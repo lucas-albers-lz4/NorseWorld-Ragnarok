@@ -1120,6 +1120,7 @@ namespace NWR.Universe
                                 int iid = eItem.Rnd;
                                 Item item = new Item(GameSpace.Instance, field);
                                 item.CLSID = iid;
+                                item.GenCount();
                                 item.SetPos(x, y);
                                 field.Items.Add(item, false);
                                 break;

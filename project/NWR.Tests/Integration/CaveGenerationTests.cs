@@ -1,7 +1,11 @@
+using System;
 using System.Collections.Generic;
 using BSLib;
 using NUnit.Framework;
 using NWR.Game;
+using NWR.Game.Types;
+using NWR.Items;
+using NWR.Tests.Integration.Scenarios;
 using NWR.Universe;
 
 namespace NWR.Tests.Integration
@@ -9,6 +13,69 @@ namespace NWR.Tests.Integration
     [TestFixture]
     public class CaveGenerationTests
     {
+        [Test]
+        public void GeneratedLoot_HasQuantityAndAddsWeightAfterPickupAndReload()
+        {
+            const int slot = SaveLoadScenarios.TestSlot;
+            string root = AppDomain.CurrentDomain.BaseDirectory;
+            string sign;
+            int charges, price;
+            float weight;
+            using (new SeededEngine(69)) {
+                using (var game = HarnessBootstrap.Init(root)) {
+                    SaveLoadScenarios.CopyFixtureToSlot(root, "slot8", slot);
+                    game.LoadGame(slot);
+                    var cave = game.GetField(GlobalVars.Layer_Svartalfheim1, 2, 1);
+                    // The fixture predates the fix. Check only newly generated drops.
+                    var old = new HashSet<Item>();
+                    for (int i = 0; i < cave.Items.Count; i++) old.Add(cave.Items[i]);
+                    UniverseBuilder.Gen_Items(cave, 32);
+                    Assert.AreEqual(old.Count + 32, cave.Items.Count);
+                    Item wand = null;
+                    for (int i = 0; i < cave.Items.Count; i++) {
+                        var item = cave.Items[i];
+                        if (old.Contains(item)) continue;
+                        Assert.AreSame(cave, item.Owner);
+                        if (item.CLSID == GlobalVars.iid_Arrow || item.CLSID == GlobalVars.iid_Bolt)
+                            Assert.That((int)item.Count, Is.InRange(2, 25));
+                        else
+                            Assert.AreEqual(1, item.Count, item.Entry.Sign);
+                        Assert.Greater(item.Price, 0, item.Entry.Sign);
+                        if (item.Kind == ItemKind.ik_Wand && cave.FindCreature(item.PosX, item.PosY) == null)
+                            wand = item;
+                    }
+                    Assert.IsNotNull(wand);
+                    sign = wand.Entry.Sign;
+                    charges = wand.Bonus;
+                    price = wand.Price;
+                    var hero = game.Player;
+                    Assert.IsNull(hero.FindItem(sign));
+                    hero.TransferTo(cave.Layer.EntryID, 2, 1, wand.PosX, wand.PosY, StaticData.MapArea, true, false);
+                    Assert.AreEqual(wand.Location, hero.Location);
+                    Assert.Greater(wand.Weight, 0);
+                    weight = hero.TotalWeight + wand.Weight;
+                    game.DoPlayerAction(CreatureAction.caItemPickup, wand.UID);
+                    game.ProcessGameStep();
+                    Assert.AreSame(wand, hero.FindItem(sign));
+                    Assert.AreEqual(-1, cave.Items.IndexOf(wand));
+                    Assert.AreEqual(weight, hero.TotalWeight, 0.001);
+                    game.SaveGame(slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = HarnessBootstrap.Init(root)) {
+                    game.LoadGame(slot);
+                    var wand = game.Player.FindItem(sign);
+                    Assert.IsNotNull(wand);
+                    Assert.AreSame(game.Player, wand.Owner);
+                    Assert.AreEqual(1, wand.Count);
+                    Assert.AreEqual(charges, wand.Bonus);
+                    Assert.AreEqual(price, wand.Price);
+                    Assert.AreEqual(weight, game.Player.TotalWeight, 0.001);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
         [Test]
         public void ConnectsIsolatedBottomRightRoomInsideOffsetArea()
         {
