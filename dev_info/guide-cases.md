@@ -38,9 +38,11 @@ Select topics together to take their union. A run uses the [isolated harness](te
 | SPELL-01 | 30,33,47 | spells skills | Insufficient MP preserves a recall mark. A scroll uses it after reload. | RecallTests.SetRecall_InsufficientManaPreservesLastMarker_ScrollUsesItAfterReload |
 | SPELL-02 | 33,47 | spells powers | Compare Illusory Self at five and six MP after raising and restoring capacity. | RecallTests.RaiseThenRestoreMagic_EnablesIllusorySelfAtSixMP |
 | SPELL-03 | 33,47 | spells classes | Wait 100 turns from zero MP, then drink Restore Magic. Record current regeneration behavior. | RecallTests.SetRecall_OneHundredWaitsLeaveManaEmpty_RestoreMagicRefillsIt |
-| SPELL-04 | 33,47 | spells | Try all six spell commands one MP short and at exact cost. Cancel Entomb and Draw Life, reload the spent MP and check the effects of answering instead. | SpellCommandTests.SixSpells_RejectShortManaAndSpendExactCostEvenOnCancellation |
+| SPELL-04 | 33,47-48 | spells | Try all six commands one MP short and at exact cost. Cancel Entomb and Draw Life and reload. Compare current and maximum HP after Draw Life and a melee hit with bare hands, gloves or a mace. | SpellCommandTests.SixSpells_RejectShortManaAndSpendExactCostEvenOnCancellation |
 | SPELL-05 | 33,47-48 | spells powers combat | Spend 11 MP on Reflect and receive two Fire wand rays. Compare granted ray reflection. Track hero, shooter, rat behind the hero and both charges. | RayTests.ReflectSpell_LeavesBothFireRaysOnHeroWhileRayReflectRedirectsDamage |
-| SPELL-06 | 33,47,57 | spells equipment locations | Collect the Temple entrance amulet if present. In a dark lane compare sight of a Guardian while wearing it, after removal and after casting Infravision. Check the same tile after reload. | Compare #91 |
+| SPELL-06 | 33,47,57 | spells equipment locations | Collect the Temple amulet. Check Guardians two, four and six tiles away with the amulet loose, worn, removed and after spending 12 MP on Infravision. Reload with the same field of view. | SpellCommandTests.Infravision_TempleAmuletAndSpellLeaveGuardianSightUnchanged |
+| SPELL-07 | 33,47 | spells combat | Take the same eight-point melee hit before and after spending 11 MP on Reflect. Check the attacker's HP against the caster's. | SpellCommandTests.Reflect_MeleeStillHitsCasterAndLeavesAttackerUnharmed |
+| SPELL-08 | 33,47 | spells terrain | Aim Entomb at open floor, a rat and rock. Check both terrain layers and the occupant after answering. Compare cancelling the target and reloading at zero MP. | SpellCommandTests.Entomb_OpenOccupiedAndBlockedTilesRemainUnchanged |
 
 ## Alchemy, food and remedies
 
@@ -175,7 +177,9 @@ For each location compare preparation, safe arrival, the objective and an escape
 | GOD-15 | 57,59 | quests locations combat | Sacrifice Ketill and Haddingr before freeing Agnar. Fight Vidur and track the only spear through pickup, delivery and another turn after reload. | VidurRouteTests.SacrificeTwoThenFreeAgnar_OnlyVidursSpearReachesOdin |
 | GOD-16 | 41,57 | quests magic combat | Keep the ring on through a rat kill after Thokk. Remove it, reload and offer it to Hela. Check the soul, owner, refusal and Balder against GOD-01. | QuestAcquisitionTests.CaptureThokk_KeepRingThroughRatKill_ReloadAndHelaRefuses |
 | GOD-17 | 41,57 | quests magic combat | Wear the occupied soul ring while an ally kills a rat. Compare a player kill in the same field and a death outside it. Check the trapped soul and Hela’s response. | Compare |
-| GOD-18 | 43,57-59 | quests artifacts | Pack Gungnir before approaching Odin. Wait, reload, unpack and wait again. Compare a loose spear and count transfers after another reload. | Next |
+| GOD-18 | 43,57-59 | quests artifacts | Carry all six gifts in one red bag. Wait beside each recipient, reload, unpack only that gift and wait again. Count deliveries through the final reload and compare GOD-10. | CombinedDeliveryTests.SixPackedGifts_WaitReloadAndUnpackOneAtEachRecipient |
+| GOD-19 | 31,43,58 | quests scrolls locations | Enter Nidavellir on foot carrying the anvil. Read Cartography or scout by sight. Record when the Armory stairs become known, the cost of passing Uorik, the exchange with Eitri and the return with one arm after reload. | Next |
+| LAND-14 | 31,58 | locations traps scrolls | Read normal, blessed or cursed Cartography at the same entrance. Compare a hidden trap, a known trap, the stairs and an adjacent field before and after leaving and reloading. Track scroll use and turns. | Compare |
 
 ## Discoverable combinations
 

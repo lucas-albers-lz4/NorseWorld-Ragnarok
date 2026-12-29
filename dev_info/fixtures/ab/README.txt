@@ -410,9 +410,14 @@ and produce no second Vidur. Random placement and death timers are
 outside the traces.
 
 After the all-sacrifice run, stage Odin beside the Viking in the flat
-field. Call the hero's pickup and then Odin's default action. Check the
-same spear reaches the hero and then Odin. The quest state progresses
-from None to Founded to Completed in both engines. These probes omit
+field. Pick up the spear and put it in a supplied red bag. Java stages
+the list transfers used by InventoryWindow.putToBag and getFromBag,
+which require a live screen to construct the window. C# calls the player
+bag methods and checks ownership. Call Odin's default action with the
+spear packed, again after unpacking and once more after delivery. Both
+engines report None on the ground, Founded on pickup, None in the bag,
+Founded after unpacking and Completed twice. Odin keeps exactly one
+spear, the original item. These probes omit
 dialogue selection, stale choices, combat, travel, world turns and
 save/load. The C# route fixtures cover those operations separately.
 

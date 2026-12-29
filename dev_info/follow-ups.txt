@@ -26,14 +26,17 @@ the roll separately from a speed potion. See WorldStateTests.
 
 Deferred mechanics
 ------------------
-- #91. Check the zero-MP spell menu and four unfinished spells. See
-  strategy-guide-tests.md for the 100 waits and fixtures/ab/README.txt
-  for direct HP and MP recovery in Java and C#.
+- #91. The zero-MP menu, 100 waits and four unfinished spells have
+  controls in strategy-guide-tests.md (SPELL-03 to SPELL-08). Decide
+  recovery, sight range, reflected attack types and duration, Entomb
+  terrain and targets, and Draw Life healing before changing the rules.
+  Higher-level menu thresholds still need SDL checks.
 - #101. See class-progression.md for the open decision about retraining
   a living hero. Keep new-character tests separate.
 - #92. If startup fails again, preserve the first exception, harness.log
   and private game before running another test. The XML stream leak
-  was fixed in 2d43481. Other causes remain unconfirmed.
+  was fixed in 2d43481. A locked database now reports the load error
+  directly (a71d8e6). The original intermittent trigger is unknown.
 
 Use audit/*-checklist.md for current status, remake-policy.txt (#66) for
 the full list of deferred findings and test-oracle-policy.txt (#67) to

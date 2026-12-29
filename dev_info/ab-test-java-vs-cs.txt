@@ -289,6 +289,7 @@ Automated results (2026-12-29)
 | invulnerability:repeat-expire | PASS   | Each potion adds 100–150 ticks and leaves one vial. Calculated melee damage returns on the final tick. |
 | invulnerability:hill-giant-crush | KNOWN | Melee falls from 20 to zero. Protected Crush deals 4–32 in Java and zero in C# (#106). |
 | second-life:hill-giant-crush | KNOWN | At 1 HP, Java spends Second Life then drops both vials on death. C# retains both vials and Second Life after two protected hits. |
+| temple:odin-hand-in | PASS | The same earned spear stays in a red bag through Odin’s action. Unpack and repeat twice. Odin ends with one. Java stages the bag list operations. |
 | temple:release-first-then-kill, release-last-then-kill | PASS | One release and two sacrifices, either order. One armed Vidur until death, then one spear on the floor. |
 | speed:drink-and-quickening    | PASS   | One vial. The two boosts add. The amulet retains its roll through potion expiry and removal restores base speed. |
 | throw:range:FlintKnife        | PASS   | One of two knives lands at tile 24. Only the rat at 24 takes damage. |
