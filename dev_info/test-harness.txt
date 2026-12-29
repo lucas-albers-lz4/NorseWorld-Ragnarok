@@ -127,11 +127,25 @@ The English SDL route plays release and sacrifice from that checkpoint.
 A fresh process checks both saves for the boss and spear location.
 --new-game selects the requested class (default Viking) in a new world.
 It uses an independent process to read the saved state as JSON.
-Woodsman, Sage, Alchemist and Conjurer also run an engine action
-from the turn-zero checkpoint in memory. Replay in that private game
-directory with mono NWR.Tests.exe starter-action Alchemist, replacing
-Alchemist with the class in slot 0 as needed. To
-inspect a save from a staged session run this inside its game directory:
+Each class branches from the turn-zero save to exercise an engine action.
+The harness saves progress to the first unused index starting at 10 and
+loads it in a new engine. Slots 0–9 are unchanged. Compare the player
+snapshot and class-specific result. The Viking and Woodsman get a staged
+rat. The Blacksmith receives missing tools after the refusal check.
+
+To repeat with the current checkout, pass one or more directories printed
+by validate_gameplay.py or play_session.py --new-game. This builds once,
+copies each turn-zero player, terrain and journal into a private game,
+and runs a new Mono process for each. No display or Java required.
+
+  python3 dev_info/validate_gameplay.py --replay-starts "$validation_dir"
+
+Each start-NNN folder contains source.txt, logs and the before/after saves.
+This command reuses existing worlds. Use --all-heroes to test generation.
+Inside a private game directory, these commands run a single action for
+the class in slot 0 or inspect a player save.
+
+  mono NWR.Tests.exe starter-action Alchemist
 
   mono NWR.Tests.exe inspect-player 8
 

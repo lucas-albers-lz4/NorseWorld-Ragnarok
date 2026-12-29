@@ -4,7 +4,7 @@ The immediate goal is to catch broken mechanics before the UI changes. See [test
 
 ```sh
 python3 dev_info/validate_gameplay.py --fixtures QuestValidationTests WorldStateTests
-python3 dev_info/validate_gameplay.py --fixtures SacrificeRouteTests VidurRouteTests EitriRouteTests ShopTests QuestAcquisitionTests
+python3 dev_info/validate_gameplay.py --fixtures SacrificeRouteTests VidurRouteTests EitriRouteTests ShopTests BazaarTests QuestAcquisitionTests
 python3 dev_info/validate_gameplay.py --fixtures CombinedDeliveryTests RagnarokOutcomeTests PursuitTests
 python3 dev_info/validate_gameplay.py --fixtures TravelTests OldmanDemonBaneTests
 ./dev_info/fetch-java-dist.sh                 # once per checkout for the full suite
@@ -17,35 +17,38 @@ Use `--fixtures` with exact class names to run only the specified engine tests w
 
 **2026-12-28 local run** on Mono 6.8.0.105. Each row used a newly generated world, the real 800×600 SDL menu, an F1 name and the indicated portrait. One successful world per class is a sample. Terrain, spawn positions and additional items vary.
 
-| Class | Initial state checked in addition to shared checks | Start, move, reload | Next action to automate |
-| --- | --- | --- | --- |
-| Viking | Mace, leather armor | Pass | Win a melee fight from this start and keep XP after reload |
-| Woodsman | Longbow, arrows, leather armor, longbow 50 and crossbow 30 | Pass | Hit a hostile target and check damage and projectile recovery |
-| Sage | Sai, grey cloak, stylus, identification scroll, writing 1 | Pass | Check that learned identification survives reload |
-| Alchemist | Sai, leather armor, speed potion, alchemy 1 | Pass | Use the inventory menu to repeat the engine potion check |
-| Blacksmith | Silver sword, scale mail, ingot, ironworking 1 | Pass | Exercise smithing and account for materials and equipment changes |
-| Conjurer | Sai, grey cloak, spellcasting 1, maximum MP 5 | Pass | Test the spell menu and MP recovery after Set Recall |
+| Class | Required starting kit and skills | Engine action and reload result |
+| --- | --- | --- |
+| Viking | Mace, leather armor | Kill a hostile rat in melee. Keep the mace equipped and retain earned XP. |
+| Woodsman | Longbow, arrows, leather armor, longbow 50 and crossbow 30 | Kill a rat with the bow. Keep the remaining arrows equipped, spend exactly one and retain XP. |
+| Sage | Sai, grey cloak, stylus, identification scroll, writing 1 | Consume the scroll. Keep the target identified and preserve its knowledge record. |
+| Alchemist | Sai, leather armor, speed potion, alchemy 1 | Drink the potion. Preserve duration, magnitude and speed, then check the last tick and expiry. |
+| Blacksmith | Silver sword, scale mail, ingot, ironworking 1 | Verify missing tool checks. Forge a steel knife of weight 2 from the ingot of weight 3. Keep the remaining steel of weight 1, equipment and total weight. |
+| Conjurer | Sai, grey cloak, spellcasting 1, maximum MP 5 | Cast Set Recall. Keep four MP and the exact marker layer, field and tile. |
 
 All six must be alive with positive HP and the chosen class at turn zero in Midgard village (layer 401, field 2,2). Require food, a curing potion, a soul-trapping ring and 1,000 coins (2,000 for Blacksmith). Try other keypad directions if blocked. Require one tile and one turn for the successful step. Save, quit, relaunch, load and save again. Compare decoded player data including name, position, turn, stats, selected skills and inventory. The comparison covers selected player fields. World state needs separate checks.
 
-Four [class checks](../project/NWR.Tests/Integration/Scenarios/StarterActions.cs) run separately in memory on the freshly generated turn-zero saves. The Woodsman must spend one arrow on a shot and keep the rest equipped. The Sage must consume the identification scroll, identify a starting item and record it in memory. The Alchemist must consume the starting speed potion, gain the rolled speed bonus, keep it until the last tick and return to the original speed. The Conjurer must spend one of five MP and mark the starting layer, field and tile with Set Recall. These actions use engine methods. The menus are still open for testing.
+The six [class checks](../project/NWR.Tests/Integration/Scenarios/StarterActions.cs) branch from the real turn-zero SDL save in a separate Mono process. Each performs an action in the engine, saves outside slots 0–9, opens a fresh engine and compares player state and the action result. The Viking and Woodsman receive a staged enemy on a trap-free tile and a seeded attack roll. The Blacksmith receives an anvil, tongs and fire wand after the missing tool checks. Other classes use their original kits. Command menus for these actions remain untested.
+
+Replay recorded starts with `python3 dev_info/validate_gameplay.py --replay-starts "$validation_dir"`. Pass additional validation or new-game directories to reuse a single build. An isolated replay passed 60/60 previously generated starts, ten per class. See [the harness guide](test-harness.txt) for retained checkpoints.
 
 To repeat one row, run `python3 dev_info/play_session.py --new-game --hero Woodsman`. The executable expectations are in [new_game.py](new_game.py). The earlier generation hang occurred **before** class selection. A separate regression connects a three-tile corner room in an offset cave without breaching the enclosing wall.
 
 ## Other routes
 
-A full local run on 2026-12-28 passed all ten jobs with **127 Tier B tests, 19 Tier C scenarios and nine SDL routes**. A separate run hit eight intermittent null references in the equipment and spell fixtures. All 14 tests in those fixtures then passed 12 consecutive runs. Track recurrence in [#92](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/92). The NPC transformation failure below is outside the suite.
+A full local run on 2026-12-28 passed all ten jobs with **128 Tier B tests, 19 Tier C scenarios and nine SDL routes**. After adding the Bazaar case, all **129 Tier B tests** passed in a separate run. An earlier run hit eight intermittent null references in the equipment and spell fixtures. All 14 tests in those fixtures then passed 12 consecutive runs. Track recurrence in [#92](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/92). The NPC transformation failure below is outside the suite.
 
 | Route | Evidence from the local run | Scope |
 | --- | --- | --- |
 | Midgard SDL | Pass. Save, quit, load, request Trade from the guardsman, remove and restore mace | Fixture slot 8. Checks displayed stats and a response, no purchase |
 | Basic audio | Pass. Inventory opens with silent output at volume 0 and a signal at 255. Settings survive restart | SDL disk output, music muted. No listening, sound identification or spell coverage |
 | Village combat | Pass. Walk west, take damage, kill a rat in melee, earn XP, reload wounded and survive another turn | Seeded ambush in the fixture, debug invulnerability and fury off |
-| Oldman and DemonBane | Pass. Walk three field boundaries, fight, meet Oldman with the reward locked, reload, clear the forest and return. Russian SDL dialogue awards one sword. Reload hides the finished topic and preserves one sword | [Seed 69](../project/NWR.Tests/Integration/TravelTests.cs), fixed village save. [Combat driver](../project/NWR.Tests/Integration/FieldPlay.cs) sees the entire field. Turn 78 at first meeting, 253 at return. No teleports, forced kills or extra gear. Short Jint control still stages the encounter |
+| Oldman and DemonBane | Pass. Walk three field boundaries, fight, meet Oldman with the reward locked, reload, clear the forest and return. Russian SDL dialogue awards one sword. Reload hides the finished topic and preserves one sword | [Seed 69](../project/NWR.Tests/Integration/TravelTests.cs), fixed village save. [Combat driver](../project/NWR.Tests/Integration/FieldPlay.cs) sees the entire field. Turn 74 at first meeting, 243 at return. No teleports, forced kills or extra gear. Short Jint control still stages the encounter |
 | Field crossing | Pass. Walk 17 turns in the village, save and reload, step south into the forest, save and reload, return north on turn 19 | [Seeded slot 8](../project/NWR.Tests/Integration/TravelTests.cs). No teleport. Check both fields, tile occupancy, position and survival |
 | Quest acquisition | Pass. Capture Thokk, solve the five-pit puzzle, recover Mimming from Gymir and retrieve Gjall from Aspenth, obtain Gungnir by either route and exchange an enchanted anvil for the Dwarven Arm | Separate [controlled encounters](strategy-guide-tests.md) with real rewards for all six. Some travel, materials, equipment, protection and stats supplied |
 | Anvil and Armory | Pass. Walk to the village anvil, buy it, settle the debt to the merchant, pick up a cave scroll, descend the stairs and walk to Eitri. On seed 58 the hero reached him on turn 104. Partial payment and repeat payment have their own test | Stage travel to the scroll and Nidavellir stairs. Bring Tyr to the hero. Supply control items for rejected trades |
-| Wishing and the five pits | Pass. Pick up two existing wands. Request Mjollnir, then use the remaining seven charges for five Eyes, Quickening and the red bag. A separate test checks all six forbidden quest wishes and an empty wand | Stage travel to the wands and pits. Answer the game’s input callback in English. Armory and pit tests bypass menu input |
+| Wishing and the five pits | Pass. Wish for invisibility, five Eyes, Quickening and a red bag. Descend the stairs, walk between pits, fight blockers and reload after two Eyes. Fill the last pit on turn 153, pick up Mjollnir and deliver it. Separate checks cover forbidden wishes and empty wands | Stage travel to existing wands, the surface stairs and Thor. The driver sees the entire field and answers the English wish prompt in code |
+| Bazaar | Pass. A 1,000-coin hero cannot afford a 1,200-coin Eye. Sell a scroll for 3,750, buy three Eyes and pay 3,600. Reload with all three, 1,150 coins, no debt and the corresponding change in the merchant’s purse | [Existing stock](../project/NWR.Tests/Integration/BazaarTests.cs). Travel to Gods Fortress and the Bazaar staged. No extra money or items |
 | Temple SDL | Pass. Release Agnar or sacrifice him. Reload and check for Vidur carrying Gungnir or the spear on the ground. Clicking a resolved dialogue row must be safe | English conversation. Two prior sacrifices and travel supplied in a shared checkpoint |
 | Combined deliveries and battle | Pass. Six deliveries in one world. Reload after Gjall, then wait for victory and all five attackers to fall. Separate tests verify the last casualty, defeat and reporting the result only once | [Seed 59](../project/NWR.Tests/Quests/CombinedDeliveryTests.cs). Items, travel and protection supplied. Combat and deaths occur in the simulation |
 | Equipment | Pass. Two-handed weapon versus shield, full fingers, cursed removal and restored slots. Compare Ashes on Bifrost and Insulation in Niflheim before and after reload, then remove each ring | [Engine tests](../project/NWR.Tests/Combat/EquipmentSlotTests.cs) stage the hazards and verify the fatal message |
@@ -54,14 +57,18 @@ A full local run on 2026-12-28 passed all ten jobs with **127 Tier B tests, 19 T
 | Recall and mana | Pass. Cross-layer replacement, no marker, low MP, Jotenheim, lethal Bazaar, Raise versus Restore Magic, six-MP Illusory Self | [Nine engine tests](../project/NWR.Tests/Effects/RecallTests.cs) supply skill and items. Set Recall also runs on a fresh Conjurer save. Spell menu still open |
 | Forced turns | Pass. Reload a hero affected by both paralysis and sleep. Paralysis ends first and sleep ends on the next tick | Tests automatic turns through recovery and return of control |
 | Main quest deliveries | All six pass independently. A living hero loses the item, the recipient owns it, and completion survives a fresh engine load. Thor waits for an equipped hammer to be uncursed | Bring each deity nearby and supply the item. Hela uses a ring marked with Thokk and temporary protection during delivery |
-| Java v0.11 | Seven matching creature turn-eligibility results. The 19 report entries also include language files, save headers and C# checks | Two known text differences. No Java world turns or quest comparison |
+| Java v0.11 | Seven matching creature turn-eligibility results and three matching speed effect traces. The 22 report entries also include language files, save headers and C# checks | Two known text differences. No Java world turns or quest comparison |
 | Random sequences | 1,000 short sequences at master seed 15 and a separate 500 longer sequences at seed 69 | See [replay instructions](fixtures/fuzz/README.txt) for limits and controls |
 
-The six [delivery tests](../project/NWR.Tests/Quests/QuestValidationTests.cs) cover Gjall → Heimdall, Mjollnir → Thor, DwarvenArm → Tyr, Mimming → Freyr, Gungnir → Odin and the soul-trapping ring containing Thokk → Hela. Each starts from the same saved village. The combined test visits all six original recipients in order from Hela through Thor, Tyr, Freyr and Odin to Heimdall. It checks inventory ownership and the journal after each transfer and after reload. Victory took 34 additional turns in the integration run. The test allows 100. A complete unassisted victory from a new game remains unverified.
+The six [delivery tests](../project/NWR.Tests/Quests/QuestValidationTests.cs) cover Gjall → Heimdall, Mjollnir → Thor, DwarvenArm → Tyr, Mimming → Freyr, Gungnir → Odin and the soul-trapping ring containing Thokk → Hela. Each starts from the same saved village. The combined test visits all six original recipients in order from Hela through Thor, Tyr, Freyr and Odin to Heimdall. It checks inventory ownership and the journal after each transfer and after reload. Victory took 25 additional turns in the integration run. The test allows 100. A complete unassisted victory from a new game remains unverified.
 
-## Open failure outside the passing suite
+[Ranged combat](../project/NWR.Tests/Creatures/PursuitTests.cs) checks that Thor respects a ranged-only turn, approaches Jormungand and uses melee when a hammer throw has zero chance. A vulnerable rat still takes a ranged hit. The C# clamp on negative hit scores differs from the Java absolute value. This test exercises C# attack selection.
+
+## Open failures outside the passing suite
 
 A forced transformation of Thokk into a werewolf followed by a save and fresh load loses her original form. She remains a werewolf when the effect expires. This can make the authentic soul capture route impossible in that world. See [#89](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/89) and the [reproduction](follow-ups.txt). Keep this case separate from the passing test where Thokk starts in her normal form.
+
+The Quickening amulet stayed equipped through 10,000 player turns with satiety maintained. No conversion timing was found. Reloading while wearing the same amulet rerolls speed. See [#94](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/94) and [#95](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/95).
 
 ## Item and spell coverage plan
 
@@ -95,8 +102,8 @@ The four unfinished handlers and passive mana recovery are tracked in [#91](http
 
 ## Next milestones
 
-1. Extend fresh-start checks to the Viking and Blacksmith. Verify saved progress after each class action. For the Woodsman, add a target and check damage independently of ammunition use.
-2. Test the Bazaar purchase route and the [Quickening conversion](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/94). Reduce the travel still supplied for Eitri and the pits.
+1. Exercise the Alchemist inventory and Conjurer spell menu through SDL. Keep the existing engine checks for diagnosis.
+2. Carry the three purchased Eyes into Grynr Halls and obtain two more. Reduce staged travel to the Bazaar, Eitri and the pits. Keep the separate wishing route as a control.
 3. Generalize the forest walk to newly generated terrain and multiple classes. Check starting actions and the persistence of earned progress.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.

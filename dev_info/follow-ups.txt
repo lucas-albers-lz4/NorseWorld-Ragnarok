@@ -10,13 +10,17 @@ Persistence and quest checks
 ----------------------------
 See strategy-guide-tests.md for acquisition tests and the route backlog.
 
-Thor and Mjollnir (#93), 2026-12-28
-------------------------------------
-https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/93
-A private battle trace recorded 286 throws against Jormungand with a
-zero hit chance. Check attack selection against Java and a positive
-ranged control before changing combat rules. A passing equipped victory
-alone does not show whether Thor used an effective attack.
+Quickening amulet (#94 and #95), 2026-12-28
+--------------------------------------------
+https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/94
+https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/95
+The normal amulet remained equipped after 10,000 player turns with
+satiety maintained. Its sourced speed effect has no countdown. The
+description promises conversion to an Eye without specifying a turn.
+With seed 94, speed rose from 10 to 16. Four fresh loads yielded 18,
+15, 17 and 18 without changing gear. Removal restored 10. Equipment
+effects get recreated on load, which rerolls the magnitude. Keep the
+save issue distinct from any new rule for conversion.
 
 NPC transformation save gap (#89), 2026-12-28
 ---------------------------------------------
