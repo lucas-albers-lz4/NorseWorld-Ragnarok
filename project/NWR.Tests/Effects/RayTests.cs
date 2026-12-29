@@ -304,6 +304,56 @@ namespace NWR.Tests.Effects
         }
 
         [Test]
+        public void Polymorph_AimingAtPlayerTileSpendsOneChargeAndCanReload()
+        {
+            const int slot = SaveLoadScenarios.TestSlot;
+            PlayerSnapshot after;
+            int turn, experience;
+            using (new SeededEngine(48))
+            using (var game = Start()) {
+                var hero = game.Player;
+                var wand = TestWorld.SpawnItem(hero, "Wand_Polymorph", 1, true);
+                wand.State = ItemState.is_Normal;
+                wand.Bonus = 2;
+                turn = hero.Turn;
+                experience = hero.Experience;
+                var host = (TestHost)GlobalVars.nwrHost;
+
+                game.DoPlayerAction(CreatureAction.caItemUse, wand.UID);
+                Assert.IsNotNull(host.PendingTarget);
+                Assert.AreSame(wand, host.PendingTarget.Source);
+                Assert.AreEqual(EffectID.eid_Polymorph, host.PendingTarget.EffID);
+                Assert.AreEqual(1, wand.Bonus);
+                Assert.AreEqual(turn, hero.Turn);
+                // Use the map click handler's direction calculation for the caster's tile.
+                int direction = Directions.GetDirByCoords(hero.PosX, hero.PosY, hero.PosX, hero.PosY);
+                Assert.AreEqual(Directions.DtPlace, direction);
+                host.AnswerDirection(direction);
+                Assert.IsNull(host.PendingTarget);
+                game.ProcessGameStep();
+
+                Assert.AreEqual(1, wand.Bonus);
+                Assert.AreEqual(turn + 1, hero.Turn);
+                Assert.AreEqual(experience, hero.Experience);
+                Assert.AreSame(hero, hero.CurrentField.FindCreature(hero.PosX, hero.PosY));
+                after = PlayerSnapshot.Capture(hero);
+                game.SaveGame(slot);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+            using (var game = TravelTests.Load()) {
+                var hero = game.Player;
+                after.AssertMatches(PlayerSnapshot.Capture(hero), "self-directed Polymorph");
+                var wand = hero.FindItem("Wand_Polymorph");
+                Assert.IsNotNull(wand);
+                Assert.AreEqual(1, wand.Bonus);
+                Assert.AreEqual(turn + 1, hero.Turn);
+                Assert.AreEqual(experience, hero.Experience);
+                Assert.AreSame(hero, hero.CurrentField.FindCreature(hero.PosX, hero.PosY));
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
         public void Polymorph_AtFieldEdgeCannotCreateCreatureOnWrongMap()
         {
             using (new SeededEngine(69))
