@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using BSLib;
 using NUnit.Framework;
 using NWR.Creatures;
@@ -27,6 +28,16 @@ namespace NWR.Tests.Effects
             return actor;
         }
 
+        private static void ClearField(Player hero)
+        {
+            var field = hero.Space.GetField(GlobalVars.Layer_Svartalfheim3, 1, 2);
+            field.FillBackground(PlaceID.pid_Floor);
+            field.FillForeground(PlaceID.pid_Undefined);
+            field.Creatures.Clear();
+            field.Items.Clear();
+            hero.TransferTo(GlobalVars.Layer_Svartalfheim3, 1, 2, 10, 10, StaticData.MapArea, true, false);
+        }
+
         private enum FieldSetup { Alone, Rat, RatFirst, GiantFirst, Escort }
 
         // FORM-12/13. Freeze the bystanders for the reading turn and isolate
@@ -41,12 +52,7 @@ namespace NWR.Tests.Effects
                 SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", Slot);
                 using (var game = TravelTests.Load()) {
                     var hero = game.Player;
-                    var field = game.GetField(GlobalVars.Layer_Svartalfheim3, 1, 2);
-                    field.FillBackground(PlaceID.pid_Floor);
-                    field.FillForeground(PlaceID.pid_Undefined);
-                    field.Creatures.Clear();
-                    field.Items.Clear();
-                    hero.TransferTo(GlobalVars.Layer_Svartalfheim3, 1, 2, 10, 10, StaticData.MapArea, true, false);
+                    ClearField(hero);
                     hero.Experience = 37;
                     Assert.IsTrue(hero.FindItem("Mace").InUse);
                     NWCreature rat = null, strong = null;
@@ -176,6 +182,92 @@ namespace NWR.Tests.Effects
             Read(FieldSetup.Alone, true);
             Read(FieldSetup.Rat, false);
             Read(FieldSetup.Rat, true, true);
+        }
+
+        private const string Potion = "Potion_Transformation";
+
+        private static void Use(NWGameSpace game, string sign)
+        {
+            var hero = game.Player;
+            int turn = hero.Turn;
+            if (sign == Scroll)
+                hero.AddEffect(EffectID.eid_Confusion, ItemState.is_Normal, EffectAction.ea_Persistent, 3, "");
+            using (new SeededEngine(1)) {
+                game.DoPlayerAction(CreatureAction.caItemUse, hero.FindItem(sign).UID);
+                game.ProcessGameStep();
+            }
+            Assert.AreEqual(turn + 1, hero.Turn);
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
+        private static void CheckRefusal(Player hero, bool drank)
+        {
+            Assert.AreEqual(2, hero.Turn);
+            Assert.AreEqual(drank ? "HillGiant" : "Rat", hero.Entry.Sign);
+            Assert.AreEqual(hero.Entry.GUID, hero.CLSID);
+            Assert.AreSame(hero, hero.CurrentField.FindCreature(drank ? 10 : 8, 10));
+            Assert.AreEqual(drank ? 2 : 1, hero.CurrentField.Creatures.Count);
+            Assert.AreEqual(drank, hero.FindItem("Vial") != null);
+            Assert.AreSame(hero, hero.FindItem(drank ? Scroll : Potion).Owner);
+        }
+
+        // #119. Neither order may leave the player in a form that cannot
+        // be saved. Use the rat's own potion in the scroll-first branch.
+        private static void Mixed(bool drank, bool reload)
+        {
+            using (new SeededEngine(58)) {
+                SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", Slot);
+                using (var game = TravelTests.Load()) {
+                    var hero = game.Player;
+                    ClearField(hero);
+                    var rat = Add(hero, "Rat", 8, 7);
+                    Item.CreateItem(hero, game.FindDataEntry(Scroll).GUID, true);
+                    Item.CreateItem(drank ? (NWCreature)hero : rat, game.FindDataEntry(Potion).GUID, true);
+                    if (drank) Item.CreateItem(hero, game.FindDataEntry("Wand_Restoration").GUID, true).Bonus = 2;
+                    Use(game, drank ? Potion : Scroll);
+                    Assert.AreEqual(drank ? "HillGiant" : "Rat", hero.Entry.Sign);
+                    game.SaveGame(Slot);
+                    string path = NWGameSpace.GetSaveFile(NWGameSpace.SAVEFILE_PLAYER, Slot);
+                    byte[] before = File.ReadAllBytes(path);
+                    if (reload) game.LoadGame(Slot);
+                    var held = game.Player.FindItem(drank ? Scroll : Potion);
+                    var messages = ((TestHost)GlobalVars.nwrHost).Messages;
+                    messages.Clear();
+                    Use(game, drank ? Scroll : Potion);
+                    CollectionAssert.Contains(messages, BaseLocale.GetStr(RS.rs_NothingHappens));
+                    CollectionAssert.AreEqual(before, File.ReadAllBytes(path));
+                    game.SaveGame(Slot);
+                    Assert.AreSame(held, game.Player.FindItem(drank ? Scroll : Potion));
+                    CheckRefusal(game.Player, drank);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = TravelTests.Load()) {
+                    CheckRefusal(game.Player, drank);
+                    if (drank) {
+                        var wand = game.Player.FindItem("Wand_Restoration");
+                        Assert.AreEqual(2, wand.Bonus);
+                        Use(game, "Wand_Restoration");
+                        Assert.AreEqual("Viking", game.Player.Entry.Sign);
+                        Assert.AreEqual(1, wand.Bonus);
+                        Assert.IsNotNull(game.Player.FindItem(Scroll));
+                    }
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
+        [Test]
+        public void PotionThenSwitch_KeepsTheScrollAndRestorableForm()
+        {
+            Mixed(true, false);
+            Mixed(true, true);
+        }
+
+        [Test]
+        public void SwitchThenPotion_KeepsTheDoseAndSwitchedBody()
+        {
+            Mixed(false, false);
+            Mixed(false, true);
         }
     }
 }

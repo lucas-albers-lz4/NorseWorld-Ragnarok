@@ -4425,6 +4425,16 @@ namespace NWR.Creatures
                     !(item.Entry.Sign == "Potion_Transformation" && item.Owner == CurrentField &&
                       item.Location.Equals(Location))) return;
 
+            // The potion save record has one hero origin and one rolled
+            // physique. Refuse an unrepresentable overlap before spending
+            // either item or replacing the reader's restoration baseline.
+            if (player != null && ((item.Entry.Sign == "Scroll_BodiesSwitch" && player.HasPotionForm) ||
+                    (item.Entry.Sign == "Potion_Transformation" && !player.HasPotionForm &&
+                     !player.CanRestorePotionOrigin(CLSID)))) {
+                Space.ShowText(this, BaseLocale.GetStr(RS.rs_NothingHappens));
+                return;
+            }
+
             bool drink = item.Kind == ItemKind.ik_Potion;
             bool fin_remove = false;
 

@@ -1054,15 +1054,20 @@ namespace NWR.Game
             ValidatePotionForm(fOriginalForm, fOriginalHealth, fFormHealth);
         }
 
-        private void ValidatePotionForm(int id, int originalHealth, int formHealth)
+        internal bool CanRestorePotionOrigin(int id)
         {
             var original = GlobalVars.nwrDB.GetEntry(id) as CreatureEntry;
-            bool hero = false;
-            for (var i = SysCreature.sc_First; i <= SysCreature.sc_Last; i++) {
-                if (StaticData.dbSysCreatures[(int)i].Sign == original?.Sign) hero = true;
-            }
             var source = Memory.Find("SourceForm") as SourceForm;
-            if (!hero || (source != null && source.SfID != id) || Array.IndexOf(PotionForms, Entry.Sign) < 0 ||
+            if (original == null || (source != null && source.SfID != id)) return false;
+            for (var i = SysCreature.sc_First; i <= SysCreature.sc_Last; i++) {
+                if (StaticData.dbSysCreatures[(int)i].Sign == original.Sign) return true;
+            }
+            return false;
+        }
+
+        private void ValidatePotionForm(int id, int originalHealth, int formHealth)
+        {
+            if (!CanRestorePotionOrigin(id) || Array.IndexOf(PotionForms, Entry.Sign) < 0 ||
                     originalHealth < 1 || formHealth < Entry.MinHP || formHealth > Entry.MaxHP ||
                     HPMax_Renamed < 1 || (long)originalHealth + HPMax_Renamed - formHealth > int.MaxValue ||
                     (!Entry.Flags.Contains(CreatureFlags.esUseItems) &&
