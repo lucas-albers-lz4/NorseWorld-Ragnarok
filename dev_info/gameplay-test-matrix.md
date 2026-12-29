@@ -74,6 +74,37 @@ Four selected turn-zero starts passed the revised shopping route. These are repl
 * Conjurer 019 bought ScaleMail for 660 and a shield for 300, equipped Agility and used Recharging on an empty starting fire wand. Nine charges on turn 77 became eight after firing on turn 596. WeirdFume was Dead at impact even though HP still read eight. The hero earned the sword on turn 609 with 18 HP and 77 XP. This establishes a use for an empty starting wand while [#97](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/97) remains open.
 * Conjurers 007 and 017 kept their previous bow and armor enchantment routes. They returned on turns 519 and 525. All four retained the sword after reloading slot 12.
 
+### Scouting for counted cave loot
+
+Run `python3 dev_info/validate_gameplay.py --compact --scout-caves "$validation_dir"` on saved SDL starts. [CaveScout](../project/NWR.Tests/Integration/CaveScout.cs) favors the known stairs field (4,4) but searches for the actual entrance. It plans with observed terrain, remembers item sightings and tries blind steps. It ignores undiscovered traps when planning and never selects an enemy or ranks loot by identity. It checks the inventory weight limit before pickup. See the [harness guide](test-harness.txt) for search limits and slots. A corpse also counts as a pickup. No kit, effect, money, identification, kill or travel is supplied.
+
+Two independent samples used one start per class and engine seed 69. **Eleven of twelve descended and nine retained a pickup after reload.** Each successful pickup cost a turn. The check compares player data, carried weight, remaining ground quantity and occupancy. These optional probes fail on death. They do not require a particular generated item.
+
+| Hero | Wave 11 start, first pickup or last turn | Wave 12 start, first pickup or last turn |
+| --- | --- | --- |
+| Viking | ScaleMail, 203 | Wonder scroll, 402 |
+| Woodsman | Died underground after 277 | BandedMail, 198 |
+| Alchemist | Killed by a jacchus underground after 260 | Rejuvenation, 242 |
+| Blacksmith | Tunneling, eight charges, 266 | Ice, three charges, 287 |
+| Sage | Identification, 405 | Corpse, 328 |
+| Conjurer | Identification, 179 | Died in (4,4) after 204 following two poisoned spike messages |
+
+Two private continuations restarted seed 69 at pickup. The Viking removed leather armor and wore ScaleMail, raising armor from 4 to 6 by turn 205. The Blacksmith waited to see the adjacent walls. The hero fired the unidentified wand southeast from (63,11) in caves (1,2) and walked onto the cleared dungeon wall at (64,12). Reload confirmed the open tile, 30 HP and seven charges on turn 269. The wand became identified on use. The driver used the pickup log to choose the wand.
+
+### Village purchase, DemonBane and the caves
+
+A separate replay of the same six wave 12 starts used `--shop-forest-starts`. All six bought and equipped armor, retained it through reload and met Oldman. The Conjurer spent 300 on an IronShield but exhausted the pursuit limit on turn 684. Five earned DemonBane. A private continuation loaded each reward checkpoint, restarted seed 69, equipped the sword in two actions and used the scout from Oldman’s field with its surface search still anchored at (2,2). All five retained the equipped sword and a cave pickup through reload.
+
+| Hero | Paid | Armor before and after | Sword earned | Descent | Pickup and reload |
+| --- | ---: | --- | ---: | ---: | --- |
+| Viking | 300 | 4 to 11 | 275 | 511 | Corpse, 611 |
+| Woodsman | 780 | 5 to 9 | 196 | 276 | BandedMail, 283 |
+| Alchemist | 300 | 4 to 8 | 456 | 603 | Rejuvenation, 604 |
+| Blacksmith | 300 | 6 to 13 | 314 | 555 | Strength, 631 |
+| Sage | 300 | 4 to 11 | 266 | 498 | RingMail, 516 |
+
+The shopping and forest leg still sees stock, actors, terrain and traps, identifies the selected purchase, trades directly and scripts the reward dialogue. The scout starts with no terrain memory. These runs stop underground before any god delivery or victory.
+
 ### Immediate Traveling on six more starts
 
 A separate private probe used one fresh SDL start per class from the preceding integration run. All six met Oldman. Five earned DemonBane. The Sage died to a bandit before the reward and the Alchemist died to a ranger afterward. The Woodsman found no affordable Traveling within 600 village actions.
@@ -169,7 +200,7 @@ This private route replaces the direct trade. It still uses a selected world and
 
 ## Other routes
 
-The 2026-12-29 wave 11 integration passed **202 Tier B tests and 19 Tier C scenarios**, including all 73 linked guide methods. Seed 15 passed 1,000 sequences and seed 10011 passed 100. The combined command exited 1 because all ten SDL sessions failed in the SDL2Screen constructor before gameplay. A separate GUI run passed nine routes. Oldman failed at window focus and passed alone on retry. Keep monitoring [#92](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/92). The generated journeys above and open failures below are outside this gate.
+The 2026-12-29 wave 12 integration passed **205 Tier B tests, 19 Tier C scenarios and all ten SDL routes**. All 75 linked guide methods passed. Seed 15 passed 1,000 sequences and seed 10012 passed 100. This run used private Xvfb displays outside the sandbox and needed no retries. The wave 11 SDL startup and Oldman focus failures remain relevant to [#92](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/92). Generated journeys and open failures are outside the integration gate.
 
 | Route | Evidence from the local run | Scope |
 | --- | --- | --- |
@@ -181,7 +212,7 @@ The 2026-12-29 wave 11 integration passed **202 Tier B tests and 19 Tier C scena
 | Oldman and DemonBane | Pass. Walk three field boundaries, fight, meet Oldman with the reward locked, reload, clear the forest and return. Russian SDL dialogue awards one sword. Reload hides the finished topic and preserves one sword | [Seed 69](../project/NWR.Tests/Integration/TravelTests.cs), fixed village save. [Combat driver](../project/NWR.Tests/Integration/FieldPlay.cs) sees the entire field. Turn 78 at first meeting, 264 at return. No teleports, forced kills or extra gear. Short Jint control still stages the encounter |
 | Field crossing | Pass. Walk 17 turns in the village, save and reload, step south into the forest, save and reload, return north on turn 19 | [Seeded slot 8](../project/NWR.Tests/Integration/TravelTests.cs). No teleport. Check both fields, tile occupancy, position and survival |
 | Quest acquisition | Pass. Capture Thokk, solve the five-pit puzzle, recover Mimming from Gymir and retrieve Gjall from Aspenth, obtain Gungnir by either route and exchange an enchanted anvil for the Dwarven Arm | Separate [controlled encounters](strategy-guide-tests.md) with real rewards for all six. Some travel, materials, equipment, protection and stats supplied |
-| Oldman to Thor and Heimdall | Pass. Earn DemonBane, deliver Mjollnir on turn 870, sail for Gjall with zero swimming, reload afloat, deliver to Heimdall on turn 1,802 and win on turn 1,847 with 67 HP | [Two deliveries in one world](../project/NWR.Tests/Quests/ArtifactRouteTests.cs). Slot 8, scripted decisions and seeded random travel. No staged transfers. The separate personal sounding control supplies swimming, a Runesword, strength and protection |
+| Oldman to Thor and Heimdall | Pass. Earn DemonBane, deliver Mjollnir on turn 870, sail for Gjall with zero swimming, reload afloat, deliver to Heimdall on turn 1,802 and win 47 turns later with 67 HP | [Two deliveries in one world](../project/NWR.Tests/Quests/ArtifactRouteTests.cs). Slot 8, scripted decisions and seeded random travel. No staged transfers. The separate personal sounding control supplies swimming, a Runesword, strength and protection |
 | Skidbladnir | Pass. Fresh and populated loads preserve sailing until landfall. Reload an embarked guard, sail, disembark and reload on shore. Tree and hostile blockers keep the captain and guard on land. A second launch cannot duplicate the guard. Drop the ship only after landing | [TravelTests](../project/NWR.Tests/Integration/TravelTests.cs) supplies a ship, two water tiles and free recruitment. Scripted direction. Ordinary inventory transfer guards have no SDL drag coverage |
 | Anvil and Armory | Pass. Walk to the village anvil, buy it, settle the debt to the merchant, pick up a cave scroll, descend the stairs and walk to Eitri. On seed 58 the hero reached him on turn 104. Partial payment and repeat payment have their own test | Stage travel to the scroll and Nidavellir stairs. Bring Tyr to the hero. Supply control items for rejected trades |
 | Wishing and the five pits | Pass. Wish for invisibility, five Eyes, Quickening and a red bag. Descend the stairs, walk between pits, fight blockers and reload after two Eyes. Fill the last pit on turn 155, pick up Mjollnir and deliver it. Separate checks cover forbidden wishes and empty wands | Stage travel to existing wands, the surface stairs and Thor. The driver sees the entire field and answers the English wish prompt in code |
@@ -195,8 +226,8 @@ The 2026-12-29 wave 11 integration passed **202 Tier B tests and 19 Tier C scena
 | Recall and mana | Pass. Cross-layer replacement, no marker, low MP, Jotenheim, lethal Bazaar, Raise versus Restore Magic, six-MP Illusory Self and 100 waits at zero MP | [Ten engine tests](../project/NWR.Tests/Effects/RecallTests.cs) supply skill and items. Fresh Conjurer SDL covers the empty menu at zero MP, cancellation, a supplied potion and recasting |
 | Forced turns | Pass. Reload a hero affected by both paralysis and sleep. Paralysis ends first and sleep ends on the next tick | Tests automatic turns through recovery and return of control |
 | Main quest deliveries | All six pass independently. A living hero loses the item, the recipient owns it, and completion survives a fresh engine load. Thor waits for an equipped hammer to be uncursed | Bring each deity nearby and supply the item. Hela uses a ring marked with Thokk and temporary protection during delivery |
-| Java v0.11 | Seven matching creature turn-eligibility results, three speed traces, three direct HP/MP recovery traces, four price traces, two movement traces, two unarmed melee calculations, four bow and ammunition traces, three resistance traces, four item targeting traces, seven scroll transfer requests, three Recharging handler traces, four Recharging item uses, five weapon checks against Aspenth and a rat and one Second Life damage trace. The 64 report entries also include language files, save headers and C# checks | Two known text differences. The [typed handler comparison](ab-test-java-vs-cs.txt) bypasses a Java ring parameter cast failure. Blessed IronShield rounding also differs outside the gate. The Aspenth checks stop before hit rolls. No Java world turns or quest delivery |
-| Random sequences | 1,000 short sequences at master seed 15 and 100 more at 10010. Earlier runs covered 100 each at 10009 and 10008 and 500 longer sequences at 69 | See [replay instructions](fixtures/fuzz/README.txt) for limits and controls |
+| Java v0.11 | Seven matching creature turn-eligibility results, three speed traces, three direct HP/MP recovery traces, four price traces, two movement traces, two unarmed melee calculations, four bow and ammunition traces, three resistance traces, four item targeting traces, seven scroll transfer requests, three Recharging handler traces, four Recharging item uses, five weapon checks against Aspenth and a rat, one Second Life damage trace and one Displacement wand trace. The 65 report entries also include language files, save headers and C# checks | Two known text differences. The [typed handler comparison](ab-test-java-vs-cs.txt) bypasses a Java ring parameter cast failure. Blessed IronShield rounding also differs outside the gate. The Aspenth checks stop before hit rolls. No Java world turns or quest delivery |
+| Random sequences | 1,000 short sequences at master seed 15 and 100 more at 10012. Earlier runs covered 100 each at 10011, 10010, 10009 and 10008 and 500 longer sequences at 69 | See [replay instructions](fixtures/fuzz/README.txt) for limits and controls |
 
 The six [delivery tests](../project/NWR.Tests/Quests/QuestValidationTests.cs) cover Gjall → Heimdall, Mjollnir → Thor, DwarvenArm → Tyr, Mimming → Freyr, Gungnir → Odin and the soul-trapping ring containing Thokk → Hela. Each starts from the same saved village. The combined test visits all six original recipients in order from Hela through Thor, Tyr, Freyr and Odin to Heimdall. It checks inventory ownership and the journal after each transfer and after reload. Victory took 25 additional turns in the integration run. The test allows 100. A complete unassisted victory from a new game remains unverified.
 
@@ -214,13 +245,21 @@ Repeat with `python3 dev_info/validate_gameplay.py --compact --fixtures Artifact
 4. Recharge twice. Wish for a potion of music and a glass ocarina. Drink the potion to gain Musical Acuity. Check that Valhalla is on the visited-land list and select it. Arrive on turn 834. Wait when blocked while following Thor. Deliver the hammer on turn 870. Reload with 1,150 coins and one charge.
 5. Walk back to Gods Fortress. Drink 13 strength potions to raise strength from 18 to 31. Collect phasing, two more wands, Recall, Time Stop and the eight remaining Traveling scrolls. Wish for Ashes and protection. Recall without a marker reaches the village on turn 1,093. Wear invisibility and drink protection.
 6. Walk toward the vortex at (74,3) in Midgard (4,4). Stop time one step before entering. The vortex leads to (21,13) in (5,7). The seventh normal Traveling scroll lands at (22,3). Walk to Skidbladnir and collect it on turn 1,296 before time resumes. Renew protection twice and remove invisibility. Walk to Mimer's Well in 86 turns. One more wish and drink raise protection from 163 to 302 turns.
-7. Drink phasing, descend, launch and wait aboard for Phase to expire. The mace fails. Defeat Aspenth with DemonBane on turn 1,474 and pick up Gjall two turns later. Reload afloat and resurface. Wear invisibility and spend the last two charges on protection. Follow Heimdall for 320 turns with six launches. Check his ownership, reload the battle and verify both completed quests. After 45 waits all five attackers are Destroyed and the host reports victory once.
+7. Drink phasing, descend, launch and wait aboard for Phase to expire. The mace fails. Defeat Aspenth with DemonBane on turn 1,474 and pick up Gjall two turns later. Reload afloat and resurface. Wear invisibility and spend the last two charges on protection. Follow Heimdall for 320 turns with six launches. Check his ownership, reload the battle and verify both completed quests. After 47 turns all five attackers are Destroyed and the host reports victory once.
 
 Timing matters. The nine waits were selected through private replays. Other timings lost the bat or sent the hero to other lands, including a lethal landing. Skipping curing drained the wishing wand on the first recharge. One protection dose expired in the pits and Starkad killed the hero. The joined test uses the same outer random stream across reloads after the forest route.
 
 **Personal sounding experiment.** A separate private replay from slot 8 followed steps 1–7 through the reload afloat. The Viking sounded Gjall on turn 1,477, reloaded, surfaced and won on turn 1,511 with 57 HP. All five attackers were destroyed. He kept Gjall and only Mjollnir was delivered. This variant is outside the integration suite. Replays from the earned horn checkpoint with reseeding at load also won on seeds 58 and 59. Surfacing took 33 and 35 turns from the sound to victory, compared with 164 and 144 turns waiting aboard at speed 50. Combat timing and actions differ. A 100-turn limit alone cannot establish a stalled battle.
 
 Before the field check in `NWCreature.TakeItemDef`, Heimdall could take Gjall from another map during the offscreen battle when local coordinates happened to be close. Two of the four reseeded branches lost the horn that way. All four kept it after the fix. [QuestValidationTests](../project/NWR.Tests/Quests/QuestValidationTests.cs) supplies the horn and aligns local coordinates on different maps, then checks a real handoff on the same map.
+
+### Gymir’s castle and Mimming
+
+[Castle generation #103](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/103) now clears both interior tiles. A tree or mountain could survive under the floor, blocking Mimming after a kill. [QuestAcquisitionTests](../project/NWR.Tests/Quests/QuestAcquisitionTests.cs) rebuilds the castle on mountain foreground, stages strength 55 and protection at the south door, then fights, picks up Mimming and checks both floors, walls and entry after reload. Delivery still stages the approach to Freyr. A separate controlled probe spent one charge of a supplied fire wand to burn the center tree from (48,16). Gymir moved onto the door. After 12 melee attacks the hero collected Mimming there on turn 16, visited both floors, reloaded and exited through the door by turn 21.
+
+The castle could also cover existing actors. A generated FireDragon at (19,8) and Gymir shared one square, with only Gymir visible in the tile lookup. Seed 12 around field initialization and 43 around castle generation reproduced this independently of whole-world reseeding. The generator now searches the original bounds for an empty footprint. Across 32 isolated fields, all 20 clear rolls stayed put. Skipping 12 occupied sites protected 18 actors. The FireDragon kept (19,8) and Gymir appeared at (22,8). With every site artificially occupied, generation logs the failure and omits Gymir. No old saves were changed.
+
+A Java v0.11 comparison stages the old mountain obstruction. Both engines spend the last Displacement charge at the prompt. Answering moves Gymir to walkable floor with Mimming and 300 HP even with DisplacementRay resistance set to 100. The caster stays in place. See the [comparison conditions](fixtures/ab/README.txt) and the earlier Viking workaround.
 
 ## Spell and item regressions
 
@@ -266,8 +305,6 @@ A blocked launch previously raised speed from 10 to 50 on dry land and removed t
 
 A player self-ray spent a charge without changing form. A transformation potion cost a turn and disappeared with a caught null reference. A private attempt to enable transformation also lost progression and party state. Player mechanics remain unchanged. See [#102](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/102).
 
-Gymir stood on a mountain inside his castle in two of six fresh starts and in the Viking continuation. The castle sets a floor background without always clearing the foreground. See [#103](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/103) and the Displacement workaround above.
-
 A forced transformation of Thokk into a werewolf followed by a save and fresh load loses her original form. She remains a werewolf when the effect expires. This can make the authentic soul capture route impossible in that world. See [#89](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/89) and the [reproduction](follow-ups.txt). Keep this case separate from the passing test where Thokk starts in her normal form.
 
 The Quickening amulet stayed equipped through 10,000 player turns with satiety maintained. No conversion timing was found. On older saves the first load rerolls speed. Saving with the amulet worn now records that roll in player format 1.22. Repeated reloads preserve the bonus independently of a speed potion. See [#94](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/94) and [#95](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/95).
@@ -306,7 +343,7 @@ The four unfinished handlers and passive mana recovery are tracked in [#91](http
 
 ## Next milestones
 
-1. Reproduce Gymir’s blocked castle tile under controlled generation. Check the entrance, walls and Mimming pickup after a real fight. Then repeat the cave and delivery route in a newly generated world with counted loot and less reliance on hidden information.
+1. Continue the Blacksmith’s earned DemonBane and Strength checkpoint. Find a usable route to the Temple with observed items, track food and protection, and deliver Gungnir without a supplied transfer. Extend visible exploration to finding Oldman.
 2. Compare longbow and crossbow tactics against archers. Check the Ellegiant's boulder and Slinn's luck penalty on monster ray paths.
 3. Trace where charges are lost between rolling a starting wand and adding it to the pack. Compare with the charged shop and cave wands under [#97](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/97).
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
