@@ -18,7 +18,7 @@ using ZRLib.Core;
 namespace NWR.Tests.Integration.Scenarios
 {
     /// <summary>
-    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement, melee, resistance and targeting.
+    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement, melee, shooting, resistance and targeting.
     /// The remaining gameplay snapshots run only on C#.
     /// </summary>
     public static class DifferentialScenarios
@@ -209,6 +209,19 @@ namespace NWR.Tests.Integration.Scenarios
                 }
             }
 
+            foreach (string role in new[] { "Alchemist", "Woodsman" }) {
+                foreach (string bow in new[] { "LongBow", "CrossBow" }) {
+                    string key = "shoot:" + role + ":" + bow;
+                    string java = ParseStrKV(stdout, key);
+                    using (var shooter = new ShootingProbe()) {
+                        string cs = shooter.Trace(role, bow);
+                        checks.Add(java == cs
+                            ? DiffCheck.Pass(key, "Java+C# count/range/damage, ammo/ToHit " + java)
+                            : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs));
+                    }
+                }
+            }
+
             foreach (string scenario in new[] { "mixed", "mixed-ray", "double-heat" }) {
                 string key = "resist:" + scenario;
                 string java = ParseStrKV(stdout, key);
@@ -314,6 +327,59 @@ namespace NWR.Tests.Integration.Scenarios
                         trace.Add(info.ToHit + "/" + info.Damage);
                     }
                     return string.Join(",", trace);
+                }
+            }
+        }
+
+        private sealed class ShootingProbe : NWCreature
+        {
+            public ShootingProbe() : base(null, null) { }
+
+            private Item Stock(string sign, ushort count)
+            {
+                var item = new Item(null, null);
+                item.CLSID = GlobalVars.nwrDB.FindEntryBySign(sign).GUID;
+                item.State = ItemState.is_Normal;
+                item.Bonus = 0;
+                item.Count = count;
+                AddItem(item);
+                return item;
+            }
+
+            private string Supply(Item bow)
+            {
+                return GetAmmoCount(bow) + "/" + GetWeaponRange(bow) + "/" + GetWeaponDamage(bow);
+            }
+
+            public string Trace(string role, string sign)
+            {
+                CLSID = GlobalVars.nwrDB.FindEntryBySign(role).GUID;
+                bool trained = role == "Woodsman";
+                Strength = trained ? 16 : 14;
+                Luck = 10;
+                Level = 1;
+                SetAbility(AbilityID.Ab_LongBow, trained ? 50 : 0);
+                SetAbility(AbilityID.Ab_CrossBow, trained ? 30 : 0);
+                using (var target = new NWCreature(null, null)) {
+                    target.CLSID = GlobalVars.nwrDB.FindEntryBySign("WeirdFume").GUID;
+                    target.ArmorClass = 20;
+                    Item bow = Stock(sign, 1);
+                    Stock("Arrow", 16);
+                    string result = Supply(bow);
+                    Stock("Bolt", 9);
+                    result += "," + Supply(bow);
+                    Item ammo = GetWeaponAmmo(bow);
+                    using (ammo.GetSeveral(ammo.Count - 1)) {
+                        result += "," + Supply(bow);
+                    }
+                    // Damage rolls are independent. Compare only the hit score of a visible target.
+                    result += "," + ammo.Entry.Sign + "/" + CalcAttackInfo(AttackKind.Shoot, target, bow, ammo).ToHit;
+                    bow.Bonus = 2;
+                    result += "/" + CalcAttackInfo(AttackKind.Shoot, target, bow, ammo).ToHit;
+                    ammo.Bonus = 3;
+                    result += "/" + CalcAttackInfo(AttackKind.Shoot, target, bow, ammo).ToHit;
+                    DeleteItem(ammo);
+                    return result + "," + Supply(bow);
                 }
             }
         }

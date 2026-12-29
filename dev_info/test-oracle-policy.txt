@@ -71,6 +71,11 @@ Compare unarmed melee hit chance and fixed damage on a visible target
 with zero armor. Vary strength and phasing. The separate armor 45
 comparison documents the C# defense rule in ab-test-java-vs-cs.txt.
 
+Compare ammunition selection, estimated damage, range and shooting hit
+scores on an armor-20 WeirdFume. The probes set matching bonuses directly
+and omit random damage. See ab-test-java-vs-cs.txt for the separate Java
+loss of bonuses and blessing when splitting ammunition.
+
 Compare the ChangeAbility handler with typed resistance parameters.
 Track ability values and susceptibility to fire and cold traps and rays.
 This bypasses the Java item parameter cast in ab-test-java-vs-cs.txt.

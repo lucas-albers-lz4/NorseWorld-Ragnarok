@@ -6,8 +6,8 @@ Requires:     ./dev_info/fetch-java-dist.sh
 differential-report.json — per-check pass/fail from language SHA, RGF constants,
 seven Java/C# turn-eligibility cases, three speed traces, three recovery
 traces, four shop price traces, two movement traces, two melee calculations,
-three resistance traces, four targeting traces and C# metadata / item /
-save-load operations.
+four shooting traces, three resistance traces, four targeting traces and
+C# metadata / item / save-load operations.
 
 The recovery traces start at strength 12, HP 7 of 10 and MP 0 of 5.
 Read current HP/MP before and after each of four direct recovery calls.
@@ -40,6 +40,19 @@ armor to 0. Leave abilities empty. Compare ToHit/damage at strength 17,
 attack roll or world turn is involved. See ab-test-java-vs-cs.txt for
 the separate armor 45 comparison.
 
+Each shoot trace uses a bare Alchemist (strength 14, no bow skills)
+or Woodsman (strength 16, LongBow 50, CrossBow 30). Set luck 10, level 1
+and a visible WeirdFume target with armor 20. Add the named bow and 16
+arrows, add nine bolts, then split off all but one matching projectile.
+At each step record matching count / weapon range / average damage.
+Range uses total stack weight, so it increases with just one remaining.
+Call CalcAttackInfo on that projectile and record its sign and three
+ToHit scores, initially unmodified, then with a +2 bow, then with both
+that bow and +3 ammunition. Remove the matching projectile and repeat
+the count / range / average damage check with only the wrong ammunition.
+This compares inventory queries and attack calculations. Random damage,
+equipping, firing and actual hits are outside the comparison.
+
 For each resistance trace start an empty creature with no abilities
 (mixed), Ray resistance 1 (mixed-ray) or Heat resistance 1 (double-heat).
 Call e_ChangeAbility directly with typed AbilityID parameters. Begin Heat
@@ -62,6 +75,6 @@ or movement are tested.
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 40 checks, including two known text differences.
+fresh private report with all 44 checks, including two known text differences.
 
 See also: ../../ab-test-java-vs-cs.txt

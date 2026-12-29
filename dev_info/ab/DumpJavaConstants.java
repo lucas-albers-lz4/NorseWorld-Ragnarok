@@ -52,6 +52,15 @@ public class DumpJavaConstants {
         for (String scenario : new String[] { "none", "Phase" }) {
             System.out.println("melee:" + scenario + "=" + new MeleeProbe().trace(scenario));
         }
+        GlobalVars.iid_LongBow = GlobalVars.nwrBase.findEntryBySign("LongBow").GUID;
+        GlobalVars.iid_CrossBow = GlobalVars.nwrBase.findEntryBySign("CrossBow").GUID;
+        GlobalVars.iid_Arrow = GlobalVars.nwrBase.findEntryBySign("Arrow").GUID;
+        GlobalVars.iid_Bolt = GlobalVars.nwrBase.findEntryBySign("Bolt").GUID;
+        for (String role : new String[] { "Alchemist", "Woodsman" }) {
+            for (String bow : new String[] { "LongBow", "CrossBow" }) {
+                System.out.println("shoot:" + role + ":" + bow + "=" + new ShootingProbe().trace(role, bow));
+            }
+        }
         for (String scenario : new String[] { "mixed", "mixed-ray", "double-heat" }) {
             System.out.println("resist:" + scenario + "=" + resistanceTrace(scenario));
         }
@@ -139,6 +148,55 @@ public class DumpJavaConstants {
                 trace.add(info.ToHit + "/" + info.Damage);
             }
             return trace.toString();
+        }
+    }
+
+    private static final class ShootingProbe extends NWCreature {
+        ShootingProbe() {
+            super(null, null);
+        }
+
+        private Item stock(String sign, int count) {
+            Item item = new Item(null, null);
+            item.setCLSID(GlobalVars.nwrBase.findEntryBySign(sign).GUID);
+            item.State = ItemState.is_Normal;
+            item.Bonus = 0;
+            item.Count = (short)count;
+            addItem(item);
+            return item;
+        }
+
+        private String supply(Item bow) {
+            return getAmmoCount(bow) + "/" + getWeaponRange(bow) + "/" + getWeaponDamage(bow);
+        }
+
+        String trace(String role, String sign) {
+            setCLSID(GlobalVars.nwrBase.findEntryBySign(role).GUID);
+            boolean trained = role.equals("Woodsman");
+            Strength = trained ? 16 : 14;
+            Luck = 10;
+            Level = 1;
+            setAbility(AbilityID.Ab_LongBow, trained ? 50 : 0);
+            setAbility(AbilityID.Ab_CrossBow, trained ? 30 : 0);
+            NWCreature target = new NWCreature(null, null);
+            target.setCLSID(GlobalVars.nwrBase.findEntryBySign("WeirdFume").GUID);
+            target.ArmorClass = 20;
+            Item bow = stock(sign, 1);
+            stock("Arrow", 16);
+            String result = supply(bow);
+            stock("Bolt", 9);
+            result += "," + supply(bow);
+            Item ammo = getWeaponAmmo(bow);
+            ammo.getSeveral(ammo.Count - 1);
+            result += "," + supply(bow);
+            // Damage rolls are independent. Compare only the hit score of a visible target.
+            result += "," + ammo.getEntry().Sign + "/" + calcAttackInfo(AttackKind.akShoot, target, bow, ammo).ToHit;
+            bow.Bonus = 2;
+            result += "/" + calcAttackInfo(AttackKind.akShoot, target, bow, ammo).ToHit;
+            ammo.Bonus = 3;
+            result += "/" + calcAttackInfo(AttackKind.akShoot, target, bow, ammo).ToHit;
+            deleteItem(ammo);
+            return result + "," + supply(bow);
         }
     }
 
