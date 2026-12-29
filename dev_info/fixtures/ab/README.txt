@@ -5,12 +5,13 @@ Requires:     ./dev_info/fetch-java-dist.sh
 
 differential-report.json — per-check pass/fail from language SHA, RGF constants,
 seven Java/C# turn-eligibility cases, three speed traces, three recovery
-traces, four shop price traces, two movement traces, two melee calculations,
-four shooting traces, three resistance traces, four targeting traces,
-seven travel requests, seven Recharging traces, five Aspenth weapon
-eligibility checks, one Second Life trace, two dragon meal traces, one
-Invulnerability trace, one Displacement trace, five Temple decision traces,
-a Gungnir hand-in and C# metadata / item / save-load operations.
+traces, four shop price traces, two movement traces, one Phasing trace,
+two melee calculations, four shooting traces, three resistance traces,
+four targeting traces, seven travel requests, seven Recharging traces,
+five Aspenth weapon eligibility checks, one Second Life trace, two dragon
+meal traces, one Invulnerability trace, one Displacement trace, five Temple
+decision traces, a Gungnir hand-in and C# metadata / item / save-load
+operations.
 
 The recovery traces start at strength 12, HP 7 of 10 and MP 0 of 5.
 Read current HP/MP before and after each of four direct recovery calls.
@@ -35,6 +36,19 @@ at zero. Read the baseline, add Phase, add Sail, remove Phase and remove
 Sail. Both effects use duration and magnitude 1 without ticking. Sail
 adds 40 speed and permits water even without Swimming. Phase permits
 rock. Neither effect removes the ability to walk on the floor.
+
+The Phasing trace places a bare Viking on a flat Midgard field at (7,8),
+with a phase trap at (8,8), rock at (9,8) and floor beyond. Enter the trap
+and attempt to retreat to floor. Drink an identified normal Phasing potion,
+cross the rock and step onto floor. Tick the effect list to one remaining
+tick, then expire Phase and attempt another step onto floor. Record the
+occupied column, PhaseTrap presence, Phase duration, rock passability and
+carried potion and vial counts. Both engines spend one potion, leave one
+vial and allow the crossing for a duration bounded at 11–35 ticks. The
+PhaseTrap effect survives the crossing and blocks movement again after
+Phase expires. The trace uses direct creature movement, item use and
+effect ticks. It stages the terrain and omits world turns, SDL and
+save/load.
 
 The melee traces call CalcAttackInfo on a bare Viking entry facing a
 visible Rat entry. Set ToHit to 50, both damage bounds to 20 and target
@@ -211,7 +225,7 @@ save/load. The C# route fixtures cover those operations separately.
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 74 checks, including two known text differences
+fresh private report with all 75 checks, including two known text differences
 and the known worn ring difference.
 
 See also: ../../ab-test-java-vs-cs.txt

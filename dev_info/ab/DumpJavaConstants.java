@@ -106,6 +106,7 @@ public class DumpJavaConstants {
         System.out.println("food-resistance:dragons=" + dragonMeals(game));
         System.out.println("food-resistance:rings=" + dragonRingMeals(game));
         System.out.println("invulnerability:repeat-expire=" + invulnerability(game));
+        System.out.println("phasing:trap-and-rock=" + phasing(game));
         NWCreature reader = game.getPlayer();
         rechargeUse(reader, "blessed-arrow", "Arrow", 2, false, ItemState.is_Blessed);
         rechargeUse(reader, "cursed-arrow", "Arrow", 2, false, ItemState.is_Cursed);
@@ -401,6 +402,63 @@ public class DumpJavaConstants {
         target.getEffects().execute();
         trace.add(invulnerabilityTurns(target) + "/" + protectionState(attacker, target));
         return trace.toString();
+    }
+
+    private static String phasing(NWGameSpace game) {
+        int y = 8;
+        NWField field = game.getField(GlobalVars.Layer_Midgard, 0, 1);
+        field.fillBackground(PlaceID.pid_Floor);
+        field.fillForeground(PlaceID.pid_Undefined);
+        field.addTrap(8, y, PlaceID.pid_PhaseTrap, false);
+        field.getTile(9, y).Background = PlaceID.pid_Rock;
+        NWCreature viking = new NWCreature(game, null);
+        viking.setCLSID(GlobalVars.nwrBase.findEntryBySign("Viking").GUID);
+        viking.setGlobalPos(GlobalVars.Layer_Midgard, 0, 1, true);
+        viking.setPos(7, y);
+        viking.setState(CreatureState.csAlive);
+        viking.checkTile(true);
+        try {
+            Item potion = give(viking, "Potion_Phasing", 0);
+            java.util.StringJoiner trace = new java.util.StringJoiner(">");
+            trace.add(phasingState(viking, field, y));
+            viking.moveTo(8, y);
+            trace.add(phasingState(viking, field, y));
+            viking.moveTo(7, y);
+            trace.add(phasingState(viking, field, y));
+            viking.useItem(potion, null);
+            trace.add(phasingState(viking, field, y));
+            viking.moveTo(9, y);
+            trace.add(phasingState(viking, field, y));
+            viking.moveTo(10, y);
+            trace.add(phasingState(viking, field, y));
+            Effect phase = viking.getEffects().findEffectByID(EffectID.eid_Phase);
+            int duration = phase == null ? 0 : phase.Duration;
+            for (int turn = 1; turn < Math.min(duration, 35); turn++) viking.getEffects().execute();
+            trace.add(phasingState(viking, field, y));
+            viking.getEffects().execute();
+            viking.moveTo(11, y);
+            trace.add(phasingState(viking, field, y));
+            return trace.toString();
+        } finally {
+            viking.checkTile(false);
+            viking.leaveField();
+        }
+    }
+
+    private static String phasingState(NWCreature viking, NWField field, int y) {
+        int x = viking.getPosX();
+        boolean valid = viking.getState() == CreatureState.csAlive && viking.getCurrentField() == field
+                && viking.getPosY() == y && x >= 7 && x <= 11;
+        for (int col = 7; col <= 11; col++) {
+            valid &= field.findCreature(col, y) == (col == x ? viking : null);
+        }
+        boolean phaseTrap = viking.getEffects().findEffectByID(EffectID.eid_PhaseTrap) != null;
+        Effect phase = viking.getEffects().findEffectByID(EffectID.eid_Phase);
+        int duration = phase == null ? 0 : phase.Duration;
+        String turns = duration >= 11 && duration <= 35 ? "11-35" : Integer.toString(duration);
+        return (valid ? Integer.toString(x) : "invalid") + "/" + phaseTrap + "/" + turns + "/"
+                + viking.canMove(field, 9, y) + "/" + carriedCount(viking, "Potion_Phasing")
+                + "/" + carriedCount(viking, "Vial");
     }
 
     private static int invulnerabilityTurns(NWCreature target) {

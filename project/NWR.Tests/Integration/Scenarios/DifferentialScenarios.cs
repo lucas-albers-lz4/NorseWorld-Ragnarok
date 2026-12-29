@@ -20,7 +20,7 @@ using ZRLib.Core;
 namespace NWR.Tests.Integration.Scenarios
 {
     /// <summary>
-    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement, melee, shooting, resistance, targeting, travel requests, recharging, weapon eligibility against Aspenth, Second Life, dragon meals, Invulnerability, Displacement and Temple captive decisions.
+    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement, phasing, melee, shooting, resistance, targeting, travel requests, recharging, weapon eligibility against Aspenth, Second Life, dragon meals, Invulnerability, Displacement and Temple captive decisions.
     /// The remaining gameplay snapshots run only on C#.
     /// </summary>
     public static class DifferentialScenarios
@@ -291,6 +291,7 @@ namespace NWR.Tests.Integration.Scenarios
             CompareDragonMeals(stdout, game, checks);
             CompareDragonRingMeals(stdout, game, checks);
             CompareInvulnerability(stdout, game, checks);
+            ComparePhasing(stdout, game, checks);
             CompareDisplacement(stdout, game, checks);
             CompareTemple(stdout, game, checks, "sacrifice-all", "SSS",
                 "start/0/0/0/0>sacrificed/0/0/0/0>sacrificed/0/0/0/0>sacrificed/0/0/1/1", deliver: true);
@@ -680,6 +681,74 @@ namespace NWR.Tests.Integration.Scenarios
                     ? DiffCheck.Pass(key, "Java+C# duration/melee damage/potions/vials/effects " + java)
                     : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs + ", expected " + expected));
             }
+        }
+
+        private static void ComparePhasing(string stdout, NWGameSpace game, List<DiffCheck> checks)
+        {
+            const string key = "phasing:trap-and-rock";
+            const string expected = "7/false/0/false/1/0>8/true/0/false/1/0>8/true/0/false/1/0>"
+                + "8/true/11-35/true/0/1>9/true/11-35/true/0/1>10/true/11-35/true/0/1>"
+                + "10/true/1/true/0/1>10/true/0/false/0/1";
+            const int y = 8;
+            string java = ParseStrKV(stdout, key);
+            NWField field = game.GetField(GlobalVars.Layer_Midgard, 0, 1);
+            field.FillBackground(PlaceID.pid_Floor);
+            field.FillForeground(PlaceID.pid_Undefined);
+            field.AddTrap(8, y, PlaceID.pid_PhaseTrap, false);
+            field.GetTile(9, y).Background = PlaceID.pid_Rock;
+            using (var viking = new NWCreature(game, null)) {
+                viking.CLSID = GlobalVars.cid_Viking;
+                viking.SetGlobalPos(GlobalVars.Layer_Midgard, 0, 1, true);
+                viking.SetPos(7, y);
+                viking.State = CreatureState.Alive;
+                viking.CheckTile(true);
+                try {
+                    Item potion = Give(viking, "Potion_Phasing", 0);
+                    var trace = new List<string> { PhasingState(viking, field, y) };
+                    viking.MoveTo(8, y);
+                    trace.Add(PhasingState(viking, field, y));
+                    viking.MoveTo(7, y);
+                    trace.Add(PhasingState(viking, field, y));
+                    viking.UseItem(potion, null);
+                    trace.Add(PhasingState(viking, field, y));
+                    viking.MoveTo(9, y);
+                    trace.Add(PhasingState(viking, field, y));
+                    viking.MoveTo(10, y);
+                    trace.Add(PhasingState(viking, field, y));
+                    Effect phase = viking.Effects.FindEffectByID(EffectID.eid_Phase);
+                    int duration = phase == null ? 0 : phase.Duration;
+                    for (int turn = 1; turn < Math.Min(duration, 35); turn++) viking.Effects.Execute();
+                    trace.Add(PhasingState(viking, field, y));
+                    viking.Effects.Execute();
+                    viking.MoveTo(11, y);
+                    trace.Add(PhasingState(viking, field, y));
+                    string cs = string.Join(">", trace);
+                    checks.Add(java == cs && cs == expected
+                        ? DiffCheck.Pass(key, "Java+C# occupied x/PhaseTrap/Phase turns/rock passable/potions/vials " + java)
+                        : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs + ", expected " + expected));
+                } finally {
+                    viking.CheckTile(false);
+                    viking.LeaveField();
+                }
+            }
+        }
+
+        private static string PhasingState(NWCreature viking, NWField field, int y)
+        {
+            int x = viking.PosX;
+            bool valid = viking.State == CreatureState.Alive && viking.CurrentField == field
+                && viking.PosY == y && x >= 7 && x <= 11;
+            for (int col = 7; col <= 11; col++) {
+                valid &= field.FindCreature(col, y) == (col == x ? viking : null);
+            }
+            bool phaseTrap = viking.Effects.FindEffectByID(EffectID.eid_PhaseTrap) != null;
+            Effect phase = viking.Effects.FindEffectByID(EffectID.eid_Phase);
+            int duration = phase == null ? 0 : phase.Duration;
+            string turns = duration >= 11 && duration <= 35 ? "11-35" : duration.ToString(CultureInfo.InvariantCulture);
+            return (valid ? x.ToString(CultureInfo.InvariantCulture) : "invalid") + "/"
+                + phaseTrap.ToString().ToLowerInvariant() + "/" + turns + "/"
+                + viking.CanMove(field, 9, y).ToString().ToLowerInvariant() + "/"
+                + CarriedCount(viking, "Potion_Phasing") + "/" + CarriedCount(viking, "Vial");
         }
 
         private static int InvulnerabilityTurns(NWCreature target)
