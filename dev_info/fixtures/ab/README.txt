@@ -6,7 +6,8 @@ Requires:     ./dev_info/fetch-java-dist.sh
 differential-report.json — per-check pass/fail from language SHA, RGF constants,
 seven Java/C# turn-eligibility cases, three speed traces, three recovery
 traces, four shop price traces, two movement traces, two melee calculations,
-three resistance traces and C# metadata / item / save-load operations.
+three resistance traces, four targeting traces and C# metadata / item /
+save-load operations.
 
 The recovery traces start at strength 12, HP 7 of 10 and MP 0 of 5.
 Read current HP/MP before and after each of four direct recovery calls.
@@ -49,9 +50,18 @@ A dash means resistant. This checks susceptibility, without rolling
 damage or triggering traps. Java's item parameter mismatch is separate.
 See ab-test-java-vs-cs.txt.
 
+For each target trace use a normal item and a fresh NWCreature at
+Musical Acuity 0, then repeat with 1. Read the first database effect
+and call Effect.InitParams in use mode with no supplied parameters.
+Record the effect ID and whether the call returns ready or wait. Supply
+Valhalla for a land request or west for a direction request. The last
+field reports whether the parameters are now valid. This checks which
+inputs the effect needs. No menu selection, visited lands, item costs
+or movement are tested.
+
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 36 checks, including two known text differences.
+fresh private report with all 40 checks, including two known text differences.
 
 See also: ../../ab-test-java-vs-cs.txt

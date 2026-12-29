@@ -18,7 +18,7 @@ using ZRLib.Core;
 namespace NWR.Tests.Integration.Scenarios
 {
     /// <summary>
-    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement, melee and resistance.
+    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement, melee, resistance and targeting.
     /// The remaining gameplay snapshots run only on C#.
     /// </summary>
     public static class DifferentialScenarios
@@ -216,6 +216,41 @@ namespace NWR.Tests.Integration.Scenarios
                 checks.Add(java == cs
                     ? DiffCheck.Pass(key, "Java+C# heat/cold/traps+rays " + java)
                     : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs));
+            }
+
+            foreach (string sign in new[] { "Ocarina", "GlassOcarina", "Skidbladnir", "Scroll_Traveling" }) {
+                string key = "target:" + sign;
+                string java = ParseStrKV(stdout, key);
+                string cs = Target(sign, 0) + "," + Target(sign, 1);
+                checks.Add(java == cs
+                    ? DiffCheck.Pass(key, "Java+C# Musical Acuity 0,1 " + java)
+                    : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs));
+            }
+        }
+
+        // Follow the database effect through the player's parameter check. Stop before use.
+        private static string Target(string sign, int music)
+        {
+            using (var c = new NWCreature(null, null))
+            using (var item = new Item(null, null)) {
+                c.SetAbility(AbilityID.Ab_MusicalAcuity, music);
+                item.CLSID = GlobalVars.nwrDB.FindEntryBySign(sign).GUID;
+                item.State = ItemState.is_Normal;
+                var id = item.Entry.Effects[0].EffID;
+                EffectExt ext = null;
+                bool ready = Effect.InitParams(id, c, item, InvokeMode.im_Use, ref ext);
+                using (ext) {
+                    string result = ready ? "ready" : "wait";
+                    if (ext.IsRequire(EffectParams.ep_Land)) {
+                        result += "/land";
+                        ext.SetParam(EffectParams.ep_Land, GlobalVars.Land_Valhalla);
+                    }
+                    if (ext.IsRequire(EffectParams.ep_Direction)) {
+                        result += "/direction";
+                        ext.SetParam(EffectParams.ep_Direction, Directions.DtWest);
+                    }
+                    return id + "/" + result + (ext.Valid ? "/ok" : "/missing");
+                }
             }
         }
 

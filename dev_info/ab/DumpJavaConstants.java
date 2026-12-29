@@ -16,8 +16,10 @@ import nwr.effects.EffectParams;
 import nwr.effects.InvokeMode;
 import nwr.game.NWGameSpace;
 import nwr.universe.NWField;
+import jzrlib.core.Directions;
 import jzrlib.core.FileVersion;
 import jzrlib.core.Point;
+import jzrlib.utils.RefObject;
 
 /**
  * Headless Java reference for C# differential testing (#18).
@@ -53,6 +55,33 @@ public class DumpJavaConstants {
         for (String scenario : new String[] { "mixed", "mixed-ray", "double-heat" }) {
             System.out.println("resist:" + scenario + "=" + resistanceTrace(scenario));
         }
+        GlobalVars.iid_GlassOcarina = GlobalVars.nwrBase.findEntryBySign("GlassOcarina").GUID;
+        for (String sign : new String[] { "Ocarina", "GlassOcarina", "Skidbladnir", "Scroll_Traveling" }) {
+            System.out.println("target:" + sign + "=" + target(sign, 0) + "," + target(sign, 1));
+        }
+    }
+
+    // Follow the database effect through the player's parameter check. Stop before use.
+    private static String target(String sign, int music) {
+        NWCreature c = new NWCreature(null, null);
+        c.setAbility(AbilityID.Ab_MusicalAcuity, music);
+        Item item = new Item(null, null);
+        item.setCLSID(GlobalVars.nwrBase.findEntryBySign(sign).GUID);
+        item.State = ItemState.is_Normal;
+        EffectID id = item.getEntry().Effects[0].EffID;
+        RefObject<EffectExt> ref = new RefObject<>();
+        boolean ready = Effect.initParams(id, c, item, InvokeMode.im_Use, ref);
+        EffectExt ext = ref.argValue;
+        String result = ready ? "ready" : "wait";
+        if (ext.isRequire(EffectParams.ep_Land)) {
+            result += "/land";
+            ext.setParam(EffectParams.ep_Land, GlobalVars.nwrBase.findEntryBySign("Land_Valhalla").GUID);
+        }
+        if (ext.isRequire(EffectParams.ep_Direction)) {
+            result += "/direction";
+            ext.setParam(EffectParams.ep_Direction, Directions.dtWest);
+        }
+        return id + "/" + result + (ext.isValid() ? "/ok" : "/missing");
     }
 
     private static String resistanceTrace(String scenario) {

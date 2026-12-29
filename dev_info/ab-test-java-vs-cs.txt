@@ -152,7 +152,10 @@ Current checks include
   9. Apply and remove Heat and Cold resistance with the ChangeAbility
      handler. Include preexisting Ray or Heat resistance and a duplicate
      Heat source. See fixtures/ab/README.txt for trace format.
- 10. C# ops (same as issue minimums): player metadata, item spawn, save/load
+ 10. Compare the target requests of two ocarinas, Skidbladnir and a
+     Traveling scroll at Musical Acuity 0 and 1. Use each item's first
+     database effect and check the parameters before and after answering.
+ 11. C# ops (same as issue minimums): player metadata, item spawn, save/load
      snapshots recorded in the report (Java interactive A/B still manual above)
 
 Setup
@@ -191,6 +194,10 @@ Automated results (2026-12-28)
 | resist:mixed                  | PASS   | HasAffect rejects the matching trap and ray |
 | resist:mixed-ray              | PASS   | Ray resistance alone rejects both rays and neither trap |
 | resist:double-heat            | PASS   | Heat goes 1,2,3,2,1 and Cold stays 0 |
+| target:Ocarina                | PASS   | Ready immediately at both levels |
+| target:GlassOcarina           | PASS   | Only a trained user must supply a land |
+| target:Skidbladnir            | PASS   | Both levels need a direction |
+| target:Scroll_Traveling       | PASS   | Ready immediately at both levels |
 | cs:player-metadata            | PASS   | Load fixture slot8 → name/hp/items/pos |
 | cs:item-spawn                 | PASS   | Potion_Curing GenItem |
 | cs:save-load-roundtrip        | PASS   | snapshot match after Save+Load |
@@ -214,6 +221,10 @@ Known discrepancies / limits
   (#31, PR #36) and clamps negative chances to zero. This separate
   comparison uses a Rat with adjusted armor. It does not test Aspenth's
   magic weapon requirement. The required comparisons keep armor at zero.
+- The target checks end before effect invocation. Java v0.11 bytecode
+  for e_OcarinaUse unboxes ep_Land from a non-null EffectExt even for
+  an untrained user. The parameter check requests no land in that case
+  and getParam returns null when absent (#99). No Java travel was attempted.
 - In a separate Java v0.11 probe, assign two normal rings to a Viking,
   Ring_Ashes and Ring_Insulation. Call setInUse(true) on each, then
   setInUse(false) in the same order. To bypass window sound, override
