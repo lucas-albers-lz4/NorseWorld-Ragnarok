@@ -142,6 +142,9 @@ public class DumpJavaConstants {
         System.out.println("fortress-path:adjacent-space=" + adjacentSpace(game));
         System.out.println("phasing:trap-and-rock=" + phasing(game));
         System.out.println("trap-generation:confused=" + confusedTrapGeneration(game));
+        for (ItemState state : new ItemState[] { ItemState.is_Normal, ItemState.is_Blessed, ItemState.is_Cursed }) {
+            System.out.println("cartography:" + state + "=" + cartography(game, state));
+        }
         System.out.println("speed:drink-and-quickening=" + drinkSpeed(game));
         throwBoundary(game, "FlintKnife", 24, 4, 8, 8);
         throwBoundary(game, "CrudeSpear", 22, 8, 11, 10);
@@ -991,6 +994,51 @@ public class DumpJavaConstants {
     private static String confusionState(Player hero) {
         Effect effect = hero.getEffects().findEffectByID(EffectID.eid_Confusion);
         return (effect == null ? "-" : Integer.toString(effect.Duration)) + ":" + hero.isConfused();
+    }
+
+    private static final int TILE_SEEN = 1;
+    private static final int TILE_VISITED = 2;
+
+    private static String cartography(NWGameSpace game, ItemState state) {
+        String scrollSign = "Scroll_Cartography";
+        NWField field = game.getField(GlobalVars.Layer_Midgard, 3, 1);
+        NWField remote = game.getField(GlobalVars.Layer_Midgard, 4, 1);
+        Player hero = bareViking(game);
+        hero.setGlobalPos(GlobalVars.Layer_Midgard, 3, 1, true);
+        hero.setPos(7, 8);
+        try {
+            field.Visited = true;
+            remote.Visited = false;
+            field.addTrap(60, 13, PlaceID.pid_ArrowTrap, false);
+            field.getTile(60, 13).States = 0;
+            field.addTrap(8, 8, PlaceID.pid_PhaseTrap, true);
+            field.getTile(8, 8).States = TILE_SEEN | TILE_VISITED;
+            field.getTile(65, 13).setFore(PlaceID.pid_StairsDown);
+            field.getTile(65, 13).States = 0;
+            remote.getTile(65, 13).setFore(PlaceID.pid_StairsDown);
+            remote.getTile(65, 13).States = 0;
+            Item scroll = give(hero, scrollSign, 0);
+            scroll.State = state;
+            String before = cartographyState(hero, field, remote, scrollSign);
+            hero.useItem(scroll, null);
+            return before + ">" + cartographyState(hero, field, remote, scrollSign);
+        } finally {
+            hero.leaveField();
+        }
+    }
+
+    private static String cartographyState(Player hero, NWField field, NWField remote, String scrollSign) {
+        return cartographyTile(field, 60, 13) + "/" + cartographyTile(field, 8, 8)
+                + "/" + cartographyTile(field, 65, 13) + "/" + cartographyTile(remote, 65, 13)
+                + "/" + field.Visited + "/" + remote.Visited
+                + "/" + carriedCount(hero, scrollSign) + "/" + hero.Turn;
+    }
+
+    private static String cartographyTile(NWField field, int x, int y) {
+        nwr.universe.NWTile tile = field.getTile(x, y);
+        return tile.Foreground + ":" + (tile.hasState(TILE_VISITED) ? "V" : "-")
+                + (tile.hasState(TILE_SEEN) ? "S" : "-")
+                + (field.isTrap(x, y) && tile.Trap_Discovered ? "D" : "-");
     }
 
     private static String confusedTrapGeneration(NWGameSpace game) {

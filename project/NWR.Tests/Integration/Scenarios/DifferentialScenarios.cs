@@ -17,6 +17,7 @@ using NWR.Tests.Guide;
 using NWR.Tests.Integration;
 using NWR.Universe;
 using ZRLib.Core;
+using ZRLib.Map;
 
 namespace NWR.Tests.Integration.Scenarios
 {
@@ -308,6 +309,9 @@ namespace NWR.Tests.Integration.Scenarios
             CompareAdjacentSpace(stdout, game, checks);
             ComparePhasing(stdout, game, checks);
             CompareConfusedTrapGeneration(stdout, game, checks);
+            CompareCartography(stdout, game, checks, ItemState.is_Normal, "61:V--/60:VSD/45:V--/45:---/true");
+            CompareCartography(stdout, game, checks, ItemState.is_Blessed, "61:V-D/60:VSD/45:V--/45:---/true");
+            CompareCartography(stdout, game, checks, ItemState.is_Cursed, "61:---/60:-SD/45:---/45:---/false");
             CompareGrynrLastPit(stdout, game, checks);
             CompareDrinkingSpeed(stdout, game, checks);
             CompareThrowBoundary(stdout, game, checks, "FlintKnife", 24, 4, 8, 8);
@@ -1387,6 +1391,60 @@ namespace NWR.Tests.Integration.Scenarios
             Effect effect = hero.Effects.FindEffectByID(EffectID.eid_Confusion);
             string duration = effect == null ? "-" : effect.Duration.ToString(CultureInfo.InvariantCulture);
             return duration + ":" + hero.Confused.ToString().ToLowerInvariant();
+        }
+
+        private static void CompareCartography(string stdout, NWGameSpace game, List<DiffCheck> checks,
+            ItemState state, string expectedAfter)
+        {
+            const string scrollSign = "Scroll_Cartography";
+            const string expectedBefore = "61:---/60:VSD/45:---/45:---/true/false/1/0";
+            string key = "cartography:" + state;
+            string expected = expectedBefore + ">" + expectedAfter + "/false/0/0";
+            string java = ParseStrKV(stdout, key);
+            NWField field = game.GetField(GlobalVars.Layer_Midgard, 3, 1);
+            NWField remote = game.GetField(GlobalVars.Layer_Midgard, 4, 1);
+            using (var hero = BareViking(game)) {
+                hero.SetGlobalPos(GlobalVars.Layer_Midgard, 3, 1, true);
+                hero.SetPos(7, 8);
+                try {
+                    field.Visited = true;
+                    remote.Visited = false;
+                    field.AddTrap(60, 13, PlaceID.pid_ArrowTrap, false);
+                    field.GetTile(60, 13).States = 0;
+                    field.AddTrap(8, 8, PlaceID.pid_PhaseTrap, true);
+                    field.GetTile(8, 8).States = BaseTile.TS_SEEN | BaseTile.TS_VISITED;
+                    field.GetTile(65, 13).Foreground = PlaceID.pid_StairsDown;
+                    field.GetTile(65, 13).States = 0;
+                    remote.GetTile(65, 13).Foreground = PlaceID.pid_StairsDown;
+                    remote.GetTile(65, 13).States = 0;
+                    Item scroll = Give(hero, scrollSign, 0);
+                    scroll.State = state;
+                    string before = CartographyState(hero, field, remote, scrollSign);
+                    hero.UseItem(scroll, null);
+                    string cs = before + ">" + CartographyState(hero, field, remote, scrollSign);
+                    checks.Add(java == expected && cs == expected
+                        ? DiffCheck.Pass(key, "Java+C# hidden trap, revealed trap, local stairs, remote stairs, field flags, scroll count and turn " + cs)
+                        : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs + ", expected " + expected));
+                } finally {
+                    hero.LeaveField();
+                }
+            }
+        }
+
+        private static string CartographyState(Player hero, NWField field, NWField remote, string scrollSign)
+        {
+            return CartographyTile(field, 60, 13) + "/" + CartographyTile(field, 8, 8)
+                + "/" + CartographyTile(field, 65, 13) + "/" + CartographyTile(remote, 65, 13)
+                + "/" + field.Visited.ToString().ToLowerInvariant() + "/" + remote.Visited.ToString().ToLowerInvariant()
+                + "/" + CarriedCount(hero, scrollSign) + "/" + hero.Turn;
+        }
+
+        private static string CartographyTile(NWField field, int x, int y)
+        {
+            var tile = (NWTile)field.GetTile(x, y);
+            return tile.Foreground + ":" + (tile.HasState(BaseTile.TS_VISITED) ? "V" : "-")
+                + (tile.HasState(BaseTile.TS_SEEN) ? "S" : "-")
+                + (field.IsTrap(x, y) && tile.Trap_Discovered ? "D" : "-");
         }
 
         private static void CompareConfusedTrapGeneration(string stdout, NWGameSpace game, List<DiffCheck> checks)
