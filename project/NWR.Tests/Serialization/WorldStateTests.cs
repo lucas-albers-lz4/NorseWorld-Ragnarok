@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using NUnit.Framework;
+using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
 using NWR.Tests.Integration;
@@ -21,6 +22,90 @@ namespace NWR.Tests.Serialization
                 header.Read(reader);
                 return header.Version.Revision;
             }
+        }
+
+        [Test]
+        public void WornQuickening_PreservesItsRollSeparatelyFromTimedSpeed()
+        {
+            using (new SeededEngine(95)) {
+                var game = HarnessBootstrap.Init(Root);
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                game.LoadGame(Slot);
+                var player = game.Player;
+                int baseline = player.Speed;
+                var potion = TestWorld.SpawnItem(player, "Potion_Speed", 1, true);
+                potion.State = ItemState.is_Normal;
+                player.UseItem(potion, null);
+                var timed = player.Effects.FindEffectByID(EffectID.eid_Speedup);
+                int duration = timed.Duration, boost = timed.Magnitude;
+                Assert.Greater(duration, 0);
+                Assert.AreEqual(baseline + boost, player.Speed);
+
+                var amulet = TestWorld.SpawnItem(player, "Amulet_Quickening", 1, true);
+                amulet.State = ItemState.is_Normal;
+                amulet.Bonus = -2;  // Independent of the amulet's speed roll.
+                player.WearItem(amulet);
+                int wornSpeed = player.Speed;
+                Assert.Greater(wornSpeed, baseline + boost);
+                for (int n = 0; n < 2; n++) {
+                    game.SaveGame(Slot);
+                    game.Dispose();
+                    game = HarnessBootstrap.Init(Root);
+                    game.LoadGame(Slot);
+                    player = game.Player;
+                    Assert.AreEqual(wornSpeed, player.Speed);
+                    Assert.AreEqual(22, Revision(NWGameSpace.SAVEFILE_PLAYER));
+                    Assert.AreEqual(21, Revision(NWGameSpace.SAVEFILE_TERRAINS));
+                }
+                amulet = player.FindItem("Amulet_Quickening");
+                Assert.IsTrue(amulet.InUse);
+                Assert.AreEqual(-2, amulet.Bonus);
+                player.RemoveItem(amulet);
+                Assert.AreEqual(baseline + boost, player.Speed);
+                timed = player.Effects.FindEffectByID(EffectID.eid_Speedup);
+                Assert.IsNull(timed.Source);
+                Assert.AreEqual(duration, timed.Duration);
+                Assert.AreEqual(boost, timed.Magnitude);
+                game.SaveGame(Slot);
+                Assert.AreEqual(21, Revision(NWGameSpace.SAVEFILE_PLAYER));
+                player.WearItem(amulet);
+                int reequipped = player.Speed;
+                Assert.Greater(reequipped, baseline + boost);
+                Assert.AreEqual(-2, amulet.Bonus);
+                game.SaveGame(Slot);
+                var preview = new Player(game, null);
+                NWGameSpace.LoadPlayer(Slot, preview);
+                Assert.AreEqual(reequipped, preview.Speed);
+                Assert.AreEqual(-2, preview.FindItem("Amulet_Quickening").Bonus);
+                game.Dispose();
+            }
+        }
+
+        [Test]
+        public void WornQuickening_RejectsInvalidOrMissingMagnitude()
+        {
+            var game = HarnessBootstrap.Init(Root);
+            SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+            game.LoadGame(Slot);
+            var player = game.Player;
+            player.WearItem(TestWorld.SpawnItem(player, "Amulet_Quickening", 1, true));
+            game.SaveGame(Slot);
+            Assert.AreEqual(22, Revision(NWGameSpace.SAVEFILE_PLAYER));
+            game.Dispose();
+            string path = NWGameSpace.GetSaveFile(NWGameSpace.SAVEFILE_PLAYER, Slot);
+            using (var stream = File.OpenWrite(path)) {
+                stream.Seek(-1, SeekOrigin.End);
+                stream.WriteByte(255);
+            }
+            game = HarnessBootstrap.Init(Root);
+            Assert.Throws<IOException>(() => game.LoadGame(Slot));
+            game.Dispose();
+            using (var stream = File.OpenWrite(path)) {
+                stream.SetLength(stream.Length - 1);
+            }
+            game = HarnessBootstrap.Init(Root);
+            Assert.Throws<EndOfStreamException>(() => game.LoadGame(Slot));
+            game.Dispose();
         }
 
         [Test]

@@ -61,6 +61,8 @@ python3 dev_info/validate_gameplay.py --all-heroes
 
 **Save compatibility.** This fork reads the existing 1.21 saves. Once Ragnarök begins or Bifrost collapses, the terrain file switches to 1.22 to preserve those events. Builds limited to 1.21 reject that file. The fork now records when the battle result has been reported. Earlier 1.22 builds reject saves marked with a reported result. This build treats earlier 1.22 results as pending and loads 1.21 saves with both events inactive. Keep a pre-event save if you plan to switch back.
 
+While the hero wears Quickening, the player file independently switches to 1.22 to preserve its speed bonus. Earlier C# builds reject this player file. Removing the amulet before saving restores the 1.21 player format. Older saves have no record of the original roll, so the first load assigns a new value.
+
 The [gameplay test matrix](dev_info/gameplay-test-matrix.md) tracks all six classes, combat, quest deliveries and remaining playthroughs. The runner builds private copies and leaves local saves alone. Omit `--all-heroes` for a shorter run with Viking. See the [harness guide](dev_info/test-harness.txt) for Linux dependencies.
 
 ### Isolated play sessions

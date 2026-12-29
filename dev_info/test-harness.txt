@@ -181,7 +181,14 @@ to save/rgame_8.* at runtime.
   container/  — slot8 + Flask with Torch inside (S6)
   effects/    — slot8 + prowling effect on player (S7)
 
-The shared RGF baseline and player saves remain 1.21. The terrain writer
+The shared RGF baseline remains 1.21. A player wearing Quickening uses
+RGP 1.22 with one byte after the player record for the amulet's speed
+magnitude. The load restores the equipment effect by source and checks
+its range. A potion has a separate timer and magnitude. An old save has
+no equipment roll to recover. Load once and save again to retain the new
+roll. Removing the amulet returns the next player save to 1.21.
+
+The terrain writer
 uses RGT 1.22 only when Ragnarok has begun or Bifrost has collapsed.
 After the volatile entries one byte stores Ragnarok in bit 0, bridge
 collapse in bit 1 and an already reported battle outcome in bit 2.

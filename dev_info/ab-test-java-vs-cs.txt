@@ -183,7 +183,9 @@ Known discrepancies / limits
 - Java getSaveFile() embeds a Windows-style path separator in the string
   (…\\save/rgame_N.rgp). C# uses Path.Combine (Linux-safe). The version check
   compares the shared 1.21 baseline. Fork terrain saves with active Ragnarok
-  or a collapsed Bifrost use 1.22. See test-harness.txt for compatibility.
+  or a collapsed Bifrost use 1.22. A worn Quickening amulet independently
+  requires player format 1.22. The header comparison does not test either
+  extension. See test-harness.txt for compatibility.
 - Worldgen / RNG differ (Java threading vs C#); same seed ≠ same map.
 - C# --oldman walks from a saved village and clears the forest in the
   engine. SDL verifies the reward and reload. The Java quest remains open. See gameplay-test-matrix.md.

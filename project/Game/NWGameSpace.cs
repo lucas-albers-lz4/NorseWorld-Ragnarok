@@ -58,7 +58,8 @@ namespace NWR.Game
         private static readonly string[] Undeads;
 
         public static readonly FileVersion RGF_Version = new FileVersion(1, 21);
-        // Only terrain saves with active world events need the 1.22 trailer.
+        // RGP and RGT opt into their own 1.22 trailers independently.
+        private const ushort QuickeningRevision = 22;
         private const ushort WorldEventsRevision = 22;
         private const byte RagnarokStarted = 1;
         private const byte BridgeCollapsed = 2;
@@ -988,6 +989,21 @@ namespace NWR.Game
             }
         }
 
+        // Item effects are recreated on load. The neck slot allows one worn
+        // Quickening, independent of any timed speed effect from a potion.
+        private static Effect WornQuickening(Player player)
+        {
+            for (int i = 0; i < player.Effects.Count; i++) {
+                Effect effect = player.Effects[i];
+                var item = effect.Source as Item;
+                if (effect.CLSID == (int)EffectID.eid_Speedup && item != null &&
+                    item.InUse && item.Entry.Sign == "Amulet_Quickening") {
+                    return effect;
+                }
+            }
+            return null;
+        }
+
         public static void LoadPlayer(int index, Player player)
         {
             try {
@@ -998,6 +1014,15 @@ namespace NWR.Game
                     header.Read(dis);
                     
                     player.LoadFromStream(dis, header.Version);
+                    if (header.Version.Revision >= QuickeningRevision) {
+                        int magnitude = dis.ReadByte();
+                        var range = EffectsData.dbEffects[(int)EffectID.eid_Speedup].Magnitude;
+                        Effect quickening = WornQuickening(player);
+                        if (quickening == null || magnitude < range.Min || magnitude > range.Max) {
+                            throw new IOException("playerLoad(): invalid Quickening effect");
+                        }
+                        quickening.Magnitude = magnitude;
+                    }
                     
                     if (dis.BaseStream.Length - dis.BaseStream.Position == 0) {
                         Logger.Write("playerLoad(): ok");
@@ -1145,8 +1170,15 @@ namespace NWR.Game
                     using (var dos = new BinaryWriter(fileStream)) {
                         Array.Copy(RGP_Sign, 0, header.Sign, 0, 3);
                         header.Version = RGF_Version.Clone();
+                        Effect quickening = WornQuickening(fPlayer);
+                        if (quickening != null) {
+                            header.Version.Revision = QuickeningRevision;
+                        }
                         header.Write(dos);
                         fPlayer.SaveToStream(dos, header.Version);
+                        if (quickening != null) {
+                            dos.Write(checked((byte)quickening.Magnitude));
+                        }
                     }
 
                     int total = 0;
