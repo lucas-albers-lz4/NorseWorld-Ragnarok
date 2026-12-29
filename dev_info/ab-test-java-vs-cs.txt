@@ -197,6 +197,10 @@ Current checks include
      removing it. Compare susceptibility and infection to a Viking with
      poison resistance set directly. Drink normal and blessed Curing
      after exposure and compare HP, potion use, vials and reinfection.
+ 23. Drink normal Speed on a bare Viking, put on Quickening, tick the
+     effects through potion expiry and remove the amulet. Compare the
+     potion and vial counts, active effects and speed relative to each
+     engine's rolled boosts. These direct calls omit world turns.
 
 Setup
 -----
@@ -273,6 +277,7 @@ Automated results (2026-12-29)
 | lycanthropy:curing:is_Blessed  | PASS   | Same potion, vial and HP outcome. Infection clears and a new exposure can infect again. |
 | invulnerability:repeat-expire | PASS   | Each potion adds 100–150 ticks and leaves one vial. Calculated melee damage returns on the final tick. |
 | invulnerability:hill-giant-crush | PASS | Melee falls from 20 to zero. Crush still deals 4–32 physical damage in both engines (#106). |
+| speed:drink-and-quickening    | PASS   | One vial. The two boosts add. The amulet retains its roll through potion expiry and removal restores base speed. |
 | haste:ally, haste:hostile     | KNOWN  | 3–10 extra speed initially. With one tick left Java retains +1, C# has +0. Both remove the effect on expiry. |
 | haste:resistant-hostile       | PASS   | A charge spent at the prompt. Resistance 100 prevents Speedup. |
 | displacement:gymir            | PASS   | A charge is spent at the creature prompt. Answering moves Gymir to walkable floor with Mimming and 300 HP despite DisplacementRay resistance. |

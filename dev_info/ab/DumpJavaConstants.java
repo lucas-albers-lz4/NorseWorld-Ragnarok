@@ -116,6 +116,7 @@ public class DumpJavaConstants {
         System.out.println("invulnerability:repeat-expire=" + invulnerability(game));
         System.out.println("invulnerability:hill-giant-crush=" + hillGiantCrush(game));
         System.out.println("phasing:trap-and-rock=" + phasing(game));
+        System.out.println("speed:drink-and-quickening=" + drinkSpeed(game));
         NWCreature reader = game.getPlayer();
         rechargeUse(reader, "blessed-arrow", "Arrow", 2, false, ItemState.is_Blessed);
         rechargeUse(reader, "cursed-arrow", "Arrow", 2, false, ItemState.is_Cursed);
@@ -659,6 +660,47 @@ public class DumpJavaConstants {
         return (valid ? Integer.toString(x) : "invalid") + "/" + phaseTrap + "/" + turns + "/"
                 + viking.canMove(field, 9, y) + "/" + carriedCount(viking, "Potion_Phasing")
                 + "/" + carriedCount(viking, "Vial");
+    }
+
+    private static String drinkSpeed(NWGameSpace game) {
+        Player hero = bareViking(game);
+        hero.setBody(new HumanBody(hero));
+        Item potion = give(hero, "Potion_Speed", 0);
+        Item amulet = give(hero, "Amulet_Quickening", 0);
+        int baseline = hero.getSpeed();
+        java.util.StringJoiner trace = new java.util.StringJoiner(">");
+        trace.add(drinkSpeedState(hero, amulet, baseline));
+        hero.useItem(potion, null);
+        trace.add(drinkSpeedState(hero, amulet, baseline));
+        Effect timed = hero.getEffects().findEffectByID(EffectID.eid_Speedup);
+        int duration = timed == null ? 0 : timed.Duration;
+        hero.wearItem(amulet);
+        trace.add(drinkSpeedState(hero, amulet, baseline));
+        int wornBoost = hero.getSpeed() - baseline - (timed == null ? 0 : timed.Magnitude);
+        for (int turn = 1; turn < Math.min(duration, 50); turn++) hero.getEffects().execute();
+        trace.add(drinkSpeedState(hero, amulet, baseline));
+        hero.getEffects().execute();
+        trace.add(drinkSpeedState(hero, amulet, baseline) + "/" + (hero.getSpeed() - baseline == wornBoost));
+        hero.removeItem(amulet);
+        trace.add(drinkSpeedState(hero, amulet, baseline));
+        return trace.toString();
+    }
+
+    private static String drinkSpeedState(Player hero, Item amulet, int baseline) {
+        Effect timed = hero.getEffects().findEffectByID(EffectID.eid_Speedup);
+        if (timed != null && timed.Source != null) timed = null;
+        int index = hero.getEffects().EffectBySource(amulet);
+        Effect worn = index < 0 ? null : hero.getEffects().getItem(index);
+        int duration = timed == null ? 0 : timed.Duration;
+        int temporaryBoost = timed == null ? 0 : timed.Magnitude;
+        int wornBoost = worn == null ? 0 : worn.Magnitude;
+        String turns = duration >= 30 && duration <= 50 && temporaryBoost >= 3 && temporaryBoost <= 10
+                ? "30-50" : Integer.toString(duration);
+        boolean wornSpeedup = worn != null && worn.getCLSID() == EffectID.eid_Speedup.getValue()
+                && worn.Duration == 0 && wornBoost >= 3 && wornBoost <= 10;
+        return carriedCount(hero, "Potion_Speed") + "/" + carriedCount(hero, "Vial") + "/" + turns
+                + "/" + amulet.getInUse() + "/" + wornSpeedup + "/" + hero.getEffects().getCount()
+                + "/" + (hero.getSpeed() - baseline == temporaryBoost + wornBoost);
     }
 
     private static int invulnerabilityTurns(NWCreature target) {

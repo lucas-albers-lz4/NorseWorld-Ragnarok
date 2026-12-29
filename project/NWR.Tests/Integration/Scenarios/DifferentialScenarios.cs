@@ -297,6 +297,7 @@ namespace NWR.Tests.Integration.Scenarios
             CompareInvulnerability(stdout, game, checks);
             CompareHillGiantCrush(stdout, game, checks);
             ComparePhasing(stdout, game, checks);
+            CompareDrinkingSpeed(stdout, game, checks);
             CompareWishing(stdout, game, checks);
             CompareHaste(stdout, game, checks, "ally", Alignment.am_Lawful_Good, Reaction.Ally, 0);
             CompareHaste(stdout, game, checks, "hostile", Alignment.am_Lawful_Evil, Reaction.Hostile, 0);
@@ -999,6 +1000,58 @@ namespace NWR.Tests.Integration.Scenarios
                 + phaseTrap.ToString().ToLowerInvariant() + "/" + turns + "/"
                 + viking.CanMove(field, 9, y).ToString().ToLowerInvariant() + "/"
                 + CarriedCount(viking, "Potion_Phasing") + "/" + CarriedCount(viking, "Vial");
+        }
+
+        private static void CompareDrinkingSpeed(string stdout, NWGameSpace game, List<DiffCheck> checks)
+        {
+            const string key = "speed:drink-and-quickening";
+            const string expected = "1/0/0/false/false/0/true>0/1/30-50/false/false/1/true>"
+                + "0/1/30-50/true/true/2/true>0/1/1/true/true/2/true>0/1/0/true/true/1/true/true>"
+                + "0/1/0/false/false/0/true";
+            string java = ParseStrKV(stdout, key);
+            using (var hero = BareViking(game)) {
+                hero.Body = new HumanBody(hero);
+                Item potion = Give(hero, "Potion_Speed", 0);
+                Item amulet = Give(hero, "Amulet_Quickening", 0);
+                int baseline = hero.Speed;
+                var trace = new List<string> { DrinkingSpeedState(hero, amulet, baseline) };
+                hero.UseItem(potion, null);
+                trace.Add(DrinkingSpeedState(hero, amulet, baseline));
+                Effect timed = hero.Effects.FindEffectByID(EffectID.eid_Speedup);
+                int duration = timed == null ? 0 : timed.Duration;
+                hero.WearItem(amulet);
+                trace.Add(DrinkingSpeedState(hero, amulet, baseline));
+                int wornBoost = hero.Speed - baseline - (timed == null ? 0 : timed.Magnitude);
+                for (int turn = 1; turn < Math.Min(duration, 50); turn++) hero.Effects.Execute();
+                trace.Add(DrinkingSpeedState(hero, amulet, baseline));
+                hero.Effects.Execute();
+                trace.Add(DrinkingSpeedState(hero, amulet, baseline) + "/"
+                    + (hero.Speed - baseline == wornBoost).ToString().ToLowerInvariant());
+                hero.RemoveItem(amulet);
+                trace.Add(DrinkingSpeedState(hero, amulet, baseline));
+                string cs = string.Join(">", trace);
+                checks.Add(java == cs && cs == expected
+                    ? DiffCheck.Pass(key, "Java+C# potion/vial/turns/worn/amulet effect/effect count/speed sum (same worn boost at expiry) " + java)
+                    : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs + ", expected " + expected));
+            }
+        }
+
+        private static string DrinkingSpeedState(Player hero, Item amulet, int baseline)
+        {
+            Effect timed = hero.Effects.FindEffectByID(EffectID.eid_Speedup);
+            if (timed != null && timed.Source != null) timed = null;
+            int index = hero.Effects.EffectBySource(amulet);
+            Effect worn = index < 0 ? null : hero.Effects[index];
+            int duration = timed == null ? 0 : timed.Duration;
+            int temporaryBoost = timed == null ? 0 : timed.Magnitude;
+            int wornBoost = worn == null ? 0 : worn.Magnitude;
+            string turns = duration >= 30 && duration <= 50 && temporaryBoost >= 3 && temporaryBoost <= 10
+                ? "30-50" : duration.ToString(CultureInfo.InvariantCulture);
+            bool wornSpeedup = worn != null && worn.CLSID == (int)EffectID.eid_Speedup
+                && worn.Duration == 0 && wornBoost >= 3 && wornBoost <= 10;
+            return CarriedCount(hero, "Potion_Speed") + "/" + CarriedCount(hero, "Vial") + "/" + turns
+                + "/" + amulet.InUse.ToString().ToLowerInvariant() + "/" + wornSpeedup.ToString().ToLowerInvariant()
+                + "/" + hero.Effects.Count + "/" + (hero.Speed - baseline == temporaryBoost + wornBoost).ToString().ToLowerInvariant();
         }
 
         private static int InvulnerabilityTurns(NWCreature target)
