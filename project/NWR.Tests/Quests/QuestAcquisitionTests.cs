@@ -723,7 +723,15 @@ namespace NWR.Tests.Quests
             if (viaCrossroads) LeaveBazaar(game);
             else DescendFromSurface(game);
             game = SolvePits(game, checkQuickening: false);
-            player = game.Player;
+            game = GiveHammerToThor(game, viaCrossroads);
+            Assert.AreEqual(1150, game.Player.Money);
+            Assert.AreEqual(1, game.Player.FindItem("Wand_Wishing").Bonus);
+            return game;
+        }
+
+        private static NWGameSpace GiveHammerToThor(NWGameSpace game, bool viaCrossroads)
+        {
+            var player = game.Player;
             int id = GlobalVars.iid_Mjollnir;
             var hammer = (Item)player.Items.FindByCLSID(id);
             var thor = game.FindCreature(GlobalVars.cid_Thor);
@@ -739,13 +747,11 @@ namespace NWR.Tests.Quests
             game = Reload(game);
             Assert.AreEqual(QuestItemState.Completed, game.CheckQuestItem(id, GlobalVars.cid_Thor));
             Assert.IsNotNull(game.FindCreature(GlobalVars.cid_Thor).Items.FindByCLSID(id));
-            Assert.AreEqual(1150, game.Player.Money);
-            Assert.AreEqual(1, game.Player.FindItem("Wand_Wishing").Bonus);
             Console.WriteLine("Delivered Mjollnir on turn " + game.Player.Turn);
             return game;
         }
 
-        // The two shorter controls still stage travel to the surface stairs.
+        // The shorter routes stage travel to the surface stairs.
         private static void DescendFromSurface(NWGameSpace game)
         {
             var stairs = game.GetField(GlobalVars.Layer_GrynrHalls, 0, 0).FindGate(26, 11);
@@ -753,6 +759,162 @@ namespace NWR.Tests.Quests
             game.Player.TransferTo(GlobalVars.Layer_Midgard, 3, 5, stairs.TargetPos.X, stairs.TargetPos.Y,
                 StaticData.MapArea, true, false);
             Act(game, CreatureAction.caMove, Directions.DtNadir);
+        }
+
+        // LAND-03. Slot 8 has only three Eyes for sale. Two real scrolls from
+        // the fortress can replace pits instead of spending wishes on Eyes.
+        [Test]
+        public void TrapGeneration_ReplaceTwoPitsAndDeliverHammerWithThreePurchasedEyes()
+        {
+            foreach (bool confused in new[] { true, false }) {
+                using (new SeededEngine(14)) {
+                    var game = Start();
+                    try {
+                        BuyGrynrSupplies(game);
+                        DescendFromSurface(game);
+                        var hero = game.Player;
+                        var halls = hero.CurrentField;
+                        var pits = OpenPits(halls);
+                        Assert.AreEqual(5, pits.Count);
+                        WalkTo(hero, 27, 8);
+                        ReadTrapScroll(game, 2);
+                        Assert.IsTrue(pits.Remove(new ExtPoint(26, 7)));
+                        CollectionAssert.AreEqual(pits, OpenPits(halls));
+                        Assert.IsTrue(halls.IsTrap(26, 7));
+
+                        WalkThroughHalls(hero, 30, 7);
+                        if (confused) {
+                            hero.AddEffect(EffectID.eid_Confusion, ItemState.is_Normal, EffectAction.ea_Persistent, 1, "");
+                        }
+                        Assert.AreEqual(confused, hero.Confused);
+                        ReadTrapScroll(game, 1);
+                        if (!confused) Assert.IsTrue(pits.Remove(new ExtPoint(31, 6)));
+                        CheckGrynrTiles(hero, pits, confused);
+
+                        game = Reload(game);
+                        hero = game.Player;
+                        CheckGrynrTiles(hero, pits, confused);
+                        Assert.AreEqual(3, CountItems(hero, "Amulet_SertrudEye"));
+                        Assert.IsNull(hero.FindItem("Scroll_TrapGeneration"));
+                        Assert.IsTrue(hero.FindItem("Ring_Invisibility").InUse);
+                        Console.WriteLine("Confused second read {0}, {1} open pits and three Eyes on turn {2}",
+                            confused, pits.Count, hero.Turn);
+
+                        if (confused) {
+                            // The second pit still accepts an Eye. Clearing the trap
+                            // on the first pit did not bring that pit back.
+                            SpendEye(hero, 31, 6);
+                            Assert.AreEqual(3, OpenPits(hero.CurrentField).Count);
+                            Assert.IsNull(hero.CurrentField.Items.FindByCLSID(GlobalVars.iid_Mjollnir));
+                        } else {
+                            FillThreePits(game);
+                        }
+                        WalkThroughHalls(hero, 26, 11);
+                        var stairs = hero.CurrentField.FindGate(26, 11);
+                        Act(game, CreatureAction.caMove, Directions.DtZenith);
+                        Assert.AreSame(game.GetField(GlobalVars.Layer_Midgard, 3, 5), hero.CurrentField);
+                        Assert.AreEqual(stairs.TargetPos, hero.Location);
+                        Console.WriteLine("Left Grynr Halls on turn {0} with {1} Eyes and {2} HP",
+                            hero.Turn, CountItems(hero, "Amulet_SertrudEye"), hero.HPCur);
+                        if (!confused) {
+                            game = GiveHammerToThor(game, viaCrossroads: false);
+                            Assert.AreEqual(310, game.Player.Money);
+                            Assert.IsNull(game.Player.FindItem("Wand_Wishing"));
+                        }
+                        LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                    } finally {
+                        game.Dispose();
+                    }
+                }
+            }
+        }
+
+        private static void BuyGrynrSupplies(NWGameSpace game)
+        {
+            var hero = game.Player;
+            hero.TransferTo(GlobalVars.Layer_GodsFortress, 0, 0, 33, 14, StaticData.MapArea, true, false);
+            var payment = BazaarTests.CollectScroll(game);
+            CollectAt(hero, "Scroll_TrapGeneration", 33, 14);
+            CollectAt(hero, "Scroll_TrapGeneration", 33, 14);
+            var transport = CollectAt(hero, "Scroll_Transport", 38, 14);
+            Act(game, CreatureAction.caItemUse, transport.UID);
+            Assert.IsNull(hero.FindItem("Scroll_Transport"));
+            WalkTo(hero, 11, 3, limit: 100);
+            BazaarTests.BuyEyes(game, payment);
+            var ring = (Item)hero.CurrentField.Items.FindByCLSID(game.FindDataEntry("Ring_Invisibility").GUID);
+            Assert.IsNotNull(ring);
+            VillageShop.Pay(hero, ring);
+            Assert.AreEqual(310, hero.Money);
+            Act(game, CreatureAction.caItemWear, ring.UID);
+            Assert.IsTrue(ring.InUse);
+        }
+
+        private static void ReadTrapScroll(NWGameSpace game, int before)
+        {
+            const string sign = "Scroll_TrapGeneration";
+            Assert.AreEqual(before, CountItems(game.Player, sign));
+            Act(game, CreatureAction.caItemUse, game.Player.FindItem(sign).UID);
+            Assert.AreEqual(before - 1, CountItems(game.Player, sign));
+        }
+
+        private static void CheckGrynrTiles(Player hero, List<ExtPoint> pits, bool confused)
+        {
+            var halls = hero.CurrentField;
+            Assert.AreEqual(GlobalVars.Land_GrynrHalls, halls.LandID);
+            CollectionAssert.AreEqual(pits, OpenPits(halls));
+            Assert.AreEqual(!confused, halls.IsTrap(26, 7));
+            Assert.AreEqual(!confused, halls.IsTrap(31, 6));
+            if (confused) Assert.AreEqual(PlaceID.pid_Undefined, halls.GetTile(26, 7).ForeBase);
+            Assert.AreEqual(PlaceID.pid_StairsUp, halls.GetTile(26, 11).ForeBase);
+            Assert.IsNotNull(halls.FindGate(26, 11));
+            Assert.IsNull(halls.Items.FindByCLSID(GlobalVars.iid_Mjollnir));
+        }
+
+        // Use known coordinates and avoid even hidden traps. Allow melee en route.
+        private static void WalkThroughHalls(Player hero, int x, int y)
+        {
+            var halls = hero.CurrentField;
+            int start = hero.Turn;
+            while (!hero.Location.Equals(x, y)) {
+                Assert.Less(hero.Turn - start, 100, "Grynr waypoint " + new ExtPoint(x, y));
+                int unused;
+                int step = FieldPlay.Search(hero.Location, StaticData.FieldWidth, StaticData.FieldHeight,
+                    FieldPlay.Order, (tx, ty) => !halls.IsTrap(tx, ty) && hero.CanMove(halls, tx, ty),
+                    (tx, ty) => tx == x && ty == y ? 0 : -1, out unused);
+                Assert.AreNotEqual(Directions.DtNone, step, "No safe path from " + hero.Location);
+                Act(hero.Space, CreatureAction.caMove, step);
+                Assert.AreSame(halls, hero.CurrentField);
+            }
+        }
+
+        private static void SpendEye(Player hero, int x, int y)
+        {
+            WalkThroughHalls(hero, x, y);
+            var halls = hero.CurrentField;
+            var tile = halls.GetTile(x, y);
+            Assert.AreEqual(PlaceID.pid_SmallPit, tile.ForeBase);
+            Assert.IsNull(halls.Items.FindByCLSID(GlobalVars.iid_Mjollnir));
+            int before = CountItems(hero, "Amulet_SertrudEye");
+            Act(hero.Space, CreatureAction.caItemDrop, hero.FindItem("Amulet_SertrudEye").UID);
+            Assert.AreEqual(before - 1, CountItems(hero, "Amulet_SertrudEye"));
+            Assert.AreNotEqual(PlaceID.pid_SmallPit, tile.ForeBase);
+            Assert.IsNull(halls.Items.FindByCLSID(GlobalVars.iid_Amulet_SertrudEye));
+        }
+
+        private static void FillThreePits(NWGameSpace game)
+        {
+            var hero = game.Player;
+            var halls = hero.CurrentField;
+            int id = GlobalVars.iid_Mjollnir;
+            SpendEye(hero, 65, 3);
+            SpendEye(hero, 16, 7);
+            SpendEye(hero, 7, 8);
+            Assert.IsEmpty(OpenPits(halls));
+            var hammer = (Item)halls.Items.FindByCLSID(id);
+            Assert.IsNotNull(hammer);
+            Collect(hero, hammer);
+            Assert.AreEqual(QuestItemState.Founded, game.CheckQuestItem(id, GlobalVars.cid_Thor));
+            Console.WriteLine("Collected Mjollnir on turn " + hero.Turn);
         }
 
         private static NWGameSpace SolvePits(NWGameSpace game, bool checkQuickening)
