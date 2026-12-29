@@ -10,6 +10,10 @@ import nwr.main.GlobalVars;
 import nwr.effects.Effect;
 import nwr.effects.EffectAction;
 import nwr.effects.EffectID;
+import nwr.effects.EffectExt;
+import nwr.effects.EffectsFactory;
+import nwr.effects.EffectParams;
+import nwr.effects.InvokeMode;
 import nwr.game.NWGameSpace;
 import nwr.universe.NWField;
 import jzrlib.core.FileVersion;
@@ -46,6 +50,44 @@ public class DumpJavaConstants {
         for (String scenario : new String[] { "none", "Phase" }) {
             System.out.println("melee:" + scenario + "=" + new MeleeProbe().trace(scenario));
         }
+        for (String scenario : new String[] { "mixed", "mixed-ray", "double-heat" }) {
+            System.out.println("resist:" + scenario + "=" + resistanceTrace(scenario));
+        }
+    }
+
+    private static String resistanceTrace(String scenario) {
+        NWCreature c = new NWCreature(null, null);
+        if (scenario.equals("mixed-ray")) c.setAbility(AbilityID.Resist_Ray, 1);
+        boolean duplicate = scenario.equals("double-heat");
+        if (duplicate) c.setAbility(AbilityID.Resist_Heat, 1);
+        AbilityID first = AbilityID.Resist_Heat;
+        AbilityID second = duplicate ? first : AbilityID.Resist_Cold;
+        java.util.StringJoiner trace = new java.util.StringJoiner(",");
+        trace.add(resistance(c));
+        changeAbility(c, first, InvokeMode.im_UseBegin);
+        trace.add(resistance(c));
+        changeAbility(c, second, InvokeMode.im_UseBegin);
+        trace.add(resistance(c));
+        changeAbility(c, first, InvokeMode.im_UseEnd);
+        trace.add(resistance(c));
+        changeAbility(c, second, InvokeMode.im_UseEnd);
+        trace.add(resistance(c));
+        return trace.toString();
+    }
+
+    // Pass a typed AbilityID directly. Java v0.11 item dispatch supplies an Integer.
+    private static void changeAbility(NWCreature c, AbilityID ability, InvokeMode mode) {
+        EffectExt ext = new EffectExt();
+        ext.setParam(EffectParams.ep_ItemExt, ability);
+        EffectsFactory.e_ChangeAbility(EffectID.eid_ChangeAbility, c, null, ItemState.is_Normal, mode, ext);
+    }
+
+    private static String resistance(NWCreature c) {
+        return c.getAbility(AbilityID.Resist_Heat) + "/" + c.getAbility(AbilityID.Resist_Cold)
+                + "/" + (c.hasAffect(EffectID.eid_FireTrap) ? "F" : "-")
+                + (c.hasAffect(EffectID.eid_FrostTrap) ? "C" : "-")
+                + (c.hasAffect(EffectID.eid_Fire) ? "F" : "-")
+                + (c.hasAffect(EffectID.eid_Ice) ? "C" : "-");
     }
 
     private static final class MeleeProbe extends NWCreature {

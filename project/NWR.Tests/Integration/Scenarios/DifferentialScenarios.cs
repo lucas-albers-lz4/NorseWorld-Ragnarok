@@ -18,7 +18,7 @@ using ZRLib.Core;
 namespace NWR.Tests.Integration.Scenarios
 {
     /// <summary>
-    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement and melee.
+    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement, melee and resistance.
     /// The remaining gameplay snapshots run only on C#.
     /// </summary>
     public static class DifferentialScenarios
@@ -208,6 +208,54 @@ namespace NWR.Tests.Integration.Scenarios
                         : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs));
                 }
             }
+
+            foreach (string scenario in new[] { "mixed", "mixed-ray", "double-heat" }) {
+                string key = "resist:" + scenario;
+                string java = ParseStrKV(stdout, key);
+                string cs = ResistanceTrace(scenario);
+                checks.Add(java == cs
+                    ? DiffCheck.Pass(key, "Java+C# heat/cold/traps+rays " + java)
+                    : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs));
+            }
+        }
+
+        private static string ResistanceTrace(string scenario)
+        {
+            using (var c = new NWCreature(null, null)) {
+                if (scenario == "mixed-ray") c.SetAbility(AbilityID.Resist_Ray, 1);
+                bool duplicate = scenario == "double-heat";
+                if (duplicate) c.SetAbility(AbilityID.Resist_Heat, 1);
+                var first = AbilityID.Resist_Heat;
+                var second = duplicate ? first : AbilityID.Resist_Cold;
+                var trace = new List<string> { Resistance(c) };
+                ChangeAbility(c, first, InvokeMode.im_UseBegin);
+                trace.Add(Resistance(c));
+                ChangeAbility(c, second, InvokeMode.im_UseBegin);
+                trace.Add(Resistance(c));
+                ChangeAbility(c, first, InvokeMode.im_UseEnd);
+                trace.Add(Resistance(c));
+                ChangeAbility(c, second, InvokeMode.im_UseEnd);
+                trace.Add(Resistance(c));
+                return string.Join(",", trace);
+            }
+        }
+
+        // Match the Java handler inputs. Separate C# tests wear the actual rings.
+        private static void ChangeAbility(NWCreature c, AbilityID ability, InvokeMode mode)
+        {
+            using (var ext = new EffectExt()) {
+                ext.SetParam(EffectParams.ep_ItemExt, ability);
+                EffectsFactory.e_ChangeAbility(EffectID.eid_ChangeAbility, c, null, ItemState.is_Normal, mode, ext);
+            }
+        }
+
+        private static string Resistance(NWCreature c)
+        {
+            return c.GetAbility(AbilityID.Resist_Heat) + "/" + c.GetAbility(AbilityID.Resist_Cold)
+                + "/" + (c.HasAffect(EffectID.eid_FireTrap) ? "F" : "-")
+                + (c.HasAffect(EffectID.eid_FrostTrap) ? "C" : "-")
+                + (c.HasAffect(EffectID.eid_Fire) ? "F" : "-")
+                + (c.HasAffect(EffectID.eid_Ice) ? "C" : "-");
         }
 
         // Zero armor isolates strength and phasing from C#'s melee defense rule.

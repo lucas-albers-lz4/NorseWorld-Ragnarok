@@ -5,8 +5,8 @@ Requires:     ./dev_info/fetch-java-dist.sh
 
 differential-report.json — per-check pass/fail from language SHA, RGF constants,
 seven Java/C# turn-eligibility cases, three speed traces, three recovery
-traces, four shop price traces, two movement traces, two melee calculations
-and C# metadata / item / save-load operations.
+traces, four shop price traces, two movement traces, two melee calculations,
+three resistance traces and C# metadata / item / save-load operations.
 
 The recovery traces start at strength 12, HP 7 of 10 and MP 0 of 5.
 Read current HP/MP before and after each of four direct recovery calls.
@@ -39,9 +39,19 @@ armor to 0. Leave abilities empty. Compare ToHit/damage at strength 17,
 attack roll or world turn is involved. See ab-test-java-vs-cs.txt for
 the separate armor 45 comparison.
 
+For each resistance trace start an empty creature with no abilities
+(mixed), Ray resistance 1 (mixed-ray) or Heat resistance 1 (double-heat).
+Call e_ChangeAbility directly with typed AbilityID parameters. Begin Heat
+then Cold (Heat twice in double-heat), then end them in the same order.
+Read Heat/Cold and four HasAffect results before and after each call.
+FCFC means susceptible to FireTrap, FrostTrap, Fire and Ice respectively.
+A dash means resistant. This checks susceptibility, without rolling
+damage or triggering traps. Java's item parameter mismatch is separate.
+See ab-test-java-vs-cs.txt.
+
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 33 checks, including two known text differences.
+fresh private report with all 36 checks, including two known text differences.
 
 See also: ../../ab-test-java-vs-cs.txt
