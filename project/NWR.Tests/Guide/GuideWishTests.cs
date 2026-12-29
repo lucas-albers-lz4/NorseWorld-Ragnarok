@@ -5,6 +5,7 @@ using NWR.Game.Types;
 using NWR.Items;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
+using ZRLib.Core;
 
 namespace NWR.Tests.Guide
 {
@@ -165,6 +166,64 @@ namespace NWR.Tests.Guide
             Wish(hero, wand, hero.Space.FindDataEntry(sign).Name, spendTurn: true);
             Assert.AreEqual(initialCount + 1, Count(hero, sign), sign);
             Assert.AreEqual(items + 1, hero.Items.Count, sign);
+        }
+
+        // WISH-03, printed pp. 37–38, 49–50. Keep the requests fixed and
+        // put Luck on either side of the guide's quantity and bonus limit.
+        [Test]
+        public void WishModifiers_CompareEnglishNamesAndQuantitiesAcrossLuckBoundary()
+        {
+            foreach (int luck in new[] { 11, 13 }) {
+                using (new SeededEngine(38)) {
+                    int fireCharges, ringBonus;
+                    ItemState potionState;
+                    using (var game = Start()) {
+                        var hero = game.Player;
+                        hero.Luck = luck;
+                        var wand = Supply(hero, "Wand_Wishing");
+                        wand.Bonus = 9;
+                        var messages = ((TestHost)GlobalVars.nwrHost).Messages;
+                        foreach (string request in new[] {
+                            "12 green lumps", "+12 ring of agility", "blessed potion of experience",
+                            "cursed potion of experience", "wand of fire (12)"
+                        }) {
+                            messages.Clear();
+                            int before = hero.Items.Count;
+                            Wish(hero, wand, request, spendTurn: true);
+                            CollectionAssert.Contains(messages, BaseLocale.GetStr(RS.rs_NoSuchItem), request);
+                            Assert.AreEqual(before, hero.Items.Count, request);
+                        }
+
+                        Assert.AreEqual(0, Count(hero, "GreenLump"));
+                        Wish(hero, wand, "12 green lump", spendTurn: true);
+                        Assert.AreEqual(12, Count(hero, "GreenLump"));
+                        WishForOne(hero, wand, "Ring_Agility", 0);
+                        WishForOne(hero, wand, "Potion_Experience", 0);
+                        WishForOne(hero, wand, "Wand_Fire", 0);
+                        var fire = hero.FindItem("Wand_Fire");
+                        fireCharges = fire.Bonus;
+                        Assert.That(fireCharges, Is.InRange(fire.Entry.BonusRange.Min, fire.Entry.BonusRange.Max));
+                        ringBonus = hero.FindItem("Ring_Agility").Bonus;
+                        potionState = hero.FindItem("Potion_Experience").State;
+                        Assert.AreEqual(luck, hero.Luck);
+                        game.SaveGame(Slot);
+                        LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                    }
+                    using (var game = Start(false)) {
+                        var hero = game.Player;
+                        Assert.AreEqual(luck, hero.Luck);
+                        Assert.AreEqual(9, hero.Turn);
+                        Assert.AreEqual(0, hero.FindItem("Wand_Wishing").Bonus);
+                        Assert.AreEqual(12, Count(hero, "GreenLump"));
+                        Assert.AreEqual(fireCharges, hero.FindItem("Wand_Fire").Bonus);
+                        Assert.AreEqual(ringBonus, hero.FindItem("Ring_Agility").Bonus);
+                        Assert.AreEqual(potionState, hero.FindItem("Potion_Experience").State);
+                        Console.WriteLine("Luck {0}, 12 green lump, Agility {1}, Experience {2}, Fire {3} charges",
+                            luck, ringBonus, potionState, fireCharges);
+                        LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                    }
+                }
+            }
         }
 
         [Test]
