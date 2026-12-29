@@ -53,49 +53,89 @@ namespace NWR.Tests.Quests
             Assert.AreEqual(CreatureState.Dead, enemy.State, enemy.Name);
         }
 
-        [Test]
-        public void CaptureThokk_RemoveRingBeforeAnotherKill_ReloadAndFreeBalder()
+        // Guide pp. 41, 57. Change only when the starting ring comes off.
+        // Both approaches to Hela use a packed ring and the same two kills.
+        private static void OfferSoulAfterSecondKill(bool removeBeforeKill)
         {
             using (new SeededEngine(57)) {
                 NWGameSpace game = Start();
                 Player player = game.Player;
                 int id = GlobalVars.iid_SoulTrapping_Ring;
+                int rat = game.FindDataEntry("Rat").GUID;
+                int expectedSoul = removeBeforeKill ? GlobalVars.cid_Thokk : rat;
                 Item ring = (Item)player.Items.FindByCLSID(id);
                 Assert.IsNotNull(ring);
                 Assert.AreEqual(0, ring.Bonus);
-                Assert.IsNotNull(ring);
-            player.WearItem(ring);
+                player.WearItem(ring);
                 Assert.IsTrue(ring.InUse);
                 NWCreature thokk = game.FindCreature(GlobalVars.cid_Thokk);
                 Assert.IsNotNull(thokk);
                 Assert.AreSame(thokk, TestWorld.PlaceCreatureNearPlayer(game, GlobalVars.cid_Thokk));
                 Defeat(player, thokk);
                 Assert.AreEqual(GlobalVars.cid_Thokk, ring.Bonus);
-                player.RemoveItem(ring);
+                if (removeBeforeKill) player.RemoveItem(ring);
+                Assert.AreEqual(!removeBeforeKill, ring.InUse);
+                Defeat(player, TestWorld.PlaceCreatureNearPlayer(game, rat));
+                Assert.AreEqual(expectedSoul, ring.Bonus);
+                if (!removeBeforeKill) player.RemoveItem(ring);
                 Assert.IsFalse(ring.InUse);
-                Defeat(player, TestWorld.PlaceCreatureNearPlayer(game, game.FindDataEntry("Rat").GUID));
-                Assert.AreEqual(GlobalVars.cid_Thokk, ring.Bonus);
 
                 game = Reload(game);
                 player = game.Player;
                 ring = (Item)player.Items.FindByCLSID(id);
                 Assert.IsNotNull(ring);
                 Assert.IsFalse(ring.InUse);
-                Assert.AreEqual(GlobalVars.cid_Thokk, ring.Bonus);
+                Assert.AreEqual(expectedSoul, ring.Bonus);
                 Assert.IsNull(game.FindCreature(GlobalVars.cid_Balder));
                 player.AddEffect(EffectID.eid_Invulnerable, ItemState.is_Normal, EffectAction.ea_Persistent, 10, "");
                 NWCreature hela = TestWorld.PlaceCreatureNearPlayer(game, GlobalVars.cid_Hela);
-                TestWorld.RunTurns(game, 1);
-                Assert.AreEqual(CreatureState.Alive, player.State);
-                Assert.AreSame(ring, hela.Items.FindByCLSID(id));
-                Assert.IsNull(player.Items.FindByCLSID(id));
-                Assert.AreEqual(QuestItemState.Completed, game.CheckQuestItem(id, GlobalVars.cid_Hela));
+                var messages = ((TestHost)GlobalVars.nwrHost).Messages;
+                messages.Clear();
+                Act(game, CreatureAction.caWait, 0);
+                if (!removeBeforeKill) CollectionAssert.Contains(messages, BaseLocale.GetStr(RS.rs_HelaIsNotImpressed));
+                Assert.AreSame(ring, (removeBeforeKill ? hela : player).Items.FindByCLSID(id));
+                CheckSoulDelivery(game, expectedSoul, removeBeforeKill);
                 game = Reload(game);
-                NWCreature balder = game.FindCreature(GlobalVars.cid_Balder);
+                CheckSoulDelivery(game, expectedSoul, removeBeforeKill);
+                game.Dispose();
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        private static void CheckSoulDelivery(NWGameSpace game, int soul, bool accepted)
+        {
+            int id = GlobalVars.iid_SoulTrapping_Ring;
+            var hela = game.FindCreature(GlobalVars.cid_Hela);
+            NWCreature owner = accepted ? hela : game.Player;
+            Assert.AreEqual(1, CountItems(owner, "Ring_SoulTrapping"));
+            Assert.IsNull((accepted ? game.Player : hela).Items.FindByCLSID(id));
+            var ring = (Item)owner.Items.FindByCLSID(id);
+            Assert.AreSame(owner, ring.Owner);
+            Assert.AreEqual(soul, ring.Bonus);
+            var expected = accepted ? QuestItemState.Completed : QuestItemState.Founded;
+            Assert.AreEqual(expected, game.CheckQuestItem(id, GlobalVars.cid_Hela));
+            var quest = QuestValidationTests.RequireQuest(game, id);
+            Assert.AreEqual(expected, quest.Stage);
+            Assert.AreEqual(accepted, quest.IsComplete);
+            NWCreature balder = game.FindCreature(GlobalVars.cid_Balder);
+            if (accepted) {
                 Assert.IsNotNull(balder);
                 Assert.AreSame(game.GetField(GlobalVars.Layer_Asgard, 1, 0), balder.CurrentField);
-                Assert.AreEqual(QuestItemState.Completed, game.CheckQuestItem(id, GlobalVars.cid_Hela));
+            } else {
+                Assert.IsNull(balder);
             }
+        }
+
+        [Test]
+        public void CaptureThokk_RemoveRingBeforeAnotherKill_ReloadAndFreeBalder()
+        {
+            OfferSoulAfterSecondKill(removeBeforeKill: true);
+        }
+
+        [Test]
+        public void CaptureThokk_KeepRingThroughRatKill_ReloadAndHelaRefuses()
+        {
+            OfferSoulAfterSecondKill(removeBeforeKill: false);
         }
 
         [Test]
