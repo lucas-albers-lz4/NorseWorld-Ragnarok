@@ -43,6 +43,28 @@ namespace NWR.Tests.Combat
             return game;
         }
 
+        [Test]
+        public void SwitchBody_OldGearDoesNotReduceNewBodyStats()
+        {
+            using (new SeededEngine(58))
+            using (var game = Start()) {
+                var hero = game.Player;
+                var target = hero.CurrentField.AddCreature(hero.PosX - 1, hero.PosY, game.FindDataEntry("Rat").GUID);
+                var mace = hero.PrimaryWeapon;
+                Assert.AreEqual("Mace", mace.Entry.Sign);
+                Assert.IsTrue(mace.InUse);
+                Assert.Greater(hero.ArmorClass, 0);
+
+                hero.SwitchBody(target);
+                Assert.AreEqual(target.ArmorClass, hero.ArmorClass);
+                Assert.AreEqual(target.DBMin, hero.DBMin);
+                Assert.AreEqual(target.DBMax, hero.DBMax);
+                Assert.AreSame(hero.CurrentField, mace.Owner);
+                Assert.IsFalse(mace.InUse);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
         // Guide pp. 40, 54 and 56. Compare the same hero with the matching
         // resistance ring on and off, isolating the climate from enemy turns.
         private static void CheckClimate(string sign, bool bridge, int message)

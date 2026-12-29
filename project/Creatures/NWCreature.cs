@@ -4248,6 +4248,8 @@ namespace NWR.Creatures
 
         public void SwitchBody(NWCreature target)
         {
+            // Remove the old equipment bonuses before copying the new stats.
+            DropAll();
             base.CLSID = target.CLSID;
             State = target.State;
             Alignment = target.Alignment;
@@ -4272,7 +4274,6 @@ namespace NWR.Creatures
             Perception = target.Perception;
             fAbilities.Assign(target.fAbilities, AttributeList.Lao_Or);
             fSkills.Assign(target.fSkills, AttributeList.Lao_Or);
-            DropAll();
             Items.Assign(target.Items);
             PrepareItems();
         }
