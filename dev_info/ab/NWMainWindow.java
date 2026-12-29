@@ -2,6 +2,7 @@ package nwr.main;
 
 import nwr.core.RS;
 import nwr.core.types.EventID;
+import nwr.core.types.LogFeatures;
 import nwr.effects.EffectExt;
 import nwr.effects.EffectID;
 import nwr.effects.InvokeMode;
@@ -31,6 +32,9 @@ public final class NWMainWindow {
             loadStr(RS.rs_NewfoundBeauty, "");
             loadStr(RS.rs_YouveGetASecondLife, "");
             loadStr(RS.rs_SecondLife, "");
+            loadStr(RS.rs_Vidur_IsAngered, "");
+            loadStr(RS.rs_VictimKill, "");
+            loadStr(RS.rs_ItemTaked, "");
         }
     }
 
@@ -39,6 +43,8 @@ public final class NWMainWindow {
     }
 
     public void showText(Object sender, String text) { messageCount++; }
+
+    public void showText(Object sender, String text, LogFeatures features) { showText(sender, text); }
 
     public int getMessageCount() { return messageCount; }
 
@@ -58,6 +64,8 @@ public final class NWMainWindow {
     }
 
     public void doEvent(EventID event, Object sender, Object receiver, Object data) { }
+
+    public String getLangExt() { return "en"; }
 
     public boolean getExtremeMode() { return false; }
 

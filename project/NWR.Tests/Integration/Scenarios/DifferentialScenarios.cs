@@ -20,7 +20,7 @@ using ZRLib.Core;
 namespace NWR.Tests.Integration.Scenarios
 {
     /// <summary>
-    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement, melee, shooting, resistance, targeting, travel requests, recharging, weapon eligibility against Aspenth, Second Life and Displacement.
+    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement, melee, shooting, resistance, targeting, travel requests, recharging, weapon eligibility against Aspenth, Second Life, Displacement and Temple captive decisions.
     /// The remaining gameplay snapshots run only on C#.
     /// </summary>
     public static class DifferentialScenarios
@@ -289,6 +289,146 @@ namespace NWR.Tests.Integration.Scenarios
                 "DemonBane/is_Normal/0/true/true/true");
             CompareSecondLife(stdout, game, checks);
             CompareDisplacement(stdout, game, checks);
+            CompareTemple(stdout, game, checks, "sacrifice-all", "SSS",
+                "start/0/0/0/0>sacrificed/0/0/0/0>sacrificed/0/0/0/0>sacrificed/0/0/1/1", deliver: true);
+            CompareTemple(stdout, game, checks, "release-all", "RRR",
+                "start/0/0/0/0>recruited/1/1/0/0>recruited/1/1/0/0>recruited/1/1/0/0");
+            CompareTemple(stdout, game, checks, "release-last", "SSR",
+                "start/0/0/0/0>sacrificed/0/0/0/0>sacrificed/0/0/0/0>recruited/1/1/0/0");
+            CompareTemple(stdout, game, checks, "kill-then-sacrifice", "RKSS",
+                "start/0/0/0/0>recruited/1/1/0/0>dropped/0/0/1/0>sacrificed/0/0/1/0>sacrificed/0/0/1/0");
+            CompareTemple(stdout, game, checks, "kill-then-release", "RKSR",
+                "start/0/0/0/0>recruited/1/1/0/0>dropped/0/0/1/0>sacrificed/0/0/1/0>recruited/0/0/1/0");
+        }
+
+        private static void CompareTemple(string stdout, NWGameSpace game, List<DiffCheck> checks,
+                                          string scenario, string choices, string expected, bool deliver = false)
+        {
+            string key = "temple:" + scenario;
+            string java = ParseStrKV(stdout, key);
+            int layer = GlobalVars.Layer_Svartalfheim3;
+            NWField field = game.GetField(layer, 1, 2);
+            field.FillBackground(PlaceID.pid_Floor);
+            field.FillForeground(PlaceID.pid_Undefined);
+            Player hero = game.Player;
+            hero.CLSID = GlobalVars.nwrDB.FindEntryBySign("Viking").GUID;
+            hero.SetGlobalPos(layer, 1, 2, true);
+            hero.SetPos(10, 10);
+            hero.State = CreatureState.Alive;
+            int[] ids = { GlobalVars.cid_Agnar, GlobalVars.cid_Haddingr, GlobalVars.cid_Ketill };
+            try {
+                NWCreature[] captives = {
+                    game.AddCreatureEx(layer, 1, 2, 9, 10, ids[0]),
+                    game.AddCreatureEx(layer, 1, 2, 10, 9, ids[1]),
+                    game.AddCreatureEx(layer, 1, 2, 11, 10, ids[2])
+                };
+
+                var trace = new List<string> { "start/" + TempleSpears(field, hero) };
+                int nextCaptive = 0;
+                foreach (char action in choices) {
+                    string outcome;
+                    if (action == 'K') {
+                        NWCreature vidur = game.FindCreature(GlobalVars.cid_Vidur);
+                        if (vidur == null || vidur.State != CreatureState.Alive) {
+                            throw new InvalidOperationException("Expected living Vidur before applying death");
+                        }
+                        ExtPoint tile = vidur.Location;
+                        vidur.Death("Vidur probe", null);
+                        var spear = (Item)field.Items.FindByCLSID(GlobalVars.iid_Gungnir);
+                        outcome = vidur.State == CreatureState.Dead && spear != null
+                            && spear.Location.Equals(tile) ? "dropped" : "invalid-death";
+                    } else {
+                        int id = ids[nextCaptive];
+                        NWCreature captive = captives[nextCaptive++];
+                        if (captive == null || captive.State != CreatureState.Alive || captive.CLSID != id
+                            || field.FindCreature(captive.PosX, captive.PosY) != captive) {
+                            throw new InvalidOperationException("Expected an original living Temple captive");
+                        }
+                        if (action == 'S') {
+                            outcome = captive.SacrificeVictim() && captive.State == CreatureState.Dead
+                                && game.GetVolatileState(id) == VolatileState.Destroyed ? "sacrificed" : "invalid-sacrifice";
+                        } else {
+                            outcome = captive.FreeVictim() && captive.State == CreatureState.Alive
+                                && captive.CLSID == GlobalVars.cid_Norseman && captive.Mercenary
+                                && game.FindCreature(id) == null ? "recruited" : "invalid-release";
+                        }
+                    }
+                    trace.Add(outcome + "/" + TempleSpears(field, hero));
+                }
+
+                string cs = string.Join(">", trace);
+                checks.Add(java == cs && cs == expected
+                    ? DiffCheck.Pass(key, "Java+C# outcome/living Vidur/carried spears/floor spears/at hero " + java)
+                    : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs + ", expected " + expected));
+                if (deliver) {
+                    CompareTempleHandIn(stdout, game, field, hero, checks);
+                }
+            } finally {
+                hero.CheckTile(false);
+                hero.LeaveField();
+                hero.ClearMercenaries();
+                for (int i = 0; i < field.Creatures.Count; i++) {
+                    field.Creatures[i].CheckTile(false);
+                }
+                field.Clear();
+                foreach (int id in ids) {
+                    game.SetVolatileState(id, VolatileState.None);
+                }
+                game.SetVolatileState(GlobalVars.cid_Vidur, VolatileState.None);
+                game.SetVolatileState(GlobalVars.cid_Odin, VolatileState.None);
+                hero.Items.Clear();
+            }
+        }
+
+        private static void CompareTempleHandIn(string stdout, NWGameSpace game, NWField field, Player hero,
+                                                List<DiffCheck> checks)
+        {
+            const string key = "temple:odin-hand-in";
+            const string expected = "None>Founded/true>Completed/true";
+            int id = GlobalVars.iid_Gungnir, odinId = GlobalVars.cid_Odin;
+            NWCreature odin = game.AddCreatureEx(GlobalVars.Layer_Svartalfheim3, 1, 2, 10, 11, odinId);
+            if (odin == null || field.FindCreature(10, 11) != odin) {
+                throw new InvalidOperationException("Expected Odin beside the hero");
+            }
+            var spear = (Item)field.Items.FindByCLSID(id);
+            if (spear == null || !spear.Location.Equals(hero.Location)) {
+                throw new InvalidOperationException("Expected sacrificial Gungnir at the hero's feet");
+            }
+
+            QuestItemState before = game.CheckQuestItem(id, odinId);
+            hero.PickupItem(spear);
+            QuestItemState pickedUp = game.CheckQuestItem(id, odinId);
+            bool heroReceived = hero.Items.FindByCLSID(id) == spear && field.Items.FindByCLSID(id) == null;
+            typeof(NWCreature).GetMethod("DoDefaultAction", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(odin, null);
+            QuestItemState delivered = game.CheckQuestItem(id, odinId);
+            bool odinReceived = odin.Items.FindByCLSID(id) == spear && hero.Items.FindByCLSID(id) == null;
+            string cs = before + ">" + pickedUp + "/" + heroReceived.ToString().ToLowerInvariant()
+                + ">" + delivered + "/" + odinReceived.ToString().ToLowerInvariant();
+            string java = ParseStrKV(stdout, key);
+            checks.Add(java == cs && cs == expected
+                ? DiffCheck.Pass(key, "Java+C# quest state and transfer of the same spear " + java)
+                : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs + ", expected " + expected));
+        }
+
+        private static string TempleSpears(NWField field, Player hero)
+        {
+            int living = 0, carried = 0, ground = 0, atHero = 0;
+            for (int i = 0; i < field.Creatures.Count; i++) {
+                NWCreature creature = field.Creatures[i];
+                if (creature.CLSID == GlobalVars.cid_Vidur && creature.State == CreatureState.Alive) {
+                    living++;
+                    var spear = (Item)creature.Items.FindByCLSID(GlobalVars.iid_Gungnir);
+                    if (spear != null) carried += spear.Count;
+                }
+            }
+            for (int i = 0; i < field.Items.Count; i++) {
+                Item item = field.Items[i];
+                if (item.CLSID == GlobalVars.iid_Gungnir) {
+                    ground += item.Count;
+                    if (item.Location.Equals(hero.Location)) atHero += item.Count;
+                }
+            }
+            return living + "/" + carried + "/" + ground + "/" + atHero;
         }
 
         private static void CompareDisplacement(string stdout, NWGameSpace game, List<DiffCheck> checks)

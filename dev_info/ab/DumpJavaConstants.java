@@ -6,6 +6,8 @@ import nwr.core.types.CreatureState;
 import nwr.core.types.DamageKind;
 import nwr.core.types.PlaceID;
 import nwr.core.types.ItemState;
+import nwr.core.types.QuestItemState;
+import nwr.core.types.VolatileState;
 import nwr.creatures.NWCreature;
 import nwr.database.ItemFlags;
 import nwr.database.NWDatabase;
@@ -106,6 +108,111 @@ public class DumpJavaConstants {
         rechargeUse(reader, "repeated-wishing", "Wand_Wishing", 14, false,
                 ItemState.is_Normal, ItemState.is_Blessed, ItemState.is_Cursed);
         System.out.println("displacement:gymir=" + displacement(game));
+        System.out.println("temple:sacrifice-all=" + temple(new NWGameSpace(null), "SSS", true));
+        System.out.println("temple:release-all=" + temple(new NWGameSpace(null), "RRR", false));
+        System.out.println("temple:release-last=" + temple(new NWGameSpace(null), "SSR", false));
+        System.out.println("temple:kill-then-sacrifice=" + temple(new NWGameSpace(null), "RKSS", false));
+        System.out.println("temple:kill-then-release=" + temple(new NWGameSpace(null), "RKSR", false));
+    }
+
+    private static String temple(NWGameSpace game, String choices, boolean deliver) throws ReflectiveOperationException {
+        int layer = GlobalVars.Layer_Svartalfheim3;
+        NWField field = game.getField(layer, 1, 2);
+        field.fillBackground(PlaceID.pid_Floor);
+        field.fillForeground(PlaceID.pid_Undefined);
+        NWCreature hero = game.getPlayer();
+        hero.setCLSID(GlobalVars.nwrBase.findEntryBySign("Viking").GUID);
+        hero.setGlobalPos(layer, 1, 2, true);
+        hero.setPos(10, 10);
+        hero.setState(CreatureState.csAlive);
+        int[] ids = { GlobalVars.cid_Agnar, GlobalVars.cid_Haddingr, GlobalVars.cid_Ketill };
+        NWCreature[] captives = {
+            game.addCreatureEx(layer, 1, 2, 9, 10, ids[0]),
+            game.addCreatureEx(layer, 1, 2, 10, 9, ids[1]),
+            game.addCreatureEx(layer, 1, 2, 11, 10, ids[2])
+        };
+
+        java.util.StringJoiner trace = new java.util.StringJoiner(">");
+        trace.add("start/" + templeSpears(field, hero));
+        int nextCaptive = 0;
+        for (char action : choices.toCharArray()) {
+            String outcome;
+            if (action == 'K') {
+                NWCreature vidur = game.findCreature(GlobalVars.cid_Vidur);
+                if (vidur == null || vidur.getState() != CreatureState.csAlive)
+                    throw new IllegalStateException("Expected living Vidur before applying death");
+                int x = vidur.getPosX(), y = vidur.getPosY();
+                vidur.death("Vidur probe", null);
+                Item spear = (Item) field.getItems().findByCLSID(GlobalVars.iid_Gungnir);
+                outcome = vidur.getState() == CreatureState.csDead && spear != null
+                        && spear.getPosX() == x && spear.getPosY() == y ? "dropped" : "invalid-death";
+            } else {
+                int id = ids[nextCaptive];
+                NWCreature captive = captives[nextCaptive++];
+                if (captive == null || captive.getState() != CreatureState.csAlive || captive.getCLSID() != id
+                        || field.findCreature(captive.getPosX(), captive.getPosY()) != captive)
+                    throw new IllegalStateException("Expected an original living Temple captive");
+                if (action == 'S') {
+                    outcome = captive.sacrificeVictim() && captive.getState() == CreatureState.csDead
+                            && game.getVolatileState(id) == VolatileState.vesDestroyed ? "sacrificed" : "invalid-sacrifice";
+                } else {
+                    outcome = captive.freeVictim() && captive.getState() == CreatureState.csAlive
+                            && captive.getCLSID() == GlobalVars.cid_Norseman && captive.isMercenary()
+                            && game.findCreature(id) == null ? "recruited" : "invalid-release";
+                }
+            }
+            trace.add(outcome + "/" + templeSpears(field, hero));
+        }
+        if (deliver) System.out.println("temple:odin-hand-in=" + templeHandIn(game, field, hero));
+        return trace.toString();
+    }
+
+    private static String templeHandIn(NWGameSpace game, NWField field, NWCreature hero)
+            throws ReflectiveOperationException {
+        int id = GlobalVars.iid_Gungnir, odinId = GlobalVars.cid_Odin;
+        NWCreature odin = game.addCreatureEx(GlobalVars.Layer_Svartalfheim3, 1, 2, 10, 11, odinId);
+        if (odin == null || field.findCreature(10, 11) != odin)
+            throw new IllegalStateException("Expected Odin beside the hero");
+        Item spear = (Item) field.getItems().findByCLSID(id);
+        if (spear == null || spear.getPosX() != hero.getPosX() || spear.getPosY() != hero.getPosY())
+            throw new IllegalStateException("Expected sacrificial Gungnir at the hero's feet");
+
+        QuestItemState before = game.checkQuestItem(id, odinId);
+        hero.pickupItem(spear);
+        QuestItemState pickedUp = game.checkQuestItem(id, odinId);
+        boolean heroReceived = hero.getItems().findByCLSID(id) == spear && field.getItems().findByCLSID(id) == null;
+        Method defaultAction = NWCreature.class.getDeclaredMethod("doDefaultAction");
+        defaultAction.setAccessible(true);
+        defaultAction.invoke(odin);
+        QuestItemState delivered = game.checkQuestItem(id, odinId);
+        boolean odinReceived = odin.getItems().findByCLSID(id) == spear && hero.getItems().findByCLSID(id) == null;
+        return questState(before) + ">" + questState(pickedUp) + "/" + heroReceived
+                + ">" + questState(delivered) + "/" + odinReceived;
+    }
+
+    private static String questState(QuestItemState state) {
+        if (state == QuestItemState.qisComplete) return "Completed";
+        return state.name().substring(3);
+    }
+
+    private static String templeSpears(NWField field, NWCreature hero) {
+        int living = 0, carried = 0, ground = 0, atHero = 0;
+        for (int i = 0; i < field.getCreatures().getCount(); i++) {
+            NWCreature creature = field.getCreatures().getItem(i);
+            if (creature.getCLSID() == GlobalVars.cid_Vidur && creature.getState() == CreatureState.csAlive) {
+                living++;
+                Item spear = (Item) creature.getItems().findByCLSID(GlobalVars.iid_Gungnir);
+                if (spear != null) carried += spear.Count;
+            }
+        }
+        for (int i = 0; i < field.getItems().getCount(); i++) {
+            Item item = field.getItems().getItem(i);
+            if (item.getCLSID() == GlobalVars.iid_Gungnir) {
+                ground += item.Count;
+                if (item.getPosX() == hero.getPosX() && item.getPosY() == hero.getPosY()) atHero += item.Count;
+            }
+        }
+        return living + "/" + carried + "/" + ground + "/" + atHero;
     }
 
     private static String displacement(NWGameSpace game) {

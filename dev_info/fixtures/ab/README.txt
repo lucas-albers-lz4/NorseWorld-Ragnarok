@@ -8,8 +8,9 @@ seven Java/C# turn-eligibility cases, three speed traces, three recovery
 traces, four shop price traces, two movement traces, two melee calculations,
 four shooting traces, three resistance traces, four targeting traces,
 seven travel requests, seven Recharging traces, five Aspenth weapon
-eligibility checks, one Second Life trace, one Displacement trace and C#
-metadata / item / save-load operations.
+eligibility checks, one Second Life trace, one Displacement trace, five
+Temple decision traces, a Gungnir hand-in and C# metadata / item / save-load
+operations.
 
 The recovery traces start at strength 12, HP 7 of 10 and MP 0 of 5.
 Read current HP/MP before and after each of four direct recovery calls.
@@ -156,9 +157,30 @@ and clears his original tile. His DisplacementRay resistance stays at
 targeting, generated castle layout and the ensuing fight are outside the
 comparison.
 
+For each Temple probe, fill field (1,2) of the Temple layer with floor.
+Place a Viking at (10,10) beside Agnar, Haddingr and Ketill in that order.
+Call the engine's captive methods directly. Record the outcome and the
+counts of living Vidurs, Gungnir carried by those Vidurs, Gungnir on the
+floor and Gungnir at the hero's feet. An all-sacrifice run drops one
+spear at the hero on the third decision. An all-release run recruits
+each captive as a Norseman and spawns one armed Vidur on the first
+release. Two sacrifices followed by release also produce one armed
+Vidur. In two mixed runs, release Agnar, invoke Vidur's death and
+require the spear at his death tile. Then sacrifice Haddingr and either
+sacrifice or release Ketill. Both runs leave that spear on the floor
+and produce no second Vidur. Random placement and death timers are
+outside the traces.
+
+After the all-sacrifice run, stage Odin beside the Viking in the flat
+field. Call the hero's pickup and then Odin's default action. Check the
+same spear reaches the hero and then Odin. The quest state progresses
+from None to Founded to Completed in both engines. These probes omit
+dialogue selection, stale choices, combat, travel, world turns and
+save/load. The C# route fixtures cover those operations separately.
+
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 65 checks, including two known text differences.
+fresh private report with all 71 checks, including two known text differences.
 
 See also: ../../ab-test-java-vs-cs.txt
