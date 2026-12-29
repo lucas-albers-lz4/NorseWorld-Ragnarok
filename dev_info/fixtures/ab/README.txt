@@ -7,4 +7,9 @@ differential-report.json — per-check pass/fail from language SHA, RGF constant
 seven Java/C# turn-eligibility cases, three Java/C# speed effect traces and
 C# metadata / item / save-load operations.
 
+The 22-check baseline was recorded from the 809231c sources in a private
+game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
+Run mono NWR.Tests.exe ab-diff in a staged copy. Two UI text differences
+are recorded. Java and C# use explicit inputs for all ten effect checks.
+
 See also: ../../ab-test-java-vs-cs.txt
