@@ -141,14 +141,18 @@ scroll and the Bazaar (slot 8). The Viking spends one wish on a red bag.
 SDL tries an unaffordable Eye with the bag open (6), sells the scroll and
 buys one Eye straight into the bag (9). With the bag still selected,
 reload 5 uses F3 to load the separate village smithy visit. That Viking
-walked there on seed 69 and has no bag. Drag the shield to the equipment
-pane and check it is worn on credit (0). A stale bag used to take the
-shield, leaving only the debt in the save.
+walked there on seed 69 and has no bag. Only this branch holds the
+smith in place with two ticks of Paralysis (#116). Drag the shield to
+the equipment pane and check it is worn on credit (0). The smith stays
+at (22,12) and both doors close. A stale bag used to take the shield,
+leaving only the debt in the save.
 
-Restart, pay for the Eye (7) and unpack it (1). Starting again from (5),
-SDL buys the shield for the pack (4), restarts, pays (3) and equips it (2).
-Fresh loads check both purses, ownership, stock and the smithy doors
-before buying, on credit and just after payment.
+Restart, pay for the Eye (7) and unpack it (1). Load the ordinary smith
+from slot 2 and archive that input before reusing its number. SDL buys
+the shield for the pack (4), restarts, pays (3) and equips it (2).
+Fresh loads check both purses, ownership, stock, both smithy doors and
+walkability. SHOP-06 compares a stationary smith with an interior step
+on credit. The latter opens the doors without settling the debt.
 The third-party Java checks do not play these menus.
 --new-game selects the requested class (default Viking) in a new world.
 It uses an independent process to read the saved state as JSON.

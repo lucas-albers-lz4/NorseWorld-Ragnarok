@@ -39,14 +39,23 @@ Deferred mechanics
   was fixed in 2d43481. A locked database now reports the load error
   directly (a71d8e6). A failed English translation no longer leaves
   the test host with a reusable untranslated world (42bce15). The
-  original intermittent trigger is unknown.
+  original intermittent trigger is unknown. Shared locale readers now
+  work. A cold read failure previously left the Bifrost death format
+  null, interrupting the turn before death. See LocaleLoadsAndDisposesTests.
+- #117. Decide whether vertical digging with a pick or Tunneling should
+  be available, the eligible layers and how to aim. Terraforming can
+  create a paired hole now. See TRAP-08 to TRAP-11.
 - #116. After buying the IronShield on credit in SDL, a trader step
-  can reopen both doors on the equip turn. Repeat from unpaid slot 4
-  with seeds 0 and 7. Resolve the door rule before changing the check.
+  can reopen both doors on the equip turn. SHOP-06 covers seeds 0 and
+  7. The F3 branch holds the smith still for the credit check. Decide
+  whether a trader moving inside should reopen exits while debt remains.
 - #115. Both engines pause Vigrid fighters while the hero waits in
   Valhalla without Time Stop. Decide whether the other Asgard field
   should keep fighting and how a local Time Stop should affect it.
   See GOD-21 and GOD-22 and the Java comparison.
+- #118. Midgard hit X11 BadWindow before any game command. Test
+  waiting for a fresh menu marker before looking up the visible
+  window on launch and relaunch. Preserve early exit diagnostics.
 - #112. A dummy SDL window crashed during final surface disposal after
   a reload probe. Desktop shutdown is unverified. Keep dependency
   work separate from the gameplay checks.

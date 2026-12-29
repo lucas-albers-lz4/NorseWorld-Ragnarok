@@ -295,6 +295,7 @@ Automated results (2026-12-29)
 | invulnerability:repeat-expire | PASS   | Each potion adds 100–150 ticks and leaves one vial. Calculated melee damage returns on the final tick. |
 | invulnerability:hill-giant-crush | KNOWN | Melee falls from 20 to zero. Protected Crush deals 4–32 in Java and zero in C# (#106). |
 | second-life:hill-giant-crush | KNOWN | At 1 HP, Java spends Second Life then drops both vials on death. C# retains both vials and Second Life after two protected hits. |
+| cave-hole-up:bare, levitation, rope | PASS | A grounded Viking stays below. Levitation and a loose rope each permit ascent, with the rope retained. |
 | ragnarok:gjall-time-stop | PASS | Loki acts from Midgard, pauses on Vigrid until expiry and pauses again from Valhalla without Time Stop (#115). |
 | cartography (3 cases) | PASS | Normal and blessed scrolls reveal the local stairs. Only blessing discovers the hidden trap. A curse preserves known trap discovery while removing terrain memory. |
 | temple:odin-hand-in | PASS | The same earned spear stays in a red bag through Odin’s action. Unpack and repeat twice. Odin ends with one. Java stages the bag list operations. |

@@ -441,14 +441,23 @@ the local Orc stays still while Loki takes turns in Vigrid. Place the
 hero in Vigrid. Loki pauses on the second wait and acts on the third,
 when the effect expires. Place the hero in Valhalla. On the fourth wait,
 Loki remains alive without taking another turn. Both engines agree.
-This probe runs last because it initializes the active player. It omits
+In C# this probe runs last because it initializes the active player. It omits
 the scroll roll, travel costs and combat outcome. BattleTimingTests
 covers actual scroll consumption, waiting and outcomes in C#.
+
+Climbing through a ceiling hole (G06)
+-------------------------------------
+Stage flat cave fields (1,2) and a hole from (8,7) to (11,9) above.
+Call MoveToUp directly on a Viking with no aid, then on separate Vikings
+with Levitation or a loose Lazlul's rope. Both engines leave the first
+Viking below and transfer the other two, updating both occupant pointers.
+The rope remains in inventory. This comparison omits creation, turns,
+companions, bags and saving. StairRecoveryTests covers those in C#.
 
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 117 checks. The 14 known differences
+fresh private report with all 120 checks. The 14 known differences
 cover two language files, two worn ring cases, invalid Wishing quantity
 input, Hastening decay on two targets, two starter wand kits, Confusion
 expiry, automatic movement into space, last-pit recovery and both

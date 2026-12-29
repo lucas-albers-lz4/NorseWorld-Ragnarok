@@ -573,6 +573,20 @@ The driver used no wishes, supplied items or checkpoint restarts. It still knew 
 
 **Integration.** The tested build replayed the river route with an identical log and 108 of 108 matching save components. All 301 engine tests, 19 scenarios, 127 linked guide methods and 117 Java v0.11 comparisons passed, including 14 known differences. Fuzz passed 1,000 sequences at seed 15 and 100 at seed 10034. Nine of ten SDL routes passed initially. The same build passed all ten on a GUI-only rerun. The intermittent smithy check remains open.
 
+### Wave 35 • finding fortress supplies by sight
+
+**One turn changed the outcome.** On seed 69, Svein Yngvaldsson saw the forest herb, Temple hole and river herb on turns 653, 1,859 and 2,420. He delivered Gungnir to Odin on 2,598. The driver checked tile visibility before choosing each of 19 fortress pickups. Svein saw Time Stop from (39,12) on 2,640. He collected that scroll, eight Blessing scrolls, two Recall scrolls, one Phasing potion and seven Strength potions. The last sighting was on 2,720.
+
+Blessed Time Stop granted 111 turns on 2,918. Svein killed Aspenth on 2,971 and took Gjall afloat on 2,973. Sounding it in the village on 2,976 without waiting led to defeat on 3,030 with all five defenders dead. Waiting once and sounding it on 2,977 led to **victory on turn 3,031**. Odin, Thor and Freyr survived. Svein had 70 HP, 36 Strength, 2,394 satiety and 3,780 coins. The two logs match through the first 391 lines. This paired observation gives no estimate of the odds. A fresh run on `91ee26f` reproduced the winning log and all 108 save components. Loading slot 27 kept Gjall and the completed Gungnir quest. Turn 3,032 produced no second outcome.
+
+**Assistance.** Both branches started at turn zero without wishes, supplied items or checkpoint restarts. The driver still knows item identities, rooms, search waypoints, shop timing, the ship area, terrain, hazards and occupants. It scripts targets, dialogue, sacrifices, travel and combat. The winning delay was selected after observing defeat. An earlier market experiment on `adab870` returned to two merchants three times each but found no affordable Grey Cloak within 240 actions. The winning run kept the scheduled purchases.
+
+**Recovery and trading.** [TRAP-08 to TRAP-11](strategy-guide-tests.md) cover a replacement hole that previously sent the hero to the destroyed staircase’s destination. In an older save with both exits, the party now reaches the new cave field beside the occupied reverse link. [SHOP-06](strategy-guide-tests.md) separates stationary and moving traders. Only the SDL equipment purchase holds the smith in place. The pack and repayment branch keeps ordinary movement. The door rule remains open in [#116](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/116).
+
+**Startup.** With a second reader holding the English text file, a cold start could leave the Bifrost message missing. The formatting exception interrupted the turn before the unprotected hero died. Opening the locale files read-only restored the expected death. An exclusive text lock now fails English initialization in the test host. This does not establish the original cause of [#92](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/92).
+
+**Integration.** All 309 engine tests, 19 scenarios, 132 linked guide methods and 120 Java v0.11 comparisons passed, including 14 known differences. Seed 15 passed 1,000 sequences and seed 10035 passed 100. The first run passed nine of ten SDL routes. Midgard failed at X11 window focus before gameplay. All ten passed on the same source in a GUI-only rerun. A separate launch showed the first visible window being destroyed and replaced before menu readiness. See [#118](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/118).
+
 ### Immediate Traveling on six more starts
 
 A separate private probe used one fresh SDL start per class from the preceding integration run. All six met Oldman. Five earned DemonBane. The Sage died to a bandit before the reward and the Alchemist died to a ranger afterward. The Woodsman found no affordable Traveling within 600 village actions.
@@ -865,6 +879,6 @@ The four unfinished handlers and passive mana recovery are tracked in [#91](http
 
 1. Replace the fixed shopping itinerary with decisions based on observed prices and returning visits. Try returning after a useful village action when an offer is missing. Expand the herb search beyond the supplied river field and track the food budget.
 2. Compare longbow and crossbow tactics against archers. On the two failed arrow searches record stack sizes, prices, seller location and eligibility before varying the minimum purchase of 12. Check the Ellegiant's boulder and Slinn's luck penalty on monster ray paths.
-3. Compare upward and downward escapes after losing a staircase in [G06](guide-coverage.md). For the Armory route, earn the access gear and reach the Great Caves scroll on foot.
+3. Compare Switch Bodies with strong, weak and absent candidates, including Confusion and reload in [G07](guide-coverage.md). For the Armory route, earn the access gear and reach the Great Caves scroll on foot.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
