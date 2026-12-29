@@ -3955,6 +3955,28 @@ namespace NWR.Effects
             }
         }
 
+        private static void SpawnTimeGateCreatures(NWField field, NWCreature reader, int id)
+        {
+            // All five gate creatures can walk. Sample free tiles without
+            // replacement, including (0,0) when the gate opens near a corner.
+            var walking = new Movements(Movements.mkWalk);
+            var free = new List<ExtPoint>();
+            for (int x = Math.Max(0, reader.PosX - 5); x <= reader.PosX + 5 && x < field.Width; x++) {
+                for (int y = Math.Max(0, reader.PosY - 5); y <= reader.PosY + 5 && y < field.Height; y++) {
+                    if (!field.IsBarrier(x, y) && field.IsValidMove(x, y, walking) && field.FindCreature(x, y) == null)
+                        free.Add(new ExtPoint(x, y));
+                }
+            }
+
+            int count = RandomHelper.GetBoundedRnd(5, 17);
+            for (int i = 0; i < count && free.Count > 0; i++) {
+                int index = RandomHelper.GetRandom(free.Count);
+                var pos = free[index];
+                free.RemoveAt(index);
+                field.AddCreature(pos.X, pos.Y, id);
+            }
+        }
+
         public static void e_TimeStop(EffectID effectID, NWCreature creature, object source, ItemState state, InvokeMode invokeMode, EffectExt ext)
         {
             NWField fld = creature.CurrentField;
@@ -3983,17 +4005,7 @@ namespace NWR.Effects
                                     id = GlobalVars.nwrDB.FindEntryBySign("Draugr").GUID;
                                     break;
                             }
-                            int cnt = RandomHelper.GetBoundedRnd(5, 17);
-                            int px = creature.PosX;
-                            int py = creature.PosY;
-
-                            for (int idx = 1; idx <= cnt; idx++) {
-                                int x = RandomHelper.GetBoundedRnd(px - 5, px - 5);
-                                int y = RandomHelper.GetBoundedRnd(py - 5, py - 5);
-                                if (!fld.IsBarrier(x, y)) {
-                                    fld.AddCreature(x, y, id);
-                                }
-                            }
+                            SpawnTimeGateCreatures(fld, creature, id);
                         }
 
                         if (creature.Confused) {
