@@ -99,23 +99,29 @@ namespace NWR.Tests.Quests
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
                 CheckProgress(game, recipients, Items.Length);
 
-                // Let the active battle run offscreen without staging any casualties.
-                var host = (TestHost)GlobalVars.nwrHost;
-                int start = game.Player.Turn;
-                for (int i = 0; i < 100 && host.RagnarokOutcomes.Count == 0; i++) {
-                    TestWorld.RunTurns(game, 1);
-                    Assert.AreEqual(CreatureState.Alive, game.Player.State, "wait " + i);
-                }
-                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
-                Assert.AreEqual(1, host.RagnarokOutcomes.Count, "battle stalled after six deliveries");
-                Assert.AreEqual(EventID.event_Victory, host.RagnarokOutcomes[0], "seed 59 equipped route");
-                foreach (int id in new[] { GlobalVars.cid_Jormungand, GlobalVars.cid_Garm,
-                        GlobalVars.cid_Loki, GlobalVars.cid_Surtr, GlobalVars.cid_Fenrir }) {
-                    Assert.AreEqual(VolatileState.Destroyed, game.GetVolatileState(id), game.GetDataEntry(id).Sign);
-                }
-                Console.WriteLine("Six deliveries, then {0} after {1} turns",
-                    host.RagnarokOutcomes[0], game.Player.Turn - start);
+                WaitForVictory(game, "Six deliveries");
             }
+        }
+
+        internal static void WaitForVictory(NWGameSpace game, string route)
+        {
+            // Let the active battle run offscreen without staging any casualties.
+            var host = (TestHost)GlobalVars.nwrHost;
+            int start = game.Player.Turn;
+            for (int i = 0; i < 100 && host.RagnarokOutcomes.Count == 0; i++) {
+                TestWorld.RunTurns(game, 1);
+                Assert.AreEqual(CreatureState.Alive, game.Player.State, "wait " + i);
+                Assert.Greater(game.Player.HPCur, 0);
+            }
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            Assert.AreEqual(1, host.RagnarokOutcomes.Count, route + " stalled");
+            Assert.AreEqual(EventID.event_Victory, host.RagnarokOutcomes[0], route);
+            foreach (int id in new[] { GlobalVars.cid_Jormungand, GlobalVars.cid_Garm,
+                    GlobalVars.cid_Loki, GlobalVars.cid_Surtr, GlobalVars.cid_Fenrir }) {
+                Assert.AreEqual(VolatileState.Destroyed, game.GetVolatileState(id), game.GetDataEntry(id).Sign);
+            }
+            Console.WriteLine("{0}, then {1} after {2} turns, HP {3}", route,
+                host.RagnarokOutcomes[0], game.Player.Turn - start, game.Player.HPCur);
         }
     }
 }

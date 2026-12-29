@@ -53,13 +53,16 @@ namespace NWR.Tests.Quests
             Assert.AreEqual(-1, field.Items.IndexOf(item));
         }
 
-        // Stage travel to the Asgard stairs. Walk the bridges to the potion room
-        // and the wishing wand, using knowledge of the floor stock.
+        // Walk back from Thor to the Asgard stairs, then cross the bridges to the potions
+        // and second wishing wand, using knowledge of the floor stock.
         private static void PrepareExpedition(NWGameSpace game)
         {
             Player player = game.Player;
             Assert.AreEqual(0, player.GetAbility(AbilityID.Ab_Swimming));
-            player.TransferTo(GlobalVars.Layer_Asgard, 0, 0, 40, 11, StaticData.MapArea, true, false);
+            Assert.AreEqual(GlobalVars.Layer_Asgard, player.LayerID);
+            Act(game, CreatureAction.caItemRemove, player.FindItem("Ring_Invisibility").UID);
+            Assert.IsNull(player.Effects.FindEffectByID(EffectID.eid_Invisibility));
+            QuestAcquisitionTests.WalkTo(player, 40, 11);
             Act(game, CreatureAction.caMove, Directions.DtZenith);
             Assert.AreEqual(GlobalVars.Layer_GodsFortress, player.LayerID);
             QuestAcquisitionTests.WalkTo(player, 37, 5);
@@ -88,7 +91,7 @@ namespace NWR.Tests.Quests
             Collect(player, phase);
             QuestAcquisitionTests.WalkTo(player, 47, 5);
             QuestAcquisitionTests.WalkTo(player, 60, 5);
-            // Leave the wand at (56,16) available for the route to Thor.
+            // The wand collected at (56,16) has only one charge left.
             QuestAcquisitionTests.WalkTo(player, 66, 16);
             Item wand = QuestAcquisitionTests.PickUpWand(player, 66, stage: false);
             QuestAcquisitionTests.Wish(player, wand, "potion of invulnerability", spendTurn: true);
@@ -122,6 +125,7 @@ namespace NWR.Tests.Quests
             int source = earnGear ? TravelTests.ForestRoute("Viking", Slot) : Slot;
             NWGameSpace game = HarnessBootstrap.Init(Root);
             game.LoadGame(source);
+            if (earnGear) game = QuestAcquisitionTests.DeliverHammer(game);
             Player player = game.Player;
             int id = GlobalVars.iid_Gjall;
             NWCreature aspenth = game.FindCreature(GlobalVars.cid_Aspenth);
@@ -162,7 +166,14 @@ namespace NWR.Tests.Quests
                 }
                 Assert.AreNotEqual(Directions.DtNone, launch);
                 TravelTests.LaunchShip(game, launch);
-                FieldPlay.Approach(game, aspenth, 5);
+                // Phasing allows movement into rock and reduces accuracy. Wait aboard until solid.
+                int launchTurn = player.Turn;
+                while (player.Effects.FindEffectByID(EffectID.eid_Phase) != null) {
+                    Assert.Less(player.Turn - launchTurn, 35);
+                    Act(game, CreatureAction.caWait, 0);
+                }
+                Assert.IsTrue(player.Sail);
+                FieldPlay.Approach(game, aspenth, 12);
             }
             int direction = Directions.GetDirByCoords(player.PosX, player.PosY, aspenth.PosX, aspenth.PosY);
 
@@ -181,7 +192,7 @@ namespace NWR.Tests.Quests
             Act(game, CreatureAction.caItemRemove, mace.UID);
             Act(game, CreatureAction.caItemWear, sword.UID);
             Assert.AreSame(sword, player.PrimaryWeapon);
-            // Phasing reduces accuracy until expiry. Pursue Aspenth as he swims.
+            // At strength 31, landing a hit can take several swings. Follow Aspenth as he swims.
             int budget = earnGear ? 120 : 20;
             for (int i = 0; i < budget && aspenth.State != CreatureState.Dead; i++) {
                 FieldPlay.Approach(game, aspenth, 8);
@@ -226,7 +237,7 @@ namespace NWR.Tests.Quests
         }
 
         [Test]
-        public void AspenthRequiresMagicWeapon_RetrieveGjallAndDeliverToHeimdall()
+        public void EarnDemonBane_DeliverMjollnir_SailForGjallAndWinAfterTwoDeliveries()
         {
             using (new SeededEngine(58)) {
                 NWGameSpace game = Reload(RetrieveGjall(earnGear: true));
@@ -240,7 +251,13 @@ namespace NWR.Tests.Quests
                 Assert.AreEqual(0, player.GetAbility(AbilityID.Ab_Swimming));
                 Assert.AreEqual(31, player.Strength);
                 Assert.IsNotNull(player.FindItem("Skidbladnir"));
-                Assert.AreEqual(2, player.FindItem("Wand_Wishing").Bonus);
+                Assert.AreEqual(1150, player.Money);
+                int charges = 0;
+                for (int i = 0; i < player.Items.Count; i++) {
+                    if (player.Items[i].Entry.Sign == "Wand_Wishing") charges += player.Items[i].Bonus;
+                }
+                Assert.AreEqual(3, charges);
+                Assert.AreEqual(QuestItemState.Completed, game.CheckQuestItem(GlobalVars.iid_Mjollnir, GlobalVars.cid_Thor));
                 Act(game, CreatureAction.caMove, Directions.DtZenith);
                 Assert.IsFalse(player.Sail);
                 Assert.AreEqual(GlobalVars.Land_MimerRealm, player.CurrentField.LandID);
@@ -263,7 +280,9 @@ namespace NWR.Tests.Quests
                 game = Reload(game);
                 Assert.AreEqual("DemonBane", game.Player.PrimaryWeapon.Entry.Sign);
                 Assert.AreEqual(QuestItemState.Completed, game.CheckQuestItem(id, GlobalVars.cid_Heimdall));
+                Assert.AreEqual(QuestItemState.Completed, game.CheckQuestItem(GlobalVars.iid_Mjollnir, GlobalVars.cid_Thor));
                 Assert.IsTrue(game.IsRagnarok, "sounding Gjall should survive a fresh reload");
+                CombinedDeliveryTests.WaitForVictory(game, "Two deliveries");
             }
         }
     }

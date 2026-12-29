@@ -319,51 +319,57 @@ namespace NWR.Tests.Quests
         public void ThreePurchasedEyesAndTwoWishedEyes_FillPitsAndDeliverHammer()
         {
             using (new SeededEngine(1)) {
-                var game = Start();
-                var player = game.Player;
-                // Stage travel to the Asgard stairs. Stay on the bridges over the void.
-                player.TransferTo(GlobalVars.Layer_Asgard, 0, 0, 40, 11, StaticData.MapArea, true, false);
-                Act(game, CreatureAction.caMove, Directions.DtZenith);
-                Assert.AreEqual(GlobalVars.Layer_GodsFortress, player.LayerID);
-                WalkTo(player, 33, 14);
-                var scroll = BazaarTests.CollectScroll(game);
-                WalkTo(player, 37, 5);
-                WalkTo(player, 60, 5);
-                WalkTo(player, 56, 16);
-                var wand = PickUpWand(player, 56, stage: false);
-                BazaarTests.BuyEyes(game, scroll);
-                Wish(player, wand, "ring of invisibility", spendTurn: true);
-                var ring = player.FindItem("Ring_Invisibility");
-                Assert.IsNotNull(ring);
-                Act(game, CreatureAction.caItemWear, ring.UID);
-                Assert.AreSame(ring, player.Effects.FindEffectByID(EffectID.eid_Invisibility).Source);
-                for (int total = 4; total <= 5; total++) {
-                    Wish(player, wand, "amulet of Sertrud Eye", spendTurn: true);
-                    Assert.AreEqual(total, CountItems(player, "Amulet_SertrudEye"));
-                }
-                Assert.AreEqual(1, wand.Bonus);
-
-                game = SolvePits(game, checkQuickening: false);
-                player = game.Player;
-                int id = GlobalVars.iid_Mjollnir;
-                var hammer = (Item)player.Items.FindByCLSID(id);
-                var thor = game.FindCreature(GlobalVars.cid_Thor);
-                // Return to the same stairs and approach Thor in his own hall.
-                player.TransferTo(GlobalVars.Layer_Asgard, 0, 0, 40, 11, StaticData.MapArea, true, false);
-                Assert.AreSame(player.CurrentField, thor.CurrentField);
-                FieldPlay.Approach(game, thor, 72);
-                if (hammer.Owner == player) TestWorld.RunTurns(game, 1);
-                Assert.AreSame(hammer, thor.Items.FindByCLSID(id));
-                Assert.IsTrue(hammer.InUse);
-                Assert.IsNull(player.Items.FindByCLSID(id));
-                using (game = Reload(game)) {
-                    Assert.AreEqual(QuestItemState.Completed, game.CheckQuestItem(id, GlobalVars.cid_Thor));
-                    Assert.IsNotNull(game.FindCreature(GlobalVars.cid_Thor).Items.FindByCLSID(id));
-                    Assert.AreEqual(1150, game.Player.Money);
-                    Assert.AreEqual(1, game.Player.FindItem("Wand_Wishing").Bonus);
-                    Console.WriteLine("Delivered Mjollnir on turn " + game.Player.Turn);
+                using (var game = DeliverHammer(Start())) {
+                    Assert.IsFalse(game.IsRagnarok);
                 }
             }
+        }
+
+        internal static NWGameSpace DeliverHammer(NWGameSpace game)
+        {
+            var player = game.Player;
+            // Stage travel to the Asgard stairs. Stay on the bridges over the void.
+            player.TransferTo(GlobalVars.Layer_Asgard, 0, 0, 40, 11, StaticData.MapArea, true, false);
+            Act(game, CreatureAction.caMove, Directions.DtZenith);
+            Assert.AreEqual(GlobalVars.Layer_GodsFortress, player.LayerID);
+            WalkTo(player, 33, 14);
+            var scroll = BazaarTests.CollectScroll(game);
+            WalkTo(player, 37, 5);
+            WalkTo(player, 60, 5);
+            WalkTo(player, 56, 16);
+            var wand = PickUpWand(player, 56, stage: false);
+            BazaarTests.BuyEyes(game, scroll);
+            Wish(player, wand, "ring of invisibility", spendTurn: true);
+            var ring = player.FindItem("Ring_Invisibility");
+            Assert.IsNotNull(ring);
+            Act(game, CreatureAction.caItemWear, ring.UID);
+            Assert.AreSame(ring, player.Effects.FindEffectByID(EffectID.eid_Invisibility).Source);
+            for (int total = 4; total <= 5; total++) {
+                Wish(player, wand, "amulet of Sertrud Eye", spendTurn: true);
+                Assert.AreEqual(total, CountItems(player, "Amulet_SertrudEye"));
+            }
+            Assert.AreEqual(1, wand.Bonus);
+
+            game = SolvePits(game, checkQuickening: false);
+            player = game.Player;
+            int id = GlobalVars.iid_Mjollnir;
+            var hammer = (Item)player.Items.FindByCLSID(id);
+            var thor = game.FindCreature(GlobalVars.cid_Thor);
+            // Return to the same stairs and approach Thor in his own hall.
+            player.TransferTo(GlobalVars.Layer_Asgard, 0, 0, 40, 11, StaticData.MapArea, true, false);
+            Assert.AreSame(player.CurrentField, thor.CurrentField);
+            FieldPlay.Approach(game, thor, 72);
+            if (hammer.Owner == player) TestWorld.RunTurns(game, 1);
+            Assert.AreSame(hammer, thor.Items.FindByCLSID(id));
+            Assert.IsTrue(hammer.InUse);
+            Assert.IsNull(player.Items.FindByCLSID(id));
+            game = Reload(game);
+            Assert.AreEqual(QuestItemState.Completed, game.CheckQuestItem(id, GlobalVars.cid_Thor));
+            Assert.IsNotNull(game.FindCreature(GlobalVars.cid_Thor).Items.FindByCLSID(id));
+            Assert.AreEqual(1150, game.Player.Money);
+            Assert.AreEqual(1, game.Player.FindItem("Wand_Wishing").Bonus);
+            Console.WriteLine("Delivered Mjollnir on turn " + game.Player.Turn);
+            return game;
         }
 
         private static NWGameSpace SolvePits(NWGameSpace game, bool checkQuickening)
