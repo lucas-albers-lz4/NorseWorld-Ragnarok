@@ -28,6 +28,12 @@ See gameplay-test-matrix.md for expected results and coverage limits.
 The runner creates a temporary directory and keeps logs and sessions
 for investigation. Each job builds and runs in a separate copy.
 
+For repeated runs, add --compact. If every job passes, the runner removes
+the new copies of the project, libraries, binaries, assets and raw mixer
+output. Saves, screenshots, logs, decoded snapshots and commands remain.
+Use --replay-starts on these directories. To relaunch a session in place
+or inspect raw audio, omit --compact. A failed run keeps all job copies.
+
 Tests and play_session.py disable Debug_DevMode, Debug_Divinity and
 Debug_Fury. For the same gameplay settings in the main checkout run
 NWR_FORCE_BUILD=1 ./play-cs.sh --normal-play. The plain launcher keeps

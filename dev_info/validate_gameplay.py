@@ -86,8 +86,30 @@ def replay_starts(directory, sources):
     return int(passed != total)
 
 
+def compact_sessions(directory):
+    """Discard rebuildable copies only inside this successful validation run."""
+    for session in directory.glob("nwr-play-*"):
+        game = session / "game"
+        if session.is_symlink() or game.is_symlink():
+            continue
+        try:
+            for path in (session / "BSLib", session / "ZRLib", game / "project",
+                         game / "resources", game / "languages", game / "sfx"):
+                if path.is_dir() and not path.is_symlink():
+                    shutil.rmtree(path)
+            for pattern in ("*.dll", "*.exe"):
+                for path in game.glob(pattern):
+                    path.unlink()
+            (session / "mix.raw").unlink(missing_ok=True)
+        except OSError as exc:
+            print(f"Warning: could not finish compacting {session}: {exc}", file=sys.stderr)
+    print("Passing sessions may no longer be relaunched in place. Saves and logs retained.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--compact", action="store_true",
+                        help="discard private builds, assets and raw audio only if every job passes")
     parser.add_argument("--all-heroes", action="store_true", help="play each of the six classes instead of Viking alone")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--replay-starts", nargs="+", type=Path, metavar="DIR",
@@ -103,7 +125,10 @@ def main():
     os.environ["TMPDIR"] = str(directory)
     tempfile.tempdir = str(directory)
     if args.replay_starts:
-        return replay_starts(directory, args.replay_starts)
+        status = replay_starts(directory, args.replay_starts)
+        if args.compact and not status:
+            compact_sessions(directory)
+        return status
     results = {}
     # Two independent displays plus one headless build. Never share live binaries.
     with ThreadPoolExecutor(max_workers=2) as gui, ThreadPoolExecutor(max_workers=1) as engine:
@@ -124,6 +149,8 @@ def main():
             except Exception as exc:
                 print(f"FAIL {label}  {exc}", file=sys.stderr)
                 results[label] = False
+    if args.compact and all(results.values()):
+        compact_sessions(directory)
     print(f"{sum(results.values())}/{len(results)} runs passed. Logs and sessions in {directory}")
     return int(not all(results.values()))
 
