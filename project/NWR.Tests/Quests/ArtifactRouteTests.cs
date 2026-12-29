@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using NUnit.Framework;
 using NWR.Creatures;
 using NWR.Database;
@@ -41,12 +42,84 @@ namespace NWR.Tests.Quests
             return game;
         }
 
-        // Guide pp. 3, 58. Both branches stage swimming, travel to the well,
-        // strength and temporary protection. Only the control gets a supplied sword.
-        private static NWGameSpace RetrieveGjall(bool earnSword)
+        private static void Collect(Player player, Item item)
+        {
+            var field = player.CurrentField;
+            Assert.AreEqual(item.Location, player.Location);
+            Assert.IsNull(field.FindBuilding(item.PosX, item.PosY));
+            Assert.IsTrue(player.CanTake(item, false));
+            Act(player.Space, CreatureAction.caItemPickup, item.UID);
+            Assert.AreSame(player, item.Owner);
+            Assert.AreEqual(-1, field.Items.IndexOf(item));
+        }
+
+        // Stage travel to the Asgard stairs. Walk the bridges to the potion room
+        // and the wishing wand, using knowledge of the floor stock.
+        private static void PrepareExpedition(NWGameSpace game)
+        {
+            Player player = game.Player;
+            Assert.AreEqual(0, player.GetAbility(AbilityID.Ab_Swimming));
+            player.TransferTo(GlobalVars.Layer_Asgard, 0, 0, 40, 11, StaticData.MapArea, true, false);
+            Act(game, CreatureAction.caMove, Directions.DtZenith);
+            Assert.AreEqual(GlobalVars.Layer_GodsFortress, player.LayerID);
+            QuestAcquisitionTests.WalkTo(player, 37, 5);
+            QuestAcquisitionTests.WalkTo(player, 47, 5);
+
+            var potions = new List<Item>();
+            Item phase = null;
+            var items = player.CurrentField.Items;
+            for (int i = 0; i < items.Count; i++) {
+                Item item = items[i];
+                if (item.Entry.Sign == "Potion_Strength") potions.Add(item);
+                if (item.Entry.Sign == "Potion_Phasing") phase = item;
+            }
+            Assert.AreEqual(13, potions.Count);
+            Assert.AreEqual(18, player.Strength);
+            foreach (Item potion in potions) {
+                QuestAcquisitionTests.WalkTo(player, potion.PosX, potion.PosY);
+                Collect(player, potion);
+                int before = player.Strength;
+                Act(game, CreatureAction.caItemUse, potion.UID);
+                Assert.AreEqual(before + 1, player.Strength);
+                Assert.IsNull(player.FindItem("Potion_Strength"));
+            }
+            Assert.IsNotNull(phase);
+            QuestAcquisitionTests.WalkTo(player, phase.PosX, phase.PosY);
+            Collect(player, phase);
+            QuestAcquisitionTests.WalkTo(player, 47, 5);
+            QuestAcquisitionTests.WalkTo(player, 60, 5);
+            // Leave the wand at (56,16) available for the route to Thor.
+            QuestAcquisitionTests.WalkTo(player, 66, 16);
+            Item wand = QuestAcquisitionTests.PickUpWand(player, 66, stage: false);
+            QuestAcquisitionTests.Wish(player, wand, "potion of invulnerability", spendTurn: true);
+            QuestAcquisitionTests.Wish(player, wand, "ring of ashes", spendTurn: true);
+            Item ring = player.FindItem("Ring_Ashes");
+            Item protection = player.FindItem("Potion_Invulnerability");
+            Assert.IsNotNull(ring);
+            Assert.IsNotNull(protection);
+            Act(game, CreatureAction.caItemWear, ring.UID);
+            Assert.IsTrue(ring.InUse);
+            Assert.IsFalse(player.HasAffect(EffectID.eid_Fire));
+            Act(game, CreatureAction.caItemUse, protection.UID);
+            Assert.IsNull(player.FindItem("Potion_Invulnerability"));
+            Assert.IsNotNull(player.Effects.FindEffectByID(EffectID.eid_Invulnerable));
+
+            // Stage travel to the unowned ship, without granting swimming.
+            var field = game.GetField(GlobalVars.Layer_Midgard, 5, 7);
+            var ship = (Item)field.Items.FindByCLSID(GlobalVars.iid_Skidbladnir);
+            Assert.IsNotNull(ship);
+            player.TransferTo(GlobalVars.Layer_Midgard, 5, 7, ship.PosX, ship.PosY, StaticData.MapArea, true, false);
+            Collect(player, ship);
+            Console.WriteLine("Collected Skidbladnir on turn {0}, strength {1}, charges {2}",
+                player.Turn, player.Strength, wand.Bonus);
+        }
+
+        // Guide pp. 3, 58. Both routes stage travel. Only the control gets
+        // swimming, strength, temporary protection and a supplied sword.
+        private static NWGameSpace RetrieveGjall(bool earnGear)
         {
             SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
-            int source = earnSword ? TravelTests.ForestRoute("Viking", Slot) : Slot;
+            int source = earnGear ? TravelTests.ForestRoute("Viking", Slot) : Slot;
             NWGameSpace game = HarnessBootstrap.Init(Root);
             game.LoadGame(source);
             Player player = game.Player;
@@ -59,15 +132,38 @@ namespace NWR.Tests.Quests
             Assert.IsNotNull(horn);
             Assert.AreEqual(QuestItemState.None, game.CheckQuestItem(id, GlobalVars.cid_Heimdall));
 
-            player.SetAbility(AbilityID.Ab_Swimming, 100);
-            player.Strength = 55;
-            player.AddEffect(EffectID.eid_Invulnerable, ItemState.is_Normal, EffectAction.ea_Persistent, 40, "");
+            if (earnGear) {
+                PrepareExpedition(game);
+            } else {
+                player.SetAbility(AbilityID.Ab_Swimming, 100);
+                player.Strength = 55;
+                player.AddEffect(EffectID.eid_Invulnerable, ItemState.is_Normal, EffectAction.ea_Persistent, 40, "");
+            }
             Gate entrance = game.MimerWellEntrance;
             Assert.IsNotNull(entrance);
             player.TransferTo(GlobalVars.Layer_Midgard, 5, 2,
                 entrance.PosX, entrance.PosY, StaticData.MapArea, true, false);
+            if (earnGear) {
+                Act(game, CreatureAction.caItemUse, player.FindItem("Potion_Phasing").UID);
+                Assert.IsNull(player.FindItem("Potion_Phasing"));
+                Assert.IsNotNull(player.Effects.FindEffectByID(EffectID.eid_Phase));
+            }
             Act(game, CreatureAction.caMove, Directions.DtNadir);
             Assert.AreSame(well, player.CurrentField);
+            if (earnGear) {
+                int launch = Directions.DtNone;
+                for (int dir = Directions.DtFlatFirst; dir <= Directions.DtFlatLast; dir++) {
+                    int x = player.PosX + Directions.Data[dir].DX;
+                    int y = player.PosY + Directions.Data[dir].DY;
+                    if (well.GetTile(x, y).BackBase == PlaceID.pid_Water && well.FindCreature(x, y) == null) {
+                        launch = dir;
+                        break;
+                    }
+                }
+                Assert.AreNotEqual(Directions.DtNone, launch);
+                TravelTests.LaunchShip(game, launch);
+                FieldPlay.Approach(game, aspenth, 5);
+            }
             int direction = Directions.GetDirByCoords(player.PosX, player.PosY, aspenth.PosX, aspenth.PosY);
 
             Item mace = player.PrimaryWeapon;
@@ -79,13 +175,17 @@ namespace NWR.Tests.Quests
             CollectionAssert.Contains(((TestHost)GlobalVars.nwrHost).Messages,
                 BaseLocale.GetStr(RS.rs_ThisCreatureCanOnlyBeHitWithMagicalWeapons));
 
-            Item sword = earnSword ? player.FindItem("DemonBane") : TestWorld.SpawnItem(player, "Runesword", 1, true);
+            Item sword = earnGear ? player.FindItem("DemonBane") : TestWorld.SpawnItem(player, "Runesword", 1, true);
             Assert.IsNotNull(sword);
             Assert.IsTrue(sword.Entry.Flags.Contains(ItemFlags.if_MagicWeapon));
             Act(game, CreatureAction.caItemRemove, mace.UID);
             Act(game, CreatureAction.caItemWear, sword.UID);
             Assert.AreSame(sword, player.PrimaryWeapon);
-            for (int i = 0; i < 20 && aspenth.State != CreatureState.Dead; i++) {
+            // Phasing reduces accuracy until expiry. Pursue Aspenth as he swims.
+            int budget = earnGear ? 120 : 20;
+            for (int i = 0; i < budget && aspenth.State != CreatureState.Dead; i++) {
+                FieldPlay.Approach(game, aspenth, 8);
+                direction = Directions.GetDirByCoords(player.PosX, player.PosY, aspenth.PosX, aspenth.PosY);
                 Assert.AreSame(aspenth, well.FindCreature(player.PosX + Directions.Data[direction].DX,
                     player.PosY + Directions.Data[direction].DY));
                 Act(game, CreatureAction.caAttackMelee, direction);
@@ -98,9 +198,11 @@ namespace NWR.Tests.Quests
             Assert.AreEqual(horn.PosX, player.PosX);
             Assert.AreEqual(horn.PosY, player.PosY);
             Act(game, CreatureAction.caItemPickup, horn.UID);
+            Console.WriteLine("Picked up Gjall on turn {0}, sailing {1}", player.Turn, player.Sail);
             Assert.AreSame(horn, player.Items.FindByCLSID(id));
             Assert.IsNull(well.Items.FindByCLSID(id));
 
+            if (earnGear) Assert.IsTrue(player.Sail);
             Assert.IsFalse(game.IsRagnarok);
             Assert.AreEqual(QuestItemState.Founded, game.CheckQuestItem(id, GlobalVars.cid_Heimdall));
             return game;
@@ -110,7 +212,7 @@ namespace NWR.Tests.Quests
         public void PlayerSoundsGjall_RagnarokPersistsWithoutHandIn()
         {
             using (new SeededEngine(58)) {
-                NWGameSpace game = RetrieveGjall(earnSword: false);
+                NWGameSpace game = RetrieveGjall(earnGear: false);
                 int id = GlobalVars.iid_Gjall;
                 Item horn = (Item)game.Player.Items.FindByCLSID(id);
                 Act(game, CreatureAction.caItemUse, horn.UID);
@@ -127,21 +229,28 @@ namespace NWR.Tests.Quests
         public void AspenthRequiresMagicWeapon_RetrieveGjallAndDeliverToHeimdall()
         {
             using (new SeededEngine(58)) {
-                NWGameSpace game = Reload(RetrieveGjall(earnSword: true));
+                NWGameSpace game = Reload(RetrieveGjall(earnGear: true));
                 int id = GlobalVars.iid_Gjall;
                 Player player = game.Player;
                 Assert.AreEqual("DemonBane", player.PrimaryWeapon.Entry.Sign);
                 Assert.AreEqual(QuestItemState.Founded, game.CheckQuestItem(id, GlobalVars.cid_Heimdall));
                 Item horn = (Item)player.Items.FindByCLSID(id);
                 Assert.IsNotNull(horn);
+                Assert.IsTrue(player.Sail);
+                Assert.AreEqual(0, player.GetAbility(AbilityID.Ab_Swimming));
+                Assert.AreEqual(31, player.Strength);
+                Assert.IsNotNull(player.FindItem("Skidbladnir"));
+                Assert.AreEqual(2, player.FindItem("Wand_Wishing").Bonus);
                 Act(game, CreatureAction.caMove, Directions.DtZenith);
+                Assert.IsFalse(player.Sail);
                 Assert.AreEqual(GlobalVars.Land_MimerRealm, player.CurrentField.LandID);
                 Assert.AreEqual(game.MimerWellEntrance.Location, player.Location);
                 NWCreature heimdall = game.FindCreature(GlobalVars.cid_Heimdall);
                 Assert.IsNotNull(heimdall);
                 NWField bridge = heimdall.CurrentField;
                 Assert.AreEqual(GlobalVars.Land_Bifrost, bridge.LandID);
-                player.SetAbility(AbilityID.Resist_Heat, 100);
+                Assert.IsTrue(player.FindItem("Ring_Ashes").InUse);
+                Assert.IsFalse(player.HasAffect(EffectID.eid_Fire));
                 player.TransferTo(heimdall.LayerID, bridge.Coords.X, bridge.Coords.Y,
                     heimdall.PosX - 1, heimdall.PosY, StaticData.MapArea, true, false);
                 Assert.AreSame(bridge, player.CurrentField);
@@ -150,6 +259,7 @@ namespace NWR.Tests.Quests
                 Assert.AreSame(horn, heimdall.Items.FindByCLSID(id));
                 Assert.IsNull(player.Items.FindByCLSID(id));
                 Assert.IsTrue(game.IsRagnarok);
+                Console.WriteLine("Delivered Gjall to Heimdall on turn {0}, HP {1}", player.Turn, player.HPCur);
                 game = Reload(game);
                 Assert.AreEqual("DemonBane", game.Player.PrimaryWeapon.Entry.Sign);
                 Assert.AreEqual(QuestItemState.Completed, game.CheckQuestItem(id, GlobalVars.cid_Heimdall));

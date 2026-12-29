@@ -180,7 +180,7 @@ namespace NWR.Tests.Quests
             return pits;
         }
 
-        private static void Wish(Player player, Item wand, string name, bool spendTurn = false)
+        internal static void Wish(Player player, Item wand, string name, bool spendTurn = false)
         {
             var host = (TestHost)GlobalVars.nwrHost;
             int charges = wand.Bonus;
@@ -203,7 +203,7 @@ namespace NWR.Tests.Quests
             return count;
         }
 
-        private static Item PickUpWand(Player player, int x, bool stage = true)
+        internal static Item PickUpWand(Player player, int x, bool stage = true)
         {
             if (stage) player.TransferTo(GlobalVars.Layer_GodsFortress, 0, 0, x, 16, StaticData.MapArea, true, false);
             var field = player.CurrentField;
@@ -302,7 +302,7 @@ namespace NWR.Tests.Quests
             Assert.AreEqual(turn + 1, game.Player.Turn);
         }
 
-        private static void WalkTo(Player player, int x, int y)
+        internal static void WalkTo(Player player, int x, int y)
         {
             var target = new ExtPoint(x, y);
             int start = player.Turn;
