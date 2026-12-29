@@ -50,7 +50,20 @@ namespace NWR.Tests
         public bool ShowNPCDialog(NWR.Creatures.NWCreature collocutor) { return false; }
         public void ShowInventory(NWR.Creatures.NWCreature collocutor) { }
         public void HideInventory() { }
-        public void ShowInput(string caption, IInputAcceptProc acceptProc) { }
+        public IInputAcceptProc PendingInput { get; private set; }
+
+        public void ShowInput(string caption, IInputAcceptProc acceptProc)
+        {
+            PendingInput = acceptProc;
+        }
+
+        public void Answer(string input)
+        {
+            var accept = PendingInput;
+            PendingInput = null;
+            if (accept == null) throw new InvalidOperationException("No pending input");
+            accept(input);
+        }
 
         public bool AutoPickup { get; set; }
         public bool CircularFOV { get; set; }

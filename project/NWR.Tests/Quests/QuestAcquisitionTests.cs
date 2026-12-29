@@ -174,6 +174,71 @@ namespace NWR.Tests.Quests
             return pits;
         }
 
+        private static void Wish(Player player, Item wand, string name)
+        {
+            var host = (TestHost)GlobalVars.nwrHost;
+            int charges = wand.Bonus;
+            Assert.Greater(charges, 0);
+            Assert.IsNull(host.PendingInput);
+            player.UseItem(wand, null);
+            Assert.AreEqual(charges - 1, wand.Bonus);
+            Assert.IsNotNull(host.PendingInput);
+            host.Answer(name);
+        }
+
+        private static int CountEyes(Player player)
+        {
+            int eyes = 0;
+            for (int i = 0; i < player.Items.Count; i++) {
+                Item item = player.Items[i];
+                if (item.CLSID == GlobalVars.iid_Amulet_SertrudEye) eyes += item.Count;
+            }
+            return eyes;
+        }
+
+        private static void ObtainEyes(NWGameSpace game)
+        {
+            // Stage travel to two existing wands. One wish per Eye, without
+            // assuming the quantity parser accepts a multi-word item name.
+            Player player = game.Player;
+            Assert.AreEqual(0, CountEyes(player));
+            foreach (int x in new[] { 56, 66 }) {
+                player.TransferTo(GlobalVars.Layer_GodsFortress, 0, 0, x, 16, StaticData.MapArea, true, false);
+                var field = player.CurrentField;
+                Assert.IsNull(field.FindBuilding(x, 16));
+                Item wand = null;
+                for (int i = 0; i < field.Items.Count; i++) {
+                    var item = field.Items[i];
+                    if (item.Entry.Sign == "Wand_Wishing" && item.Location.Equals(player.Location)) wand = item;
+                }
+                Assert.IsNotNull(wand);
+                Assert.IsTrue(player.CanTake(wand, false));
+                player.PickupItem(wand);
+                Assert.AreSame(player, wand.Owner);
+                Assert.AreEqual(-1, field.Items.IndexOf(wand));
+                Assert.AreEqual(4, wand.Bonus);
+                if (x == 56) {
+                    Assert.IsNull(player.FindItem("BlackSword"));
+                    Wish(player, wand, "Mjollnir");
+                    Assert.IsNotNull(player.FindItem("BlackSword"));
+                    Assert.IsNull(player.FindItem("Mjollnir"));
+                    Assert.AreEqual(QuestItemState.None, game.CheckQuestItem(GlobalVars.iid_Mjollnir, GlobalVars.cid_Thor));
+                }
+                if (x == 66) {
+                    Wish(player, wand, "amulet of quickening");
+                    Assert.IsNotNull(player.FindItem("Amulet_Quickening"));
+                    Wish(player, wand, "Red bag");
+                    Assert.IsNotNull(player.FindItem("RedBag"));
+                }
+                while (wand.Bonus > 0) {
+                    int before = CountEyes(player);
+                    Wish(player, wand, "amulet of Sertrud Eye");
+                    Assert.AreEqual(before + 1, CountEyes(player));
+                }
+            }
+            Assert.AreEqual(5, CountEyes(player));
+        }
+
         [Test]
         public void FiveEyesRevealMjollnir_ThorRequiresUnpackedHammer()
         {
@@ -181,6 +246,7 @@ namespace NWR.Tests.Quests
             Player player = game.Player;
             var village = player.CurrentField.Coords;
             int startX = player.PosX, startY = player.PosY;
+            ObtainEyes(game);
             NWField halls = game.GetField(GlobalVars.Layer_GrynrHalls, 0, 0);
             int id = GlobalVars.iid_Mjollnir;
             List<ExtPoint> pits = OpenPits(halls);
@@ -193,16 +259,18 @@ namespace NWR.Tests.Quests
                 Assert.AreSame(halls, player.CurrentField);
                 if (i == 0) {
                     // An intact amulet of quickening is not yet an Eye of Sertrud.
-                    Item amulet = TestWorld.SpawnItem(player, "Amulet_Quickening", 1, true);
+                    Item amulet = player.FindItem("Amulet_Quickening");
                     Assert.IsNotNull(amulet);
                     player.DropItem(amulet);
                     Assert.AreEqual(PlaceID.pid_SmallPit, tile.ForeBase);
                     Assert.AreSame(amulet, halls.Items.FindByCLSID(amulet.CLSID));
                     Assert.IsNull(halls.Items.FindByCLSID(id));
                 }
-                Item eye = TestWorld.SpawnItem(player, "Amulet_SertrudEye", 1, true);
+                Assert.AreEqual(5 - i, CountEyes(player));
+                Item eye = player.FindItem("Amulet_SertrudEye");
                 Assert.IsNotNull(eye);
                 player.DropItem(eye);
+                Assert.AreEqual(4 - i, CountEyes(player));
                 Assert.AreNotEqual(PlaceID.pid_SmallPit, tile.ForeBase);
                 Assert.IsNull(halls.Items.FindByCLSID(GlobalVars.iid_Amulet_SertrudEye));
                 if (i == 1) {
@@ -227,7 +295,7 @@ namespace NWR.Tests.Quests
             player.TransferTo(GlobalVars.Layer_Midgard, village.X, village.Y, startX, startY,
                 StaticData.MapArea, true, false);
             Assert.AreEqual(GlobalVars.Land_Village, player.CurrentField.LandID);
-            Item bag = TestWorld.SpawnItem(player, "RedBag", 1, true);
+            Item bag = player.FindItem("RedBag");
             Assert.IsNotNull(bag);
             player.Items.Extract(hammer);
             hammer.Owner = bag;
