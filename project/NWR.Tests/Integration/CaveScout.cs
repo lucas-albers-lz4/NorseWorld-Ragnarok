@@ -23,9 +23,10 @@ namespace NWR.Tests.Integration
         };
         private const int W = StaticData.FieldWidth, H = StaticData.FieldHeight;
         private readonly int originX, originY, width, height;
-        private enum Aim { Surface, Loot, Stairs, Hole, Temple, East }
+        private enum Aim { Surface, Loot, Stairs, Hole, Temple, East, Wand }
         private readonly Aim aim;
         private readonly int layer;
+        private readonly bool forDelivery;
         // Normal Phasing lasts 11–35 turns. Leave room for drinking and
         // crossing the Bazaar's outer wall before the effect wears off.
         private const int EastTarget = W - 8;
@@ -35,8 +36,9 @@ namespace NWR.Tests.Integration
         private readonly bool[] seen, open, goal;
         private readonly int[] blocked;
 
-        private CaveScout(Player player, Aim aim)
+        private CaveScout(Player player, Aim aim, bool forDelivery = false)
         {
+            this.forDelivery = forDelivery;
             this.aim = aim;
             layer = player.LayerID;
             // The forest leg can now start at Oldman, away from the village.
@@ -64,7 +66,7 @@ namespace NWR.Tests.Integration
                     var tile = (NWTile)field.GetTile(x, y);
                     bool visible = tile.HasState(BaseTile.TS_SEEN);
                     // The map also shows visited terrain after reloading a pickup.
-                    bool remember = UndergroundSearch || aim == Aim.East;
+                    bool remember = UndergroundSearch || aim == Aim.East || aim == Aim.Wand;
                     if (!visible && !(remember && tile.HasState(BaseTile.TS_VISITED))) continue;
                     int cell = (top + y) * width + left + x;
                     seen[cell] = true;
@@ -75,7 +77,14 @@ namespace NWR.Tests.Integration
                         open[cell] = player.CanMove(field, x, y) && tile.ForeBase != PlaceID.pid_Vortex
                             && tile.ForeBase != PlaceID.pid_VortexStrange;
                     }
-                    if (aim == Aim.East) {
+                    if (aim == Aim.Wand) {
+                        if (!visible) continue;
+                        // Follow visible enemies regardless of what they might be carrying.
+                        var npc = field.FindCreature(x, y) as NWCreature;
+                        goal[cell] = (npc != null && npc != player && player.Space.IsCreatureVisible(npc, tile)
+                                      && player.IsEnemy(npc)) || (field.FindItem(x, y) as Item)?.Kind == ItemKind.ik_Wand;
+                        if (x == player.PosX && y == player.PosY) goal[cell] = WandAtFeet(player) != null;
+                    } else if (aim == Aim.East) {
                         goal[cell] = x >= EastTarget;
                     } else if (captive != 0) {
                         var npc = field.FindCreature(x, y) as NWCreature;
@@ -87,7 +96,7 @@ namespace NWR.Tests.Integration
                         goal[cell] = true;
                     } else if (visible) {
                         // An item seen earlier might have been taken by a monster.
-                        goal[cell] = UndergroundSearch && (field.FindItem(x, y) as Item)?.Entry.Sign == "Scroll_TimeStop";
+                        goal[cell] = UndergroundSearch && !forDelivery && (field.FindItem(x, y) as Item)?.Entry.Sign == "Scroll_TimeStop";
                     }
                 }
             }
@@ -106,7 +115,9 @@ namespace NWR.Tests.Integration
         {
             if (aim == Aim.East) return Math.Max(0, EastTarget - x);
             if (aim == Aim.Surface) return Math.Max(0, 2 * W - x) + Math.Max(0, 2 * H - y);
-            if (aim == Aim.Hole) return Math.Max(0, Math.Max(W - x, x - 2 * W + 1)) + Math.Max(0, 2 * H - y);
+            // Try wands near the entrance first, then sweep east for the randomly placed stairs.
+            if (aim == Aim.Stairs && forDelivery) return width - 1 - x;
+            if (aim == Aim.Hole || aim == Aim.Wand) return Math.Max(0, Math.Max(W - x, x - 2 * W + 1)) + Math.Max(0, 2 * H - y);
             return 0; // The stairs to Deep Caves can be in any of the nine fields.
         }
 
@@ -152,7 +163,7 @@ namespace NWR.Tests.Integration
             var player = game.Player;
             var field = player.CurrentField;
             var cure = player.FindItem("Potion_Curing");
-            if (cure != null && player.Effects.FindEffectByID(EffectID.eid_Fever) != null) {
+            if (cure != null && (!forDelivery || lastBlockCount == 0) && player.Effects.FindEffectByID(EffectID.eid_Fever) != null) {
                 Console.WriteLine("Drinking cure for fever on turn " + player.Turn);
                 int before = QuestAcquisitionTests.CountItems(player, "Potion_Curing");
                 // An enemy can inflict a new fever during the same world step.
@@ -168,7 +179,8 @@ namespace NWR.Tests.Integration
                     Console.WriteLine("New fever on turn " + player.Turn);
                 return true;
             }
-            // Save the scroll for a prolonged obstruction in the deeper layer.
+            // Only the original Temple route recognizes an unknown Time Stop scroll.
+            if (forDelivery) return false;
             var stop = player.FindItem("Scroll_TimeStop");
             if (aim == Aim.Hole && lastBlockCount >= 15 && stop != null && !game.TimeStop) {
                 int before = QuestAcquisitionTests.CountItems(player, "Scroll_TimeStop");
@@ -196,6 +208,11 @@ namespace NWR.Tests.Integration
             var player = game.Player;
             int waits = 0;
             for (int i = 0; i <= limit; i++) {
+                ResumeControl(game);
+                if (forDelivery && aim == Aim.Hole && i == 8) {
+                    QuestAcquisitionTests.DrinkProtection(game);
+                    ResumeControl(game);
+                }
                 int start = Observe(player);
                 if (besideCaptive) return;
                 if (UndergroundSearch && i < limit && UseSupplies(game, start)) continue;
@@ -235,23 +252,25 @@ namespace NWR.Tests.Integration
                 player.Turn, player.HPCur, player.Field, player.Location);
         }
 
-        internal static void ScoutForSpear(NWGameSpace game, int slot)
+        internal static void ScoutForSpear(NWGameSpace game, int slot, bool forDelivery = false)
         {
             var player = game.Player;
             Assert.AreEqual(GlobalVars.Layer_Svartalfheim1, player.LayerID);
             foreach (var target in new[] { Aim.Stairs, Aim.Hole }) {
-                var scout = new CaveScout(player, target);
+                var scout = new CaveScout(player, target, forDelivery);
                 scout.Explore(game, 2500);
                 Assert.AreEqual(scout.GateType, player.CurrentField.GetTile(player.PosX, player.PosY).ForeBase);
                 Console.WriteLine("Found {0} at {1} {2} on turn {3}", target, player.Field, player.Location, player.Turn);
                 var field = player.CurrentField;
                 var tile = player.Location;
                 Act(game, CreatureAction.caMove, Directions.DtNadir);
+                ResumeControl(game);
                 Assert.AreEqual(target == Aim.Stairs ? GlobalVars.Land_DeepCaves : GlobalVars.Land_Temple,
                     player.CurrentField.LandID);
                 game.SaveGame(slot++);
                 if (target == Aim.Hole) {
-                    RetrieveSpear(game);
+                    RetrieveSpear(game, climbBack: !forDelivery);
+                    if (forDelivery) return;
                     Assert.AreSame(field, player.CurrentField);
                     Assert.AreEqual(tile, player.Location);
                 }
@@ -290,6 +309,84 @@ namespace NWR.Tests.Integration
             Assert.AreSame(player, spear.Owner);
         }
 
+        private static void ResumeControl(NWGameSpace game)
+        {
+            if (game.TurnState != TurnState.Skip) return;
+            var hero = game.Player;
+            Console.WriteLine("Forced turns at {0}, prowling {1}", hero.Turn, hero.Prowling);
+            // A final Done step can still be pending when the effect ends.
+            for (int i = 0; game.TurnState != TurnState.Wait; i++) {
+                Assert.Less(i, 100, "Forced turn limit");
+                int turn = hero.Turn;
+                game.ProcessGameStep();
+                FieldPlay.RequireSurvival(hero, turn);
+            }
+            FieldPlay.RequireControl(game);
+            Console.WriteLine("Control returned on turn {0}, {1}, pack {2}", hero.Turn, hero.Entry.Sign, hero.Items.Count);
+            Assert.Greater(hero.Items.Count, 0, "Lost the pack during forced turns");
+        }
+
+        private static Item WandAtFeet(Player hero)
+        {
+            using (var pile = hero.CurrentField.Items.SearchListByPos(hero.PosX, hero.PosY)) {
+                for (int i = 0; i < pile.Count; i++)
+                    if (pile[i].Kind == ItemKind.ik_Wand) return pile[i];
+            }
+            return null;
+        }
+
+        internal static Item DiscoverWish(NWGameSpace game)
+        {
+            var hero = game.Player;
+            var host = (TestHost)GlobalVars.nwrHost;
+            var scout = new CaveScout(hero, Aim.Wand);
+            for (int attempt = 0; attempt < 15; attempt++) {
+                ResumeControl(game);
+                Item wand = null;
+                for (int i = 0; i < hero.Items.Count; i++) {
+                    var item = hero.Items[i];
+                    if (item.Kind != ItemKind.ik_Wand) continue;
+                    if (item.Identified && item.Entry.Sign != "Wand_Wishing") continue;
+                    wand = item;
+                    break;
+                }
+                if (wand == null) {
+                    scout.Explore(game, 1000);
+                    Assert.IsTrue(hero.CurrentField.GetTile(hero.PosX, hero.PosY).HasState(BaseTile.TS_SEEN));
+                    wand = WandAtFeet(hero);
+                    Assert.IsNotNull(wand);
+                    QuestAcquisitionTests.Collect(hero, wand);
+                    ResumeControl(game);
+                }
+                Assert.AreSame(hero, wand.Owner);
+                Assert.IsNull(host.PendingInput);
+                Assert.IsNull(host.PendingTarget);
+                Console.WriteLine("Trying {0} at {1} {2} on turn {3}", wand.GetName(false), hero.Field, hero.Location, hero.Turn);
+                int charges = wand.Bonus;
+                QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, wand.UID);
+                if (charges == 0) {
+                    Assert.AreEqual(-1, hero.Items.IndexOf(wand));
+                    Assert.IsNull(host.PendingInput);
+                    Console.WriteLine("Empty wand consumed on turn " + hero.Turn);
+                    continue;
+                }
+                Assert.IsTrue(wand.Identified);
+                Assert.AreEqual(charges - 1, wand.Bonus);
+                Console.WriteLine("Revealed {0} on turn {1}, {2} to {3} charges", wand.Entry.Sign, hero.Turn, charges, wand.Bonus);
+                if (host.PendingInput != null) {
+                    Assert.AreEqual("Wand_Wishing", wand.Entry.Sign);
+                    Assert.IsNotNull(hero.Memory.Find("Wand_Wishing"));
+                    int rings = QuestAcquisitionTests.CountItems(hero, "Ring_Invisibility");
+                    host.Answer("ring of invisibility");
+                    Assert.AreEqual(rings + 1, QuestAcquisitionTests.CountItems(hero, "Ring_Invisibility"));
+                    ResumeControl(game);
+                    return wand;
+                }
+                host.CancelTarget();
+            }
+            throw new InvalidOperationException("No wish within 15 wand attempts");
+        }
+
         internal static void ApproachEastWall(NWGameSpace game)
         {
             Assert.AreEqual(GlobalVars.Land_Temple, game.Player.CurrentField.LandID);
@@ -321,8 +418,8 @@ namespace NWR.Tests.Integration
             Assert.Greater(count, 0, sign);
             float weight = player.TotalWeight + item.Weight;
             int expected = Quests.QuestAcquisitionTests.CountItems(player, sign) + count;
-            Console.WriteLine("Taking {0} x{1}, bonus {2}, identified {3}, weight {4}",
-                sign, count, item.Bonus, item.Identified, item.Weight);
+            Console.WriteLine("Taking {0} x{1}, identified {2}, weight {3}",
+                item.GetName(false), count, item.Identified, item.Weight);
             int turn = player.Turn;
             Act(game, CreatureAction.caItemPickup, item.UID);
             Assert.AreEqual(turn + 1, player.Turn);

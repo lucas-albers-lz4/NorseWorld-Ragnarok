@@ -15,7 +15,8 @@ using static NWR.Tests.Quests.QuestAcquisitionTests;
 namespace NWR.Tests.Integration
 {
     // Opt-in route for generated starts with a charged cave wand. Knows the map,
-    // traps, stock and monster inventories. No gifts, forced kills or transfers.
+    // traps, stock and monster inventories on the original route. Discovery
+    // skips Locate and Gate in the caves. No gifts, forced kills or transfers.
     internal static class OdinRoute
     {
         private const int W = StaticData.FieldWidth, H = StaticData.FieldHeight;
@@ -106,7 +107,7 @@ namespace NWR.Tests.Integration
             return item;
         }
 
-        private static void ToTemple(NWGameSpace game)
+        private static Item IdentifyWand(NWGameSpace game)
         {
             var hero = game.Player;
             var wand = Recover(hero, "Wand_Wishing");
@@ -117,9 +118,23 @@ namespace NWR.Tests.Integration
             Assert.IsNotNull(hero.Memory.Find("Wand_Wishing"));
             Assert.GreaterOrEqual(wand.Bonus, 3, "Need three wishes");
             Wish(hero, wand, "ring of invisibility", true);
+            return wand;
+        }
+
+        private static void ToTemple(NWGameSpace game, int discoverySlot)
+        {
+            var hero = game.Player;
+            bool discover = discoverySlot != 0;
+            var wand = discover ? CaveScout.DiscoverWish(game) : IdentifyWand(game);
+            if (discover) game.SaveGame(discoverySlot);
+            Assert.GreaterOrEqual(wand.Bonus, 2, "Need two more wishes after Invisibility");
             VillageShop.Equip(game, hero.FindItem("Ring_Invisibility"), true);
             Wish(hero, wand, "potion of invulnerability", true);
             Wish(hero, wand, "potion of phasing", true);
+            if (discover) {
+                CaveScout.ScoutForSpear(game, discoverySlot + 1, forDelivery: true);
+                return;
+            }
             Walk(hero, Gate(hero, PlaceID.pid_StairsDown));
             Act(game, CreatureAction.caMove, Directions.DtNadir);
             Assert.AreEqual(GlobalVars.Land_DeepCaves, hero.CurrentField.LandID);
@@ -132,9 +147,27 @@ namespace NWR.Tests.Integration
         {
             var hero = game.Player;
             if (hero.Effects.FindEffectByID(EffectID.eid_Fever) != null) {
+                if (hero.FindItem("Potion_Curing") == null) {
+                    var wand = hero.FindItem("Wand_Wishing");
+                    Assert.IsNotNull(wand, "Lost the wand before replacing the cure");
+                    Assert.Greater(wand.Bonus, 0, "No wish left to replace the cure");
+                    Wish(hero, wand, "potion of curing", true);
+                    Assert.AreEqual(1, CountItems(hero, "Potion_Curing"));
+                    Console.WriteLine("Wished for another cure on turn {0}, charges {1}", hero.Turn, wand.Bonus);
+                }
+                int cures = CountItems(hero, "Potion_Curing"), bottles = CountItems(hero, "Vial");
                 Act(game, CreatureAction.caItemUse, hero.FindItem("Potion_Curing").UID);
+                Assert.AreEqual(cures - 1, CountItems(hero, "Potion_Curing"));
+                Assert.AreEqual(bottles + 1, CountItems(hero, "Vial"));
                 Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Fever));
                 Console.WriteLine("Cured fever on turn " + hero.Turn);
+            }
+            int rations = CountItems(hero, "FoodRation"), food = hero.Satiety;
+            if (food < 450 && rations > 0) {
+                Act(game, CreatureAction.caItemUse, hero.FindItem("FoodRation").UID);
+                Assert.AreEqual(rations - 1, CountItems(hero, "FoodRation"));
+                Assert.Greater(hero.Satiety, food);
+                Console.WriteLine("Ate on turn {0}, satiety {1} to {2}", hero.Turn, food, hero.Satiety);
             }
             CaveScout.ApproachEastWall(game);
             int doses = CountItems(hero, "Potion_Phasing"), vials = CountItems(hero, "Vial");
@@ -261,12 +294,15 @@ namespace NWR.Tests.Integration
         {
             using (new SeededEngine(69)) {
                 string snapshot;
-                int food;
+                int food, charges;
                 using (var game = TravelTests.Load(start)) {
                     play(game);
                     CheckSpear(game, delivered);
                     snapshot = PlayerSnapshot.Describe(game.Player);
                     food = game.Player.Satiety;
+                    var wand = game.Player.FindItem("Wand_Wishing");
+                    Assert.IsNotNull(wand, "Lost the wishing wand");
+                    charges = wand.Bonus;
                     game.SaveGame(end);
                     LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
                 }
@@ -275,6 +311,12 @@ namespace NWR.Tests.Integration
                     var hero = game.Player;
                     Assert.AreEqual(snapshot, PlayerSnapshot.Describe(hero));
                     Assert.AreEqual(food, hero.Satiety);
+                    Assert.IsNotNull(hero.Memory.Find("Wand_Wishing"));
+                    var wand = hero.FindItem("Wand_Wishing");
+                    Assert.IsNotNull(wand);
+                    Assert.IsTrue(wand.Identified);
+                    Assert.AreEqual(charges, wand.Bonus);
+                    Console.WriteLine("Wishing reloaded with {0} charges", charges);
                     Console.WriteLine("Gungnir held by {0} in slot {1} on turn {2}, HP {3}, satiety {4}, purse {5}",
                         delivered ? "Odin" : hero.Entry.Sign, end, hero.Turn, hero.HPCur, hero.Satiety, hero.Money);
                     LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
@@ -282,9 +324,9 @@ namespace NWR.Tests.Integration
             }
         }
 
-        internal static void Run(int pickup, int first)
+        internal static void Run(int pickup, int first, bool discover = false)
         {
-            Replay(pickup, first, ToTemple);
+            Replay(pickup, first, game => ToTemple(game, discover ? first + 4 : 0));
             Replay(first, first + 1, ToBazaar);
             Replay(first + 1, first + 3, game => {
                 ToMidgard(game);

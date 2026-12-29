@@ -58,9 +58,10 @@ namespace NWR.Tests
                 StarterActions.PrepareMana(repoRoot, int.Parse(args[1]));
                 return 0;
             }
-            if (args.Length == 2 && (args[0] == "scout-caves" || args[0] == "scout-temple" || args[0] == "scout-odin")) {
+            if (args.Length == 2 && (args[0] == "scout-caves" || args[0] == "scout-temple" ||
+                                     args[0] == "scout-odin" || args[0] == "discover-odin")) {
                 try {
-                    TravelTests.ScoutCaves(args[1], args[0] != "scout-caves", args[0] == "scout-odin");
+                    TravelTests.ScoutCaves(args[1], args[0]);
                     return 0;
                 } catch (Exception ex) {
                     Console.WriteLine("FAIL " + args[0] + " " + args[1] + ": " + ex);

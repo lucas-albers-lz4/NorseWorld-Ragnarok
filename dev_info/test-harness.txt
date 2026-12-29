@@ -242,6 +242,32 @@ due east. The normal potion lasts 11 to 35 ticks. A blocked crossing or
 bad protection timing can still end a run. Full map knowledge resumes
 inside the Bazaar.
 
+For the same journey without tracking hidden cave wands or gates, run
+
+  python3 dev_info/validate_gameplay.py --compact --discover-odin "$validation_dir"
+
+Start with the same shop, forest and first pickup. Try pack wands and
+follow visible enemies and wand sightings near the cave entrance. Inspect
+piles underfoot. A use costs a turn. Cancel unwanted targets after the
+charge is spent. Answer the first wish prompt with a ring of invisibility.
+Allow 15 attempts with 1,000 exploration actions per search. Losing the
+pack, dying or exhausting a search fails the probe. Exploration advances
+forced world steps until control returns, up to 100 steps per episode.
+
+Search east for the stairs and favor field (1,2) for the hole. Use seen
+and visited terrain, try blind steps and skip the Time Stop search. Drink
+protection after eight Deep Caves search steps. If fever returns after
+using the starting cure, the Temple exit can cost a fourth wish. Eat a
+ration below 450 satiety if available. The Bazaar leg resumes full map
+knowledge. The route still uses seed restarts, scripted trade, knowledge
+of supplies and dialogue choices. It ends at delivery.
+
+The usual slots 15–18 keep the same meaning. Three additional checkpoints
+typically hold the first wish (19), Deep Caves arrival (20) and Temple
+arrival (21). These extra saves do not restart the random stream. Reload
+checks at the spear, Bazaar and delivery include Wishing knowledge and
+charges. See gameplay-test-matrix.md for the successful run and limits.
+
 To attempt the forest quest instead, supply the same turn-zero inputs.
 
   python3 dev_info/validate_gameplay.py --compact --forest-starts "$validation_dir"

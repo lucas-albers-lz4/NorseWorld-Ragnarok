@@ -142,11 +142,14 @@ def main():
                        help="buy armor, earn DemonBane and scout for Gungnir and a way back to Deep Caves")
     group.add_argument("--scout-odin", nargs="+", type=Path, metavar="DIR",
                        help="track cave loot, recover Gungnir and attempt delivery via the Bazaar")
+    group.add_argument("--discover-odin", nargs="+", type=Path, metavar="DIR",
+                       help="try unknown wands and explore for both cave gates before delivering via the Bazaar")
     group.add_argument("--gui-only", action="store_true")
     group.add_argument("--headless-only", action="store_true")
     group.add_argument("--fixtures", nargs="+", metavar="CLASS", help="run only named Tier B classes, without Java or SDL")
     args = parser.parse_args()
-    sources = args.replay_starts or args.forest_starts or args.shop_forest_starts or args.scout_caves or args.scout_temple or args.scout_odin
+    sources = (args.replay_starts or args.forest_starts or args.shop_forest_starts or
+               args.scout_caves or args.scout_temple or args.scout_odin or args.discover_odin)
     if (args.headless_only or args.fixtures or sources) and args.all_heroes:
         parser.error("--all-heroes requires the GUI tests")
     if args.extra_fuzz_seed is not None:
@@ -177,6 +180,8 @@ def main():
             scenario = "scout-temple"
         elif args.scout_odin:
             scenario = "scout-odin"
+        elif args.discover_odin:
+            scenario = "discover-odin"
         status = replay_starts(directory, sources, scenario)
         if args.compact and not status:
             compact_sessions(directory)
