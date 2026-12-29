@@ -48,6 +48,70 @@ namespace NWR.Tests.Integration
             Assert.IsNull(Ground(field, Eye, 3, 6));
         }
 
+        internal static Item CollectScroll(NWGameSpace game)
+        {
+            Player hero = game.Player;
+            Assert.AreEqual(1000, hero.Money);
+            Assert.IsNull(hero.FindItem(Eye));
+            Assert.IsNull(hero.CurrentField.FindBuilding(33, 14));
+            Item scroll = Ground(hero.CurrentField, Scroll, 33, 14);
+            Assert.IsNotNull(scroll);
+            Assert.AreEqual(hero.Location, scroll.Location);
+            Assert.IsTrue(hero.CanTake(scroll, false));
+            game.DoPlayerAction(CreatureAction.caItemPickup, scroll.UID);
+            game.ProcessGameStep();
+            Assert.AreEqual(CreatureState.Alive, hero.State);
+            Assert.AreSame(hero, scroll.Owner);
+            return scroll;
+        }
+
+        internal static int BuyEyes(NWGameSpace game, Item scroll)
+        {
+            Player hero = game.Player;
+            Assert.IsNull(game.GetField(GlobalVars.Layer_Svartalfheim3, 2, 2).FindCreature(11, 3));
+            hero.TransferTo(GlobalVars.Layer_Svartalfheim3, 2, 2, 11, 3, StaticData.MapArea, true, false);
+            NWField field = hero.CurrentField;
+            Assert.AreEqual(GlobalVars.Field_Bazaar, field.EntryID);
+            var shop = field.FindBuilding(11, 3);
+            var merchant = (NWCreature)shop.Holder;
+            Assert.IsTrue(merchant.IsTrader);
+            Assert.AreSame(shop, merchant.FindHouse());
+            int till = merchant.Money;
+            Item[] stock = { Ground(field, Eye, 11, 3), Ground(field, Eye, 16, 5), Ground(field, Eye, 3, 6) };
+            // Opening the shop identifies its wares and lists the entire floor.
+            foreach (Item item in stock) {
+                Assert.IsNotNull(item);
+                Assert.IsTrue(shop.Area.Contains(item.PosX, item.PosY));
+                item.Identified = true;
+            }
+            Assert.AreEqual(0, hero.GetDebt(merchant.Name));
+            Assert.IsTrue(hero.CanTake(stock[0], true));
+            Assert.IsFalse(hero.CanBuy(stock[0], merchant));
+
+            // InventoryWindow.DropInvItem sells pack wares onto the shop floor.
+            Assert.IsTrue(scroll.Ware && !scroll.InUse);
+            Assert.AreEqual(3750, scroll.GetTradePrice(merchant, hero));
+            Assert.IsTrue(merchant.CanBuy(scroll, hero));
+            merchant.Buy(scroll, hero, true);
+            Assert.AreEqual(4750, hero.Money);
+            Assert.AreEqual(till - 3750, merchant.Money);
+            Assert.AreSame(scroll, Ground(field, Scroll, 11, 3));
+            int debt = 0;
+            foreach (Item item in stock) {
+                Assert.AreEqual(1200, item.GetTradePrice(hero, merchant));
+                Assert.IsTrue(hero.CanTake(item, true));
+                Assert.IsTrue(hero.CanBuy(item, merchant));
+                hero.Buy(item, merchant, true);
+                Assert.AreSame(hero, item.Owner);
+                debt += 1200;
+                Assert.AreEqual(debt, hero.GetDebt(merchant.Name));
+                Assert.AreEqual(4750, hero.Money);
+            }
+            hero.PayDebt(merchant);
+            VerifySale(hero, till);
+            return till;
+        }
+
         [Test]
         public void SellEnchantmentAndBuyThreeEyes()
         {
@@ -57,62 +121,9 @@ namespace NWR.Tests.Integration
             using (var game = HarnessBootstrap.Init(root)) {
                 SaveLoadScenarios.CopyFixtureToSlot(root, "slot8", slot);
                 game.LoadGame(slot);
-                Player hero = game.Player;
-                Assert.AreEqual(1000, hero.Money);
-                Assert.IsNull(hero.FindItem(Eye));
                 Assert.IsNull(game.GetField(GlobalVars.Layer_GodsFortress, 0, 0).FindCreature(33, 14));
-                hero.TransferTo(GlobalVars.Layer_GodsFortress, 0, 0, 33, 14, StaticData.MapArea, true, false);
-                Assert.IsNull(hero.CurrentField.FindBuilding(33, 14));
-                Item scroll = Ground(hero.CurrentField, Scroll, 33, 14);
-                Assert.IsNotNull(scroll);
-                Assert.AreEqual(hero.Location, scroll.Location);
-                Assert.IsTrue(hero.CanTake(scroll, false));
-                game.DoPlayerAction(CreatureAction.caItemPickup, scroll.UID);
-                game.ProcessGameStep();
-                Assert.AreEqual(CreatureState.Alive, hero.State);
-                Assert.AreSame(hero, scroll.Owner);
-
-                Assert.IsNull(game.GetField(GlobalVars.Layer_Svartalfheim3, 2, 2).FindCreature(11, 3));
-                hero.TransferTo(GlobalVars.Layer_Svartalfheim3, 2, 2, 11, 3, StaticData.MapArea, true, false);
-                NWField field = hero.CurrentField;
-                Assert.AreEqual(GlobalVars.Field_Bazaar, field.EntryID);
-                var shop = field.FindBuilding(11, 3);
-                var merchant = (NWCreature)shop.Holder;
-                Assert.IsTrue(merchant.IsTrader);
-                Assert.AreSame(shop, merchant.FindHouse());
-                till = merchant.Money;
-                Item[] stock = { Ground(field, Eye, 11, 3), Ground(field, Eye, 16, 5), Ground(field, Eye, 3, 6) };
-                // Opening the shop identifies its wares and lists the entire floor.
-                foreach (Item item in stock) {
-                    Assert.IsNotNull(item);
-                    Assert.IsTrue(shop.Area.Contains(item.PosX, item.PosY));
-                    item.Identified = true;
-                }
-                Assert.AreEqual(0, hero.GetDebt(merchant.Name));
-                Assert.IsTrue(hero.CanTake(stock[0], true));
-                Assert.IsFalse(hero.CanBuy(stock[0], merchant));
-
-                // InventoryWindow.DropInvItem sells pack wares onto the shop floor.
-                Assert.IsTrue(scroll.Ware && !scroll.InUse);
-                Assert.AreEqual(3750, scroll.GetTradePrice(merchant, hero));
-                Assert.IsTrue(merchant.CanBuy(scroll, hero));
-                merchant.Buy(scroll, hero, true);
-                Assert.AreEqual(4750, hero.Money);
-                Assert.AreEqual(till - 3750, merchant.Money);
-                Assert.AreSame(scroll, Ground(field, Scroll, 11, 3));
-                int debt = 0;
-                foreach (Item item in stock) {
-                    Assert.AreEqual(1200, item.GetTradePrice(hero, merchant));
-                    Assert.IsTrue(hero.CanTake(item, true));
-                    Assert.IsTrue(hero.CanBuy(item, merchant));
-                    hero.Buy(item, merchant, true);
-                    Assert.AreSame(hero, item.Owner);
-                    debt += 1200;
-                    Assert.AreEqual(debt, hero.GetDebt(merchant.Name));
-                    Assert.AreEqual(4750, hero.Money);
-                }
-                hero.PayDebt(merchant);
-                VerifySale(hero, till);
+                game.Player.TransferTo(GlobalVars.Layer_GodsFortress, 0, 0, 33, 14, StaticData.MapArea, true, false);
+                till = BuyEyes(game, CollectScroll(game));
                 game.SaveGame(slot);
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }

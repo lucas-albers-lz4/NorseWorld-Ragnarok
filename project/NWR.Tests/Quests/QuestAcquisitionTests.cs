@@ -175,13 +175,14 @@ namespace NWR.Tests.Quests
             return pits;
         }
 
-        private static void Wish(Player player, Item wand, string name)
+        private static void Wish(Player player, Item wand, string name, bool spendTurn = false)
         {
             var host = (TestHost)GlobalVars.nwrHost;
             int charges = wand.Bonus;
             Assert.Greater(charges, 0);
             Assert.IsNull(host.PendingInput);
-            player.UseItem(wand, null);
+            if (spendTurn) Act(player.Space, CreatureAction.caItemUse, wand.UID);
+            else player.UseItem(wand, null);
             Assert.AreEqual(charges - 1, wand.Bonus);
             Assert.IsNotNull(host.PendingInput);
             host.Answer(name);
@@ -197,9 +198,9 @@ namespace NWR.Tests.Quests
             return count;
         }
 
-        private static Item PickUpWand(Player player, int x)
+        private static Item PickUpWand(Player player, int x, bool stage = true)
         {
-            player.TransferTo(GlobalVars.Layer_GodsFortress, 0, 0, x, 16, StaticData.MapArea, true, false);
+            if (stage) player.TransferTo(GlobalVars.Layer_GodsFortress, 0, 0, x, 16, StaticData.MapArea, true, false);
             var field = player.CurrentField;
             Assert.IsNull(field.FindBuilding(x, 16));
             Item wand = null;
@@ -209,7 +210,8 @@ namespace NWR.Tests.Quests
             }
             Assert.IsNotNull(wand);
             Assert.IsTrue(player.CanTake(wand, false));
-            player.PickupItem(wand);
+            if (stage) player.PickupItem(wand);
+            else Act(player.Space, CreatureAction.caItemPickup, wand.UID);
             Assert.AreSame(player, wand.Owner);
             Assert.AreEqual(-1, field.Items.IndexOf(wand));
             Assert.AreEqual(4, wand.Bonus);
@@ -295,21 +297,73 @@ namespace NWR.Tests.Quests
             Assert.AreEqual(turn + 1, game.Player.Turn);
         }
 
-        [Test]
-        public void FiveEyesRevealMjollnir_ThorRequiresUnpackedHammer()
+        private static void WalkTo(Player player, int x, int y)
         {
-            using (new SeededEngine(1)) {
-                WalkGrynrHalls();
+            var target = new ExtPoint(x, y);
+            int start = player.Turn;
+            while (!player.Location.Equals(target)) {
+                Assert.Less(player.Turn - start, 32, "Fortress waypoint " + target);
+                var step = player.GetStep(target);
+                Assert.IsFalse(step.IsEmpty, "No path to " + target);
+                Act(player.Space, CreatureAction.caMove,
+                    Directions.GetDirByCoords(player.PosX, player.PosY, step.X, step.Y));
             }
         }
 
-        private static void WalkGrynrHalls()
+        [Test]
+        public void ThreePurchasedEyesAndTwoWishedEyes_FillPitsAndDeliverHammer()
         {
-            NWGameSpace game = Start();
-            Player player = game.Player;
-            var village = player.CurrentField.Coords;
-            int startX = player.PosX, startY = player.PosY;
-            ObtainEyes(game);
+            using (new SeededEngine(1)) {
+                var game = Start();
+                var player = game.Player;
+                // Stage travel to the Asgard stairs. Stay on the bridges over the void.
+                player.TransferTo(GlobalVars.Layer_Asgard, 0, 0, 40, 11, StaticData.MapArea, true, false);
+                Act(game, CreatureAction.caMove, Directions.DtZenith);
+                Assert.AreEqual(GlobalVars.Layer_GodsFortress, player.LayerID);
+                WalkTo(player, 33, 14);
+                var scroll = BazaarTests.CollectScroll(game);
+                WalkTo(player, 37, 5);
+                WalkTo(player, 60, 5);
+                WalkTo(player, 56, 16);
+                var wand = PickUpWand(player, 56, stage: false);
+                BazaarTests.BuyEyes(game, scroll);
+                Wish(player, wand, "ring of invisibility", spendTurn: true);
+                var ring = player.FindItem("Ring_Invisibility");
+                Assert.IsNotNull(ring);
+                Act(game, CreatureAction.caItemWear, ring.UID);
+                Assert.AreSame(ring, player.Effects.FindEffectByID(EffectID.eid_Invisibility).Source);
+                for (int total = 4; total <= 5; total++) {
+                    Wish(player, wand, "amulet of Sertrud Eye", spendTurn: true);
+                    Assert.AreEqual(total, CountItems(player, "Amulet_SertrudEye"));
+                }
+                Assert.AreEqual(1, wand.Bonus);
+
+                game = SolvePits(game, checkQuickening: false);
+                player = game.Player;
+                int id = GlobalVars.iid_Mjollnir;
+                var hammer = (Item)player.Items.FindByCLSID(id);
+                var thor = game.FindCreature(GlobalVars.cid_Thor);
+                // Return to the same stairs and approach Thor in his own hall.
+                player.TransferTo(GlobalVars.Layer_Asgard, 0, 0, 40, 11, StaticData.MapArea, true, false);
+                Assert.AreSame(player.CurrentField, thor.CurrentField);
+                FieldPlay.Approach(game, thor, 72);
+                if (hammer.Owner == player) TestWorld.RunTurns(game, 1);
+                Assert.AreSame(hammer, thor.Items.FindByCLSID(id));
+                Assert.IsTrue(hammer.InUse);
+                Assert.IsNull(player.Items.FindByCLSID(id));
+                using (game = Reload(game)) {
+                    Assert.AreEqual(QuestItemState.Completed, game.CheckQuestItem(id, GlobalVars.cid_Thor));
+                    Assert.IsNotNull(game.FindCreature(GlobalVars.cid_Thor).Items.FindByCLSID(id));
+                    Assert.AreEqual(1150, game.Player.Money);
+                    Assert.AreEqual(1, game.Player.FindItem("Wand_Wishing").Bonus);
+                    Console.WriteLine("Delivered Mjollnir on turn " + game.Player.Turn);
+                }
+            }
+        }
+
+        private static NWGameSpace SolvePits(NWGameSpace game, bool checkQuickening)
+        {
+            var player = game.Player;
             NWField halls = game.GetField(GlobalVars.Layer_GrynrHalls, 0, 0);
             int id = GlobalVars.iid_Mjollnir;
             List<ExtPoint> pits = OpenPits(halls);
@@ -335,7 +389,7 @@ namespace NWR.Tests.Quests
                 var tile = halls.GetTile(player.PosX, player.PosY);
                 Assert.AreEqual(PlaceID.pid_SmallPit, tile.ForeBase);
                 Assert.IsNull(halls.Items.FindByCLSID(id), "premature hammer");
-                if (i == 0) {
+                if (checkQuickening && i == 0) {
                     // An intact amulet of quickening is not yet an Eye of Sertrud.
                     Item amulet = player.FindItem("Amulet_Quickening");
                     Assert.IsNotNull(amulet);
@@ -373,7 +427,28 @@ namespace NWR.Tests.Quests
             Assert.AreSame(hammer, player.Items.FindByCLSID(id), "player.Items");
             Assert.IsNull(halls.Items.FindByCLSID(id));
             Assert.AreEqual(QuestItemState.Founded, game.CheckQuestItem(id, GlobalVars.cid_Thor));
+            return game;
+        }
 
+        [Test]
+        public void FiveEyesRevealMjollnir_ThorRequiresUnpackedHammer()
+        {
+            using (new SeededEngine(1)) {
+                WalkGrynrHalls();
+            }
+        }
+
+        private static void WalkGrynrHalls()
+        {
+            NWGameSpace game = Start();
+            Player player = game.Player;
+            var village = player.CurrentField.Coords;
+            int startX = player.PosX, startY = player.PosY;
+            ObtainEyes(game);
+            game = SolvePits(game, checkQuickening: true);
+            player = game.Player;
+            int id = GlobalVars.iid_Mjollnir;
+            var hammer = (Item)player.Items.FindByCLSID(id);
             player.TransferTo(GlobalVars.Layer_Midgard, village.X, village.Y, startX, startY,
                 StaticData.MapArea, true, false);
             Assert.AreEqual(GlobalVars.Land_Village, player.CurrentField.LandID);
