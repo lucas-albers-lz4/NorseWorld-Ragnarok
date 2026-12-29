@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using BSLib;
 using NWR.Creatures;
+using NWR.Database;
 using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
@@ -18,7 +20,7 @@ using ZRLib.Core;
 namespace NWR.Tests.Integration.Scenarios
 {
     /// <summary>
-    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement, melee, shooting, resistance, targeting, travel requests and recharging.
+    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement, melee, shooting, resistance, targeting, travel requests, recharging and weapon eligibility against Aspenth.
     /// The remaining gameplay snapshots run only on C#.
     /// </summary>
     public static class DifferentialScenarios
@@ -263,6 +265,17 @@ namespace NWR.Tests.Integration.Scenarios
                     ? DiffCheck.Pass(key, "Java+C# wishing/fire/whip/flute/arrow " + java)
                     : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs));
             }
+
+            CompareAspenth(stdout, checks, "mace", "Mace", null, EffectID.eid_None,
+                "Mace/is_Normal/0/false/false/true");
+            CompareAspenth(stdout, checks, "blessed-mace", "Mace", "Scroll_Blessing", EffectID.eid_Blessing,
+                "Mace/is_Blessed/0/false/false/true");
+            CompareAspenth(stdout, checks, "enchanted-mace", "Mace", "Scroll_Enchantment", EffectID.eid_Enchantment,
+                "Mace/is_Normal/positive/false/false/true");
+            CompareAspenth(stdout, checks, "runesword", "Runesword", null, EffectID.eid_None,
+                "Runesword/is_Normal/0/true/true/true");
+            CompareAspenth(stdout, checks, "demonbane", "DemonBane", null, EffectID.eid_None,
+                "DemonBane/is_Normal/0/true/true/true");
         }
 
         // Stop at the first transfer request, before any world or map callbacks.
@@ -330,18 +343,53 @@ namespace NWR.Tests.Integration.Scenarios
                 Item whip = Give(c, "BarbedWhip", 4);
                 Item flute = Give(c, "WoodenFlute", 5);
                 Item arrow = Give(c, "Arrow", 6);
-                Item scroll = Give(c, "Scroll_Recharging", 0);
-                var id = scroll.Entry.Effects[0].EffID;
-                EffectExt ext = null;
-                bool ready = Effect.InitParams(id, c, scroll, InvokeMode.im_Use, ref ext);
-                using (ext) {
-                    if (id != EffectID.eid_Recharging || ready || !ext.IsRequire(EffectParams.ep_Item))
-                        throw new InvalidOperationException("Expected Recharging to request an item");
-                    ext.SetParam(EffectParams.ep_Item, wand);
-                    if (!ext.Valid) throw new InvalidOperationException("Missing Recharging parameters");
-                    EffectsFactory.e_Recharging(id, c, scroll, scroll.State, InvokeMode.im_Use, ext);
-                    return wand.Bonus + "/" + fire.Bonus + "/" + whip.Bonus + "/" + flute.Bonus + "/" + arrow.Bonus;
-                }
+                UseTargetedScroll(c, "Scroll_Recharging", EffectID.eid_Recharging, wand);
+                return wand.Bonus + "/" + fire.Bonus + "/" + whip.Bonus + "/" + flute.Bonus + "/" + arrow.Bonus;
+            }
+        }
+
+        private static void UseTargetedScroll(NWCreature c, string sign, EffectID expected, Item item)
+        {
+            Item scroll = Give(c, sign, 0);
+            var id = scroll.Entry.Effects[0].EffID;
+            EffectExt ext = null;
+            bool ready = Effect.InitParams(id, c, scroll, InvokeMode.im_Use, ref ext);
+            using (ext) {
+                if (id != expected || ready || !ext.IsRequire(EffectParams.ep_Item))
+                    throw new InvalidOperationException("Expected " + sign + " to request an item");
+                ext.SetParam(EffectParams.ep_Item, item);
+                if (!ext.Valid) throw new InvalidOperationException("Missing " + sign + " parameters");
+                EffectsData.dbEffectProcs[(int)id].Proc(id, c, scroll, scroll.State, InvokeMode.im_Use, ext);
+            }
+        }
+
+        // AttackTo checks this predicate before hit chance and damage.
+        private static void CompareAspenth(string stdout, List<DiffCheck> checks, string scenario, string sign,
+                                           string scroll, EffectID effect, string expected)
+        {
+            string key = "aspenth:" + scenario;
+            string java = ParseStrKV(stdout, key);
+            using (var viking = new NWCreature(null, null))
+            using (var aspenth = new NWCreature(null, null))
+            using (var rat = new NWCreature(null, null)) {
+                viking.CLSID = GlobalVars.nwrDB.FindEntryBySign("Viking").GUID;
+                Item weapon = Give(viking, sign, 0);
+                if (scroll != null) UseTargetedScroll(viking, scroll, effect, weapon);
+
+                aspenth.CLSID = GlobalVars.nwrDB.FindEntryBySign("Aspenth").GUID;
+                rat.CLSID = GlobalVars.nwrDB.FindEntryBySign("Rat").GUID;
+                var canBeDefeated = typeof(NWCreature).GetMethod("CanBeDefeated",
+                    BindingFlags.Static | BindingFlags.NonPublic);
+                bool magic = weapon.Entry.Flags.Contains(ItemFlags.if_MagicWeapon);
+                bool aspenthEligible = (bool)canBeDefeated.Invoke(null, new object[] { aspenth, weapon, null });
+                bool ratEligible = (bool)canBeDefeated.Invoke(null, new object[] { rat, weapon, null });
+                string bonus = weapon.Bonus > 0 ? "positive" : weapon.Bonus.ToString(CultureInfo.InvariantCulture);
+                string cs = weapon.Entry.Sign + "/" + weapon.State + "/" + bonus
+                    + "/" + magic.ToString().ToLowerInvariant() + "/" + aspenthEligible.ToString().ToLowerInvariant()
+                    + "/" + ratEligible.ToString().ToLowerInvariant();
+                checks.Add(java == cs && cs == expected
+                    ? DiffCheck.Pass(key, "Java+C# sign/state/bonus/magic/Aspenth/Rat " + java)
+                    : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs + ", expected " + expected));
             }
         }
 

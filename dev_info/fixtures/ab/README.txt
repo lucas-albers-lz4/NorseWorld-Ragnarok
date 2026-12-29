@@ -7,8 +7,8 @@ differential-report.json — per-check pass/fail from language SHA, RGF constant
 seven Java/C# turn-eligibility cases, three speed traces, three recovery
 traces, four shop price traces, two movement traces, two melee calculations,
 four shooting traces, three resistance traces, four targeting traces,
-seven travel requests, three Recharging traces and C# metadata / item /
-save-load operations.
+seven travel requests, three Recharging traces, five Aspenth weapon
+eligibility checks and C# metadata / item / save-load operations.
 
 The recovery traces start at strength 12, HP 7 of 10 and MP 0 of 5.
 Read current HP/MP before and after each of four direct recovery calls.
@@ -97,13 +97,27 @@ consumption, world ticks or save/load enter this comparison.
 
 Java v0.11 calls NWMainWindow.showText before draining the inventory.
 The private Java helper classpath substitutes a message sink for this
-SDL window and initializes two empty message templates. Only the
-Recharging probes install the sink. Both engines use their own handlers,
-items and effect lists. Neither probe checks the displayed text.
+SDL window and initializes empty message templates for Recharging,
+Blessing and Enchantment. Both engines use their own handlers, items and
+effect lists. The probes compare changes to the items.
+
+Each Aspenth check gives a bare Viking an identified weapon at bonus 0.
+For the two modified maces, target a fresh mace using the first database
+effect of a normal Blessing or Enchantment scroll. Require an item
+request, supply the mace and call the registered handler. Read the item
+sign, state, bonus and magic weapon flag. Record a positive enchantment
+bonus as positive so the random magnitude is outside the comparison.
+Reflectively call the private melee eligibility predicate with the
+weapon and no projectile, first against Aspenth and then against a Rat.
+Each trace must agree with the expected result and with the other engine.
+Blessing and Enchantment leave the mace ineligible against Aspenth.
+Runesword and DemonBane qualify at zero bonus. All five weapons qualify
+against the Rat. The probe calls the scroll effects directly and ends
+at weapon eligibility, before equipping, rolling to hit or applying damage.
 
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 54 checks, including two known text differences.
+fresh private report with all 59 checks, including two known text differences.
 
 See also: ../../ab-test-java-vs-cs.txt

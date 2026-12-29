@@ -1,8 +1,11 @@
+import java.lang.reflect.Method;
+
 import nwr.core.types.AbilityID;
 import nwr.core.types.AttackKind;
 import nwr.core.types.PlaceID;
 import nwr.core.types.ItemState;
 import nwr.creatures.NWCreature;
+import nwr.database.ItemFlags;
 import nwr.database.NWDatabase;
 import nwr.engine.ResourceManager;
 import nwr.item.Item;
@@ -27,7 +30,7 @@ import jzrlib.utils.RefObject;
  * Compile/run via: ./dev_info/ab-java-constants.sh none Sleep Speedup,Sleep
  */
 public class DumpJavaConstants {
-    public static void main(String[] args) {
+    public static void main(String[] args) throws ReflectiveOperationException {
         FileVersion v = NWGameSpace.RGF_Version;
         System.out.println("Release=" + v.Release);
         System.out.println("Revision=" + v.Revision);
@@ -85,6 +88,11 @@ public class DumpJavaConstants {
         System.out.println("recharge:empty=" + recharge("none", 0));
         System.out.println("recharge:charged=" + recharge("none", 2));
         System.out.println("recharge:confused=" + recharge("Confusion", 2));
+        aspenth("mace", "Mace", null, null);
+        aspenth("blessed-mace", "Mace", "Scroll_Blessing", EffectID.eid_Blessing);
+        aspenth("enchanted-mace", "Mace", "Scroll_Enchantment", EffectID.eid_Enchantment);
+        aspenth("runesword", "Runesword", null, null);
+        aspenth("demonbane", "DemonBane", null, null);
     }
 
     // Stop at the first transfer request, before any world or map callbacks.
@@ -140,17 +148,44 @@ public class DumpJavaConstants {
         Item whip = give(c, "BarbedWhip", 4);
         Item flute = give(c, "WoodenFlute", 5);
         Item arrow = give(c, "Arrow", 6);
-        Item scroll = give(c, "Scroll_Recharging", 0);
+        useTargetedScroll(c, "Scroll_Recharging", EffectID.eid_Recharging, wand);
+        return wand.Bonus + "/" + fire.Bonus + "/" + whip.Bonus + "/" + flute.Bonus + "/" + arrow.Bonus;
+    }
+
+    private static void useTargetedScroll(NWCreature c, String sign, EffectID expected, Item item) {
+        Item scroll = give(c, sign, 0);
         EffectID id = scroll.getEntry().Effects[0].EffID;
         RefObject<EffectExt> ref = new RefObject<>();
         boolean ready = Effect.initParams(id, c, scroll, InvokeMode.im_Use, ref);
         EffectExt ext = ref.argValue;
-        if (id != EffectID.eid_Recharging || ready || !ext.isRequire(EffectParams.ep_Item))
-            throw new IllegalStateException("Expected Recharging to request an item");
-        ext.setParam(EffectParams.ep_Item, wand);
-        if (!ext.isValid()) throw new IllegalStateException("Missing Recharging parameters");
-        EffectsFactory.e_Recharging(id, c, scroll, scroll.State, InvokeMode.im_Use, ext);
-        return wand.Bonus + "/" + fire.Bonus + "/" + whip.Bonus + "/" + flute.Bonus + "/" + arrow.Bonus;
+        if (id != expected || ready || !ext.isRequire(EffectParams.ep_Item))
+            throw new IllegalStateException("Expected " + sign + " to request an item");
+        ext.setParam(EffectParams.ep_Item, item);
+        if (!ext.isValid()) throw new IllegalStateException("Missing " + sign + " parameters");
+        EffectsData.dbEffectProcs[id.getValue()].Proc.invoke(id, c, scroll, scroll.State, InvokeMode.im_Use, ext);
+    }
+
+    // attackTo checks this predicate before hit chance and damage.
+    private static void aspenth(String scenario, String sign, String scroll, EffectID effect)
+            throws ReflectiveOperationException {
+        NWCreature viking = new NWCreature(null, null);
+        viking.setCLSID(GlobalVars.nwrBase.findEntryBySign("Viking").GUID);
+        Item weapon = give(viking, sign, 0);
+        if (scroll != null) useTargetedScroll(viking, scroll, effect, weapon);
+
+        NWCreature aspenth = new NWCreature(null, null);
+        aspenth.setCLSID(GlobalVars.nwrBase.findEntryBySign("Aspenth").GUID);
+        NWCreature rat = new NWCreature(null, null);
+        rat.setCLSID(GlobalVars.nwrBase.findEntryBySign("Rat").GUID);
+        Method canBeDefeated = NWCreature.class.getDeclaredMethod(
+                "canBeDefeated", NWCreature.class, Item.class, Item.class);
+        canBeDefeated.setAccessible(true);
+        boolean magic = weapon.getEntry().Flags.contains(ItemFlags.if_MagicWeapon);
+        String bonus = weapon.Bonus > 0 ? "positive" : Integer.toString(weapon.Bonus);
+        System.out.println("aspenth:" + scenario + "=" + weapon.getEntry().Sign + "/" + weapon.State
+                + "/" + bonus + "/" + magic
+                + "/" + canBeDefeated.invoke(viking, aspenth, weapon, null)
+                + "/" + canBeDefeated.invoke(viking, rat, weapon, null));
     }
 
     // Follow the database effect through the player's parameter check. Stop before use.

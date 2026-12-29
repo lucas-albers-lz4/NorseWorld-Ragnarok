@@ -12,6 +12,9 @@ public final class NWMainWindow {
             initList(RS.rs_Last + 1);
             loadStr(RS.rs_WandsDrained, "");
             loadStr(RS.rs_WandPulsates, "");
+            loadStr(RS.rs_YouveBlessed, "");
+            loadStr(RS.rs_ItemGlows, "");
+            loadStr(RS.rs_NewfoundBeauty, "");
         }
     }
 

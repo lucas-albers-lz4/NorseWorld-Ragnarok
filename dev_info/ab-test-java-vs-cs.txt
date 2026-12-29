@@ -165,7 +165,11 @@ Current checks include
      state and Confusion combinations and by Transport from two layers.
      Both use the registered handler of the scroll's first database
      effect. See fixtures/ab/README.txt for the single-layer control.
- 14. C# ops (same as issue minimums): player metadata, item spawn, save/load
+ 14. Compare the pre-hit weapon eligibility of an ordinary mace, a
+     blessed mace, an enchanted mace, Runesword and DemonBane against
+     Aspenth and a Rat. Use the actual Blessing and Enchantment handlers
+     on separate maces. See fixtures/ab/README.txt for the trace fields.
+ 15. C# ops (same as issue minimums): player metadata, item spawn, save/load
      snapshots recorded in the report (Java interactive A/B still manual above)
 
 Setup
@@ -222,6 +226,11 @@ Automated results (2026-12-28)
 | travel:blessed-confused       | PASS   | Same request as cursed |
 | travel:to-bazaar              | PASS   | Gods Fortress to Bazaar (2,2) |
 | travel:to-village             | PASS   | Crypt (0,0) to Midgard (2,2) |
+| aspenth:mace                  | PASS   | Ordinary mace fails the weapon gate |
+| aspenth:blessed-mace          | PASS   | Blessing changes state and leaves the mace ineligible |
+| aspenth:enchanted-mace        | PASS   | Enchantment adds a positive bonus and leaves the mace ineligible |
+| aspenth:runesword             | PASS   | The magic weapon flag passes the gate at zero bonus |
+| aspenth:demonbane             | PASS   | The magic weapon flag passes the gate at zero bonus |
 | cs:player-metadata            | PASS   | Load fixture slot8 → name/hp/items/pos |
 | cs:item-spawn                 | PASS   | Potion_Curing GenItem |
 | cs:save-load-roundtrip        | PASS   | snapshot match after Save+Load |
@@ -243,8 +252,8 @@ Known discrepancies / limits
   same results as for armor 0. C# ToHit becomes 0,0,0,0,4 normally and
   stays 0 throughout Phase. C# subtracts twice the armor class in melee
   (#31, PR #36) and clamps negative chances to zero. This separate
-  comparison uses a Rat with adjusted armor. It does not test Aspenth's
-  magic weapon requirement. The required melee comparisons keep armor at zero.
+  comparison uses a Rat with adjusted armor. The required melee comparisons
+  keep armor at zero. The Aspenth checks exercise the separate weapon gate.
 - In a separate shooting probe before the normal stack split, set the
   matching ammunition to blessed with Bonus 3, then call GetSeveral(1).
   Both games leave a blessed +3 stack of 15 arrows or eight bolts.
