@@ -8,6 +8,7 @@ using NWR.Game.Types;
 using NWR.Items;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
+using NWR.Tests.Quests;
 using ZRLib.Core;
 
 namespace NWR.Tests.Guide
@@ -120,6 +121,79 @@ namespace NWR.Tests.Guide
             CheckLevelUp("Alchemist", "LeatherArmor", alchemy: 1, writing: 0, spellcasting: 0);
             CheckLevelUp("Sage", "GreyCloak", alchemy: 0, writing: 1, spellcasting: 0);
             CheckLevelUp("Conjurer", "GreyCloak", alchemy: 0, writing: 0, spellcasting: 1);
+        }
+
+        [Test]
+        public void KnowledgeTwice_VikingLearnsSwimmingAndEntersWellAfterReload()
+        {
+            using (new SeededEngine(69)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                int turn;
+                using (var game = Load()) {
+                    var hero = game.Player;
+                    Assert.AreEqual(0, hero.GetAbility(AbilityID.Ab_Swimming));
+                    Assert.IsNull(hero.FindItem("Scroll_Knowledge"));
+                    // Stage travel only. Use existing fortress scrolls and the
+                    // same random lesson twice, without granting an ability.
+                    hero.TransferTo(GlobalVars.Layer_GodsFortress, 0, 0, 40, 11,
+                        StaticData.MapArea, true, false);
+                    var items = hero.CurrentField.Items;
+                    for (int level = 1; level <= 2; level++) {
+                        var scroll = (Item)items.FindByCLSID(game.FindDataEntry("Scroll_Knowledge").GUID);
+                        Assert.IsNotNull(scroll);
+                        QuestAcquisitionTests.WalkTo(hero, scroll.PosX, scroll.PosY);
+                        QuestAcquisitionTests.Collect(hero, scroll);
+                        turn = hero.Turn;
+                        using (new SeededEngine(7))
+                            game.DoPlayerAction(CreatureAction.caItemUse, scroll.UID);
+                        game.ProcessGameStep();
+                        Assert.AreEqual(turn + 1, hero.Turn);
+                        Assert.IsNull(hero.FindItem("Scroll_Knowledge"));
+                        Assert.AreEqual(level, hero.GetAbility(AbilityID.Ab_Swimming));
+                    }
+                    // An unprotected swimmer died on the first world tick in
+                    // the well. Bring an actual fortress scroll for the dive.
+                    var stop = (Item)items.FindByCLSID(game.FindDataEntry("Scroll_TimeStop").GUID);
+                    Assert.IsNotNull(stop);
+                    QuestAcquisitionTests.WalkTo(hero, stop.PosX, stop.PosY);
+                    QuestAcquisitionTests.Collect(hero, stop);
+                    turn = hero.Turn;
+                    game.SaveGame(Slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = Load()) {
+                    var hero = game.Player;
+                    Assert.AreEqual("Viking", hero.Entry.Sign);
+                    Assert.AreEqual(turn, hero.Turn);
+                    Assert.AreEqual(2, hero.GetAbility(AbilityID.Ab_Swimming));
+                    Assert.IsNull(hero.FindItem("Scroll_Knowledge"));
+                    Assert.IsNull(hero.FindItem("Skidbladnir"));
+                    Assert.IsFalse(GlobalVars.Debug_Swim || GlobalVars.Debug_Fly);
+                    game.DoPlayerAction(CreatureAction.caItemUse, hero.FindItem("Scroll_TimeStop").UID);
+                    game.ProcessGameStep();
+                    Assert.AreEqual(turn + 1, hero.Turn);
+                    Assert.IsTrue(game.TimeStop);
+                    Assert.IsNull(hero.FindItem("Scroll_TimeStop"));
+                    var gate = game.MimerWellEntrance;
+                    hero.TransferTo(GlobalVars.Layer_Midgard, 5, 2, gate.PosX, gate.PosY,
+                        StaticData.MapArea, true, false);
+                    game.DoPlayerAction(CreatureAction.caMove, Directions.DtNadir);
+                    game.ProcessGameStep();
+                    Assert.AreEqual(turn + 2, hero.Turn);
+                    Assert.AreEqual(GlobalVars.Layer_MimerWell, hero.LayerID);
+                    Assert.AreEqual(PlaceID.pid_Water, hero.CurrentField.GetTile(hero.PosX, hero.PosY).BackBase);
+                    Assert.AreSame(hero, hero.CurrentField.FindCreature(hero.PosX, hero.PosY));
+                    Assert.IsFalse(hero.Sail);
+                    FieldPlay.RequireSurvival(hero, turn + 1);
+                    game.DoPlayerAction(CreatureAction.caMove, Directions.DtZenith);
+                    game.ProcessGameStep();
+                    Assert.AreEqual(turn + 3, hero.Turn);
+                    Assert.AreEqual(GlobalVars.Land_MimerRealm, hero.CurrentField.LandID);
+                    Assert.AreEqual(gate.Location, hero.Location);
+                    FieldPlay.RequireSurvival(hero, turn + 2);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
         }
 
         [Test]

@@ -20,7 +20,7 @@ Select topics together to take their union. A run uses the [isolated harness](te
 
 ## Professions, learned skills and powers
 
-[Class switching research](class-progression.md) separates total XP, profession training and the starting kit. CLASS-01 stages XP two points below the next level in each new world. The three skill tests supply potions. Their acquisition paths remain separate.
+[Class switching research](class-progression.md) separates total XP, profession training and the starting kit. CLASS-01 stages XP two points below the next level in each new world. SKILL-01 through SKILL-03 supply potions. SKILL-04 stages travel and controls two Knowledge rolls using scrolls collected in Gods Fortress. Their acquisition paths remain separate.
 
 | ID | Pages | Topics | Experiment and observable result | Evidence |
 | --- | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ Select topics together to take their union. A run uses the [isolated harness](te
 | SKILL-01 | 34,47 | skills powers | Compare inspecting a guard before and after learning Diagnosis. Verify actual target HP on a fresh load. | GuideProgressionTests.DiagnosisPotion_SkillReportsTargetHealthAfterReload |
 | SKILL-02 | 34,47,61 | skills powers locations | Water blocks movement. Learn Terraforming, reload, choose grass via the menu tile ID and step onto it. | GuideProgressionTests.GeologyPotion_TerraformingMakesWaterWalkableAfterReload |
 | SKILL-03 | 34,42,47,61 | powers magic locations | Learn music, reload and choose a visited village on the glass ocarina. | GuideProgressionTests.MusicPotion_AllowsChoosingAVisitedLandAfterReload |
-| SKILL-04 | 27-31,47 | skills classes | Read Knowledge twice with controlled choices. Distinguish a new skill from an increase, persist it and use it outside the starting specialty. | Next |
+| SKILL-04 | 27-31,47 | skills classes | Read two fortress Knowledge scrolls with controlled rolls. Swimming rises from 0 to 1 to 2. Reload, stop time, dive into Mimer’s Well without a ship and surface. | GuideProgressionTests.KnowledgeTwice_VikingLearnsSwimmingAndEntersWellAfterReload |
 | SKILL-05 | 47-48 | skills powers polymorph | Compare learning a power with borrowing it from a monster form. Revert and check skill access and costs again. | Compare |
 | SPELL-01 | 30,33,47 | spells skills | Insufficient MP preserves a recall mark. A scroll uses it after reload. | RecallTests.SetRecall_InsufficientManaPreservesLastMarker_ScrollUsesItAfterReload |
 | SPELL-02 | 33,47 | spells powers | Compare Illusory Self at five and six MP after raising and restoring capacity. | RecallTests.RaiseThenRestoreMagic_EnablesIllusorySelfAtSixMP |
@@ -74,8 +74,10 @@ The Weird Fume is adjacent and the engine seed selects the growth outcome. This 
 | BODY-04 | 12,48 | anatomy combat | Cross 16 fingers and five eyes, then measure melee and bow hit chance at fixed armor. The remake probe reached 17 and six with no accuracy change. | Compare #100 |
 | FORM-01 | 36,48 | polymorph wands | Zap the first of two trees. Verify one Faleryn, one spent charge and an untouched second tree. | GuideInteractionTests.Polymorph_TreeBecomesOneFalerynAndStopsTheRay |
 | FORM-02 | 36,48 | polymorph wands | Fire beyond a field edge. Require no creature creation on another map. | RayTests.Polymorph_AtFieldEdgeCannotCreateCreatureOnWrongMap |
-| FORM-03 | 28-29,34-36,48 | polymorph anatomy wands | Try a self-directed ray and a transformation potion from the same save. Check equipment fit, form, HP, movement and learned powers through reversion. | Next |
+| FORM-03 | 28-29,34-36,48 | polymorph anatomy wands | Try a self-directed ray and a transformation potion from the same save. Check equipment fit, form, HP, movement and learned powers through reversion. | Compare #102 |
 | FORM-04 | 48,62 | polymorph classes | Change size while wearing cursed gear. Check ownership, carried weight, occupied limbs and original class after returning. | Next |
+| FORM-05 | 36,48 | polymorph wands | Polymorph a staged guard into a Gnome. Both rings and the wand stay in the pack after reload. The curse remains and the two worn resistances end. | RayTests.Polymorph_ItemUserKeepsPackWithoutWornBonusesAfterReload |
+| FORM-06 | 36,48 | polymorph wands | Force a Rat instead. Check the same items on the guard’s tile after reload, including the curse and three restoration charges. | RayTests.Polymorph_RatDropsPackWithoutWornBonusesAfterReload |
 | FOE-01 | 2-5,13-17,63 | combat remedies | Compare the cockatrice special with petrification resistance active. | CreatureSpecialsTests.CockatriceGaze_RespectsPetrifyResist |
 | FOE-02 | 2-5,13-17,63 | combat remedies | Repeat the gaze without resistance and check stoning. | CreatureSpecialsTests.CockatriceGaze_AppliesStoning |
 | FOE-03 | 6-12,13-17 | combat powers | Compare adjacent breath, a blocked ray and a resistant target across dragon types. Record hit tiles separately from damage. | RayTests.DragonBreath_StopsAtTreesAndPassesThroughResistantCreatures |
