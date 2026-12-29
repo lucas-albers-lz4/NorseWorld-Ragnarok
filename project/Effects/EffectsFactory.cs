@@ -4867,9 +4867,8 @@ namespace NWR.Effects
         private static void Geology_PrepareTile(NWField fld, NWCreature creature, EffectExt ext, ExtPoint p, NWTile aTile)
         {
             bool res = false;
-            object obj = ext.GetParam(EffectParams.ep_TileID);
-
-            ushort tile_id = ((ushort)obj);
+            object tile = ext.GetParam(EffectParams.ep_TileID);
+            ushort tile_id = tile is int ? checked((ushort)(int)tile) : (ushort)tile;
             ushort tile_id_inv = PlaceID.pid_Undefined;
 
             switch (tile_id) {

@@ -1,0 +1,270 @@
+using System;
+using NUnit.Framework;
+using BSLib;
+using NWR.Creatures;
+using NWR.Effects;
+using NWR.Game;
+using NWR.Game.Types;
+using NWR.Items;
+using NWR.Tests.Integration;
+using NWR.Tests.Integration.Scenarios;
+using ZRLib.Core;
+
+namespace NWR.Tests.Guide
+{
+    // Ragnarok Strategy Guide, printed pp. 33–34 and 46–47.
+    [TestFixture]
+    public class GuideProgressionTests
+    {
+        private const int Slot = SaveLoadScenarios.TestSlot;
+        private static readonly string Root = AppDomain.CurrentDomain.BaseDirectory;
+        private static TestHost Host => (TestHost)GlobalVars.nwrHost;
+
+        private static NWGameSpace Load()
+        {
+            var game = HarnessBootstrap.Init(Root);
+            game.LoadGame(Slot);
+            return game;
+        }
+
+        private static void SupplyAndDrink(NWGameSpace game, string sign)
+        {
+            var player = game.Player;
+            var potion = TestWorld.SpawnItem(player, sign, 1, true);
+            Assert.IsNotNull(potion, sign);
+            potion.State = ItemState.is_Normal;
+            int turn = player.Turn;
+            game.DoPlayerAction(CreatureAction.caItemUse, potion.UID);
+            game.ProcessGameStep();
+            Assert.AreEqual(turn + 1, player.Turn);
+            Assert.AreEqual(CreatureState.Alive, player.State);
+            Assert.AreEqual(-1, player.Items.IndexOf(potion));
+            Assert.IsNotNull(player.FindItem("Vial"));
+        }
+
+        private static void CheckStartingSpecialty(Player player, string hero, string armor,
+            int alchemy, int writing, int spellcasting)
+        {
+            Assert.AreEqual(hero, player.Entry.Sign);
+            Assert.AreEqual(alchemy, player.GetSkill(SkillID.Sk_Alchemy));
+            Assert.AreEqual(writing, player.GetSkill(SkillID.Sk_Writing));
+            Assert.AreEqual(spellcasting, player.GetSkill(SkillID.Sk_Spellcasting));
+            Assert.AreEqual(writing == 1, player.FindItem("Stylus") != null);
+            Assert.AreEqual(spellcasting == 1 ? 5 : 0, player.MPMax);
+            Assert.IsNotNull(player.FindItem(armor));
+        }
+
+        private static void CheckLevelUp(string hero, string armor, int alchemy, int writing, int spellcasting)
+        {
+            using (new SeededEngine(58)) {
+                const int levelElevenXP = 16964;
+                int maxHealth;
+                using (var game = HarnessBootstrap.Init(Root)) {
+                    game.InitBegin();
+                    game.SelectHero(hero, "Progression " + hero);
+                    game.InitEnd();
+                    var player = game.Player;
+                    Assert.AreEqual(0, player.Turn);
+                    Assert.AreEqual(10, player.Level);
+                    Assert.AreEqual(0, player.Experience);
+                    CheckStartingSpecialty(player, hero, armor, alchemy, writing, spellcasting);
+                    var startingArmor = player.FindItem(armor);
+                    game.DoPlayerAction(CreatureAction.caItemWear, startingArmor.UID);
+                    game.ProcessGameStep();
+                    Assert.IsTrue(startingArmor.InUse);
+
+                    // Stage XP near the threshold so ordinary potion use crosses it.
+                    player.Experience = levelElevenXP - 2;
+                    player.HPCur = player.HPMax_Renamed - 5;
+                    int oldMaxHealth = player.HPMax_Renamed;
+                    SupplyAndDrink(game, "Potion_Experience");
+                    Assert.AreEqual(levelElevenXP - 1, player.Experience);
+                    Assert.AreEqual(10, player.Level);
+                    Assert.AreEqual(oldMaxHealth, player.HPMax_Renamed);
+                    Assert.Less(player.HPCur, oldMaxHealth);
+
+                    SupplyAndDrink(game, "Potion_Experience");
+                    Assert.AreEqual(levelElevenXP, player.Experience);
+                    Assert.AreEqual(11, player.Level);
+                    maxHealth = player.HPMax_Renamed;
+                    Assert.That(maxHealth - oldMaxHealth, Is.InRange(7, 11));
+                    Assert.AreEqual(maxHealth, player.HPCur);
+                    Assert.IsTrue(startingArmor.InUse);
+                    CheckStartingSpecialty(player, hero, armor, alchemy, writing, spellcasting);
+                    game.SaveGame(Slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = Load()) {
+                    var player = game.Player;
+                    Assert.AreEqual(11, player.Level);
+                    Assert.AreEqual(levelElevenXP, player.Experience);
+                    Assert.AreEqual(maxHealth, player.HPMax_Renamed);
+                    Assert.AreEqual(maxHealth, player.HPCur);
+                    CheckStartingSpecialty(player, hero, armor, alchemy, writing, spellcasting);
+                    Assert.IsTrue(player.FindItem(armor).InUse);
+                    if (spellcasting > 0) {
+                        Assert.AreEqual(5, player.MPCur);
+                        game.DoPlayerAction(CreatureAction.caSpellUse, (int)EffectID.eid_SetRecall);
+                        game.ProcessGameStep();
+                        Assert.AreEqual(4, player.MPCur);
+                        Assert.IsNotNull(player.Memory.Find("RecallPos"));
+                    }
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
+        [Test]
+        public void AlchemistSageAndConjurer_LevelUpAndRetainStartingSpecialties()
+        {
+            CheckLevelUp("Alchemist", "LeatherArmor", alchemy: 1, writing: 0, spellcasting: 0);
+            CheckLevelUp("Sage", "GreyCloak", alchemy: 0, writing: 1, spellcasting: 0);
+            CheckLevelUp("Conjurer", "GreyCloak", alchemy: 0, writing: 0, spellcasting: 1);
+        }
+
+        [Test]
+        public void MusicPotion_AllowsChoosingAVisitedLandAfterReload()
+        {
+            using (new SeededEngine(58)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                using (var game = Load()) {
+                    var player = game.Player;
+                    Assert.AreEqual(0, player.GetAbility(AbilityID.Ab_MusicalAcuity));
+                    Assert.AreEqual(GlobalVars.Land_Village, player.CurrentField.LandID);
+                    Assert.IsTrue(player.CurrentField.Visited);
+                    Assert.IsNotNull(TestWorld.SpawnItem(player, "GlassOcarina", 1, true));
+                    SupplyAndDrink(game, "Potion_Music");
+                    Assert.AreEqual(1, player.GetAbility(AbilityID.Ab_MusicalAcuity));
+                    Assert.IsNull(Host.PendingTarget);
+                    game.SaveGame(Slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = Load()) {
+                    var player = game.Player;
+                    Assert.AreEqual(1, player.GetAbility(AbilityID.Ab_MusicalAcuity));
+                    Assert.IsNull(player.FindItem("Potion_Music"));
+                    // Stage the departure in another field. The ocarina makes the return trip.
+                    player.TransferTo(GlobalVars.Layer_Midgard, 2, 3, -1, -1, StaticData.MapArea, true, false);
+                    var departure = player.CurrentField;
+                    Assert.AreNotEqual(GlobalVars.Land_Village, departure.LandID);
+                    var ocarina = player.FindItem("GlassOcarina");
+                    Assert.IsNotNull(ocarina);
+                    int turn = player.Turn;
+                    game.DoPlayerAction(CreatureAction.caItemUse, ocarina.UID);
+                    Assert.IsNotNull(Host.PendingTarget);
+                    Assert.AreEqual(EffectID.eid_OcarinaUse, Host.PendingTarget.EffID);
+                    Assert.AreSame(ocarina, Host.PendingTarget.Source);
+                    Assert.IsTrue(Host.PendingTarget.Ext.IsRequire(EffectParams.ep_Land));
+                    Assert.AreSame(departure, player.CurrentField);
+                    Host.AnswerLand(GlobalVars.Land_Village);
+                    game.ProcessGameStep();
+                    Assert.AreEqual(turn + 1, player.Turn);
+                    Assert.AreEqual(CreatureState.Alive, player.State);
+                    Assert.AreEqual(GlobalVars.Land_Village, player.CurrentField.LandID);
+                    Assert.AreSame(player, player.CurrentField.FindCreature(player.PosX, player.PosY));
+                    Assert.AreSame(ocarina, player.FindItem("GlassOcarina"));
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
+        [Test]
+        public void DiagnosisPotion_SkillReportsTargetHealthAfterReload()
+        {
+            using (new SeededEngine(58)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                using (var game = Load()) {
+                    var player = game.Player;
+                    Assert.AreEqual(0, player.GetSkill(SkillID.Sk_Diagnosis));
+                    var guard = (NWCreature)player.CurrentField.FindCreature(34, 11);
+                    Assert.IsNotNull(guard);
+                    Assert.AreEqual(GlobalVars.cid_Guardsman, guard.CLSID);
+                    Host.Messages.Clear();
+                    game.ShowPlaceInfo(guard.PosX, guard.PosY, true);
+                    Assert.IsTrue(Host.Messages.Exists(message => message.Contains("@" + guard.Name + "@")));
+                    Assert.IsFalse(Host.Messages.Exists(message => message.Contains(HealthLine(guard))));
+                    SupplyAndDrink(game, "Potion_Diagnosis");
+                    Assert.AreEqual(1, player.GetSkill(SkillID.Sk_Diagnosis));
+                    game.SaveGame(Slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = Load()) {
+                    var player = game.Player;
+                    Assert.AreEqual(1, player.GetSkill(SkillID.Sk_Diagnosis));
+                    Assert.IsNull(player.FindItem("Potion_Diagnosis"));
+                    var guard = (NWCreature)player.CurrentField.Creatures.FindByCLSID(GlobalVars.cid_Guardsman);
+                    Assert.IsNotNull(guard);
+                    Host.Messages.Clear();
+                    game.DoPlayerAction(CreatureAction.caSkillUse, (int)SkillID.Sk_Diagnosis);
+                    var target = Host.PendingTarget;
+                    Assert.IsNotNull(target);
+                    Assert.AreEqual(EffectID.eid_Diagnosis, target.EffID);
+                    Assert.IsTrue(target.Ext.IsRequire(EffectParams.ep_Creature));
+                    target.Ext.SetParam(EffectParams.ep_Creature, guard);
+                    player.UseEffect(target.EffID, target.Source, target.InvMode, target.Ext);
+                    Assert.IsTrue(Host.Messages.Exists(message => message.Contains("@" + guard.Name + "@") &&
+                        message.Contains(HealthLine(guard))));
+                    game.ProcessGameStep();
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
+        private static string HealthLine(NWCreature creature)
+        {
+            return BaseLocale.GetStr(RS.rs_HP) + ": " + creature.HPCur + "/" + creature.HPMax_Renamed;
+        }
+
+        [Test]
+        public void GeologyPotion_TerraformingMakesWaterWalkableAfterReload()
+        {
+            using (new SeededEngine(58)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                const int x = 32, y = 11;
+                using (var game = Load()) {
+                    var player = game.Player;
+                    Assert.AreEqual(0, player.GetSkill(SkillID.Sk_Terraforming));
+                    var field = player.CurrentField;
+                    Assert.IsNull(field.FindCreature(x, y));
+                    var tile = field.GetTile(x, y);
+                    tile.Background = PlaceID.pid_Water;
+                    tile.Foreground = PlaceID.pid_Undefined;
+                    Assert.IsFalse(player.CanMove(field, x, y));
+                    SupplyAndDrink(game, "Potion_Geology");
+                    Assert.AreEqual(1, player.GetSkill(SkillID.Sk_Terraforming));
+                    Assert.AreEqual(PlaceID.pid_Water, tile.BackBase);
+                    game.SaveGame(Slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = Load()) {
+                    var player = game.Player;
+                    Assert.AreEqual(1, player.GetSkill(SkillID.Sk_Terraforming));
+                    Assert.IsNull(player.FindItem("Potion_Geology"));
+                    var field = player.CurrentField;
+                    Assert.AreEqual(PlaceID.pid_Water, field.GetTile(x, y).BackBase);
+                    Assert.AreEqual(x + 1, player.PosX);
+                    Assert.AreEqual(y, player.PosY);
+                    Assert.IsFalse(player.CanMove(field, x, y));
+                    game.DoPlayerAction(CreatureAction.caSkillUse, (int)SkillID.Sk_Terraforming);
+                    var target = Host.PendingTarget;
+                    Assert.IsNotNull(target);
+                    Assert.AreEqual(EffectID.eid_Geology, target.EffID);
+                    Assert.IsTrue(target.Ext.IsRequire(EffectParams.ep_Place));
+                    Assert.IsTrue(target.Ext.IsRequire(EffectParams.ep_TileID));
+                    target.Ext.SetParam(EffectParams.ep_Place, new ExtPoint(x, y));
+                    // The selection index is boxed as an int by the terrain menu.
+                    target.Ext.SetParam(EffectParams.ep_TileID, PlaceID.pid_Grass);
+                    player.UseEffect(target.EffID, target.Source, target.InvMode, target.Ext);
+                    game.ProcessGameStep();
+                    Assert.AreEqual(PlaceID.pid_Grass, field.GetTile(x, y).BackBase);
+                    Assert.IsTrue(player.CanMove(field, x, y));
+                    game.DoPlayerAction(CreatureAction.caMove, Directions.DtWest);
+                    game.ProcessGameStep();
+                    Assert.AreSame(player, field.FindCreature(x, y));
+                    Assert.AreEqual(CreatureState.Alive, player.State);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+    }
+}

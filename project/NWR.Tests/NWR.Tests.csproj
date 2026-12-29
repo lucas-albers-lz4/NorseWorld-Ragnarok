@@ -38,6 +38,7 @@
     <Compile Include="Guide\GuideWishTests.cs" />
     <Compile Include="Guide\GuideAnatomyTests.cs" />
     <Compile Include="Guide\GuideInteractionTests.cs" />
+    <Compile Include="Guide\GuideProgressionTests.cs" />
     <Compile Include="ScenarioRunner.cs" />
     <Compile Include="Integration\HarnessBootstrap.cs" />
     <Compile Include="Integration\LogAssert.cs" />
