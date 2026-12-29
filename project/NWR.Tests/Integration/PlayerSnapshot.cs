@@ -75,6 +75,9 @@ namespace NWR.Tests.Integration
                 json.Property("count", (int)item.Count);
                 json.Property("equipped", item.InUse);
                 json.Property("bonus", item.Bonus);
+                json.Property("identified", item.Identified);
+                var knowledge = player.Memory.Find(item.Entry.Sign) as Knowledge;
+                json.Property("known", knowledge != null && knowledge.ID == item.CLSID);
                 json.EndObject();
             }
             json.EndArray();

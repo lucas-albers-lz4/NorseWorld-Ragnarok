@@ -55,19 +55,61 @@ def check_kit(hero, state):
         raise RuntimeError(f"{hero} missing starting items {sorted(missing)}")
 
 
+def pack_items(state):
+    # InventoryWindow shows unequipped items in save order.
+    return [item for item in state["items"] if not item["equipped"]]
+
+
+def inventory_checkpoint(command, hero):
+    slot = next((n for n in range(8, 0, -1) if not any(Path("save").glob(f"rgame_{n}.*"))), None)
+    if slot is None:
+        raise RuntimeError(f"No free checkpoint slot for the {hero}")
+    command(f"save {slot}")
+    return slot, player(slot, hero)
+
+
+def identify_item(command, before):
+    pack = pack_items(before)
+    scroll = next((i for i, item in enumerate(pack)
+                   if item["sign"] == "Scroll_Identification" and item["identified"]), None)
+    # Opening inventory identifies every item whose sign is already known.
+    # Prefer new knowledge. Very rarely the whole random kit is known.
+    candidates = [i for i, item in enumerate(pack)
+                  if not item["identified"] and item["sign"] != "Scroll_Identification"]
+    if scroll is None or not candidates:
+        raise RuntimeError("Expected an identification scroll and an unidentified item")
+    target = min(candidates, key=lambda i: pack[i]["known"])
+    command("key i")
+    command(f"right 384 {56 + 20 * scroll}")
+    # UseItem consumes the scroll before the target inventory receives its click.
+    row = target - int(scroll < target)
+    command(f"right 384 {56 + 20 * row}")
+    slot, after = inventory_checkpoint(command, "Sage")
+    saved = pack_items(after)
+    expected = pack[:scroll] + pack[scroll + 1:]
+    if (after["turn"] != before["turn"] + 1 or
+            [(i["sign"], i["count"]) for i in saved] != [(i["sign"], i["count"]) for i in expected]):
+        raise RuntimeError("Expected one turn and only the identification scroll consumed")
+    sign = saved[row]["sign"]
+    if not saved[row]["identified"] or not saved[row]["known"]:
+        raise RuntimeError(f"Expected {sign} identified and remembered in slot {slot}")
+    for old, new in zip(expected, saved):
+        if old["sign"] != sign and not old["known"] and (new["known"] or new["identified"]):
+            raise RuntimeError(f"Unexpected knowledge of {old['sign']} from identifying {sign}")
+    if pack[target]["known"]:
+        print(f"OK  SDL Sage spent a scroll on already known {sign} in slot {slot}. No new knowledge tested")
+    else:
+        print(f"OK  SDL Sage identified and remembered {sign} in slot {slot}")
+
+
 def use_speed_potion(command, before):
-    # InventoryWindow shows unequipped items in save order. Extra potions vary.
-    pack = [item for item in before["items"] if not item["equipped"]]
+    pack = pack_items(before)
     row = next((i for i, item in enumerate(pack) if item["sign"] == "Potion_Speed"), None)
     if row is None or before["speedupDuration"]:
         raise RuntimeError("Expected a speed potion and no active speed effect")
-    slot = next((n for n in range(8, 0, -1) if not any(Path("save").glob(f"rgame_{n}.*"))), None)
-    if slot is None:
-        raise RuntimeError("No free checkpoint slot for the Alchemist")
     command("key i")
     command(f"right 384 {56 + 20 * row}")
-    command(f"save {slot}")
-    after = player(slot, "Alchemist")
+    slot, after = inventory_checkpoint(command, "Alchemist")
 
     def count(state, sign):
         return sum(item["count"] for item in state["items"] if item["sign"] == sign)
@@ -157,6 +199,8 @@ def run(driver, hero):
     subprocess.run(["mono", "NWR.Tests.exe", "starter-action", hero], check=True, timeout=30)
     if hero == "Alchemist":
         use_speed_potion(command, moved)
+    elif hero == "Sage":
+        identify_item(command, moved)
 
 
 def oldman(driver, dev, pixels):
