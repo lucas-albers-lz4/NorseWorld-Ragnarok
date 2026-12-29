@@ -23,9 +23,12 @@ namespace NWR.Tests.Integration
         };
         private const int W = StaticData.FieldWidth, H = StaticData.FieldHeight;
         private readonly int originX, originY, width, height;
-        private enum Aim { Surface, Loot, Stairs, Hole, Temple }
+        private enum Aim { Surface, Loot, Stairs, Hole, Temple, East }
         private readonly Aim aim;
         private readonly int layer;
+        // Normal Phasing lasts 11–35 turns. Leave room for drinking and
+        // crossing the Bazaar's outer wall before the effect wears off.
+        private const int EastTarget = W - 8;
         private int captive, lastBlockCount;
         private bool besideCaptive;
         private bool UndergroundSearch { get { return aim == Aim.Stairs || aim == Aim.Hole; } }
@@ -37,7 +40,7 @@ namespace NWR.Tests.Integration
             this.aim = aim;
             layer = player.LayerID;
             // The forest leg can now start at Oldman, away from the village.
-            bool local = aim == Aim.Loot || aim == Aim.Temple;
+            bool local = aim == Aim.Loot || aim == Aim.Temple || aim == Aim.East;
             originX = local ? player.Field.X : aim == Aim.Surface ? 2 : 0;
             originY = local ? player.Field.Y : aim == Aim.Surface ? 2 : 0;
             width = local ? W : 3 * W;
@@ -61,7 +64,8 @@ namespace NWR.Tests.Integration
                     var tile = (NWTile)field.GetTile(x, y);
                     bool visible = tile.HasState(BaseTile.TS_SEEN);
                     // The map also shows visited terrain after reloading a pickup.
-                    if (!visible && !(UndergroundSearch && tile.HasState(BaseTile.TS_VISITED))) continue;
+                    bool remember = UndergroundSearch || aim == Aim.East;
+                    if (!visible && !(remember && tile.HasState(BaseTile.TS_VISITED))) continue;
                     int cell = (top + y) * width + left + x;
                     seen[cell] = true;
                     // Apply the map's visibility rule for hidden traps.
@@ -71,7 +75,9 @@ namespace NWR.Tests.Integration
                         open[cell] = player.CanMove(field, x, y) && tile.ForeBase != PlaceID.pid_Vortex
                             && tile.ForeBase != PlaceID.pid_VortexStrange;
                     }
-                    if (captive != 0) {
+                    if (aim == Aim.East) {
+                        goal[cell] = x >= EastTarget;
+                    } else if (captive != 0) {
                         var npc = field.FindCreature(x, y) as NWCreature;
                         goal[cell] = npc != null && player.Space.IsCreatureVisible(npc, tile) && npc.CLSID == captive;
                         if (goal[cell] && player.IsNear(npc.Location)) besideCaptive = true;
@@ -98,6 +104,7 @@ namespace NWR.Tests.Integration
 
         private int DistanceToField(int x, int y)
         {
+            if (aim == Aim.East) return Math.Max(0, EastTarget - x);
             if (aim == Aim.Surface) return Math.Max(0, 2 * W - x) + Math.Max(0, 2 * H - y);
             if (aim == Aim.Hole) return Math.Max(0, Math.Max(W - x, x - 2 * W + 1)) + Math.Max(0, 2 * H - y);
             return 0; // The stairs to Deep Caves can be in any of the nine fields.
@@ -281,6 +288,13 @@ namespace NWR.Tests.Integration
             Act(game, CreatureAction.caMove, Directions.DtZenith);
             Assert.AreEqual(GlobalVars.Land_DeepCaves, player.CurrentField.LandID);
             Assert.AreSame(player, spear.Owner);
+        }
+
+        internal static void ApproachEastWall(NWGameSpace game)
+        {
+            Assert.AreEqual(GlobalVars.Land_Temple, game.Player.CurrentField.LandID);
+            new CaveScout(game.Player, Aim.East).Explore(game, 400);
+            Assert.GreaterOrEqual(game.Player.PosX, EastTarget);
         }
 
         internal static int GroundCount(Player player)

@@ -235,7 +235,12 @@ Typical slots 15, 16 and 18 reload at the Temple, Bazaar and Valhalla.
 Seed 69 restarts after slots 12, 14, 15 and 16. Slot 17 at Nidavellir is
 saved without restarting. Each new walk allows 600 steps and each use of
 Relocation allows 350 waits. The nearest loot may be blocked or uncharged.
-The fixed Temple waypoint and protection timing can fail on other maps.
+After collecting Gungnir the scout uses seen and visited Temple terrain
+to search up to 400 steps for a tile within eight steps of the eastern
+boundary. It drinks one Phasing potion, checks the empty vial and heads
+due east. The normal potion lasts 11 to 35 ticks. A blocked crossing or
+bad protection timing can still end a run. Full map knowledge resumes
+inside the Bazaar.
 
 To attempt the forest quest instead, supply the same turn-zero inputs.
 

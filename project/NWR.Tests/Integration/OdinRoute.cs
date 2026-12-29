@@ -136,13 +136,22 @@ namespace NWR.Tests.Integration
                 Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Fever));
                 Console.WriteLine("Cured fever on turn " + hero.Turn);
             }
-            Walk(hero, Point(1, 2, 70, 7));
+            CaveScout.ApproachEastWall(game);
+            int doses = CountItems(hero, "Potion_Phasing"), vials = CountItems(hero, "Vial");
+            Assert.Greater(doses, 0);
             Act(game, CreatureAction.caItemUse, hero.FindItem("Potion_Phasing").UID);
+            Assert.AreEqual(doses - 1, CountItems(hero, "Potion_Phasing"));
+            Assert.AreEqual(vials + 1, CountItems(hero, "Vial"));
             var phase = hero.Effects.FindEffectByID(EffectID.eid_Phase);
             Assert.IsNotNull(phase);
-            Console.WriteLine("Phasing on turn {0}, duration {1}", hero.Turn, phase.Duration);
-            Walk(hero, Point(2, 2, 8, 6));
+            Console.WriteLine("Phasing east from {0} on turn {1}, duration {2}", hero.Location, hero.Turn, phase.Duration);
+            while (hero.CurrentField.LandID == GlobalVars.Land_Temple) {
+                Assert.IsNotNull(hero.Effects.FindEffectByID(EffectID.eid_Phase), "Phasing expired in the Temple");
+                Act(game, CreatureAction.caMove, Directions.DtEast);
+            }
             Assert.AreEqual(GlobalVars.Land_Bazaar, hero.CurrentField.LandID);
+            Console.WriteLine("Entered the Bazaar at {0} on turn {1}", hero.Location, hero.Turn);
+            Walk(hero, Point(2, 2, 8, 6));
         }
 
         private static Item Buy(Player hero, string sign)
