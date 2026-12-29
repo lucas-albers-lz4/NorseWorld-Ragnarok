@@ -19,9 +19,32 @@ public class DumpJavaConstants {
         System.out.println("SAVEFILE_PLAYER=" + NWGameSpace.SAVEFILE_PLAYER);
         System.out.println("SAVEFILE_TERRAINS=" + NWGameSpace.SAVEFILE_TERRAINS);
         System.out.println("SAVEFILE_JOURNAL=" + NWGameSpace.SAVEFILE_JOURNAL);
+        System.out.println("speed:timed=" + speedTrace(false, true));
+        System.out.println("speed:equipped=" + speedTrace(true, false));
+        System.out.println("speed:both=" + speedTrace(true, true));
         for (String scenario : args) {
             System.out.println("has-turn:" + scenario + "=" + hasTurn(scenario));
         }
+    }
+
+    // Fix the magnitudes so neither engine needs a shared random generator.
+    private static String speedTrace(boolean equipped, boolean timed) {
+        NWCreature c = new NWCreature(null, null);
+        int base = c.getSpeed();
+        Object source = new Object();
+        EffectID id = EffectID.eid_Speedup;
+        if (equipped)
+            c.getEffects().Add(new Effect(null, c, id, source, EffectAction.ea_Persistent, 0, 6));
+        if (timed)
+            c.getEffects().Add(new Effect(null, c, id, null, EffectAction.ea_Persistent, 4, 8));
+        String trace = Integer.toString(c.getSpeed() - base);
+        // The last tick invokes a world callback. Stop one tick before it.
+        for (int i = 0; i < 3; i++) {
+            c.getEffects().execute();
+            trace += "," + (c.getSpeed() - base);
+        }
+        if (equipped) c.doneEffect(id, source);
+        return trace + "," + (c.getSpeed() - base) + "," + c.getEffects().getCount();
     }
 
     private static boolean hasTurn(String scenario) {

@@ -15,7 +15,7 @@ using ZRLib.Core;
 namespace NWR.Tests.Integration.Scenarios
 {
     /// <summary>
-    /// Differential checks vs Java v0.11 (#18) cover DB/RGF and live turn eligibility.
+    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility and speed effects.
     /// The remaining gameplay snapshots run only on C#.
     /// </summary>
     public static class DifferentialScenarios
@@ -154,6 +154,15 @@ namespace NWR.Tests.Integration.Scenarios
                     ? DiffCheck.Pass(key, "Java+C# " + java)
                     : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs));
             }
+
+            foreach (string scenario in new[] { "timed", "equipped", "both" }) {
+                string key = "speed:" + scenario;
+                string java = ParseStrKV(stdout, key);
+                string cs = SpeedTrace(scenario != "timed", scenario != "equipped");
+                checks.Add(java == cs
+                    ? DiffCheck.Pass(key, "Java+C# " + java)
+                    : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs));
+            }
         }
 
         // Match the Java probe's fresh effect list without a world, ticking or RNG.
@@ -167,6 +176,29 @@ namespace NWR.Tests.Integration.Scenarios
                     }
                 }
                 return creature.HasTurn();
+            }
+        }
+
+        // Match the Java probe. Stop before the world-dependent expiry callback.
+        private static string SpeedTrace(bool equipped, bool timed)
+        {
+            using (var c = new NWCreature(null, null)) {
+                int start = c.Speed;
+                object source = new object();
+                const EffectID id = EffectID.eid_Speedup;
+                if (equipped)
+                    c.Effects.Add(new Effect(null, c, id, source, EffectAction.ea_Persistent, 0, 6));
+                if (timed)
+                    c.Effects.Add(new Effect(null, c, id, null, EffectAction.ea_Persistent, 4, 8));
+                var trace = new List<int> { c.Speed - start };
+                for (int i = 0; i < 3; i++) {
+                    c.Effects.Execute();
+                    trace.Add(c.Speed - start);
+                }
+                if (equipped) c.DoneEffect(id, source);
+                trace.Add(c.Speed - start);
+                trace.Add(c.Effects.Count);
+                return string.Join(",", trace);
             }
         }
 
