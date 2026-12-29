@@ -331,6 +331,20 @@ Two controls skipped Gymir and Mimming. Both sounded Gjall on 3,140 with 68 HP a
 
 These assisted runs used the selected world, timing, hidden map and stock information, scripted trades, targeting and sacrifices, and the same fortress supplies including 21 Strength potions. The Viking sold the soul ring and used no Invulnerability.
 
+### Wave 24 • two wins on a second generated world
+
+**Victory on turn 2,316 with all five defenders still present.** The Wave 19 Viking who bought Shield_1 for 300 coins returned to Oldman on 305 and delivered Gungnir to Odin on 1,679. A private replay on `7d6bbda` loaded that checkpoint once and used one seed-69 stream to the end. The fortress held one Time Stop scroll, 14 Strength potions and no MithrilMail. The Viking took PlateMail, blessed 11 of the 14 doses, reached strength 45 and used both Recall scrolls. The vortex landing gave direct access to Skidbladnir. None of the 12 Traveling scrolls was needed.
+
+Two waits before reading blessed Time Stop at the vortex led to the ship on 2,021. DemonBane defeated Aspenth on 2,163 and Gymir on 2,271. The Viking collected Gjall afloat on 2,165 and kept Mimming on 2,273. After Recall and four waits the horn sounded in the village at (10,15) on 2,279. Reload confirmed 74 HP, 134 satiety, 1,362 coins, Odin holding Gungnir and all five attackers destroyed. One more turn produced no duplicate outcome. A repeat matched all 24 save files and both logs.
+
+**One wait instead of two** also led to both artifacts. The horn sounded on 2,279 at (62,6) and the hero lost on 2,316 with identical HP, satiety, strength and money. The fights and landing differed. With no wait, Aspenth killed the Viking after 2,139. Restarting seed 69 at the ship, Gjall and Mimming checkpoints won on **2,270** with 74 HP. Odin, Freyr and Heimdall fell. Replaying this chain from turn zero matched 63 files and six logs.
+
+Both wins used zero wishes and no Invulnerability. The scout sold the soul ring, used known gates, hidden stock and actor information, scripted trades, sacrifices and targeting, selected timing and restarted the random stream between earlier legs. The three-gate driver stalled before finding an affordable GreyCloak in 480 actions on two worlds. Known-gate runs reached Odin on four. Two lacked the required Recall stock and another had no open approach to the sea vortex. These runs used private test drivers. The committed route still ends at Odin.
+
+**Six more shop and forest replays.** All six Wave 23 SDL starts bought armor, met Oldman and reloaded with DemonBane and earned XP. The Viking returned on turn 245, Conjurer on 322, Blacksmith on 363, Alchemist on 405, Sage on 473 and Woodsman on 494. The scripted purchases cost 780 for RingMail_2 or ChainMail, 252 for Gauntlets and 300 for Shield_3.
+
+The Sage started with nine charges on a fire wand. On turn 465 one shot left eight charges and killed WeirdFume. Its state changed to Dead while its recorded HP remained 11. The Sage reached Oldman with 20 HP and kept 31 XP through reload.
+
 ### Immediate Traveling on six more starts
 
 A separate private probe used one fresh SDL start per class from the preceding integration run. All six met Oldman. Five earned DemonBane. The Sage died to a bandit before the reward and the Alchemist died to a ranger afterward. The Woodsman found no affordable Traveling within 600 village actions.
@@ -425,6 +439,8 @@ This follow-up starts at the same original turn-zero save. The headless driver u
 This private route replaces the direct trade. It still uses a selected world and travel timing, map and item knowledge, scripted Russian dialogue, targets and wishes. The shop runs in a separate SDL process. No items, wealth, stats, effects, kills, identification flags or map transfers were supplied. Mjollnir was the only delivery. Earlier attempts exceeded the 220-turn pit budget or exhausted nine Traveling scrolls without a path to the ship. The successful route allowed 340 turns in the halls. No reliable random landing or unassisted victory is established.
 
 ## Other routes
+
+Wave 24 passed **253 Tier B tests, 19 scenarios, 95 linked guide methods and all ten SDL checks**. The [Java comparison](fixtures/ab/README.txt) passed 101 checks including the same nine known differences. Seven new checks measure Weird Fume growth and attack scores through the missing-eye controls. See [BODY-04](strategy-guide-tests.md) for armor and reload limits. Fuzzing passed 1,000 of 1,000 sequences at seed 15 and 100 of 100 at 10024.
 
 Wave 23 passed **250 Tier B tests, 19 Tier C scenarios, 92 linked guide methods and all ten SDL checks**. The [Java comparison](fixtures/ab/README.txt) passed 94 checks including nine known differences. Both engines granted two red bags, Music and Second Life. [WISH-04](strategy-guide-tests.md) also repeats the packed requests after a C# reload. Fuzzing passed 1,000 of 1,000 sequences at seed 15 and 100 of 100 at 10023.
 
@@ -563,7 +579,9 @@ A blocked launch previously raised speed from 10 to 50 on dry land and removed t
 
 Before [#90](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/90), a revived rat could appear in the destination list while its tile pointer stayed in the village, even after reload and movement. Five of six [RevivalTests](../project/NWR.Tests/Effects/RevivalTests.cs) failed on that build. The fix registers the destination before the creature becomes active. The rat now occupies one tile in the right field after revival, fresh load and a step. The Retchweed in the village and the caster in the destination field keep their tiles. The same-field controls also pass.
 
-The tests stage death, pickup, field transfer and blocked tiles. They call revival or the Animation and Golem Creation handlers directly. A blocked search keeps the corpse. A valid (0,0) counts as a landing and adjacent fields are excluded. Snake and ivy tests check old segment occupants immediately after revival. The tests bypass skill checks and menus. No creature in the database uses automatic respawn, and the fix does not repair old saves with stale coordinates.
+The original six tests stage death, pickup, field transfer and blocked tiles. They call revival or the Animation and Golem Creation handlers directly. A blocked search keeps the corpse. A valid (0,0) counts as a landing and adjacent fields are excluded. Snake and ivy tests check old segment occupants immediately after revival. Those direct calls bypass skill checks and menus.
+
+[SKILL-07](strategy-guide-tests.md) follows a supplied Animation potion through the player skill command. The Viking cancels, selects the vial and tries the carried corpse across fields without a landing tile. Each attempt costs one turn at zero MP. After reload, opening one tile and trying again consumes the corpse. A second reload keeps the living rat and the original village occupant. The test host answers the item prompt. No creature in the database uses automatic respawn, and the fix does not repair old saves with stale coordinates.
 
 ### Loose resources with an adjacent archive
 
@@ -594,23 +612,23 @@ The checked-in [item catalog](fixtures/catalogs/items.json) has 238 entries incl
 
 ### Spell candidates from the C# menu
 
-[SkillsWindow](../project/GUI/SkillsWindow.cs) filters on skill and current MP. [UseSpell](../project/Creatures/NWCreature.cs) handles MP spending. Test those boundaries separately at one below and exactly at each threshold. The following six entries have both costs below 255 in the catalog. Include guide-only spells discovered during review.
+[SkillsWindow](../project/GUI/SkillsWindow.cs) filters on skill and current MP. [UseSpell](../project/Creatures/NWCreature.cs) handles MP spending. The [command tests](../project/NWR.Tests/Effects/SpellCommandTests.cs) supply each required skill level. At one MP short the command spends one turn and keeps MP. At exact cost it spends the full amount. Cancelling Entomb or Draw Life through the host also spends the full amount and one turn, confirmed on reload. The higher-level SDL menu thresholds remain open. The following six entries have both costs below 255 in the catalog. Include guide-only spells discovered during review.
 
-| Effect | Skill | MP | First outcome to check |
+| Effect | Skill | MP | Observed outcome and remaining checks |
 | --- | ---: | ---: | --- |
 | Set Recall | 1 | 1 | Passed cross-layer replacement, the Bazaar and a fresh Conjurer’s SDL menu. Confirmed the menu hides it at zero MP and restores it after a supplied Restore Magic. |
 | Illusory Self | 3 | 6 | Passed the five versus six MP threshold. One escort and no duplicated gear. Check duration and expiry. |
-| Infravision | 4 | 12 | Check actual visibility in darkness. Handler currently stubbed. |
-| Reflect | 5 | 11 | Test an incoming ray and its recipient. The handler currently emits messages. |
-| Entomb | 7 | 13 | Verify chosen direction and changed terrain. Handler currently stubbed. |
-| Draw Life | 9 | 11 | Compare bare hands against gloves and a weapon. Check both HP totals. The handler currently emits messages. |
+| Infravision | 4 | 12 | In a dark cave with a cleared lane, sight range stayed unchanged. The next tile beyond the boundary remained unseen. |
+| Reflect | 5 | 11 | A three-point fire hit still damaged the caster. Granting RayReflect directly sent the same damage to the attacking guard. |
+| Entomb | 7 | 13 | Answering west left both layers of the adjacent tile unchanged. Other tiles remain unchecked. |
+| Draw Life | 9 | 11 | With bare hands, gauntlets or a mace, targeting a guard changed neither HP total. A direct melee hit damaged the guard without healing the wounded caster. |
 
 The four unfinished handlers and passive mana recovery are tracked in [#91](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/91). Check [EffectsFactory](../project/Effects/EffectsFactory.cs) and compare supported cases against Java before deciding disputed rules. Keep sound checks limited to whether an action triggers output.
 
 ## Next milestones
 
-1. Try the three-gate search on a second world. Trace the earlier stall at (21,2) and check the cost of finding supplies without consulting hidden stock.
+1. On the Shield_1 start compare the turn-305 and turn-359 returns from Oldman. Trace eligible GreyCloak stock, merchant position and blocked steps before changing the 480-action budget. Join the three-gate search to the smaller fortress supply run.
 2. Compare longbow and crossbow tactics against archers. Check the Ellegiant's boulder and Slinn's luck penalty on monster ray paths.
-3. Check the cost and targeting of Animation through the player skill command, including a blocked landing. The revival tests call the handler directly.
+3. Reproduce [#96](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/96) in Gods Fortress. Compare the first automatic step from (60,8) toward (55,11) with a safe bridge walk, flight and an uncontrolled turn.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
