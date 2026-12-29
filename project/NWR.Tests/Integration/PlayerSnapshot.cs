@@ -36,6 +36,17 @@ namespace NWR.Tests.Integration
             json.Property("hpMax", player.HPMax_Renamed);
             json.Property("mp", player.MPCur);
             json.Property("mpMax", player.MPMax);
+            var recall = (RecallPos)player.Memory.Find("RecallPos");
+            if (recall != null) {
+                json.Key("recall");
+                json.BeginObject();
+                json.Property("layer", recall.Layer);
+                json.Property("fieldX", recall.Field.X);
+                json.Property("fieldY", recall.Field.Y);
+                json.Property("x", recall.Pos.X);
+                json.Property("y", recall.Pos.Y);
+                json.EndObject();
+            }
             json.Property("armor", player.ArmorClass);
             json.Property("damageMin", player.DBMin);
             json.Property("damageMax", player.DBMax);

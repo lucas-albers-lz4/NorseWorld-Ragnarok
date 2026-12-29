@@ -80,6 +80,16 @@ def run(driver, hero):
     turn = initial["turn"]
     print(f"OK  New {hero} with starting kit in Midgard village at {origin}, turn 0")
 
+    # Mark the starting tile so the saved destination differs from the player
+    # position after moving. Each of these two menus has one row at level 1.
+    if hero == "Conjurer":
+        if "recall" in initial or initial["mp"] != 5:
+            raise RuntimeError("Expected an unmarked Conjurer with full mana")
+        command("key s")
+        command("right 145 44")  # Spellcasting
+        command("right 145 44")  # Set Recall
+        turn += 1
+
     # The village and spawn vary. Try other directions only if still blocked.
     for slot, key in enumerate((6, 4, 2, 8, 3, 1, 9, 7), 1):
         command(f"key KP_{key}")
@@ -99,6 +109,12 @@ def run(driver, hero):
         break
     else:
         raise RuntimeError(f"No keypad direction moved the {hero} from {origin}")
+
+    if hero == "Conjurer":
+        marker = {key: initial[key] for key in ("layer", "fieldX", "fieldY", "x", "y")}
+        if moved.get("recall") != marker or moved["mp"] != 4:
+            raise RuntimeError(f"Expected Set Recall at {marker} for one MP, got {moved}")
+        print(f"OK  Set Recall spent one MP and marked {origin} before moving")
 
     command("relaunch")
     command(f"load {slot}")
