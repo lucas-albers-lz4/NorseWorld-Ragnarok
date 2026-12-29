@@ -76,10 +76,14 @@ namespace NWR.Tests
             }
             var locale = new Locale();
             NWResourceManager.Load();
-            locale.SetLang("English");
             GlobalVars.nwrHost = new TestHost();
             GlobalVars.DisableGameplayOverrides();
-            return new NWGameSpace(null);
+            var game = new NWGameSpace(null);
+            // The locale applies translations to the database owned by this game.
+            if (!locale.SetLang("English")) {
+                throw new InvalidOperationException("Failed to initialize the English locale");
+            }
+            return game;
         }
     }
 

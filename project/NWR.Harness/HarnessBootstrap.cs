@@ -22,7 +22,6 @@ namespace NWR.Harness
 
             var locale = new Locale();
             NWResourceManager.Load();
-            locale.SetLang("English");
 
             GlobalVars.nwrHost = new HeadlessHost(NWResourceManager.GetAppPath());
             GlobalVars.DisableGameplayOverrides();
@@ -30,6 +29,10 @@ namespace NWR.Harness
             NWGameSpace game = new NWGameSpace(null);
             if (GlobalVars.nwrGame == null || GlobalVars.nwrGame.LayersCount == 0) {
                 throw new InvalidOperationException("NWGameSpace failed to initialize (see harness.log)");
+            }
+            // The locale applies translations to the database owned by this game.
+            if (!locale.SetLang("English")) {
+                throw new InvalidOperationException("Failed to initialize the English locale");
             }
             return game;
         }

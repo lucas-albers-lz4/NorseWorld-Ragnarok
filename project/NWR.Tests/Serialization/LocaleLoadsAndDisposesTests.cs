@@ -41,13 +41,13 @@ namespace NWR.Tests.Serialization
 
             // First load — opens every FileStream (LoadLangs, LoadLangDB,
             // LoadLangTexts) and must dispose each.
-            Assert.DoesNotThrow(() => TestHost.CreateGameSpace(null));
+            Assert.AreEqual("viking", TestHost.CreateGameSpace(null).FindDataEntry("Viking").Name);
 
             // Idempotent re-load — succeeds only if the first load released
             // all handles. On Windows an un-disposed FileStream blocks
             // re-open; on Linux Mono's fcntl locks enforce FileShare, so
             // an unclosed handle would also throw.
-            Assert.DoesNotThrow(() => TestHost.CreateGameSpace(null));
+            Assert.AreEqual("viking", TestHost.CreateGameSpace(null).FindDataEntry("Viking").Name);
 
             // Direct verification for EACH reachable site: open the file
             // with exclusive sharing (FileShare.None). If the corresponding
