@@ -1,5 +1,6 @@
 using System.IO;
 using NUnit.Framework;
+using NWR.Database;
 using NWR.Game;
 using ZRLib.Core;
 
@@ -8,6 +9,20 @@ namespace NWR.Tests.Serialization
     [TestFixture]
     public class LocaleLoadsAndDisposesTests
     {
+        [Test]
+        public void DatabaseLoadReleasesResourceBeforeAnotherWorldStarts()
+        {
+            NWResourceManager.Load();
+            string path = Path.Combine(NWResourceManager.GetAppPath(), "resources", "RDatabase.xml");
+            using (var database = new NWDatabase()) {
+                for (int i = 0; i < 2; ++i) {
+                    database.LoadXML("RDatabase.xml");
+                    Assert.IsNotNull(database.FindEntryBySign("Viking"));
+                    AssertExclusiveOpen(path, "NWDatabase.LoadXML");
+                }
+            }
+        }
+
         [Test]
         public void LocaleLoadsAndDisposesStreams()
         {
@@ -75,7 +90,7 @@ namespace NWR.Tests.Serialization
                     path, FileMode.Open, FileAccess.Read, FileShare.None)) {
                     Assert.IsTrue(fs.CanRead, site + ": stream not readable");
                 }
-            }, site + ": file is still held open after locale load");
+            }, site + ": file is still held open after load");
         }
     }
 }

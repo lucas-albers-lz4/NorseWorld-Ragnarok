@@ -134,10 +134,11 @@ namespace NWR.Database
                 FileHeader header = new FileHeader();
                 Clear();
 
-                Stream @is = NWResourceManager.LoadStream(fileName);
-
                 XmlDocument xmlDocument = new XmlDocument();
-                xmlDocument.Load(@is);
+                using (Stream input = NWResourceManager.LoadStream(fileName)) {
+                    if (input == null) throw new IOException("Cannot open database " + fileName);
+                    xmlDocument.Load(input);
+                }
 
                 XmlNode root = xmlDocument.DocumentElement;
                 if (!root.Name.Equals("RDB")) {
@@ -181,7 +182,7 @@ namespace NWR.Database
 
                 Logger.Write("dbLoad(): ok");
             } catch (Exception ex) {
-                Logger.Write("LoadXML(): " + ex.Message);
+                Logger.Write("LoadXML(): " + ex);
             }
         }
 
