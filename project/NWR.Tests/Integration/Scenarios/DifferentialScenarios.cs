@@ -300,6 +300,7 @@ namespace NWR.Tests.Integration.Scenarios
             CompareAnatomyCuring(stdout, game, checks, ItemState.is_Normal, "false/true/true/false");
             CompareAnatomyCuring(stdout, game, checks, ItemState.is_Blessed, "false/false/false/true");
             CompareAnatomyGrowth(stdout, game, checks);
+            CompareConfusionExpiry(stdout, game, checks);
             CompareInvulnerability(stdout, game, checks);
             CompareHillGiantCrush(stdout, game, checks);
             CompareHillGiantSecondLife(stdout, game, checks);
@@ -1249,6 +1250,39 @@ namespace NWR.Tests.Integration.Scenarios
                 + phaseTrap.ToString().ToLowerInvariant() + "/" + turns + "/"
                 + viking.CanMove(field, 9, y).ToString().ToLowerInvariant() + "/"
                 + CarriedCount(viking, "Potion_Phasing") + "/" + CarriedCount(viking, "Vial");
+        }
+
+        private static void CompareConfusionExpiry(string stdout, NWGameSpace game, List<DiffCheck> checks)
+        {
+            const string key = "confusion:expiry";
+            const string expectedCs = "2:true>1:true>-:false";
+            string java = ParseStrKV(stdout, key);
+            string[] stages = java.Split('>');
+            string[] final = stages[stages.Length - 1].Split(':');
+            int duration;
+            bool javaRenewed = stages.Length == 3 && stages[0] == "2:true" && stages[1] == "1:true"
+                && final.Length == 2 && final[1] == "true"
+                && int.TryParse(final[0], NumberStyles.None, CultureInfo.InvariantCulture, out duration)
+                && duration >= 5 && duration <= 15;
+            using (var hero = BareViking(game)) {
+                hero.AddEffect(EffectID.eid_Confusion, ItemState.is_Normal, EffectAction.ea_Persistent, 2, "");
+                string before = ConfusionState(hero);
+                hero.Effects.Execute();
+                string beforeExpiry = ConfusionState(hero);
+                hero.Effects.Execute();
+                string cs = before + ">" + beforeExpiry + ">" + ConfusionState(hero);
+                checks.Add(javaRenewed && cs == expectedCs
+                    ? DiffCheck.Pass(key, "KNOWN_DIFF Java renews Confusion on expiry, C# removes it. Java " + java + " vs C# " + cs)
+                    : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs
+                        + ", expected Java 2:true>1:true>5-15:true and C# " + expectedCs));
+            }
+        }
+
+        private static string ConfusionState(Player hero)
+        {
+            Effect effect = hero.Effects.FindEffectByID(EffectID.eid_Confusion);
+            string duration = effect == null ? "-" : effect.Duration.ToString(CultureInfo.InvariantCulture);
+            return duration + ":" + hero.Confused.ToString().ToLowerInvariant();
         }
 
         private static void CompareConfusedTrapGeneration(string stdout, NWGameSpace game, List<DiffCheck> checks)

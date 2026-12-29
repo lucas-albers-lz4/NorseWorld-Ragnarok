@@ -132,6 +132,7 @@ public class DumpJavaConstants {
         } finally {
             GlobalVars.Debug_Divinity = previousDivinity;
         }
+        System.out.println("confusion:expiry=" + confusionExpiry(game));
         System.out.println("invulnerability:repeat-expire=" + invulnerability(game));
         System.out.println("invulnerability:hill-giant-crush=" + hillGiantCrush(game));
         System.out.println("second-life:hill-giant-crush=" + hillGiantSecondLife(game));
@@ -906,6 +907,21 @@ public class DumpJavaConstants {
         return (valid ? Integer.toString(x) : "invalid") + "/" + phaseTrap + "/" + turns + "/"
                 + viking.canMove(field, 9, y) + "/" + carriedCount(viking, "Potion_Phasing")
                 + "/" + carriedCount(viking, "Vial");
+    }
+
+    private static String confusionExpiry(NWGameSpace game) {
+        Player hero = bareViking(game);
+        hero.addEffect(EffectID.eid_Confusion, ItemState.is_Normal, EffectAction.ea_Persistent, 2, "");
+        String before = confusionState(hero);
+        hero.getEffects().execute();
+        String beforeExpiry = confusionState(hero);
+        hero.getEffects().execute();
+        return before + ">" + beforeExpiry + ">" + confusionState(hero);
+    }
+
+    private static String confusionState(Player hero) {
+        Effect effect = hero.getEffects().findEffectByID(EffectID.eid_Confusion);
+        return (effect == null ? "-" : Integer.toString(effect.Duration)) + ":" + hero.isConfused();
     }
 
     private static String confusedTrapGeneration(NWGameSpace game) {

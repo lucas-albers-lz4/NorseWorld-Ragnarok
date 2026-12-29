@@ -282,6 +282,8 @@ Automated results (2026-12-29)
 | lycanthropy:curing:is_Blessed  | PASS   | Same potion, vial and HP outcome. Infection clears and a new exposure can infect again. |
 | anatomy:curing:is_Normal      | PASS   | Blindness clears. EyesMissing and LegsMissing remain, and walking stays unavailable. |
 | anatomy:curing:is_Blessed     | PASS   | All three effects clear and walking becomes available. |
+| confusion:expiry              | KNOWN  | At two ticks both reach one. Java renews Confusion on the next tick. C# clears it. |
+| grynr-last-pit (3 cases)      | PASS   | Only a surviving pit consumes the Eye. A trap or the floor after clearing it leaves the Eye on the ground. |
 | invulnerability:repeat-expire | PASS   | Each potion adds 100–150 ticks and leaves one vial. Calculated melee damage returns on the final tick. |
 | invulnerability:hill-giant-crush | PASS | Melee falls from 20 to zero. Crush still deals 4–32 physical damage in both engines (#106). |
 | speed:drink-and-quickening    | PASS   | One vial. The two boosts add. The amulet retains its roll through potion expiry and removal restores base speed. |
@@ -300,6 +302,13 @@ Known discrepancies / limits
 - The Immunity and Curing traces call the registered Lycanthropy use
   effect directly. They compare item effects and costs without melee
   attacks, forced turns, transformation or save/load.
+- Confusion is cumulative and timed. The last tick invokes its handler
+  before decrement. Java v0.11 adds another 5–15 ticks on that callback.
+  C# now skips the extra dose, so mead can wear off as described. The
+  comparison requires 2 then 1 in both engines, then a renewed Java
+  timer in range and no Confusion in C#. Before the change the same
+  trace renewed to 15 in C# and 9 in Java. RechargingTests checks actual
+  mead, a second dose and a scroll read on either side of expiry.
 - The Recharging item-use checks observe the inventory while a target
   request is unanswered. SDL cancellation, random recharging of fire wands
   and tools, charges above 17, world turns and save/load are outside these

@@ -6,7 +6,8 @@ Requires:     ./dev_info/fetch-java-dist.sh
 differential-report.json — per-check pass/fail from language SHA, RGF constants,
 seven Java/C# turn-eligibility cases, four speed traces, three recovery
 traces, four shop price traces, two movement traces, one Phasing trace,
-one confused Trap Generation trace, three last-pit traces in Grynr Halls,
+one Confusion expiry trace, one confused Trap Generation trace,
+three last-pit traces in Grynr Halls,
 two melee calculations, four shooting traces, two throw boundaries,
 three resistance traces, two starter wand kits,
 four targeting traces, seven travel requests, seven Recharging traces,
@@ -52,6 +53,13 @@ PhaseTrap effect survives the crossing and blocks movement again after
 Phase expires. The trace uses direct creature movement, item use and
 effect ticks. It stages the terrain and omits world turns, SDL and
 save/load.
+
+The Confusion expiry trace starts a bare Viking with two ticks of
+source-free normal persistent Confusion. Each engine executes its effect
+list twice. Both must remain confused at one tick after the first
+execution. On expiry the original Java handler extends Confusion by
+5–15 ticks. The C# handler lets the effect expire. Check both duration
+and Confused at each of the three checkpoints.
 
 The Trap Generation trace (LAND-03) places a confused Viking on flat
 Midgard floor at (7,8). Stage a discovered phase trap at (8,8), a hidden
