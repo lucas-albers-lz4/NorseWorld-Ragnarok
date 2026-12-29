@@ -106,39 +106,37 @@ namespace NWR.Items
                 return fInUse;
             }
             set {
-                if (fInUse != value) {
-                    if (!value && State == ItemState.is_Cursed) {
-                        Space.ShowText(Owner, BaseLocale.GetStr(RS.rs_HexedItemsDoNotRemove));
-                    } else {
-                        fInUse = value;
-                        if (Owner != null && Owner is NWCreature) {
-                            NWCreature creature = (NWCreature)Owner;
-                            creature.UpdateEquipmentSlots(this);
-                            if (fInUse) {
-                                creature.ArmorClass += GetAttribute(ItemAttribute.ia_Defense);
-                                creature.DBMin += GetAttribute(ItemAttribute.ia_DamageMin);
-                                creature.DBMax += GetAttribute(ItemAttribute.ia_DamageMax);
-                                creature.Strength += GetAttribute(ItemAttribute.ia_Mdf_Str);
-                                creature.Luck += GetAttribute(ItemAttribute.ia_Mdf_Luck);
-                                creature.SpeedMod += GetAttribute(ItemAttribute.ia_Mdf_Speed);
-                                creature.Attacks += GetAttribute(ItemAttribute.ia_Mdf_Attacks);
-                                creature.ToHit += GetAttribute(ItemAttribute.ia_Mdf_ToHit);
-                                ApplyEffects(creature, InvokeMode.im_UseBegin, null);
-                            } else {
-                                creature.ArmorClass -= GetAttribute(ItemAttribute.ia_Defense);
-                                creature.DBMin -= GetAttribute(ItemAttribute.ia_DamageMin);
-                                creature.DBMax -= GetAttribute(ItemAttribute.ia_DamageMax);
-                                creature.Strength -= GetAttribute(ItemAttribute.ia_Mdf_Str);
-                                creature.Luck -= GetAttribute(ItemAttribute.ia_Mdf_Luck);
-                                creature.SpeedMod -= GetAttribute(ItemAttribute.ia_Mdf_Speed);
-                                creature.Attacks -= GetAttribute(ItemAttribute.ia_Mdf_Attacks);
-                                creature.ToHit -= GetAttribute(ItemAttribute.ia_Mdf_ToHit);
-                                ApplyEffects(creature, InvokeMode.im_UseEnd, null);
-                            }
-                        }
-                    }
+                if (fInUse == value) return;
+                if (!value && State == ItemState.is_Cursed) {
+                    Space.ShowText(Owner, BaseLocale.GetStr(RS.rs_HexedItemsDoNotRemove));
+                    return;
                 }
+                SetEquipped(value);
             }
+        }
+
+        internal void UnequipForDrop()
+        {
+            if (fInUse) SetEquipped(false);
+        }
+
+        private void SetEquipped(bool equipped)
+        {
+            fInUse = equipped;
+            var creature = Owner as NWCreature;
+            if (creature == null) return;
+
+            creature.UpdateEquipmentSlots(this);
+            int sign = equipped ? 1 : -1;
+            creature.ArmorClass += sign * GetAttribute(ItemAttribute.ia_Defense);
+            creature.DBMin += sign * GetAttribute(ItemAttribute.ia_DamageMin);
+            creature.DBMax += sign * GetAttribute(ItemAttribute.ia_DamageMax);
+            creature.Strength += sign * GetAttribute(ItemAttribute.ia_Mdf_Str);
+            creature.Luck += sign * GetAttribute(ItemAttribute.ia_Mdf_Luck);
+            creature.SpeedMod += sign * GetAttribute(ItemAttribute.ia_Mdf_Speed);
+            creature.Attacks += sign * GetAttribute(ItemAttribute.ia_Mdf_Attacks);
+            creature.ToHit += sign * GetAttribute(ItemAttribute.ia_Mdf_ToHit);
+            ApplyEffects(creature, equipped ? InvokeMode.im_UseBegin : InvokeMode.im_UseEnd, null);
         }
 
         /// 

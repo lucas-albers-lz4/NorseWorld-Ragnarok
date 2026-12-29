@@ -998,7 +998,9 @@ namespace NWR.Creatures
         {
             while (fItems.Count > 0) {
                 Item it = fItems[0];
-                it.InUse = false;
+                // Forced drops must end even cursed equipment effects while
+                // the wearer still owns the item and its body slots.
+                it.UnequipForDrop();
                 DropItem(it);
             }
         }

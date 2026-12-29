@@ -44,6 +44,57 @@ namespace NWR.Tests.Combat
         }
 
         [Test]
+        public void GuardDeath_DroppedRingStaysUnequippedAfterPickupAndReload()
+        {
+            foreach (var state in new[] { ItemState.is_Normal, ItemState.is_Cursed }) {
+                using (new SeededEngine(58)) {
+                    using (var game = Start()) {
+                        var hero = game.Player;
+                        var guard = hero.CurrentField.AddCreature(hero.PosX - 1, hero.PosY, GlobalVars.cid_Guardsman);
+                        var ring = Item.CreateItem(guard, game.FindDataEntry("Ring_Ashes").GUID, true);
+                        ring.State = state;
+                        guard.WearItem(ring);
+                        Assert.IsNotNull(guard.Body.GetOccupiedPart(ring));
+                        Assert.AreEqual(1, guard.GetAbility(AbilityID.Resist_Heat));
+
+                        guard.Death("Staged guard death", null);
+                        Assert.AreEqual(CreatureState.Dead, guard.State);
+                        Assert.AreSame(hero.CurrentField, ring.Owner);
+                        Assert.AreEqual(guard.Location, ring.Location);
+                        Assert.IsFalse(ring.InUse, state + " ring on the ground");
+                        Assert.IsNull(guard.Body.GetOccupiedPart(ring));
+                        Assert.AreEqual(0, guard.GetAbility(AbilityID.Resist_Heat));
+
+                        game.DoPlayerAction(CreatureAction.caMove, Directions.DtWest);
+                        game.ProcessGameStep();
+                        Assert.AreEqual(ring.Location, hero.Location);
+                        game.DoPlayerAction(CreatureAction.caItemPickup, ring.UID);
+                        game.ProcessGameStep();
+                        Assert.AreSame(ring, hero.FindItem("Ring_Ashes"));
+                        CheckUnwornRing(hero, state);
+                        game.SaveGame(Slot);
+                        LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                    }
+                    using (var game = TravelTests.Load()) {
+                        CheckUnwornRing(game.Player, state);
+                        LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                    }
+                }
+            }
+        }
+
+        private static void CheckUnwornRing(Player hero, ItemState state)
+        {
+            var ring = hero.FindItem("Ring_Ashes");
+            Assert.IsNotNull(ring);
+            Assert.AreSame(hero, ring.Owner);
+            Assert.AreEqual(state, ring.State);
+            Assert.IsFalse(ring.InUse);
+            Assert.IsNull(hero.Body.GetOccupiedPart(ring));
+            Assert.AreEqual(0, hero.GetAbility(AbilityID.Resist_Heat));
+        }
+
+        [Test]
         public void SwitchBody_OldGearDoesNotReduceNewBodyStats()
         {
             using (new SeededEngine(58))

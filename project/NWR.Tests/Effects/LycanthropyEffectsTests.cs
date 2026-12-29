@@ -3,14 +3,135 @@ using System.IO;
 using NUnit.Framework;
 using NWR.Effects;
 using NWR.Game;
+using NWR.Game.Types;
+using NWR.Items;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
+using ZRLib.Core;
 
 namespace NWR.Tests.Effects
 {
     [TestFixture]
     public class LycanthropyEffectsTests
     {
+        // Stage Ashes, both curses, the infection roll and the last forced tick.
+        // A forced drop frees the slots and ends bonuses without lifting a curse.
+        [Test]
+        public void Lycanthropy_DropsCursedGearWithoutRestoringItsBonusesAfterReload()
+        {
+            const int slot = SaveLoadScenarios.TestSlot;
+            SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", slot);
+            using (new SeededEngine(58)) {
+                BSLib.ExtPoint start;
+                using (var game = TravelTests.Load()) {
+                    var hero = game.Player;
+                    start = hero.Location;
+                    var ring = TestWorld.SpawnItem(hero, "Ring_Ashes", 1, true);
+                    var mace = hero.PrimaryWeapon;
+                    Assert.AreEqual("Mace", mace.Entry.Sign);
+                    ring.State = mace.State = ItemState.is_Cursed;
+                    hero.WearItem(ring);
+                    hero.RemoveItem(ring);
+                    Assert.IsNotNull(hero.Body.GetOccupiedPart(ring));
+                    Assert.IsNotNull(hero.Body.GetOccupiedPart(mace));
+                    Assert.AreEqual(1, hero.GetAbility(AbilityID.Resist_Heat));
+                    Assert.AreEqual(17, hero.DBMin);
+                    Assert.AreEqual(33, hero.DBMax);
+
+                    hero.UseEffect(EffectID.eid_Lycanthropy, null, InvokeMode.im_Use, null);
+                    using (new SeededEngine(14)) TestWorld.RunTurns(game, 1);
+                    Assert.AreEqual(GlobalVars.cid_Werewolf, hero.CLSID);
+                    Assert.AreEqual(TurnState.Skip, game.TurnState);
+                    Assert.AreEqual(1, hero.Turn);
+                    Assert.AreSame(ring, DroppedGear(hero, start, "Ring_Ashes"));
+                    Assert.AreSame(mace, DroppedGear(hero, start, "Mace"));
+                    hero.Effects.FindEffectByID(EffectID.eid_Prowling).Duration = 1;
+                    game.ProcessGameStep();
+                    game.ProcessGameStep();
+                    CheckUnarmedViking(game, start);
+                    game.SaveGame(slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = TravelTests.Load()) {
+                    var hero = game.Player;
+                    CheckUnarmedViking(game, start);
+                    var ring = DroppedGear(hero, start, "Ring_Ashes");
+                    int dir = Directions.GetDirByCoords(hero.PosX, hero.PosY, start.X, start.Y);
+                    game.DoPlayerAction(CreatureAction.caMove, dir);
+                    game.ProcessGameStep();
+                    Assert.AreEqual(start, hero.Location);
+                    game.DoPlayerAction(CreatureAction.caItemPickup, ring.UID);
+                    game.ProcessGameStep();
+                    Assert.AreSame(ring, hero.FindItem("Ring_Ashes"));
+                    Assert.AreEqual(-1, hero.CurrentField.Items.IndexOf(ring));
+                    CheckRecoveredRing(game);
+                    game.SaveGame(slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = TravelTests.Load()) {
+                    CheckRecoveredRing(game);
+                    var hero = game.Player;
+                    var ring = hero.FindItem("Ring_Ashes");
+                    game.DoPlayerAction(CreatureAction.caItemWear, ring.UID);
+                    game.ProcessGameStep();
+                    Assert.AreEqual(5, hero.Turn);
+                    hero.RemoveItem(ring);
+                    Assert.IsTrue(ring.InUse);
+                    Assert.IsNotNull(hero.Body.GetOccupiedPart(ring));
+                    Assert.AreEqual(1, hero.GetAbility(AbilityID.Resist_Heat));
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
+        private static Item DroppedGear(Player hero, BSLib.ExtPoint start, string sign)
+        {
+            Item found = null;
+            var floor = hero.CurrentField.Items;
+            for (int i = 0; i < floor.Count; i++) {
+                if (floor[i].Entry.Sign != sign || !floor[i].Location.Equals(start)) continue;
+                Assert.IsNull(found, sign);
+                found = floor[i];
+            }
+            Assert.IsNotNull(found, sign);
+            Assert.AreSame(hero.CurrentField, found.Owner);
+            Assert.AreEqual(ItemState.is_Cursed, found.State);
+            Assert.IsFalse(found.InUse, sign + " is on the ground");
+            return found;
+        }
+
+        private static void CheckUnarmedViking(NWGameSpace game, BSLib.ExtPoint start)
+        {
+            var hero = game.Player;
+            FieldPlay.RequireControl(game);
+            Assert.AreEqual(2, hero.Turn);
+            Assert.AreEqual(GlobalVars.cid_Viking, hero.CLSID);
+            Assert.IsFalse(hero.Prowling);
+            Assert.AreEqual(0, hero.Items.Count);
+            Assert.AreEqual(0f, hero.TotalWeight);
+            Assert.AreEqual(0, hero.GetAbility(AbilityID.Resist_Heat));
+            Assert.AreEqual(15, hero.DBMin);
+            Assert.AreEqual(25, hero.DBMax);
+            Assert.AreEqual(0, hero.ArmorClass);
+            Assert.IsTrue(hero.CanBeUsed(DroppedGear(hero, start, "Mace")));
+            Assert.IsTrue(hero.CanBeUsed(DroppedGear(hero, start, "Ring_Ashes")));
+        }
+
+        private static void CheckRecoveredRing(NWGameSpace game)
+        {
+            var hero = game.Player;
+            FieldPlay.RequireControl(game);
+            Assert.AreEqual(4, hero.Turn);
+            Assert.AreEqual(1, hero.Items.Count);
+            var ring = hero.FindItem("Ring_Ashes");
+            Assert.AreSame(hero, ring.Owner);
+            Assert.AreEqual(ring.Weight, hero.TotalWeight);
+            Assert.AreEqual(ItemState.is_Cursed, ring.State);
+            Assert.IsFalse(ring.InUse);
+            Assert.IsNull(hero.Body.GetOccupiedPart(ring));
+            Assert.AreEqual(0, hero.GetAbility(AbilityID.Resist_Heat));
+        }
+
         [Test]
         public void Lycanthropy_ReplacingEffectsDuringTick_StopsOldList()
         {
