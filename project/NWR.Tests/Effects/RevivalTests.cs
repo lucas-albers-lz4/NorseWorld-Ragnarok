@@ -9,6 +9,7 @@ using NWR.Game.Types;
 using NWR.Items;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
+using NWR.Tests.Quests;
 using NWR.Universe;
 using ZRLib.Core;
 
@@ -81,6 +82,96 @@ namespace NWR.Tests.Effects
             Revive(true, true);
         }
 
+        // Guard the same local coordinates on the field the corpse came from.
+        private static void CarryAcrossFields(NWGameSpace game)
+        {
+            var hero = game.Player;
+            var village = hero.CurrentField;
+            hero.TransferTo(hero.LayerID, 2, 3, 47, 0, StaticData.MapArea, true, false);
+            Open(village, 47, 1);
+            game.AddCreatureEx(hero.LayerID, 2, 2, 47, 1, game.FindDataEntry("Retchweed").GUID);
+            Assert.IsNull(village.FindCreature(48, 1));
+        }
+
+        private static void UseAnimation(NWGameSpace game, Item target)
+        {
+            var hero = game.Player;
+            var host = (TestHost)GlobalVars.nwrHost;
+            int turn = hero.Turn;
+            FieldPlay.RequireControl(game);
+            Assert.AreEqual(1, hero.GetSkill(SkillID.Sk_Animation));
+            Assert.AreEqual(0, hero.MPCur);
+            host.Messages.Clear();
+            game.DoPlayerAction(CreatureAction.caSkillUse, (int)SkillID.Sk_Animation);
+            Assert.IsNotNull(host.PendingTarget);
+            Assert.AreEqual(EffectID.eid_Animation, host.PendingTarget.EffID);
+            Assert.IsTrue(host.PendingTarget.Ext.IsRequire(EffectParams.ep_Item));
+            if (target == null) host.CancelTarget();
+            else host.AnswerItemTarget(target);
+            Assert.IsNull(host.PendingTarget);
+            game.ProcessGameStep();
+            FieldPlay.RequireSurvival(hero, turn);
+            Assert.AreEqual(turn + 1, hero.Turn);
+            Assert.AreEqual(0, hero.MPCur);
+        }
+
+        [Test]
+        public void LearnedAnimation_BlockedCorpseCanBeRetriedAfterReload()
+        {
+            SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", Slot);
+            using (new SeededEngine(90)) {
+                int count;
+                using (var game = TravelTests.Load()) {
+                    var hero = game.Player;
+                    Assert.AreEqual(0, hero.GetSkill(SkillID.Sk_Animation));
+                    var potion = TestWorld.SpawnItem(hero, "Potion_Animation", 1, true);
+                    potion.State = ItemState.is_Normal;
+                    QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, potion.UID);
+                    var vial = hero.FindItem("Vial");
+                    Assert.IsNotNull(vial);
+                    var body = Carry(game);
+                    UseAnimation(game, null);
+                    UseAnimation(game, vial);
+                    var host = (TestHost)GlobalVars.nwrHost;
+                    CollectionAssert.Contains(host.Messages, BaseLocale.GetStr(RS.rs_NecessaryToPointACorpse));
+                    Assert.AreSame(vial, hero.FindItem("Vial"));
+                    Assert.AreSame(body, hero.FindItem("DeadBody"));
+
+                    CarryAcrossFields(game);
+                    BlockNeighbors(hero);
+                    count = hero.CurrentField.Creatures.Count;
+                    UseAnimation(game, body);
+                    CollectionAssert.Contains(host.Messages, BaseLocale.GetStr(RS.rs_YourPowerFails));
+                    Assert.AreSame(body, hero.FindItem("DeadBody"));
+                    Assert.AreEqual(count, hero.CurrentField.Creatures.Count);
+                    game.SaveGame(Slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = TravelTests.Load()) {
+                    var hero = game.Player;
+                    Assert.AreEqual(4, hero.Turn);
+                    var body = hero.FindItem("DeadBody");
+                    Assert.IsNotNull(body);
+                    Assert.AreSame(hero, body.Owner);
+                    var rat = (NWCreature)body.Contents[0];
+                    Assert.AreEqual(CreatureState.Dead, rat.State);
+                    Open(hero.CurrentField, 47, 1);
+                    UseAnimation(game, body);
+                    Assert.IsNull(hero.FindItem("DeadBody"));
+                    Assert.AreSame(rat, Check(game, true, 47, 1, count));
+                    Assert.AreEqual(hero.Alignment, rat.Alignment);
+                    game.SaveGame(Slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = TravelTests.Load()) {
+                    Assert.AreEqual(5, game.Player.Turn);
+                    Assert.IsNull(game.Player.FindItem("DeadBody"));
+                    Assert.AreEqual(game.Player.Alignment, Check(game, true, 47, 1, count).Alignment);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
         private static void Revive(bool cross, bool animate)
         {
             SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", Slot);
@@ -88,19 +179,12 @@ namespace NWR.Tests.Effects
                 int x, y, count;
                 using (var game = TravelTests.Load()) {
                     var hero = game.Player;
-                    var village = hero.CurrentField;
                     var body = Carry(game);
                     var rat = (NWCreature)body.Contents[0];
-                    if (cross) hero.TransferTo(hero.LayerID, 2, 3, 47, 0, StaticData.MapArea, true, false);
+                    if (cross) CarryAcrossFields(game);
                     var field = hero.CurrentField;
                     x = hero.PosX;
                     y = hero.PosY + 1;
-                    if (cross) {
-                        // The old bug wrote the new coordinates into the village.
-                        Open(village, x, y);
-                        game.AddCreatureEx(hero.LayerID, 2, 2, x, y, game.FindDataEntry("Retchweed").GUID);
-                        Assert.IsNull(village.FindCreature(x + 1, y));
-                    }
                     count = field.Creatures.Count;
                     if (animate) BlockNeighbors(hero);
                     Open(field, x, y);
