@@ -4,6 +4,8 @@ using NWR.Creatures;
 using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
+using NWR.Items;
+using ZRLib.Core;
 
 namespace NWR.Tests.Integration.Scenarios
 {
@@ -20,6 +22,8 @@ namespace NWR.Tests.Integration.Scenarios
                 Assert.AreEqual(hero, player.Entry.Sign);
                 Assert.AreEqual(0, player.Turn);
                 switch (hero) {
+                    case "Woodsman": ShootArrow(game); break;
+                    case "Sage": IdentifyItem(player); break;
                     case "Alchemist": DrinkSpeedPotion(game); break;
                     case "Conjurer": SetRecall(player); break;
                     default: throw new ArgumentException("No starter action for " + hero);
@@ -27,6 +31,43 @@ namespace NWR.Tests.Integration.Scenarios
                 Assert.AreEqual(CreatureState.Alive, player.State);
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
+        }
+
+        private static void ShootArrow(NWGameSpace game)
+        {
+            var player = game.Player;
+            var arrows = player.FindItem("Arrow");
+            Assert.IsNotNull(arrows);
+            Assert.IsTrue(arrows.InUse);
+            Assert.AreSame(player.PrimaryWeapon, player.FindItem("LongBow"));
+            int count = arrows.Count;
+            Assert.Greater(count, 1);
+            game.DoPlayerAction(CreatureAction.caAttackShoot, Directions.DtEast);
+            game.ProcessGameStep();
+            Assert.AreEqual(1, player.Turn);
+            Assert.AreEqual(count - 1, arrows.Count);
+            Assert.IsTrue(arrows.InUse);
+            Assert.AreSame(arrows, player.FindItem("Arrow"));
+            Console.WriteLine("OK  Woodsman fired one arrow, {0} still equipped", arrows.Count);
+        }
+
+        private static void IdentifyItem(Player player)
+        {
+            Item scroll = null, target = null;
+            for (int i = 0; i < player.Items.Count; i++) {
+                Item item = player.Items[i];
+                if (item.Entry.Sign == "Scroll_Identification" && item.Identified) scroll = item;
+                if (!item.Identified && item.Entry.Sign != "Scroll_Identification") target = item;
+            }
+            Assert.IsNotNull(scroll, "starting identification scroll");
+            Assert.IsNotNull(target, "unidentified starting item");
+            var ext = new EffectExt();
+            ext.SetParam(EffectParams.ep_Item, target);
+            player.UseItem(scroll, ext);
+            Assert.AreEqual(-1, player.Items.IndexOf(scroll));
+            Assert.IsTrue(target.Identified);
+            Assert.IsNotNull(player.Memory.Find(target.Entry.Sign));
+            Console.WriteLine("OK  Sage identified {0} with the starting scroll", target.Entry.Sign);
         }
 
         private static void SetRecall(Player player)
