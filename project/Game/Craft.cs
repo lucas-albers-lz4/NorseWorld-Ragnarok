@@ -19,6 +19,7 @@
  */
 
 using System;
+using System.Collections.Generic;
 using BSLib;
 using NWR.Creatures;
 using NWR.Database;
@@ -71,7 +72,7 @@ namespace NWR.Game
             fPlayer.Space.ShowText(text);
         }
 
-        private static int FindAlchemyResult(EntityList<Item> ingredients, EntityList<Item> ready, ref bool refExact)
+        private static int FindAlchemyResult(List<Item> ingredients, List<Item> ready, ref bool refExact)
         {
             for (int i = 1; i < dbRecipes.Length; i++) {
                 RecipeRec recipe = dbRecipes[i];
@@ -90,15 +91,16 @@ namespace NWR.Game
                     }
 
                     if (f == '_') {
-                        Item item = (Item)ingredients.FindByCLSID(GlobalVars.iid_DeadBody);
-                        NWCreature db = (NWCreature)item.Contents[0];
-                        if (db.Entry.Sign.CompareTo(tok) == 0) {
+                        Item item = ingredients.Find(candidate => candidate.CLSID == GlobalVars.iid_DeadBody);
+                        var contents = item?.Contents;
+                        var creature = contents != null && contents.Count > 0 ? contents[0] as NWCreature : null;
+                        if (creature?.Entry?.Sign == tok) {
                             finded++;
                             ready.Add(item);
                         }
                     } else {
                         int id = GlobalVars.nwrDB.FindEntryBySign(tok).GUID;
-                        Item item = (Item)ingredients.FindByCLSID(id);
+                        Item item = ingredients.Find(candidate => candidate.CLSID == id);
                         if (item != null && (f == '?' || (f == '!' && item.State == ItemState.is_Blessed))) {
                             finded++;
                             ready.Add(item);
@@ -118,6 +120,15 @@ namespace NWR.Game
 
         public Item Alchemy(EntityList<Item> ingredients)
         {
+            var selection = new List<Item>(ingredients.Count);
+            for (int i = 0; i < ingredients.Count; i++) {
+                selection.Add(ingredients[i]);
+            }
+            return Alchemy(selection);
+        }
+
+        internal Item Alchemy(List<Item> ingredients)
+        {
             Item result = null;
 
             try {
@@ -132,52 +143,49 @@ namespace NWR.Game
                         return null;
                     } else {
                         //int alchemySkill = this.getSkill(TSkillID.Sk_Alchemy);
-                        EntityList<Item> ready = new EntityList<Item>(null);
-                        try {
-                            bool exact = false;
-                            int rec = FindAlchemyResult(ingredients, ready, ref exact);
+                        // The inventory owns these items while the recipes are checked.
+                        var ready = new List<Item>();
+                        bool exact = false;
+                        int rec = FindAlchemyResult(ingredients, ready, ref exact);
 
-                            if (rec >= 0) {
-                                EntityList<Item> list;
-                                string p;
+                        if (rec >= 0) {
+                            List<Item> list;
+                            string p;
 
-                                if (exact) {
-                                    list = ready;
-                                    p = dbRecipes[rec].Potion;
-                                } else {
-                                    list = ingredients;
-                                    p = dbRecipes[0].Potion;
-                                }
-
-                                int num = list.Count;
-                                for (int i = 0; i < num; i++) {
-                                    Item item = list[i];
-                                    ItemKind kind = item.Kind;
-                                    if (kind == ItemKind.ik_Potion) {
-                                        item.State = ItemState.is_Normal;
-                                        item.CLSID = GlobalVars.iid_Vial;
-                                    } else {
-                                        fPlayer.DeleteItem(item);
-                                    }
-                                }
-
-                                vial.CLSID = GlobalVars.nwrDB.FindEntryBySign(p).GUID;
-                                ShowText(BaseLocale.GetStr(RS.rs_YouProduceNewConcoction));
+                            if (exact) {
+                                list = ready;
+                                p = dbRecipes[rec].Potion;
                             } else {
-                                vial.CLSID = GlobalVars.nwrDB.FindEntryBySign("Potion_Mystery").GUID;
-                                ShowText(BaseLocale.GetStr(RS.rs_MixtureBubblesHorribly));
-                                // TODO: required to verify the conditions
+                                list = ingredients;
+                                p = dbRecipes[0].Potion;
+                            }
 
-                                if (AuxUtils.Chance(5)) {
-                                    ShowText(BaseLocale.GetStr(RS.rs_Boom));
-                                    fPlayer.ApplyDamage(RandomHelper.GetBoundedRnd(25, 50), DamageKind.Physical, null, BaseLocale.GetStr(RS.rs_KilledByExperiment));
+                            int num = list.Count;
+                            for (int i = 0; i < num; i++) {
+                                Item item = list[i];
+                                ItemKind kind = item.Kind;
+                                if (kind == ItemKind.ik_Potion) {
+                                    item.State = ItemState.is_Normal;
+                                    item.CLSID = GlobalVars.iid_Vial;
+                                } else {
+                                    fPlayer.DeleteItem(item);
                                 }
                             }
-                            result = vial;
-                            fPlayer.Space.DoEvent(EventID.event_ItemMix, this, null, vial);
-                        } finally {
-                            ready.Dispose();
+
+                            vial.CLSID = GlobalVars.nwrDB.FindEntryBySign(p).GUID;
+                            ShowText(BaseLocale.GetStr(RS.rs_YouProduceNewConcoction));
+                        } else {
+                            vial.CLSID = GlobalVars.nwrDB.FindEntryBySign("Potion_Mystery").GUID;
+                            ShowText(BaseLocale.GetStr(RS.rs_MixtureBubblesHorribly));
+                            // TODO: required to verify the conditions
+
+                            if (AuxUtils.Chance(5)) {
+                                ShowText(BaseLocale.GetStr(RS.rs_Boom));
+                                fPlayer.ApplyDamage(RandomHelper.GetBoundedRnd(25, 50), DamageKind.Physical, null, BaseLocale.GetStr(RS.rs_KilledByExperiment));
+                            }
                         }
+                        result = vial;
+                        fPlayer.Space.DoEvent(EventID.event_ItemMix, fPlayer, null, vial);
                     }
                 }
             } catch (Exception ex) {

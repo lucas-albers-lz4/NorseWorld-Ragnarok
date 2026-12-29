@@ -18,6 +18,7 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+using System.Collections.Generic;
 using BSLib;
 using NWR.Game;
 using NWR.GUI.Controls;
@@ -40,23 +41,18 @@ namespace NWR.GUI
 
         private void OnBtnAlchemy(object sender)
         {
-            var ingredients = new EntityList<Item>(null);
-            try {
-                int num = fIngredientsList.Items.Count;
-                for (int i = 0; i < num; i++) {
-                    var ing = (Item)fIngredientsList.Items.GetItem(i).Data;
-                    ingredients.Add(ing);
-                }
+            var ingredients = new List<Item>();
+            int num = fIngredientsList.Items.Count;
+            for (int i = 0; i < num; i++) {
+                var ingredient = (Item)fIngredientsList.Items.GetItem(i).Data;
+                ingredients.Add(ingredient);
+            }
 
-                Item res = GlobalVars.nwrGame.Player.Craft.Alchemy(ingredients);
+            Item res = GlobalVars.nwrGame.Player.Craft.Alchemy(ingredients);
+            UpdateLists();
 
-                UpdateLists();
-
-                if (res != null) {
-                    fResList.Items.Add(res.Name, res);
-                }
-            } finally {
-                ingredients.Dispose();
+            if (res != null) {
+                fResList.Items.Add(res.Name, res);
             }
         }
 

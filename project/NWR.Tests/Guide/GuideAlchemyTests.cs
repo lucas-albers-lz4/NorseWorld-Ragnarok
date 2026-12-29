@@ -1,0 +1,210 @@
+using System;
+using System.IO;
+using NUnit.Framework;
+using NWR.Creatures;
+using NWR.Effects;
+using NWR.Game;
+using NWR.Game.Types;
+using NWR.Items;
+using NWR.Tests.Integration;
+using NWR.Tests.Integration.Scenarios;
+using ZRLib.Core;
+
+namespace NWR.Tests.Guide
+{
+    [TestFixture]
+    public class GuideAlchemyTests
+    {
+        private const int Slot = SaveLoadScenarios.TestSlot;
+        private static readonly string Root = AppDomain.CurrentDomain.BaseDirectory;
+
+        private static NWGameSpace LoadVillage(bool restoreFixture = true)
+        {
+            var game = HarnessBootstrap.Init(Root);
+            if (restoreFixture) SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+            game.LoadGame(Slot);
+            LogAssert.RequireLogMarkers(HarnessBootstrap.LogPath, "playerLoad(): ok", "terrainsLoad(): ok", "journalLoad(): ok");
+            return game;
+        }
+
+        private static Item Supply(Player player, string sign, ItemState state = ItemState.is_Normal)
+        {
+            var item = TestWorld.SpawnItem(player, sign, 1, true);
+            Assert.IsNotNull(item, sign);
+            item.State = state;
+            return item;
+        }
+
+        private static Item Mix(Player player, params Item[] selection)
+        {
+            using (var ingredients = new EntityList<Item>(null)) {
+                foreach (var item in selection) {
+                    Assert.IsTrue(item.Ingredient, item.Entry.Sign);
+                    Assert.AreSame(player, item.Owner);
+                    Assert.GreaterOrEqual(player.Items.IndexOf(item), 0);
+                    ingredients.Add(item);
+                }
+                try {
+                    return player.Craft.Alchemy(ingredients);
+                } finally {
+                    foreach (var item in selection) ingredients.Extract(item);
+                }
+            }
+        }
+
+        private static void AssertInventoryItem(Player player, Item item, string sign, ItemState state)
+        {
+            Assert.IsNotNull(item, sign);
+            Assert.AreEqual(sign, item.Entry.Sign);
+            Assert.AreEqual(state, item.State);
+            Assert.AreEqual(1, item.Count);
+            Assert.AreSame(player, item.Owner);
+            Assert.GreaterOrEqual(player.Items.IndexOf(item), 0);
+            Assert.AreSame(item, player.Space.FindEntity(item.UID), sign);
+        }
+
+        private static void AssertHealthyLog()
+        {
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            StringAssert.DoesNotContain("Craft.alchemy():", File.ReadAllText(HarnessBootstrap.LogPath));
+        }
+
+        // Craft's later Endurance recipe needs no corpse. Keep a second
+        // eligible food in the pack to detect accidental consumption.
+        [Test]
+        public void EnduranceWithoutCorpse_ConsumesOnlySelectedIngredientsAndSurvivesReload()
+        {
+            using (new SeededEngine(58)) {
+                int count;
+                using (var game = LoadVillage()) {
+                    var player = game.Player;
+                    Assert.IsNull(player.FindItem("Vial"));
+                    var vial = Supply(player, "Vial");
+                    var water = Supply(player, "Potion_DrinkingWater", ItemState.is_Blessed);
+                    var mushroom = Supply(player, "GreenMushroom");
+                    var spare = Supply(player, "RedMushroom");
+                    count = player.Items.Count;
+                    Assert.IsNull(player.FindItem("DeadBody"));
+                    Assert.IsNull(player.FindItem("Potion_Endurance"));
+
+                    var product = Mix(player, water, mushroom);
+
+                    AssertHealthyLog();
+                    Assert.AreSame(vial, product);
+                    AssertInventoryItem(player, product, "Potion_Endurance", ItemState.is_Normal);
+                    AssertInventoryItem(player, water, "Vial", ItemState.is_Normal);
+                    AssertInventoryItem(player, spare, "RedMushroom", ItemState.is_Normal);
+                    Assert.AreEqual(-1, player.Items.IndexOf(mushroom));
+                    Assert.AreEqual(count - 1, player.Items.Count);
+                    game.SaveGame(Slot);
+                    AssertHealthyLog();
+                }
+                using (var game = LoadVillage(false)) {
+                    var player = game.Player;
+                    AssertInventoryItem(player, player.FindItem("Potion_Endurance"), "Potion_Endurance", ItemState.is_Normal);
+                    AssertInventoryItem(player, player.FindItem("Vial"), "Vial", ItemState.is_Normal);
+                    AssertInventoryItem(player, player.FindItem("RedMushroom"), "RedMushroom", ItemState.is_Normal);
+                    Assert.IsNull(player.FindItem("Potion_DrinkingWater"));
+                    Assert.IsNull(player.FindItem("GreenMushroom"));
+                    Assert.AreEqual(count - 1, player.Items.Count);
+                    AssertHealthyLog();
+                }
+            }
+        }
+
+        [Test]
+        public void RejuvenationRequiresTwoIngredientsAndAnEmptyVial()
+        {
+            using (new SeededEngine(58))
+            using (var game = LoadVillage()) {
+                var player = game.Player;
+                var host = (TestHost)GlobalVars.nwrHost;
+                var cure = player.FindItem("Potion_Curing");
+                var restore = Supply(player, "Potion_RestoreMagic");
+                Assert.IsNotNull(cure);
+                var cureState = cure.State;
+                Assert.IsNull(player.FindItem("Vial"));
+
+                Assert.IsNull(Mix(player, cure, restore));
+                CollectionAssert.Contains(host.Messages, BaseLocale.GetStr(RS.rs_NoFreeVial));
+                var vial = Supply(player, "Vial");
+                int count = player.Items.Count;
+                Assert.IsNull(Mix(player, restore));
+                CollectionAssert.Contains(host.Messages, BaseLocale.GetStr(RS.rs_IngredientsLack));
+                AssertInventoryItem(player, cure, "Potion_Curing", cureState);
+                AssertInventoryItem(player, restore, "Potion_RestoreMagic", ItemState.is_Normal);
+                AssertInventoryItem(player, vial, "Vial", ItemState.is_Normal);
+                Assert.AreEqual(count, player.Items.Count);
+
+                Assert.AreSame(vial, Mix(player, cure, restore));
+                AssertInventoryItem(player, vial, "Potion_Rejuvenation", ItemState.is_Normal);
+                AssertInventoryItem(player, cure, "Vial", ItemState.is_Normal);
+                AssertInventoryItem(player, restore, "Vial", ItemState.is_Normal);
+                Assert.AreEqual(count, player.Items.Count);
+                AssertHealthyLog();
+            }
+        }
+
+        private static Item SupplyCorpse(NWGameSpace game, string sign)
+        {
+            var corpse = Supply(game.Player, "DeadBody");
+            var creature = new NWCreature(game, null);
+            creature.InitEx(game.FindDataEntry(sign).GUID, true, false);
+            creature.State = CreatureState.Dead;
+            corpse.Contents.Add(creature);
+            return corpse;
+        }
+
+        // The recipe and its blessing requirements come from Craft. The
+        // Guide p. 46 describes Second Life without specifying a formula.
+        [Test]
+        public void SecondLife_RequiresBlessingAndConsumesCorpseAndPotionContents()
+        {
+            using (new SeededEngine(58))
+            using (var game = LoadVillage()) {
+                var player = game.Player;
+                var host = (TestHost)GlobalVars.nwrHost;
+                Assert.IsNull(player.FindItem("Vial"));
+                var vial = Supply(player, "Vial");
+                var corpse = SupplyCorpse(game, "LowerDwarf");
+                var cure = player.FindItem("Potion_Curing");
+                Assert.IsNotNull(cure);
+                cure.State = ItemState.is_Blessed;
+                var holyWater = Supply(player, "Potion_HolyWater");
+                int count = player.Items.Count;
+
+                Assert.AreSame(vial, Mix(player, holyWater, corpse, cure));
+                AssertInventoryItem(player, vial, "Potion_Mystery", ItemState.is_Normal);
+                CollectionAssert.Contains(host.Messages, BaseLocale.GetStr(RS.rs_MixtureBubblesHorribly));
+                AssertInventoryItem(player, corpse, "DeadBody", ItemState.is_Normal);
+                Assert.AreEqual(1, corpse.Contents.Count);
+                Assert.AreEqual("LowerDwarf", ((NWCreature)corpse.Contents[0]).Entry.Sign);
+                AssertInventoryItem(player, cure, "Potion_Curing", ItemState.is_Blessed);
+                AssertInventoryItem(player, holyWater, "Potion_HolyWater", ItemState.is_Normal);
+                Assert.AreEqual(count, player.Items.Count);
+                Assert.AreEqual(CreatureState.Alive, player.State);
+
+                holyWater.State = ItemState.is_Blessed;
+                var freshVial = Supply(player, "Vial");
+                Assert.AreSame(freshVial, Mix(player, holyWater, corpse, cure));
+                AssertInventoryItem(player, freshVial, "Potion_SecondLife", ItemState.is_Normal);
+                AssertInventoryItem(player, vial, "Potion_Mystery", ItemState.is_Normal);
+                AssertInventoryItem(player, cure, "Vial", ItemState.is_Normal);
+                AssertInventoryItem(player, holyWater, "Vial", ItemState.is_Normal);
+                Assert.AreEqual(-1, player.Items.IndexOf(corpse));
+                Assert.AreEqual(count, player.Items.Count);
+
+                Assert.IsNull(player.Effects.FindEffectByID(EffectID.eid_Immortal));
+                int turn = player.Turn;
+                game.DoPlayerAction(CreatureAction.caItemUse, freshVial.UID);
+                game.ProcessGameStep();
+                Assert.AreEqual(turn + 1, player.Turn);
+                Assert.AreEqual(-1, player.Items.IndexOf(freshVial));
+                Assert.AreEqual(count, player.Items.Count);
+                Assert.IsNull(player.FindItem("Potion_SecondLife"));
+                Assert.IsNotNull(player.Effects.FindEffectByID(EffectID.eid_Immortal));
+                AssertHealthyLog();
+            }
+        }
+    }
+}
