@@ -150,6 +150,21 @@ namespace NWR.Tests.Guide
             CheckLevelUp("Conjurer", "GreyCloak", alchemy: 0, writing: 0, spellcasting: 1);
         }
 
+        internal static void ReadFortressKnowledge(NWGameSpace game, int lessonSeed)
+        {
+            var hero = game.Player;
+            var scroll = (Item)hero.CurrentField.Items.FindByCLSID(game.FindDataEntry("Scroll_Knowledge").GUID);
+            Assert.IsNotNull(scroll);
+            QuestAcquisitionTests.WalkTo(hero, scroll.PosX, scroll.PosY);
+            QuestAcquisitionTests.Collect(hero, scroll);
+            int turn = hero.Turn;
+            using (new SeededEngine(lessonSeed))
+                game.DoPlayerAction(CreatureAction.caItemUse, scroll.UID);
+            game.ProcessGameStep();
+            Assert.AreEqual(turn + 1, hero.Turn);
+            Assert.IsNull(hero.FindItem("Scroll_Knowledge"));
+        }
+
         [Test]
         public void KnowledgeTwice_VikingLearnsSwimmingAndEntersWellAfterReload()
         {
@@ -166,16 +181,7 @@ namespace NWR.Tests.Guide
                         StaticData.MapArea, true, false);
                     var items = hero.CurrentField.Items;
                     for (int level = 1; level <= 2; level++) {
-                        var scroll = (Item)items.FindByCLSID(game.FindDataEntry("Scroll_Knowledge").GUID);
-                        Assert.IsNotNull(scroll);
-                        QuestAcquisitionTests.WalkTo(hero, scroll.PosX, scroll.PosY);
-                        QuestAcquisitionTests.Collect(hero, scroll);
-                        turn = hero.Turn;
-                        using (new SeededEngine(7))
-                            game.DoPlayerAction(CreatureAction.caItemUse, scroll.UID);
-                        game.ProcessGameStep();
-                        Assert.AreEqual(turn + 1, hero.Turn);
-                        Assert.IsNull(hero.FindItem("Scroll_Knowledge"));
+                        ReadFortressKnowledge(game, lessonSeed: 7);
                         Assert.AreEqual(level, hero.GetAbility(AbilityID.Ab_Swimming));
                     }
                     // An unprotected swimmer died on the first world tick in

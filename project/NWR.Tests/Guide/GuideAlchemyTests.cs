@@ -8,6 +8,7 @@ using NWR.Game.Types;
 using NWR.Items;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
+using NWR.Tests.Quests;
 using ZRLib.Core;
 
 namespace NWR.Tests.Guide
@@ -248,6 +249,150 @@ namespace NWR.Tests.Guide
                 Assert.AreEqual(count, player.Items.Count);
                 Assert.IsNull(player.FindItem("Potion_SecondLife"));
                 Assert.IsNotNull(player.Effects.FindEffectByID(EffectID.eid_Immortal));
+                AssertHealthyLog();
+            }
+        }
+
+        // The skill menu hides Alchemy at zero. Compare the same Craft call
+        // before training and after one or two actual Knowledge lessons.
+        [Test]
+        public void SecondLife_BrewsTwiceAcrossReloadWithZeroOneOrTwoAlchemyLessons()
+        {
+            for (int lessons = 0; lessons <= 2; lessons++) {
+                using (new SeededEngine(69)) {
+                    int turn;
+                    using (var game = LoadVillage()) {
+                        var hero = game.Player;
+                        Assert.AreEqual(0, hero.GetSkill(SkillID.Sk_Alchemy));
+                        hero.TransferTo(GlobalVars.Layer_GodsFortress, 0, 0, 40, 11,
+                            StaticData.MapArea, true, false);
+                        for (int i = 0; i < lessons; i++) {
+                            GuideProgressionTests.ReadFortressKnowledge(game, lessonSeed: 9);
+                            Assert.AreEqual(i + 1, hero.GetSkill(SkillID.Sk_Alchemy));
+                        }
+
+                        var extra = Supply(hero, "RedMushroom");
+                        var cure = hero.FindItem("Potion_Curing");
+                        Assert.IsNotNull(cure);
+                        cure.State = ItemState.is_Blessed;
+                        var holy = Supply(hero, "Potion_HolyWater", ItemState.is_Blessed);
+                        Supply(hero, "Vial");
+                        BrewAndSpendProtection(game, cure, holy, extra);
+                        Assert.AreEqual(3, QuestAcquisitionTests.CountItems(hero, "Vial"));
+                        turn = hero.Turn;
+                        game.SaveGame(Slot);
+                        AssertHealthyLog();
+                    }
+
+                    using (var game = LoadVillage(false)) {
+                        var hero = game.Player;
+                        Assert.AreEqual("Viking", hero.Entry.Sign);
+                        Assert.AreEqual(lessons, hero.GetSkill(SkillID.Sk_Alchemy));
+                        Assert.AreEqual(turn, hero.Turn);
+                        Assert.AreEqual(3, QuestAcquisitionTests.CountItems(hero, "Vial"));
+                        var extra = hero.FindItem("RedMushroom");
+                        AssertInventoryItem(hero, extra, "RedMushroom", ItemState.is_Normal);
+                        var cure = Supply(hero, "Potion_Curing", ItemState.is_Blessed);
+                        var holy = Supply(hero, "Potion_HolyWater", ItemState.is_Blessed);
+                        var rat = SupplyCorpse(game, "Rat");
+                        int hp = hero.HPCur;
+                        // Select a non-exploding failed experiment.
+                        Item mystery;
+                        using (new SeededEngine(1))
+                            mystery = Mix(hero, rat, cure, holy);
+                        Assert.AreEqual(CreatureState.Alive, hero.State);
+                        AssertInventoryItem(hero, mystery, "Potion_Mystery", ItemState.is_Normal);
+                        Assert.AreEqual(hp, hero.HPCur);
+                        Assert.AreEqual(turn, hero.Turn);
+                        Assert.AreEqual(2, QuestAcquisitionTests.CountItems(hero, "Vial"));
+                        AssertInventoryItem(hero, cure, "Potion_Curing", ItemState.is_Blessed);
+                        AssertInventoryItem(hero, holy, "Potion_HolyWater", ItemState.is_Blessed);
+                        AssertInventoryItem(hero, rat, "DeadBody", ItemState.is_Normal);
+                        Assert.AreEqual("Rat", ((NWCreature)rat.Contents[0]).Entry.Sign);
+
+                        BrewAndSpendProtection(game, cure, holy, extra);
+                        Assert.AreEqual(4, QuestAcquisitionTests.CountItems(hero, "Vial"));
+                        Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Potion_Mystery"));
+                        AssertHealthyLog();
+                    }
+                }
+            }
+        }
+
+        private static void BrewAndSpendProtection(NWGameSpace game, Item cure, Item holy, Item extra)
+        {
+            var hero = game.Player;
+            int turn = hero.Turn;
+            var dwarf = SupplyCorpse(game, "LowerDwarf");
+            var potion = Mix(hero, extra, dwarf, cure, holy);
+            AssertInventoryItem(hero, potion, "Potion_SecondLife", ItemState.is_Normal);
+            AssertInventoryItem(hero, extra, "RedMushroom", ItemState.is_Normal);
+            AssertInventoryItem(hero, cure, "Vial", ItemState.is_Normal);
+            AssertInventoryItem(hero, holy, "Vial", ItemState.is_Normal);
+            Assert.AreEqual(-1, hero.Items.IndexOf(dwarf));
+            Assert.AreEqual(turn, hero.Turn);
+            Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Immortal));
+
+            game.DoPlayerAction(CreatureAction.caItemUse, potion.UID);
+            game.ProcessGameStep();
+            Assert.AreEqual(turn + 1, hero.Turn);
+            Assert.IsNull(hero.FindItem("Potion_SecondLife"));
+            Assert.IsNotNull(hero.Effects.FindEffectByID(EffectID.eid_Immortal));
+            int hp = hero.HPCur;
+            Assert.Greater(hp, 0);
+            hero.ApplyDamage(hp, DamageKind.Physical, null, BaseLocale.GetStr(RS.rs_KilledByArrowTrap));
+            Assert.AreEqual(CreatureState.Alive, hero.State);
+            Assert.AreEqual(hp, hero.HPCur);
+            Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Immortal));
+        }
+
+        [Test]
+        public void WrongCorpse_TwoExplosionsSpendSecondLifeThenDropBothMixtures()
+        {
+            using (new SeededEngine(69))
+            using (var game = LoadVillage()) {
+                var hero = game.Player;
+                var host = (TestHost)GlobalVars.nwrHost;
+                var life = Supply(hero, "Potion_SecondLife");
+                game.DoPlayerAction(CreatureAction.caItemUse, life.UID);
+                game.ProcessGameStep();
+                Assert.AreEqual(1, hero.Turn);
+                Assert.IsNotNull(hero.Effects.FindEffectByID(EffectID.eid_Immortal));
+                Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Vial"));
+                var cure = hero.FindItem("Potion_Curing");
+                Assert.IsNotNull(cure);
+                cure.State = ItemState.is_Blessed;
+                var holy = Supply(hero, "Potion_HolyWater", ItemState.is_Blessed);
+                var rat = SupplyCorpse(game, "Rat");
+                hero.HPCur = 1;
+
+                Item first;
+                using (new SeededEngine(58))
+                    first = Mix(hero, rat, cure, holy);
+                CollectionAssert.Contains(host.Messages, BaseLocale.GetStr(RS.rs_Boom));
+                CollectionAssert.Contains(host.Messages, BaseLocale.GetStr(RS.rs_SecondLife));
+                Assert.AreEqual(CreatureState.Alive, hero.State);
+                Assert.AreEqual(1, hero.HPCur);
+                Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Immortal));
+                AssertInventoryItem(hero, first, "Potion_Mystery", ItemState.is_Normal);
+                Assert.IsNull(hero.FindItem("Vial"));
+                Assert.AreEqual(1, hero.Turn);
+
+                // The failed recipe kept all three ingredients. Try them again.
+                var field = hero.CurrentField;
+                var second = Supply(hero, "Vial");
+                using (new SeededEngine(58))
+                    Assert.AreSame(second, Mix(hero, rat, cure, holy));
+                Assert.AreEqual("Potion_Mystery", second.Entry.Sign);
+                CollectionAssert.Contains(host.Messages, BaseLocale.GetStr(RS.rs_KilledByExperiment));
+                Assert.AreEqual(CreatureState.Dead, hero.State);
+                Assert.Less(hero.Turn, 0, "Death replaces the turn count with a negative timer");
+                Assert.AreEqual(0, hero.Items.Count);
+                foreach (var item in new[] { first, second, rat, cure, holy }) {
+                    Assert.AreSame(field, item.Owner);
+                    Assert.GreaterOrEqual(field.Items.IndexOf(item), 0);
+                    Assert.AreEqual(hero.Location, item.Location);
+                }
                 AssertHealthyLog();
             }
         }
