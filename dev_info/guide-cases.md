@@ -125,7 +125,7 @@ For each location compare preparation, safe arrival, the objective and an escape
 | SHOP-01 | 50-53 | shops locations | Sell an enchantment scroll and buy three Eyes in the Bazaar. Verify payment and ownership after reload. | BazaarTests.SellEnchantmentAndBuyThreeEyes |
 | SHOP-02 | 50-52 | shops | Repay debt with too few coins, then more than the balance. | ShopTests.PayDebt_LimitedByCoins_AndThenByBalance |
 | SHOP-03 | 50-52 | shops scrolls skills | Rewrite an Identification scroll as Recall with a stylus. Sell and buy it back in the Bazaar. Check both purses, stock, debt and knowledge across reloads. | ShopTests.RewriteSellAndRepurchaseScroll_PreservesStockCoinsAndKnowledgeAcrossReload |
-| SHOP-04 | 50-52 | shops locations magic | Leave a store with unpaid goods by walking versus phasing. Check debt and pursuit after reload, then attempt repayment. | Next |
+| SHOP-04 | 50-52 | shops locations magic | Leave the smithy through the door or phase through a wall with a 300-coin shield debt. Reload outside, check pursuit in and out of sight and repay the merchant. | ShopTests.UnpaidShield_WalkingAndPhasingPreserveDebtAndAllowRepayment |
 | SHOP-05 | 50-52 | shops scrolls skills | Try a paper funnel instead of a scroll and try rewriting after dropping the stylus. Verify both turns and the unchanged targets. | ShopTests.RewriteRequiresAnExistingScrollAndStylus |
 | LAND-01 | 30,52 | locations scrolls | Press a Crossroads disk, wait and reload before leaving. Check when it resets. | TravelTests.Crossroads_PressedDiskLastsUntilDeparture |
 | LAND-02 | 30,53 | locations scrolls | Read Recall in the Bazaar with a valid marker. Verify the fatal exception to normal recall. | RecallTests.Recall_InBazaar_KillsReaderDespiteValidMarker |

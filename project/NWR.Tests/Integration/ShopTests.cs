@@ -1,12 +1,16 @@
 using System;
+using BSLib;
 using NUnit.Framework;
 using NWR.Creatures;
+using NWR.Creatures.Brain;
+using NWR.Creatures.Brain.Goals;
 using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
 using NWR.Items;
 using NWR.Tests.Integration.Scenarios;
 using NWR.Tests.Quests;
+using NWR.Universe;
 using ZRLib.Core;
 
 namespace NWR.Tests.Integration
@@ -241,6 +245,171 @@ namespace NWR.Tests.Integration
                 CheckKnowledge(hero);
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
+        }
+
+        [Test]
+        public void UnpaidShield_WalkingAndPhasingPreserveDebtAndAllowRepayment()
+        {
+            foreach (bool phase in new[] { false, true }) {
+                using (new SeededEngine(69)) CheckSmithyExit(phase);
+            }
+        }
+
+        private static void CheckSmithyExit(bool phase)
+        {
+            const string shield = "IronShield";
+            const int price = 300, purse = 1000;
+            var interior = new ExtPoint(23, 12);
+            var door = new ExtPoint(24, 12);
+            var wall = new ExtPoint(24, 11);
+            var street = new ExtPoint(25, 12);
+            var exit = phase ? new ExtPoint(25, 11) : street;
+            string sellerName;
+            int exitTurn, duration, till, vials, paidTill;
+            using (var game = HarnessBootstrap.Init(Root)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                game.LoadGame(Slot);
+                var hero = game.Player;
+                var stock = VillageShop.FindArmor(game, VillageShop.NeedsBow(game));
+                Assert.AreEqual(shield, stock.Entry.Sign);
+                Assert.AreEqual(door, hero.Location);
+                QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtWest);
+                Assert.AreEqual(interior, hero.Location);
+                var field = hero.CurrentField;
+                var shop = field.FindBuilding(interior.X, interior.Y);
+                var seller = Merchant(hero);
+                sellerName = seller.Name;
+                till = seller.Money;
+                int buyTurn = hero.Turn;
+                Assert.IsTrue(shop.Area.Contains(stock.PosX, stock.PosY));
+                stock.Identified = true;
+                Assert.AreEqual(price, stock.GetTradePrice(hero, seller));
+                Assert.IsTrue(hero.CanTake(stock, true) && hero.CanBuy(stock, seller));
+                hero.Buy(stock, seller, true);
+                Assert.AreEqual(-1, field.Items.IndexOf(stock));
+                Assert.AreSame(stock, hero.FindItem(shield));
+                CheckShieldBalance(hero, seller, purse, till, price);
+                Assert.AreEqual(buyTurn, hero.Turn);
+
+                // The SDL trade refresh closes doors on credit. Stage that UI side effect for Tier B.
+                shop.SwitchDoors(DoorState.Closed);
+                Assert.AreEqual(PlaceID.pid_DoorE_Closed, field.GetTile(door.X, door.Y).ForeBase);
+                QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtEast);
+                Assert.AreEqual(interior, hero.Location, "First attempt through the closed door");
+                Assert.AreEqual(PlaceID.pid_DoorE, field.GetTile(door.X, door.Y).ForeBase);
+                vials = QuestAcquisitionTests.CountItems(hero, "Vial");
+                if (phase) {
+                    Assert.AreEqual(PlaceID.pid_WallE, field.GetTile(wall.X, wall.Y).ForeBase);
+                    QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtNorthEast);
+                    Assert.AreEqual(interior, hero.Location, "Solid wall before Phasing");
+                    var potion = TestWorld.SpawnItem(hero, "Potion_Phasing", 1, true);
+                    potion.State = ItemState.is_Normal;
+                    QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, potion.UID);
+                    Assert.IsNull(hero.FindItem("Potion_Phasing"));
+                    vials++;
+                    Assert.AreEqual(vials, QuestAcquisitionTests.CountItems(hero, "Vial"));
+                    Assert.IsNotNull(hero.Effects.FindEffectByID(EffectID.eid_Phase));
+                    QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtNorthEast);
+                    Assert.AreEqual(wall, hero.Location);
+                } else {
+                    QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtEast);
+                    Assert.AreEqual(door, hero.Location);
+                }
+                QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtEast);
+                Assert.AreSame(field, hero.CurrentField);
+                Assert.AreEqual(exit, hero.Location);
+                Assert.IsFalse(hero.InRect(shop.Area));
+                Assert.AreEqual(!phase, seller.IsAvailable(hero, true));
+                var host = (TestHost)GlobalVars.nwrHost;
+                Assert.AreEqual(phase ? null : seller, host.InventoryCollocutor);
+                CheckShieldBalance(hero, seller, purse, till, price);
+                exitTurn = hero.Turn;
+                duration = hero.Effects.FindEffectByID(EffectID.eid_Phase)?.Duration ?? 0;
+                Assert.AreEqual(phase, duration > 0);
+                Console.WriteLine("Smithy {0} exit on turn {1}: {2} debt, purse {3}, till {4}",
+                    phase ? "wall" : "door", exitTurn, price, purse, till);
+                game.SaveGame(Slot);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+            using (var game = HarnessBootstrap.Init(Root)) {
+                game.LoadGame(Slot);
+                CheckLoad();
+                var hero = game.Player;
+                var shop = hero.CurrentField.FindBuilding(interior.X, interior.Y);
+                var seller = (NWCreature)shop.Holder;
+                Assert.AreEqual(sellerName, seller.Name);
+                Assert.AreEqual(exitTurn, hero.Turn);
+                Assert.AreEqual(exit, hero.Location);
+                Assert.AreEqual(duration, hero.Effects.FindEffectByID(EffectID.eid_Phase)?.Duration ?? 0);
+                Assert.AreEqual(vials, QuestAcquisitionTests.CountItems(hero, "Vial"));
+                CheckShieldBalance(hero, seller, purse, till, price);
+
+                var host = (TestHost)GlobalVars.nwrHost;
+                string demand = BaseLocale.GetStr(RS.rs_GiveMeTheMoney);
+                QuestAcquisitionTests.Act(game, CreatureAction.caWait, 0);
+                if (phase) {
+                    Assert.IsFalse(seller.IsAvailable(hero, true));
+                    Assert.IsNull(seller.Brain.FindGoalByKind(GoalKind.gk_DebtTake));
+                    Assert.IsNull(host.InventoryCollocutor);
+                    CollectionAssert.DoesNotContain(host.Messages, demand);
+                    QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtSouth);
+                    Assert.AreEqual(street, hero.Location);
+                    Assert.IsTrue(seller.IsAvailable(hero, true));
+                    var pursuit = seller.Brain.FindGoalByKind(GoalKind.gk_DebtTake) as DebtTakeGoal;
+                    Assert.IsNotNull(pursuit);
+                    Assert.AreSame(hero, pursuit.Debtor);
+                    for (int wait = 0; wait < 4 && host.InventoryCollocutor == null; wait++) {
+                        QuestAcquisitionTests.Act(game, CreatureAction.caWait, 0);
+                    }
+                    Assert.IsNotNull(hero.Effects.FindEffectByID(EffectID.eid_Phase));
+                }
+                Assert.AreEqual(door, seller.Location);
+                Assert.AreSame(seller, host.InventoryCollocutor);
+                CollectionAssert.Contains(host.Messages, demand);
+                Assert.AreEqual(purse, hero.Money);
+                Assert.AreEqual(price, hero.GetDebt(sellerName));
+
+                // The till can change on a village restock. Measure the payment on this turn.
+                int paymentTurn = hero.Turn;
+                till = seller.Money;
+                hero.PayDebt(host.InventoryCollocutor);
+                CheckShieldBalance(hero, seller, purse - price, till + price, 0);
+                Assert.AreEqual(paymentTurn, hero.Turn);
+                Console.WriteLine("Smithy {0} repayment on turn {1}: purse {2}, till {3} to {4}",
+                    phase ? "wall" : "door", paymentTurn, hero.Money, till, seller.Money);
+                paidTill = seller.Money;
+                game.SaveGame(Slot);
+
+                host.HideInventory();
+                host.Messages.Clear();
+                QuestAcquisitionTests.Act(game, CreatureAction.caWait, 0);
+                Assert.IsNull(seller.Brain.FindGoalByKind(GoalKind.gk_DebtTake));
+                Assert.IsNull(host.InventoryCollocutor);
+                CollectionAssert.DoesNotContain(host.Messages, demand);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+            using (var game = HarnessBootstrap.Init(Root)) {
+                game.LoadGame(Slot);
+                CheckLoad();
+                var hero = game.Player;
+                var seller = (NWCreature)hero.CurrentField.FindBuilding(interior.X, interior.Y).Holder;
+                Assert.AreEqual(sellerName, seller.Name);
+                Assert.AreEqual(street, hero.Location);
+                CheckShieldBalance(hero, seller, purse - price, paidTill, 0);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        private static void CheckShieldBalance(Player hero, NWCreature seller, int purse, int till, int debt)
+        {
+            var shield = hero.FindItem("IronShield");
+            Assert.IsNotNull(shield);
+            Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "IronShield"));
+            Assert.IsTrue(shield.Identified);
+            Assert.AreSame(hero, shield.Owner);
+            Assert.AreEqual(purse, hero.Money);
+            Assert.AreEqual(till, seller.Money);
+            Assert.AreEqual(debt, hero.GetDebt(seller.Name));
         }
 
         [Test]

@@ -92,8 +92,9 @@ namespace NWR.Tests
         }
 
         public bool ShowNPCDialog(NWR.Creatures.NWCreature collocutor) { return false; }
-        public void ShowInventory(NWR.Creatures.NWCreature collocutor) { }
-        public void HideInventory() { }
+        public NWCreature InventoryCollocutor { get; private set; }
+        public void ShowInventory(NWCreature collocutor) { InventoryCollocutor = collocutor; }
+        public void HideInventory() { InventoryCollocutor = null; }
         public IInputAcceptProc PendingInput { get; private set; }
 
         public void ShowInput(string caption, IInputAcceptProc acceptProc)
