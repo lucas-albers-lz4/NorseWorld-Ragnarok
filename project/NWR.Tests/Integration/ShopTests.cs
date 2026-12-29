@@ -23,20 +23,20 @@ namespace NWR.Tests.Integration
         private const string OriginalScroll = "Scroll_Identification";
         private const string RewrittenScroll = "Scroll_Recall";
 
-        private static void StartSage(NWGameSpace game)
+        private static void StartSage(NWGameSpace game, int seed = 69)
         {
             // Fix the shop and starting position. Generating a world reseeds the
             // engine and can put another Recall scroll in the starting kit.
             SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
             game.LoadGame(Slot);
-            using (new SeededEngine(69)) game.SelectHero("Sage", "Scroll Trader");
+            using (new SeededEngine(seed)) game.SelectHero("Sage", "Scroll Trader");
             var hero = game.Player;
             Assert.AreEqual(1, hero.GetSkill(SkillID.Sk_Writing));
             Assert.AreEqual(0, hero.GetSkill(SkillID.Sk_Spellcasting));
             Assert.IsNotNull(hero.FindItem("Stylus"));
         }
 
-        private static void Rewrite(NWGameSpace game, Item item)
+        private static void Rewrite(NWGameSpace game, Item item, string result = RewrittenScroll)
         {
             var host = (TestHost)GlobalVars.nwrHost;
             game.DoPlayerAction(CreatureAction.caSkillUse, (int)SkillID.Sk_Writing);
@@ -46,7 +46,7 @@ namespace NWR.Tests.Integration
             Assert.IsTrue(request.Ext.IsRequire(EffectParams.ep_Item));
             Assert.IsTrue(request.Ext.IsRequire(EffectParams.ep_ScrollID));
             // Complete the two selections made by the inventory and skills windows.
-            request.Ext.SetParam(EffectParams.ep_ScrollID, game.FindDataEntry(RewrittenScroll).GUID);
+            request.Ext.SetParam(EffectParams.ep_ScrollID, game.FindDataEntry(result).GUID);
             host.AnswerItemTarget(item);
             game.ProcessGameStep();
         }
@@ -88,6 +88,100 @@ namespace NWR.Tests.Integration
         {
             LogAssert.RequireLogMarkers(HarnessBootstrap.LogPath, "playerLoad(): ok",
                 "terrainsLoad(): ok", "journalLoad(): ok");
+        }
+
+        // Select a real fire wand and Recharging together in the village fixture.
+        [Test]
+        public void PrepareForFume_ChargedStartingWandSparesScrollAndBowBudget()
+        {
+            const string fire = "Wand_Fire", recharge = "Scroll_Recharging";
+            using (new SeededEngine(69)) {
+                string snapshot;
+                using (var game = HarnessBootstrap.Init(Root)) {
+                    SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                    game.LoadGame(Slot);
+                    using (new SeededEngine(74)) game.SelectHero("Conjurer", "Fire Scout");
+                    var hero = game.Player;
+                    var scroll = hero.FindItem(recharge);
+                    Assert.IsNotNull(scroll);
+                    Assert.AreEqual(15, hero.FindItem(fire).Bonus);
+                    int armor = hero.ArmorClass;
+                    VillageShop.PrepareForFume(game);
+                    Assert.IsNull(hero.FindItem("LongBow"));
+                    Assert.IsNull(hero.FindItem("Arrow"));
+                    Assert.Greater(hero.ArmorClass, armor);
+                    Assert.AreSame(scroll, hero.FindItem(recharge));
+                    Assert.AreEqual(15, hero.FindItem(fire).Bonus);
+                    snapshot = PlayerSnapshot.Describe(hero);
+                    game.SaveGame(Slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = HarnessBootstrap.Init(Root)) {
+                    game.LoadGame(Slot);
+                    CheckLoad();
+                    Assert.AreEqual(snapshot, PlayerSnapshot.Describe(game.Player));
+                }
+            }
+        }
+
+        // BUILD-03. The Sage rewrites an existing scroll with the starting stylus.
+        // Stage Spellcasting for the rewrite menu, but no gear or charges.
+        [Test]
+        public void SageWriting_BlessingCostsAnotherScrollWithoutAddingAnExtraWish()
+        {
+            const string wandSign = "Wand_Wishing", ringSign = "Ring_Regeneration";
+            foreach (bool bless in new[] { false, true })
+            using (new SeededEngine(58)) {
+                int mana, packSize;
+                using (var game = HarnessBootstrap.Init(Root)) {
+                    StartSage(game, 54);
+                    var hero = game.Player;
+                    var wand = hero.FindItem(wandSign);
+                    Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, wandSign));
+                    Assert.AreEqual(1, wand.Bonus);
+                    var stylus = hero.FindItem("Stylus");
+                    mana = hero.MPCur;
+                    packSize = hero.Items.Count;
+                    Assert.AreEqual(25, EffectsData.dbEffects[(int)EffectID.eid_Recharging].LevReq);
+                    hero.SetSkill(SkillID.Sk_Spellcasting, 25);
+                    Assert.AreEqual(25, hero.GetSkill(SkillID.Sk_Spellcasting));
+                    QuestAcquisitionTests.Wish(hero, wand, "ring of regeneration", spendTurn: true);
+                    Assert.AreEqual(0, wand.Bonus);
+                    var recharge = hero.FindItem(OriginalScroll);
+                    Rewrite(game, recharge, "Scroll_Recharging");
+                    Assert.AreEqual("Scroll_Recharging", recharge.Entry.Sign);
+                    Assert.AreEqual(ItemState.is_Normal, recharge.State);
+                    if (bless) {
+                        var other = hero.FindItem("Scroll_Blessing");
+                        Assert.IsNotNull(other);
+                        FieldPlay.UseScrollOn(game, other, EffectID.eid_Blessing, recharge);
+                        Assert.AreEqual(ItemState.is_Blessed, recharge.State);
+                    }
+                    FieldPlay.UseScrollOn(game, recharge, EffectID.eid_Recharging, wand);
+                    Assert.AreEqual(1, wand.Bonus);
+                    Assert.AreSame(stylus, hero.FindItem("Stylus"));
+                    Assert.AreEqual(bless ? 4 : 3, hero.Turn);
+                    game.SaveGame(Slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = HarnessBootstrap.Init(Root)) {
+                    game.LoadGame(Slot);
+                    CheckLoad();
+                    var hero = game.Player;
+                    var wand = hero.FindItem(wandSign);
+                    Assert.AreEqual(1, wand.Bonus);
+                    Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, ringSign));
+                    QuestAcquisitionTests.Wish(hero, wand, "ring of regeneration", spendTurn: true);
+                    Assert.AreEqual(2, QuestAcquisitionTests.CountItems(hero, ringSign));
+                    Assert.AreEqual(0, hero.FindItem(wandSign).Bonus);
+                    Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Stylus"));
+                    Assert.AreEqual(packSize + (bless ? 0 : 1), hero.Items.Count);
+                    Assert.AreEqual(bless ? 5 : 4, hero.Turn);
+                    Assert.AreEqual(mana, hero.MPCur);
+                    Assert.AreEqual(1000, hero.Money);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
         }
 
         // Ragnarok Strategy Guide, printed p. 50, describes rewriting a scroll with a stylus.

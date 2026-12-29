@@ -126,27 +126,29 @@ namespace NWR.Tests.Integration
             return fume != null && game.Player.ToHit <= 2 * fume.ArmorClass;
         }
 
-        private static bool CanRechargeFire(Player hero)
+        private static bool CanUseFire(Player hero)
         {
             var wand = hero.FindItem("Wand_Fire");
+            if (hero.FindItem("LongBow") != null || wand == null) return false;
+            if (wand.Bonus > 0) return true;
             var scroll = hero.FindItem("Scroll_Recharging");
-            return hero.FindItem("LongBow") == null && wand != null && wand.Bonus == 0 &&
-                scroll != null && scroll.State == ItemState.is_Normal;
+            return wand.Bonus == 0 && scroll != null && scroll.State == ItemState.is_Normal;
         }
 
         public static void PrepareForFume(NWGameSpace game)
         {
             var hero = game.Player;
-            if (CanRechargeFire(hero)) {
+            if (CanUseFire(hero)) {
                 // The wand needs no free hand. Spend any remaining shield budget on defense.
                 if (hero.Money >= 300) BuyArmor(game, false, optional: true);
                 var ring = hero.FindItem("Ring_Agility");
                 if (ring != null && !ring.InUse && hero.CanBeUsed(ring)) Equip(game, ring, true);
-                var scroll = hero.FindItem("Scroll_Recharging");
                 var wand = hero.FindItem("Wand_Fire");
-                FieldPlay.UseScrollOn(game, scroll, EffectID.eid_Recharging, wand);
+                if (wand.Bonus == 0) {
+                    FieldPlay.UseScrollOn(game, hero.FindItem("Scroll_Recharging"), EffectID.eid_Recharging, wand);
+                }
                 Assert.Greater(wand.Bonus, 0);
-                Console.WriteLine("Recharged starting fire wand to {0} on turn {1}, armor {2}",
+                Console.WriteLine("Starting fire wand ready with {0} charges on turn {1}, armor {2}",
                     wand.Bonus, hero.Turn, hero.ArmorClass);
                 return;
             }
@@ -190,7 +192,7 @@ namespace NWR.Tests.Integration
         {
             var hero = game.Player;
             var scroll = hero.FindItem("Scroll_Enchantment");
-            if (CanRechargeFire(hero)) needBow = false;
+            if (CanUseFire(hero)) needBow = false;
             int reserve = 0;
             if (needBow && hero.FindItem("LongBow") == null) reserve += BowBudget;
             if (needBow && hero.FindItem("Arrow") == null) reserve += ArrowBudget;
