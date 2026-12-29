@@ -166,10 +166,14 @@ namespace NWR.Tests.Effects
             var features = caster.CurrentField.Features;
             int before = features.Count;
             var path = new List<ExtPoint>();
+            var frames = new List<int>();
             host.OnRepaint = () => {
                 if (features.Count > before) {
                     var ray = features[before] as MapObject;
-                    if (ray != null) path.Add(new ExtPoint(ray.PosX, ray.PosY));
+                    if (ray == null) return;
+                    path.Add(new ExtPoint(ray.PosX, ray.PosY));
+                    if (ray.AnimKind == AnimationKind.Direction)
+                        frames.Add(ray.ImageIndex - ray.ImagesOrigin + 1);
                 }
             };
             try {
@@ -180,6 +184,9 @@ namespace NWR.Tests.Effects
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             Assert.AreEqual(before, features.Count, "temporary ray left on field");
             CollectionAssert.AreEqual(expected, path, caster.Entry.Sign);
+            // The staged lane runs east, including shots at the adjacent rat.
+            foreach (int frame in frames) Assert.AreEqual(Directions.DtEast, frame, caster.Entry.Sign);
+            if (caster.Entry.Sign == "Wyvern") Assert.AreEqual(expected.Length, frames.Count);
         }
 
         private static void Breathe(NWCreature dragon, SkillID skill, NWCreature target, params ExtPoint[] path)

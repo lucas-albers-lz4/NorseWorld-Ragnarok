@@ -78,15 +78,18 @@ namespace NWR.Effects.Rays
                 int dir = Directions.GetDirByCoords(x, y, x2, y2);
                 x += Directions.Data[dir].DX;
                 y += Directions.Data[dir].DY;
+                // An adjacent target is now the first tile. Recomputing from
+                // that tile to itself selects DtPlace, outside the eight frames.
+                Dir = x == x2 && y == y2 ? dir : Directions.GetDirByCoords(x, y, x2, y2);
             } else {
                 int dir = (int)ext.GetParam(EffectParams.ep_Direction);
                 x = creature.PosX + Directions.Data[dir].DX;
                 y = creature.PosY + Directions.Data[dir].DY;
                 x2 = x + Directions.Data[dir].DX * i;
                 y2 = y + Directions.Data[dir].DY * i;
+                Dir = Directions.GetDirByCoords(x, y, x2, y2);
             }
             Creature = creature;
-            Dir = Directions.GetDirByCoords(x, y, x2, y2);
             EffID = effectID;
 
             Field = Creature.CurrentField;
