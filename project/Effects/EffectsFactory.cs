@@ -3562,7 +3562,7 @@ namespace NWR.Effects
             }
         }
 
-        private static void LoadShip(Player player)
+        internal static void LoadShip(Player player)
         {
             try {
                 Item ship = player.FindItem("Skidbladnir");
@@ -3619,13 +3619,11 @@ namespace NWR.Effects
                 if (((Player)creature).Sail) {
                     // Loading twice would add the same passengers again.
                     GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_NoHappens));
-                } else if (tile.BackBase != PlaceID.pid_Water) {
+                } else if (tile == null || tile.BackBase != PlaceID.pid_Water) {
                     AuxUtils.ExStub("todo: check message");
                     GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_NeedLaunchOntoWater));
                 } else {
-                    LoadShip((Player)creature);
-                    creature.AddEffect(EffectID.eid_Sail, ItemState.is_Normal, EffectAction.ea_Persistent, false, "");
-                    creature.MoveTo(nx, ny);
+                    ((Player)creature).LaunchShip(nx, ny);
                 }
             }
         }

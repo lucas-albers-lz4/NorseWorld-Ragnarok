@@ -44,6 +44,7 @@ namespace NWR.Game
         private readonly Memory fMemory;
 
         private short fSatiety;
+        private bool fLaunchingShip;
 
         public Craft Craft
         {
@@ -88,7 +89,7 @@ namespace NWR.Game
                 if (GlobalVars.Debug_Fly) {
                     result.Include(Movements.mkFly);
                 }
-                if (GlobalVars.Debug_Swim) {
+                if (GlobalVars.Debug_Swim || fLaunchingShip) {
                     result.Include(Movements.mkSwim);
                 }
     
@@ -589,6 +590,18 @@ namespace NWR.Game
             fMemory.Add(sign, knw);
         }
 
+        // Allow the water step, but keep everyone ashore if MoveTo is blocked
+        // by terrain, a creature, a trap or the player's carrying limit.
+        internal void LaunchShip(int x, int y)
+        {
+            fLaunchingShip = true;
+            try {
+                MoveTo(x, y);
+            } finally {
+                fLaunchingShip = false;
+            }
+        }
+
         public override void MoveTo(int newX, int newY)
         {
             if (Effects.FindEffectByID(EffectID.eid_LegsMissing) != null && !HasMovement(Movements.mkFly)) {
@@ -1014,6 +1027,13 @@ namespace NWR.Game
                 NWField field = Space.GetField(layerID, fX, fY);
                 if (field == null) {
                     throw new Exception("Field not found: " + layerID + " " + fX + "," + fY);
+                }
+                // MoveTo has accepted the step. Board before changing fields so a
+                // gate landing on dry ground can disembark the party normally.
+                if (fLaunchingShip && controlled && !obligatory) {
+                    fLaunchingShip = false;
+                    EffectsFactory.LoadShip(this);
+                    AddEffect(EffectID.eid_Sail, ItemState.is_Normal, EffectAction.ea_Persistent, false, "");
                 }
                 bool withoutParty = (field.LandID == GlobalVars.Land_Crossroads) || Sail;
 

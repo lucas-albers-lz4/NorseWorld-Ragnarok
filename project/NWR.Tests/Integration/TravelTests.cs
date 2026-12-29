@@ -84,6 +84,57 @@ namespace NWR.Tests.Integration
             return guard;
         }
 
+        private static void BlockLaunch(bool enemy)
+        {
+            using (new SeededEngine(98)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                using (var game = Load()) {
+                    var player = game.Player;
+                    var field = player.CurrentField;
+                    var guard = (NWCreature)field.FindCreature(34, 11);
+                    player.RecruitMercenary(guard, guard, false);
+                    var ship = TestWorld.SpawnItem(player, "Skidbladnir", 1, true);
+                    Assert.IsNull(field.FindCreature(32, 11));
+                    if (enemy) {
+                        var rat = game.AddCreatureEx(player.LayerID, player.Field.X, player.Field.Y,
+                            32, 11, game.FindDataEntry("Rat").GUID);
+                        Assert.AreSame(rat, field.FindCreature(32, 11));
+                        Assert.IsTrue(player.IsEnemy(rat));
+                    }
+                    var water = field.GetTile(32, 11);
+                    water.Background = PlaceID.pid_Water;
+                    water.Foreground = (ushort)(enemy ? PlaceID.pid_Undefined : PlaceID.pid_Tree);
+                    int speed = player.Speed;
+                    game.DoPlayerAction(CreatureAction.caItemUse, ship.UID);
+                    ((TestHost)GlobalVars.nwrHost).AnswerDirection(Directions.DtWest);
+                    Assert.AreSame(player, field.FindCreature(33, 11));
+                    Assert.IsFalse(player.Sail, "Boarded on dry land");
+                    Assert.AreEqual(speed, player.Speed);
+                    Assert.AreSame(guard, CheckGuard(player, false));
+                    Assert.AreSame(guard, field.FindCreature(34, 11));
+                    game.ProcessGameStep();
+                    Assert.AreSame(guard, CheckGuard(player, false));
+                    game.SaveGame(Slot);
+                }
+                using (var game = Load()) {
+                    CheckGuard(game.Player, false);
+                }
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
+        public void Sailing_TreeOnWaterBlocksBoarding()
+        {
+            BlockLaunch(enemy: false);
+        }
+
+        [Test]
+        public void Sailing_HostileOnWaterBlocksBoarding()
+        {
+            BlockLaunch(enemy: true);
+        }
+
         [Test]
         public void Sailing_UsingShipAgainDoesNotDuplicateTheGuard()
         {
