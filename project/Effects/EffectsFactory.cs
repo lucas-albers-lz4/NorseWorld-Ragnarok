@@ -156,7 +156,6 @@ namespace NWR.Effects
         public static void e_Animation(EffectID effectID, NWCreature creature, object source, ItemState state, InvokeMode invokeMode, EffectExt ext)
         {
             AuxUtils.ExStub("You play god. (неудачная попытка)");
-            AuxUtils.ExStub("rs_YourPowerFails (непонятно)");
 
             if (invokeMode == InvokeMode.im_Use) {
                 creature.SetSkill(SkillID.Sk_Animation, 100);
@@ -166,6 +165,7 @@ namespace NWR.Effects
                 GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_LifeForceFlows));
                 if (item.CLSID == GlobalVars.iid_DeadBody || item.CLSID == GlobalVars.iid_Mummy) {
                     NWCreature cr = AnimateDeadBody(creature, item);
+                    if (cr == null) return;
                     cr.Alignment = creature.Alignment;
                     string dummy = cr.GetDeclinableName(Number.nSingle, Case.cAccusative);
                     GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_YouveAnimated) + dummy + ".");
@@ -1913,6 +1913,7 @@ namespace NWR.Effects
                 GlobalVars.nwrHost.ShowText(GlobalVars.nwrHost, BaseLocale.GetStr(RS.rs_ThisNotDeadbody));
             } else {
                 NWCreature mon = AnimateDeadBody(creature, aExtItem);
+                if (mon == null) return;
                 string cs = mon.GetDeclinableName(Number.nSingle, Case.cGenitive);
                 GlobalVars.nwrHost.ShowText(GlobalVars.nwrHost, BaseLocale.Format(RS.rs_GolemCreated, new object[]{ cs }));
                 GlobalVars.nwrHost.ShowText(GlobalVars.nwrHost, BaseLocale.GetStr(RS.rs_GolemUncontrolled));
@@ -4778,7 +4779,11 @@ namespace NWR.Effects
         private static NWCreature AnimateDeadBody(NWCreature creature, Item extItem)
         {
             NWField fld = creature.CurrentField;
-            return GlobalVars.nwrGame.RespawnDeadBody(fld, creature.Location, extItem);
+            NWCreature revived = GlobalVars.nwrGame.RespawnDeadBody(fld, creature.Location, extItem);
+            if (revived == null) {
+                GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_YourPowerFails));
+            }
+            return revived;
         }
 
         public static void Deanimate(NWField field, NWCreature monster, BaseTile tile, int tileID)

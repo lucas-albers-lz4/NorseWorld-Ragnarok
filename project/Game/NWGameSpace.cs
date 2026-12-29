@@ -2250,15 +2250,21 @@ namespace NWR.Game
         {
             NWCreature cr = (NWCreature)deadBody.Contents[0];
 
-            ExtPoint rpt;
-            if (field.FindCreature(pos.X, pos.Y) == null) {
-                rpt = pos;
-            } else {
-                rpt = field.GetNearestPlace(pos.X, pos.Y, 3, true, cr.Movements);
-                if (rpt.IsEmpty) {
-                    rpt = pos;
-                    Logger.Write("NWGameSpace.respawnDeadBody(): empty point");
+            if (!field.IsValid(pos.X, pos.Y)) return null;
+            if (field.FindCreature(pos.X, pos.Y) != null) {
+                // GetNearestPlace can reach neighboring fields through GetTile
+                // and uses the valid corner (0,0) as its failure sentinel.
+                var places = new List<ExtPoint>();
+                var movements = cr.Movements;
+                for (int x = pos.X - 3; x <= pos.X + 3; x++) {
+                    for (int y = pos.Y - 3; y <= pos.Y + 3; y++) {
+                        if (field.IsValid(x, y) && field.IsValidMove(x, y, movements) && field.FindCreature(x, y) == null) {
+                            places.Add(new ExtPoint(x, y));
+                        }
+                    }
                 }
+                if (places.Count == 0) return null;
+                pos = places[RandomHelper.GetRandom(places.Count)];
             }
 
             ItemsList iList = deadBody.ItemContainer;
@@ -2266,7 +2272,11 @@ namespace NWR.Game
             cr.HPCur = cr.HPMax_Renamed;
             cr.Turn = 0;
             cr.Owner = field;
-            cr.SetPos(rpt.X, rpt.Y);
+            // Death removed the creature from its list even on same-field
+            // revivals. State registers the tile using CurrentField.
+            cr.SetGlobalPos(field.Layer.EntryID, field.Coords.X, field.Coords.Y, true);
+            if (cr is SegmentedCreature segmented) segmented.ResetSegments(pos);
+            cr.SetPos(pos.X, pos.Y);
 
             if (cr.Entry.Flags.Contains(CreatureFlags.esUndead)) {
                 cr.State = CreatureState.Undead;
@@ -2274,7 +2284,6 @@ namespace NWR.Game
                 cr.State = CreatureState.Alive;
             }
 
-            cr.EnterField(field);
             iList.Remove(deadBody);
             return cr;
         }

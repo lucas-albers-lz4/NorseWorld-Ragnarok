@@ -84,6 +84,16 @@ namespace NWR.Creatures.Specials
             return result;
         }
 
+        // A revived snake has no trail yet. Stack the segments on the
+        // landing tile until movement gives them new positions.
+        internal virtual void ResetSegments(ExtPoint pos)
+        {
+            for (int i = 0; i < Size; i++) {
+                fSegments[i].X = pos.X;
+                fSegments[i].Y = pos.Y;
+            }
+        }
+
         public override void CheckTile(bool aHere)
         {
             NWField map = CurrentField;

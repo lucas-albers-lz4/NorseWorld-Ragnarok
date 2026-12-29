@@ -90,11 +90,17 @@ namespace NWR.Creatures.Specials
         public IvyCreeper(NWGameSpace space, object owner, int creatureID, bool total, bool setName)
             : base(space, owner, creatureID, total, setName)
         {
+            ResetSegments(new ExtPoint(-1, -1));
+        }
+
+        internal override void ResetSegments(ExtPoint pos)
+        {
+            fSegments.Clear();
             IvyBranchRec rec = dbIvyBranches[0];
 
             IvySegment seg = (IvySegment)Add();
-            seg.X = -1;
-            seg.Y = -1;
+            seg.X = pos.X;
+            seg.Y = pos.Y;
             seg.Id = 0;
             seg.EntryDir = Directions.DtNone;
             seg.AvailableEntries = new Directions(rec.Entries);
