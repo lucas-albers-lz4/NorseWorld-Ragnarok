@@ -5025,14 +5025,14 @@ namespace NWR.Effects
 
         private static void WishAcceptProc(string input)
         {
-            string name;
-            string count;
-            if (ConvertHelper.IsValidInt(AuxUtils.GetToken(input, " ", 1))) {
-                count = AuxUtils.GetToken(input, " ", 1);
-                name = AuxUtils.GetToken(input, " ", 2);
-            } else {
-                count = "1";
-                name = input;
+            string name = (input ?? "").Trim();
+            ushort count = 1;
+            int space = name.IndexOf(' ');
+            string first = space < 0 ? name : name.Substring(0, space);
+            if (ConvertHelper.IsValidInt(first)) {
+                // Keep the full name. A partial match can grant the wrong item.
+                name = space < 0 ? "" : name.Substring(space + 1).TrimStart();
+                if (!ushort.TryParse(first, out count) || count == 0) name = "";
             }
 
             AuxUtils.ExStub("todo: You receive nothing.");
@@ -5042,7 +5042,7 @@ namespace NWR.Effects
             AuxUtils.ExStub("todo: You have wished for too %s.");
             AuxUtils.ExStub("todo: Your pack is full.");
 
-            int id = FindWishItem(name);
+            int id = name.Length == 0 ? -1 : FindWishItem(name);
             ItemEntry cEntry = (ItemEntry)GlobalVars.nwrDB.GetEntry(id);
             if (id > -1) {
                 Player player = GlobalVars.nwrGame.Player;
@@ -5054,8 +5054,8 @@ namespace NWR.Effects
                     Item.GenItem(player, cEntry.GUID, 1, false);
                     res = true;
                 } else {
-                    if (!cEntry.Unique) {
-                        Item.GenItem(player, id, Convert.ToInt32(count), true);
+                    if (!cEntry.Unique && (count == 1 || cEntry.Countable)) {
+                        Item.GenItem(player, id, count, true);
                         res = true;
                     }
                 }

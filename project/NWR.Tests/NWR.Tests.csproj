@@ -35,6 +35,7 @@
     <Compile Include="AssemblyInfo.cs" />
     <Compile Include="TestBootstrap.cs" />
     <Compile Include="TestProgram.cs" />
+    <Compile Include="Guide\GuideWishTests.cs" />
     <Compile Include="ScenarioRunner.cs" />
     <Compile Include="Integration\HarnessBootstrap.cs" />
     <Compile Include="Integration\LogAssert.cs" />
