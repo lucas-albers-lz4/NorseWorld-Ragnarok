@@ -225,6 +225,25 @@ namespace NWR.Universe
             return StaticData.dbPlaces[pd].Moves;
         }
 
+        private bool BuildCaveDungeon()
+        {
+            // ZRLib checks the whole dungeon's coverage. An individual field
+            // can still be solid rock, with nowhere to place loot or actors.
+            for (int attempt = 0; attempt < 8; attempt++) {
+                Features.Clear();
+                UniverseBuilder.Build_Dungeon(this, AreaRect);
+                bool ready = true;
+                foreach (NWField field in fFields) {
+                    if (!UniverseBuilder.HasItemGround(field)) {
+                        ready = false;
+                        break;
+                    }
+                }
+                if (ready) return true;
+            }
+            return false;
+        }
+
         public void InitLayer()
         {
             LayerEntry layer_entry = (LayerEntry)GlobalVars.nwrDB.GetEntry(EntryID);
@@ -238,8 +257,9 @@ namespace NWR.Universe
                     }
                 }
 
+                bool incomplete = false;
                 if (EntryID == GlobalVars.Layer_Svartalfheim1 || EntryID == GlobalVars.Layer_Svartalfheim2) {
-                    UniverseBuilder.Build_Dungeon(this, AreaRect);
+                    incomplete = !BuildCaveDungeon();
                 } else {
                     if (EntryID == GlobalVars.Layer_Svartalfheim3) {
                         ExtRect area = ExtRect.Create(0, 0, StaticData.FieldWidth - 1, StaticData.FieldHeight * 3 - 1);
@@ -255,7 +275,13 @@ namespace NWR.Universe
 
                 for (int y = 0; y < fH; y++) {
                     for (int x = 0; x < fW; x++) {
-                        fFields[y, x].InitField();
+                        var field = fFields[y, x];
+                        if (incomplete && !UniverseBuilder.HasItemGround(field)) {
+                            // Even after exhausting retries, populate the other fields.
+                            Logger.Write("No cave ground in " + entry_sign + " " + field.Coords);
+                        } else {
+                            field.InitField();
+                        }
                         GlobalVars.nwrHost.ProgressStep();
                     }
                 }

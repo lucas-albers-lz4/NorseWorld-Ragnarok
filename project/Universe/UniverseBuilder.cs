@@ -1056,6 +1056,22 @@ namespace NWR.Universe
             }
         }
 
+        private static bool IsItemGround(NWField field, int x, int y)
+        {
+            return !field.IsBarrier(x, y) &&
+                StaticData.dbPlaces[field.GetTile(x, y).BackBase].Signs.Contains(PlaceFlags.psIsGround);
+        }
+
+        internal static bool HasItemGround(NWField field)
+        {
+            for (int y = 0; y < field.Height; y++) {
+                for (int x = 0; x < field.Width; x++) {
+                    if (IsItemGround(field, x, y)) return true;
+                }
+            }
+            return false;
+        }
+
         public static void Gen_Items(NWField field, int itemsCount)
         {
             try {
@@ -1074,15 +1090,15 @@ namespace NWR.Universe
                     }
                 }
 
+                // Multiple drops can share a tile. Check once before sampling
+                // so an entirely solid field cannot trap the generator here.
+                if (!HasItemGround(field)) return;
                 for (int i = 1; i <= itemsCount; i++) {
                     while (true) {
                         int x = RandomHelper.GetBoundedRnd(0, field.Width - 1);
                         int y = RandomHelper.GetBoundedRnd(0, field.Height - 1);
 
-                        NWTile tile = (NWTile)field.GetTile(x, y);
-                        int bg = tile.BackBase;
-
-                        if (!field.IsBarrier(x, y) && (StaticData.dbPlaces[bg].Signs.Contains(PlaceFlags.psIsGround))) {
+                        if (IsItemGround(field, x, y)) {
                             ItemEntry eItem = null;
 
                             if (armory) {

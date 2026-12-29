@@ -14,6 +14,38 @@ namespace NWR.Tests.Integration
     public class CaveGenerationTests
     {
         [Test]
+        public void DeepCaves_SolidFieldDoesNotHangLootOrLeaveAnEmptyDungeon()
+        {
+            using (var game = HarnessBootstrap.Init(AppDomain.CurrentDomain.BaseDirectory)) {
+                var layer = game.GetLayerByID(GlobalVars.Layer_Svartalfheim2);
+                // With the pinned generator, field (2,0) is solid on the first roll.
+                using (new SeededEngine(555)) UniverseBuilder.Build_Dungeon(layer, layer.AreaRect);
+                int room = layer.Features[0].UID;
+                Assert.AreSame(layer.Features[0], game.FindEntity(room));
+                var solid = layer.GetField(2, 0);
+                for (int y = 0; y < solid.Height; y++)
+                    for (int x = 0; x < solid.Width; x++) Assert.IsTrue(solid.IsBarrier(x, y));
+                UniverseBuilder.Gen_Items(solid, 10);
+                Assert.AreEqual(0, solid.Items.Count);
+
+                using (new SeededEngine(555)) layer.InitLayer();
+                Assert.IsNull(game.FindEntity(room), "Discarded rooms must leave the entity registry");
+                for (int y = 0; y < layer.H; y++) {
+                    for (int x = 0; x < layer.W; x++) {
+                        var field = layer.GetField(x, y);
+                        Assert.That(field.Items.Count, Is.InRange(5, 15), field.Coords.ToString());
+                        for (int i = 0; i < field.Items.Count; i++) {
+                            var item = field.Items[i];
+                            Assert.IsFalse(field.IsBarrier(item.PosX, item.PosY));
+                            Assert.Greater(item.Count, 0);
+                        }
+                    }
+                }
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
         public void GeneratedLoot_HasQuantityAndAddsWeightAfterPickupAndReload()
         {
             const int slot = SaveLoadScenarios.TestSlot;
