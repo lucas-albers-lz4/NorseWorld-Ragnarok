@@ -27,7 +27,8 @@ namespace NWR.Tests.Integration.Scenarios
                     Assert.AreEqual(hero, player.Entry.Sign);
                     Assert.AreEqual(0, player.Turn);
                     switch (hero) {
-                        case "Woodsman": verify = ShootArrow(game); break;
+                        case "Viking":
+                        case "Woodsman": verify = Fight(game); break;
                         case "Blacksmith": verify = Forge(game); break;
                         case "Sage": verify = IdentifyItem(player); break;
                         case "Alchemist": verify = DrinkSpeedPotion(game); break;
@@ -115,28 +116,60 @@ namespace NWR.Tests.Integration.Scenarios
             return verify;
         }
 
-        private static Action<NWGameSpace> ShootArrow(NWGameSpace game)
+        private static Action<NWGameSpace> Fight(NWGameSpace game)
         {
-            var player = game.Player;
-            var arrows = player.FindItem("Arrow");
-            Assert.IsNotNull(arrows);
-            Assert.IsTrue(arrows.InUse);
-            Assert.AreSame(player.PrimaryWeapon, player.FindItem("LongBow"));
-            int count = arrows.Count;
-            Assert.Greater(count, 1);
-            game.DoPlayerAction(CreatureAction.caAttackShoot, Directions.DtEast);
+            var hero = game.Player;
+            bool ranged = hero.Entry.Sign == "Woodsman";
+            string weapon = ranged ? "LongBow" : "Mace";
+            Assert.AreEqual(weapon, hero.PrimaryWeapon.Entry.Sign);
+            int arrows = ranged ? hero.FindItem("Arrow").Count : 0;
+            var field = hero.CurrentField;
+            // Prefer a two-tile shot. In a crowded village the bow also works up close.
+            int dir = Directions.DtNone, x = 0, y = 0;
+            for (int distance = ranged ? 2 : 1; distance > 0 && dir == Directions.DtNone; distance--) {
+                for (int d = Directions.DtFlatFirst; d <= Directions.DtFlatLast; d++) {
+                    int dx = Directions.Data[d].DX, dy = Directions.Data[d].DY;
+                    x = hero.PosX + dx;
+                    y = hero.PosY + dy;
+                    if (!field.IsValid(x, y) || field.IsBarrier(x, y) || field.FindCreature(x, y) != null) continue;
+                    x = hero.PosX + distance * dx;
+                    y = hero.PosY + distance * dy;
+                    if (!field.IsValid(x, y) || field.IsBarrier(x, y) || field.IsTrap(x, y) || !hero.CanMove(field, x, y) ||
+                        field.FindCreature(x, y) != null) continue;
+                    dir = d;
+                    break;
+                }
+            }
+            Assert.AreNotEqual(Directions.DtNone, dir, "no clear attack lane");
+            NWCreature rat = game.AddCreatureEx(hero.LayerID, hero.Field.X, hero.Field.Y,
+                x, y, game.FindDataEntry("Rat").GUID);
+            Assert.IsNotNull(rat);
+            Assert.AreSame(rat, field.FindCreature(x, y));
+            Assert.IsTrue(rat.IsEnemy(hero));
+            int before = hero.Experience;
+            // Seed only the strike, independent of village generation and rat placement.
+            using (new SeededEngine(52)) {
+                game.DoPlayerAction(ranged ? CreatureAction.caAttackShoot : CreatureAction.caAttackMelee, dir);
+            }
+            Assert.AreEqual(CreatureState.Dead, rat.State);
+            Assert.AreSame(hero, rat.LastAttacker);
+            Assert.Greater(hero.Experience, before);
+            int xp = hero.Experience;
             game.ProcessGameStep();
-            Assert.AreEqual(1, player.Turn);
-            Assert.AreEqual(count - 1, arrows.Count);
-            Assert.IsTrue(arrows.InUse);
-            Assert.AreSame(arrows, player.FindItem("Arrow"));
-            return loaded => {
-                var remaining = loaded.Player.FindItem("Arrow");
-                Assert.AreEqual(count - 1, remaining.Count);
-                Assert.IsTrue(remaining.InUse);
-                Assert.AreSame(loaded.Player.FindItem("LongBow"), loaded.Player.PrimaryWeapon);
-                Console.WriteLine("OK  Woodsman fired one arrow, {0} still equipped", remaining.Count);
+            Action<NWGameSpace> verify = loaded => {
+                var p = loaded.Player;
+                Assert.AreEqual(1, p.Turn);
+                Assert.AreEqual(xp, p.Experience);
+                Assert.AreEqual(CreatureState.Alive, p.State);
+                Assert.AreEqual(weapon, p.PrimaryWeapon.Entry.Sign);
+                if (ranged) {
+                    Assert.AreEqual(arrows - 1, p.FindItem("Arrow").Count);
+                    Assert.IsTrue(p.FindItem("Arrow").InUse);
+                }
             };
+            verify(game);
+            Console.WriteLine("OK  {0} killed a hostile rat with {1}, earned {2} XP", hero.Entry.Sign, weapon, xp - before);
+            return verify;
         }
 
         private static Action<NWGameSpace> IdentifyItem(Player player)
