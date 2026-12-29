@@ -22,6 +22,73 @@ namespace NWR.Tests.Integration
         private static readonly string Root = AppDomain.CurrentDomain.BaseDirectory;
 
         [Test]
+        public void OccupiedFortressStairs_KeepBothOccupantsVisibleAfterReload()
+        {
+            using (new SeededEngine(58)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                int x, y;
+                BSLib.ExtPoint position;
+                using (var game = Load()) {
+                    var player = game.Player;
+                    player.TransferTo(GlobalVars.Layer_Asgard, 0, 0, 40, 11, StaticData.MapArea, true, false);
+                    var stairs = player.CurrentField.FindGate(40, 11);
+                    Assert.AreEqual(GlobalVars.Layer_GodsFortress, stairs.TargetLayer);
+                    var fortress = game.GetField(stairs.TargetLayer, 0, 0);
+                    x = stairs.TargetPos.X;
+                    y = stairs.TargetPos.Y;
+                    Assert.IsNull(fortress.FindCreature(x, y));
+                    var rat = game.AddCreatureEx(stairs.TargetLayer, 0, 0, x, y, game.FindDataEntry("Rat").GUID);
+                    Assert.AreSame(rat, fortress.FindCreature(x, y));
+
+                    var origin = player.CurrentField;
+                    var tiles = new ushort[3, 3];
+                    for (int dx = -1; dx <= 1; dx++)
+                    for (int dy = -1; dy <= 1; dy++) {
+                        if (dx == 0 && dy == 0) continue;
+                        var tile = fortress.GetTile(x + dx, y + dy);
+                        tiles[dx + 1, dy + 1] = tile.Foreground;
+                        tile.Foreground = PlaceID.pid_Tree;
+                    }
+                    int turn = player.Turn;
+                    game.DoPlayerAction(CreatureAction.caMove, Directions.DtZenith);
+                    game.ProcessGameStep();
+                    Assert.AreEqual(turn + 1, player.Turn);
+                    Assert.AreSame(origin, player.CurrentField);
+                    Assert.AreSame(player, origin.FindCreature(40, 11));
+                    Assert.AreSame(rat, fortress.FindCreature(x, y));
+
+                    for (int dx = -1; dx <= 1; dx++)
+                    for (int dy = -1; dy <= 1; dy++) {
+                        if (dx != 0 || dy != 0) fortress.GetTile(x + dx, y + dy).Foreground = tiles[dx + 1, dy + 1];
+                    }
+                    game.DoPlayerAction(CreatureAction.caMove, Directions.DtZenith);
+                    Assert.AreSame(fortress, player.CurrentField);
+                    Assert.IsTrue(player.CanMove(fortress, player.PosX, player.PosY));
+                    Assert.AreEqual(1, Math.Max(Math.Abs(player.PosX - x), Math.Abs(player.PosY - y)));
+                    Assert.AreSame(rat, fortress.FindCreature(x, y), "Stair arrival displaced the rat");
+                    Assert.AreSame(player, player.CurrentField.FindCreature(player.PosX, player.PosY));
+                    game.ProcessGameStep();
+                    Assert.AreEqual(turn + 2, player.Turn);
+                    Assert.AreEqual(CreatureState.Alive, rat.State);
+                    x = rat.PosX;
+                    y = rat.PosY;
+                    position = player.Location;
+                    Assert.AreSame(rat, fortress.FindCreature(x, y));
+                    game.SaveGame(Slot);
+                }
+                using (var game = Load()) {
+                    var fortress = game.GetField(GlobalVars.Layer_GodsFortress, 0, 0);
+                    Assert.AreEqual("Rat", ((NWCreature)fortress.FindCreature(x, y)).Entry.Sign);
+                    var player = game.Player;
+                    Assert.AreSame(fortress, player.CurrentField);
+                    Assert.AreEqual(position, player.Location);
+                    Assert.AreSame(player, fortress.FindCreature(player.PosX, player.PosY));
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
+        [Test]
         public void Bifrost_CollapsesOnlyAfterEnteringValhalla()
         {
             using (new SeededEngine(58)) {

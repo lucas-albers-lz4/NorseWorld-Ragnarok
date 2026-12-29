@@ -3514,10 +3514,22 @@ namespace NWR.Creatures
                     Space.ShowText(this, BaseLocale.GetStr(RS.rs_ThisPassageGoesNowhere));
                     return;
                 }
-                TransferTo(GlobalVars.Layer_Midgard, 5, 2, entrance.PosX, entrance.PosY, StaticData.MapArea, true, true);
+                UseGateExit(Space.GetField(GlobalVars.Layer_Midgard, 5, 2), entrance.PosX, entrance.PosY, true);
             } else {
                 MoveToGate(true);
             }
+        }
+
+        private void UseGateExit(NWField field, int x, int y, bool up)
+        {
+            // TransferTo writes the occupant directly. Keep a blocked exit local
+            // to the stairs so it cannot send the player across the map.
+            if (field.IsValid(x, y) && field.FindCreature(x, y) != null &&
+                !FindLanding(field, new ExtRect(x - 1, y - 1, 3, 3), out x, out y)) {
+                Space.ShowText(this, BaseLocale.GetStr(up ? RS.rs_CannotGoUp : RS.rs_CannotGoDown));
+                return;
+            }
+            TransferTo(field.Layer.EntryID, field.Coords.X, field.Coords.Y, x, y, field.AreaRect, true, true);
         }
 
         private void MoveToGate(bool aUp)
@@ -3574,7 +3586,7 @@ namespace NWR.Creatures
                                 px = landing.X;
                                 py = landing.Y;
                             }
-                            TransferTo(newLayer, fx, fy, px, py, fld.AreaRect, true, true);
+                            UseGateExit(fld, px, py, aUp);
                         }
                     }
                 }
