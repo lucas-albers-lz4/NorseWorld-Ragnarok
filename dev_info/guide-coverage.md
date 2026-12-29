@@ -27,15 +27,15 @@ The source is Boyd and Vawter’s *Ragnarok Strategy Guide*. Use printed pages t
 
 ## Test groups
 
-Start with G01 unless a more urgent case fits the current route. G01–G24 correspond to the issue checklist. The last column points to related cases or tickets to inspect first. Those references may cover only the control. Add new groups as the chapter review uncovers them.
+Continue with G03 unless a more urgent case fits the current route. G01–G24 correspond to the issue checklist. The last column points to related cases or tickets to inspect first. Those references may cover only the control. Add new groups as the chapter review uncovers them.
 
 ### Progression and irreversible outcomes
 
 | ID | Pages | Comparison | Status | Starting points |
 |---|---|---|---|---|
-| G01 | 57, 59 | **Mixed Temple choices.** Release one captive and sacrifice two, then reverse the order. Compare with the two all-or-nothing routes. Track each captive, count obtainable spears and check the hand-in and journal after reload. | Planned | GOD-14, GOD-15 with controls GOD-04, GOD-05 |
-| G02 | 41, 57 | **Balder and Thokk.** Keep the soul ring on through a second kill versus taking it off. Check which soul survives and whether Hela can still accept the ring. | Planned | GOD-01 |
-| G03 | 43, 57–59 | **Quest items in a red bag.** Extend the existing packed hammer control to the horn, spear, arm, sword and occupied soul ring. Unpack each near its recipient and verify one transfer, including after a reload. | Planned | GOD-02, GOD-10, [hammer control](../project/NWR.Tests/Quests/QuestAcquisitionTests.cs) |
+| G01 | 57, 59 | **Mixed Temple choices.** Release one captive and sacrifice two, then reverse the order. Compare with the two all-or-nothing routes. Track each captive, count obtainable spears and check the hand-in and journal after reload. | Verified | [GOD-14 and GOD-15](strategy-guide-tests.md) with GOD-04 and GOD-05. The first release summons Vidur immediately. Both mixed routes deliver one spear to Odin. The [Java comparison](fixtures/ab/README.txt) covers decision order and drops. |
+| G02 | 41, 57 | **Balder and Thokk.** Keep the soul ring on through a second kill versus taking it off. Check which soul survives and whether Hela can still accept the ring. | Verified | [GOD-01 and GOD-16](strategy-guide-tests.md). Removing the ring before killing the rat frees Balder. Removing it afterward preserves the rat soul and Hela refuses. Both states survive reload. |
+| G03 | 43, 57–59 | **Quest items in a red bag.** Extend the existing packed hammer control to the horn, spear, arm, sword and occupied soul ring. Unpack each near its recipient and verify one transfer, including after a reload. | Planned | GOD-02, GOD-10, GOD-18, [hammer control](../project/NWR.Tests/Quests/QuestAcquisitionTests.cs) |
 | G04 | 58 | **Tyr’s arm.** Walk into Nidavellir from the previous field. Compare revealing the staircase with Cartography and finding it without the scroll. Track the guards, anvil exchange and return. | Planned | GOD-06 |
 | G05 | 54–59 | **Final battle timing.** Vary the order of sounding Gjall, entering Vigrid and offering items. Measure the actual onset of fighting, including while away and under Time Stop. Check one terminal result. Treat the guide’s approximate timing as a hypothesis. | Planned | GOD-09, GOD-10 |
 | G06 | 43, 64 | **Destroyed stairs.** Remove a stair in an isolated save. Compare escape up and down using a pick, tunneling, levitation or rope. Check the return link, party and inventory after crossing. | Planned | TRAP-03 |
@@ -61,7 +61,7 @@ Start with G01 unless a more urgent case fits the current route. G01–G24 corre
 |---|---|---|---|---|
 | G17 | 2–3, 34–39 | **Ray defenses.** Send identical rays at normal, resistant, reflecting and absorbing targets. Check the caster, target, next creature, blocking terrain and charge consumption. Start with a Death ray bounce. | Planned | WAND-01, FOE-03 |
 | G18 | 34–35, 47 | **Cancellation.** Compare self and enemy targets. Track innate powers, silver mantle bonuses and special attacks after removal and reload. | Planned | — |
-| G19 | 33, 47–48 | **Spell outcomes.** Test Infravision through darkness, Reflect across consecutive rays, Entomb against blocked tiles and Draw Life with weapon or glove controls. Check the actual effect separately from MP spending. | Decision needed | SPELL-04, [#91](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/91) |
+| G19 | 33, 47–48 | **Spell outcomes.** Test Infravision through darkness, Reflect across consecutive rays, Entomb against blocked tiles and Draw Life with weapon or glove controls. Check the actual effect separately from MP spending. | Decision needed | SPELL-04 to SPELL-06, [#91](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/91) |
 | G20 | 27–29 | **Extinction.** Choose an ordinary species, a protected one and the hero’s own species in throwaway worlds. Check existing creatures and later generation after reload. | Planned | — |
 | G21 | 31, 58 | **Cartography.** Compare normal, blessed and cursed scrolls. Check known terrain and trap visibility independently across field transitions. | Planned | SKILL-04 |
 | G22 | 34, 47–48 | **Borrowed abilities.** Compare a learned skill with one supplied by a creature form. Restore the hero and test each source independently. | Verified | [SKILL-05 and FORM-03](guide-cases.md). Crush damaged a rat after reload. Restoration removed Crush. Learned Diagnosis still reported HP. Each skill cost one turn and no MP. |
@@ -80,7 +80,7 @@ The initial inventory covers named lists. Review prose, numerical tables, footno
 | 42–45 | Check tools, ownership, crafted figures, containers, quest exceptions and breakage. | G03, G06, G12, G14–G16 | Unreviewed |
 | 46–52 | Compare profession progression, innate vs learned powers, ability sources, training, XP and shop tactics. | G14, G19, G22, CLASS-02, CLASS-03, BUILD-04 | Unreviewed |
 | 53–56 | Test travel restrictions, demons, bridge collapse, protections and return routes. | LAND-02 to LAND-08, LAND-13 | Unreviewed |
-| 57–59 | Trace all six deliveries from acquisition to hand-in. Check refusal, alternative paths, order, ally deaths, journal persistence, victory and defeat. | G01–G05, GOD-01 to GOD-15 | Unreviewed |
+| 57–59 | Trace all six deliveries from acquisition to hand-in. Check refusal, alternative paths, order, ally deaths, journal persistence, victory and defeat. | G01–G05, GOD-01 to GOD-18 | Unreviewed |
 | 60–61 | Check artifact selection, duplicates, access, extraction and safe return across world seeds. | G23 | Unreviewed |
 | 62–64 | Compare cures, timing, transformations, fatal transitions, ghost levels and recovery from traps. | G06, G09, G10, G24, CURE-01 to CURE-08 | Unreviewed |
 
@@ -92,8 +92,8 @@ The guide mentions spellcasting on p. 47 and describes particular uses elsewhere
 |---|---|---|---|---|
 | Set Recall | 1 / 1 | Short mana preserves the earlier mark through reload. | Verified | SPELL-01 |
 | Illusory Self | 3 / 6 | Crossing the MP threshold produces one escort. | Verified | SPELL-02. Check expiry separately. |
-| Infravision | 4 / 12 | Measure sight past the dark visibility boundary. | Decision needed | G19, [#91](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/91) |
-| Reflect | 5 / 11 | Track both actors across successive rays. | Decision needed | G19, [#91](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/91) |
+| Infravision | 4 / 12 | Measure sight past the dark visibility boundary. Compare the amulet on p. 57. | Decision needed | SPELL-04, SPELL-06, G19, [#91](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/91) |
+| Reflect | 5 / 11 | Both Fire shots damage the caster of Reflect. Granting RayReflect redirects both hits to the shooter. | Decision needed | SPELL-05, G19, [#91](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/91) |
 | Entomb | 7 / 13 | Compare open, occupied and blocked targets. | Decision needed | G19, [#91](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/91) |
 | Draw Life | 9 / 11 | Compare both HP totals with bare hands, gloves and a weapon. | Decision needed | G19, [#91](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/91) |
 
@@ -163,7 +163,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 6 | Harbard | `Harbard` | Unreviewed | — |
 | 7 | Hatchetfish | `Hatchetfish` | Unreviewed | — |
 | 7 | Hel dragon | `HelDragon` | Unreviewed | — |
-| 7 | Hela | `Hela` | Planned | GOD-01, G02 |
+| 7 | Hela | `Hela` | Planned | GOD-01, GOD-16, G02 |
 | 7 | Hill giant | `HillGiant` | Unreviewed | SKILL-05, FOE-09, FOE-10, [#106](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/106) |
 | 7 | Homunculus | `Homunculus` | Unreviewed | — |
 | 7 | Hreset | `Hreset` | Unreviewed | — |
@@ -233,7 +233,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 10 | Summoner | `Summoner` | Unreviewed | — |
 | 10 | Swordsman | `Swordsman` | Unreviewed | — |
 | 11 | Terrain | Check name | Unreviewed | — |
-| 11 | Thokk | `Thokk` | Planned | GOD-01, FORM-07, G02 |
+| 11 | Thokk | `Thokk` | Planned | GOD-01, GOD-16, FORM-07, G02 |
 | 11 | Timemaster | `TimeMaster` | Unreviewed | — |
 | 11 | Trader | `Trader` | Unreviewed | — |
 | 11 | Troll | `Troll` | Unreviewed | — |
@@ -243,7 +243,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 11 | Vampire | `Vampire` | Unreviewed | — |
 | 11 | Vanisher | `Vanisher` | Unreviewed | — |
 | 11 | Vanseril | `Vanseril` | Unreviewed | LAND-08 |
-| 11 | Vidur | `Vidur` | Unreviewed | GOD-05 |
+| 11 | Vidur | `Vidur` | Unreviewed | GOD-05, GOD-14, GOD-15 |
 | 11 | Warrior | `Warrior` | Unreviewed | — |
 | 11 | Watcher | Check name | Unreviewed | — |
 | 11 | Weird fume | `WeirdFume` | Unreviewed | BODY-02 to BODY-04, [#100](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/100) |
@@ -603,7 +603,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 40 | Third sight | `Ring_ThirdSight` | Unreviewed | — |
 | 41 | Crystal skin | `Ring_CrystalSkin` | Unreviewed | — |
 | 41 | Invisibility | `Ring_Invisibility` | Unreviewed | — |
-| 41 | Soul trapping | `Ring_SoulTrapping` | Planned | GOD-01, G02, G12 |
+| 41 | Soul trapping | `Ring_SoulTrapping` | Planned | GOD-01, GOD-16, GOD-17, G02, G12 |
 | 41 | Genesis | `Ring_Genesis` | Unreviewed | — |
 | 41 | Famine | `Ring_Famine` | Planned | G13 |
 | 41 | Draining | `Ring_Draining` | Planned | G13 |
@@ -690,13 +690,21 @@ A match by name is provisional. Verify aliases against the [items](fixtures/cata
 
 These entries have no candidate in the initial heading lists. Search prose, alternate spellings and grouped entries before classifying anything as unique to the remake. Remove a name below when it has a row or an explicit disposition. Random generation placeholders are excluded.
 
+### Inline references
+
+| Printed pages | Catalog entries | Evidence and remaining checks |
+|---|---|---|
+| 41, 57 | `Balder` | GOD-01 and GOD-16 check his presence in Asgard after an offer to Hela. His role in the final battle needs a separate check. |
+| 57, 59 | `Agnar`, `Haddingr`, `Ketill`, `Norseman`, `Odin` | The guide describes three captive adventurers. GOD-04, GOD-05, GOD-14 and GOD-15 connect their C# identities to sacrifices, recruitment and the spear hand-in. Recruitment after release is distinct from long-term escort survival. |
+| 57 | `Amulet_Infravision` | The guide places this amulet beside the rope at the Temple entrance. SPELL-06 will compare acquisition and sight against the spell. |
+
 ### Items
 
-`Amulet_Infravision`, `Clover`, `Coin`, `DeadBody`, `DemonBane`, `DragonSlay`, `Gem_Diamond`, `Gem_Emerald`, `Gem_Ruby`, `Gem_Sapphire`, `GlassOcarina`, `Gypsum`, `Mint`, `Mummy`, `PaperFunnel`, `Phosphor`, `PlatinumAnvil`, `RingMail_1`, `RingMail_2`, `Salt`, `Scroll_Diary`, `SerpentSword`, `Shield_1`, `Shield_2`, `Shield_3`, `Sulphur`, `Sword_1`, `Sword_2`, `Sword_3`, `Sword_4`, `Torch`, `WayBread`
+`Clover`, `Coin`, `DeadBody`, `DemonBane`, `DragonSlay`, `Gem_Diamond`, `Gem_Emerald`, `Gem_Ruby`, `Gem_Sapphire`, `GlassOcarina`, `Gypsum`, `Mint`, `Mummy`, `PaperFunnel`, `Phosphor`, `PlatinumAnvil`, `RingMail_1`, `RingMail_2`, `Salt`, `Scroll_Diary`, `SerpentSword`, `Shield_1`, `Shield_2`, `Shield_3`, `Sulphur`, `Sword_1`, `Sword_2`, `Sword_3`, `Sword_4`, `Torch`, `WayBread`
 
 ### Creatures
 
-`Agnar`, `Alchemist`, `Balder`, `Blacksmith`, `Conjurer`, `Denizen`, `Fenrir`, `Freyr`, `Funnel`, `Garm`, `Guardsman`, `Haddingr`, `Heimdall`, `Hobjoi`, `Jarl`, `Jormungand`, `Ketill`, `LavaFlow`, `LiveRock`, `Loki`, `Merchant`, `MudFlow`, `Norseman`, `Odin`, `Oldman`, `Sage`, `SandForm`, `ShopKeeper`, `Slywert`, `Snake`, `Surtr`, `Thor`, `Thorgrim`, `Tyr`, `Viking`, `WateryForm`, `Woodsman`
+`Alchemist`, `Blacksmith`, `Conjurer`, `Denizen`, `Fenrir`, `Freyr`, `Funnel`, `Garm`, `Guardsman`, `Heimdall`, `Hobjoi`, `Jarl`, `Jormungand`, `LavaFlow`, `LiveRock`, `Loki`, `Merchant`, `MudFlow`, `Oldman`, `Sage`, `SandForm`, `ShopKeeper`, `Slywert`, `Snake`, `Surtr`, `Thor`, `Thorgrim`, `Tyr`, `Viking`, `WateryForm`, `Woodsman`
 
 ### Linked effects
 
@@ -704,10 +712,12 @@ These comparisons cover particular uses of each [effect](fixtures/catalogs/effec
 
 | ID | Effect | Observed comparison |
 |---|---|---|
+| 3 | `eid_Invulnerable` | FOE-09 and FOE-10 cover direct and adjacent Crush, expiry and Second Life. LAND-08 compares one tick with two. |
 | 82 | `eid_TrapGeneration` | LAND-13 covers the last Grynr pit, a second replacement, two ways to reveal the pit and the final Eye cost. |
 | 92 | `eid_Transformation` | FORM-03 and FORM-11 compare a dose from the pack with one on the restricted hero’s tile. Each consumes a turn and leaves a vial. |
 | 105 | `eid_Restoration` | FORM-10 spends one charge after multiple changes. Manual pickup is required even after reload. |
-| 149 | `eid_Hillgiant_Crush` | SKILL-05 checks the hero’s borrowed attack. FOE-09 and FOE-10 cover the separate enemy attack defect in #106. |
+| 123 | `eid_Reflect` | SPELL-04 and SPELL-05 compare cast cost and actual impacts with granted ray reflection. See #91. |
+| 149 | `eid_Hillgiant_Crush` | SKILL-05 checks the hero’s borrowed attack. FOE-09 and FOE-10 check the [protection rule](gameplay-rules.md) for an enemy attack. |
 
 ### Remaining effect review
 

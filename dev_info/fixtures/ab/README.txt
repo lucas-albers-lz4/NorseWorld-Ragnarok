@@ -14,7 +14,7 @@ four targeting traces, seven travel requests, seven Recharging traces,
 four Wishing traces, five Aspenth weapon eligibility checks, two Second
 Life traces, two alchemy traces, two dragon meal traces, four lycanthropy traces, two anatomy
 Curing traces, seven anatomy growth checks, two Invulnerability traces, three Hastening traces, one Displacement trace,
-five Temple decision traces, a Gungnir hand-in and C# metadata / item /
+seven Temple decision traces, a Gungnir hand-in and C# metadata / item /
 save-load operations.
 
 For #102 a bare Viking uses one normal Transformation potion. Both probes
@@ -327,24 +327,21 @@ The Hill Giant trace starts with an unarmored Viking at 100 HP on Midgard
 floor. Read a Hill Giant's fixed melee damage calculation and invoke the
 Crush skill handler directly against that Viking. Restore the target to
 100 HP, use an identified normal Invulnerability potion and repeat.
-Calculated melee damage changes from 20 to zero in both engines. Crush
-still deals damage with protection active. Both Crush rolls are within
-4–32 HP. The Viking survives and the potion duration stays unchanged
-through the protected hit. The trace bypasses AI and attack rolls and
-checks damage bounds without comparing the random rolls or simulating
-the failed return from Mimer's Well.
+Calculated melee damage changes from 20 to zero in both engines.
+Unprotected Crush deals 4–32 HP. With protection Java v0.11 still
+deals 4–32, while C# blocks the skill under #106. The target survives
+and the direct call leaves the timer unchanged in both engines.
+The trace bypasses AI and hit rolls.
 
-The Second Life and Crush trace stages a bare Viking at 1 of 10 HP on
-a Midgard floor tile. Use an identified normal Invulnerability potion,
-then an identified normal Second Life potion. Invoke the Hill Giant's
-Crush skill twice using the skill entry point. Both engines consume
-each potion and return one empty vial per drink. The first Crush spends
-the Immortal effect while the Viking stays alive at 1 HP and keeps both
-vials. The second Crush changes the state to Dead and drops both vials
-on the Viking's tile. The raw HP still reads 1 and the original
-Invulnerability duration persists through both Crushes. Each engine
-must match the expected trace independently. The staged skill calls
-take place without world turns, AI targeting or a save and reload.
+The Second Life and Crush trace starts at 1 of 10 HP. Give a bare
+Viking normal Invulnerability and Second Life on a Midgard floor tile.
+Both drinks leave a vial. Invoke Crush twice through the skill entry
+point. In Java the first hit spends Second Life. The second kills the
+Viking and drops both vials. In C# the Viking survives both attempts
+with Second Life intact and both vials in hand. Both traces retain
+the original Invulnerability duration and raw HP of 1. Check each
+engine against its own expected state at every step. FOE-09 and
+FOE-10 separately exercise C# reload, expiry and a real enemy turn.
 
 The Speed potion trace uses a bare Viking on a Midgard floor. Drink
 the potion, wear Quickening and tick the effects directly. Check the
@@ -403,7 +400,10 @@ floor and Gungnir at the hero's feet. An all-sacrifice run drops one
 spear at the hero on the third decision. An all-release run recruits
 each captive as a Norseman and spawns one armed Vidur on the first
 release. Two sacrifices followed by release also produce one armed
-Vidur. In two mixed runs, release Agnar, invoke Vidur's death and
+Vidur. In two further probes, release only the first or only the
+last captive, keep Vidur alive through the decisions, then invoke
+his death. Both orders leave one spear at his death tile. For the
+early-death controls, release Agnar, invoke Vidur's death and
 require the spear at his death tile. Then sacrifice Haddingr and either
 sacrifice or release Ketill. Both runs leave that spear on the floor
 and produce no second Vidur. Random placement and death timers are
@@ -419,8 +419,10 @@ save/load. The C# route fixtures cover those operations separately.
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 103 checks. The nine known differences
+fresh private report with all 113 checks. The 14 known differences
 cover two language files, two worn ring cases, invalid Wishing quantity
-input, Hastening decay on two targets and the two starter wand kits.
+input, Hastening decay on two targets, two starter wand kits, Confusion
+expiry, automatic movement into space, last-pit recovery and both
+protected Crush comparisons.
 
 See also: ../../ab-test-java-vs-cs.txt

@@ -39,6 +39,8 @@ Select topics together to take their union. A run uses the [isolated harness](te
 | SPELL-02 | 33,47 | spells powers | Compare Illusory Self at five and six MP after raising and restoring capacity. | RecallTests.RaiseThenRestoreMagic_EnablesIllusorySelfAtSixMP |
 | SPELL-03 | 33,47 | spells classes | Wait 100 turns from zero MP, then drink Restore Magic. Record current regeneration behavior. | RecallTests.SetRecall_OneHundredWaitsLeaveManaEmpty_RestoreMagicRefillsIt |
 | SPELL-04 | 33,47 | spells | Try all six spell commands one MP short and at exact cost. Cancel Entomb and Draw Life, reload the spent MP and check the effects of answering instead. | SpellCommandTests.SixSpells_RejectShortManaAndSpendExactCostEvenOnCancellation |
+| SPELL-05 | 33,47-48 | spells powers combat | Spend 11 MP on Reflect and receive two Fire wand rays. Compare granted ray reflection. Track hero, shooter, rat behind the hero and both charges. | RayTests.ReflectSpell_LeavesBothFireRaysOnHeroWhileRayReflectRedirectsDamage |
+| SPELL-06 | 33,47,57 | spells equipment locations | Collect the Temple entrance amulet if present. In a dark lane compare sight of a Guardian while wearing it, after removal and after casting Infravision. Check the same tile after reload. | Compare #91 |
 
 ## Alchemy, food and remedies
 
@@ -95,8 +97,8 @@ The Weird Fume is adjacent and the engine seed selects the growth outcome. This 
 | FOE-06 | 18-22 | combat magic | Fire one arrow from an enchanted blessed stack and check the fired and remaining arrows. | EquipmentSlotTests.ShootingFromEnchantedStack_PreservesArrowBonusAndBlessing |
 | FOE-07 | 19-22 | combat | Throw a knife or spear at range and one tile beyond. Check damage, turn, equipped stack and landing through reload. | PursuitTests.PlayerThrowsOneWeaponAtTheRangeLimitAndSpendsOneTurn |
 | FOE-08 | 6-12,13-17 | combat powers | Have the Wyvern AI target an adjacent rat and a rat at the same coordinates in another field. Only the local attack should hit. | RayTests.WyvernBrain_BreathHitsAdjacentCreatureAndRejectsForeignCoordinates |
-| FOE-09 | 34,46 | combat remedies powers | Combine Second Life with Invulnerability and reload at 1 HP. The Hill Giant's Crush spends Second Life despite active protection. A second Crush kills the Viking. Characterization for #106. | GuideInteractionTests.HillGiantCrush_SpendsSecondLifeDespiteInvulnerabilityAfterReload |
-| FOE-10 | 34,46 | combat remedies powers | Wait at 1 HP with Second Life and Invulnerability. An adjacent Hill Giant chooses Crush and spends Second Life. From two tiles away it advances without attacking. Characterization for #106. | GuideInteractionTests.HillGiantAI_CrushesAdjacentVikingAndApproachesFromTwoTiles |
+| FOE-09 | 7,34,46 | combat remedies powers | Reload at 1 HP with both potions active. Direct Crush leaves Second Life intact until Invulnerability expires. The next two hits spend it and kill the Viking. | GuideInteractionTests.HillGiantCrush_PreservesSecondLifeUntilInvulnerabilityExpiresAfterReload |
+| FOE-10 | 7,34,46 | combat remedies powers | Wait beside a Hill Giant after reload. Crush spends Second Life only without Invulnerability. Protection ticks down normally. From two tiles away the giant advances. | GuideInteractionTests.HillGiantAI_CrushesAdjacentVikingAndApproachesFromTwoTiles |
 
 ## Magic items, artifacts, wands and wishes
 
@@ -169,8 +171,11 @@ For each location compare preparation, safe arrival, the objective and an escape
 | GOD-11 | 57-59 | quests combat classes | Repeat a chosen route with different professions. Compare earned solutions, consumables, turns and surviving allies. | Next |
 | GOD-12 | 3,58 | quests combat scrolls | Bless or enchant the equipped mace, reload and attack Aspenth. Check the refusal, then defeat him with a Runesword and collect Gjall. | ArtifactRouteTests.Aspenth_RejectsBlessedAndEnchantedMacesAfterReload |
 | GOD-13 | 57 | quests locations | Stage the Temple entry and move Agnar into view. Seek Ketill first, return using the earlier sighting and collect Gungnir after all three sacrifices. | SacrificeRouteTests.TempleScout_RemembersAgnarWhileLookingForKetill |
-| GOD-14 | 57,59 | quests locations | Release one captive first, then sacrifice the other two. Compare GOD-04 and GOD-05. Track each captive, surviving Vidurs, available spears, turns and the quest journal across reload. | Next |
-| GOD-15 | 57,59 | quests locations | Reverse GOD-14 using the same captives. Sacrifice two before releasing one. Count spears and check whether Odin accepts a delivery once, including after reload. | Next |
+| GOD-14 | 57,59 | quests locations combat | Free Agnar, kill Vidur, take his spear and sacrifice Ketill and Haddingr. Check the one delivery and the journal through reload. | VidurRouteTests.FreeAgnarThenSacrificeTwo_OnlyVidursSpearReachesOdin |
+| GOD-15 | 57,59 | quests locations combat | Sacrifice Ketill and Haddingr before freeing Agnar. Fight Vidur and track the only spear through pickup, delivery and another turn after reload. | VidurRouteTests.SacrificeTwoThenFreeAgnar_OnlyVidursSpearReachesOdin |
+| GOD-16 | 41,57 | quests magic combat | Keep the ring on through a rat kill after Thokk. Remove it, reload and offer it to Hela. Check the soul, owner, refusal and Balder against GOD-01. | QuestAcquisitionTests.CaptureThokk_KeepRingThroughRatKill_ReloadAndHelaRefuses |
+| GOD-17 | 41,57 | quests magic combat | Wear the occupied soul ring while an ally kills a rat. Compare a player kill in the same field and a death outside it. Check the trapped soul and Hela’s response. | Compare |
+| GOD-18 | 43,57-59 | quests artifacts | Pack Gungnir before approaching Odin. Wait, reload, unpack and wait again. Compare a loose spear and count transfers after another reload. | Next |
 
 ## Discoverable combinations
 

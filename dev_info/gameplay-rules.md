@@ -4,11 +4,13 @@ This page records deliberate choices that affect how people play. **Approved** r
 
 ## Approved
 
+No rules are awaiting publication.
+
+## Published
+
 ### Invulnerability and Hill Giant Crush [#106](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/106)
 
 Crush is a physical attack. While Invulnerability is active, Crush deals no damage and leaves Second Life available. The protection timer runs normally. Fever and unrelated hazards keep their existing effects.
-
-## Published
 
 ### Transformation potions [#102](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/102)
 

@@ -172,7 +172,7 @@ Run `python3 dev_info/validate_gameplay.py --compact --discover-odin "$validatio
 
 The driver used selected worlds, seed 69 restarts, known actors, traps, stock and later loot, scripted trade, wishes, targeting and dialogue. Selling the ring gave up its use against Thokk. No gear, stats, transfers or battle kills were granted. The committed scout stops at Odin.
 
-**[Hill Giant Crush #106](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/106).** An earlier return without the ring equipped ended after turn 2,920. A private trace confirmed that Crush rolled 28 against 22 HP with 127 ticks of Invulnerability left. The state changed to Dead while HP still read 22. In both engines the potion reduced calculated melee damage to zero but let the direct physical skill through. In [FOE-09](guide-cases.md), one lethal Crush spent Second Life and a second killed the reloaded Viking. The potion description promises protection from physical attacks. The intended scope remains open.
+**[Hill Giant Crush #106](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/106).** An earlier return without the ring equipped ended after turn 2,920. A private trace confirmed that Crush rolled 28 against 22 HP with 127 ticks of Invulnerability left. The state changed to Dead while HP still read 22. At the time both engines blocked calculated melee damage but let Crush through. In a separate 1 HP test the first hit spent Second Life and the second killed the reloaded Viking. The [remake rule](gameplay-rules.md) now covers Crush. See FOE-09 and FOE-10 below.
 
 ### Alchemist delivery without a wish
 
@@ -501,6 +501,30 @@ There were no wishes, supplied items or checkpoint restarts. The private driver 
 
 Wave 30 passed 280 engine tests, 19 scenarios, 111 Java checks including 12 known differences, and 110 linked guide methods. Fuzz seeds 15 and 10030 passed 1,000 and 100 sequences. The Woodsman SDL launch failed at X11 window focus. A GUI-only retry passed all ten on the same source.
 
+### Wave 31 • Svein finds Oldman by sight and wins with one delivery
+
+**Victory on turn 2,704.** Two uninterrupted replays from the same generated Viking start with seed 69 matched the event log and all 105 save components. Odin died. Heimdall, Freyr, Thor and Tyr survived. Svein finished with 64 HP, 2,359 satiety and 3,780 coins. Reloading slot 27 preserved the completed Gungnir delivery, Gjall and 27 ticks of Time Stop. Waiting one turn produced no second outcome.
+
+1. Buy a shield and Grey Cloak for 300 each. Sell the starting soul ring for 5,000 on turn 144, giving up its use for Hela. Buy Immunity for 1,620 on 170. Spot Oldman on 568, meet him on 572 and return for DemonBane on 624 after 14 melee attacks.
+2. Use the known Temple hole, sacrifice the three captives and collect Gungnir on 1,494. Climb back to the surface on 1,824. Pick up Skidbladnir on 1,923. Kill a Fire Dragon in Nidavellir on 2,042 and eat it three turns later. Heat resistance rises from zero to one and satiety from 406 to 490. Eat a Strange Herb at Vid River on 2,064 to reach 2,999 satiety. Give Gungnir to Odin on 2,272.
+3. Use the fortress supplies. Seven blessed Strength potions raise Strength from 18 to 39. Recall on 2,389, drink Phasing on 2,615 and read blessed Time Stop for 115 turns on 2,616. Kill Aspenth with DemonBane on 2,655, take Gjall afloat on 2,657 and sound it in the village on 2,660. Skip Mimming.
+
+On an earlier route a werewolf transformation left the spear on the Deep Caves floor on 1,422. Another dragon kill left no reachable corpse. A longer attempt stalled while shopping for Mead. These are route observations. The winning driver allowed longer fights, chose a different dragon and went straight for Gjall.
+
+The private driver used sight and memory for Oldman. It still used a selected world, timing and targets, scripted purchases, dialogue and sacrifices, and hidden knowledge of terrain, the Temple hole, stock, traps, loot and actors. No wishes, supplied resources, staged transfers or checkpoint restarts were used in either winning replay. An unassisted victory remains open.
+
+### Wave 31 • combat and mixed quest choices
+
+**Hill Giant Crush.** [FOE-09 and FOE-10](strategy-guide-tests.md) give a Viking both potions, save at 1 HP and reload. Direct Crush leaves Second Life intact. After the timer expires the next hit spends Second Life and another kills. Waiting next to the giant produces a real Crush with 111 ticks left. Protection falls to 110 without spending Second Life. Removing protection first costs the extra life. A separate protected control still took 25 damage from Hatchetfish Teeth and one from fever. The blocked skill skips its damage roll, which can change later seeded outcomes.
+
+**One spear in both orders.** [GOD-14 and GOD-15](strategy-guide-tests.md) use the original Temple captives. Freeing Agnar immediately summons Vidur. Kill him, pick up Gungnir on turn 20 and sacrifice Ketill and Haddingr. Odin takes the spear once on 149. Sacrifice both before freeing Agnar and the pickup and delivery occur on 99 and 100. Both journals stay complete after reload. Entry positions, fight preparation and the visit to Odin are staged. The [Java probes](fixtures/ab/README.txt) use a fixed captive order, release the first or last and invoke Vidur’s death after all three decisions. Both engines drop one spear. Five generic hand-in messages now name the recipient. Hela keeps her own dialogue.
+
+**The soul ring.** [GOD-01 and GOD-16](guide-cases.md) use direct melee and staged proximity. Taking the ring off before a second kill preserves Thokk. Leaving it on until after the kill traps the rat instead. Reload with either ring in the pack and wait one protected turn beside Hela. Only Thokk’s soul frees Balder. The rat soul, refusal and unfinished journal survive reload.
+
+**Curing and Reflect.** A focused run exposed an intermittent [CURE-05](guide-cases.md) failure. Seed 41 reproduced full healing from 3 to 30 HP. The test now verifies the saved roll and stages the same wound after reload for the Rejuvenation check. Healing is unchanged. [SPELL-05](strategy-guide-tests.md) spends 11 MP on Reflect. Two successive Fire rays still hit the caster. The intended spell behavior remains open under #91.
+
+**Full integration.** All 284 engine tests, 19 scenarios, ten SDL routes and 114 linked guide methods passed. Java v0.11 passed 113 checks including 14 known differences. Fuzz passed 1,000 sequences at seed 15 and 100 at 10031. The [#92](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/92) equipment and Recall failures did not recur.
+
 ### Immediate Traveling on six more starts
 
 A separate private probe used one fresh SDL start per class from the preceding integration run. All six met Oldman. Five earned DemonBane. The Sage died to a bandit before the reward and the Alchemist died to a ranger afterward. The Woodsman found no affordable Traveling within 600 village actions.
@@ -650,8 +674,8 @@ For [#104](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/104), 
 | Recall and mana | Pass. Cross-layer replacement, no marker, low MP, Jotenheim, lethal Bazaar, Raise versus Restore Magic, six-MP Illusory Self and 100 waits at zero MP | [Ten engine tests](../project/NWR.Tests/Effects/RecallTests.cs) supply skill and items. Fresh Conjurer SDL covers the empty menu at zero MP, cancellation, a supplied potion and recasting |
 | Forced turns | Pass. Reload a hero affected by both paralysis and sleep. Paralysis ends first and sleep ends on the next tick | Tests automatic turns through recovery and return of control |
 | Main quest deliveries | All six pass independently. A living hero loses the item, the recipient owns it, and completion survives a fresh engine load. Thor waits for an equipped hammer to be uncursed | Bring each deity nearby and supply the item. Hela uses a ring marked with Thokk and temporary protection during delivery |
-| Java v0.11 | Seven matching creature turn-eligibility results, three speed traces, three direct HP/MP recovery traces, four price traces, two movement traces, two unarmed melee calculations, four bow and ammunition traces, three resistance traces, four item targeting traces, seven scroll transfer requests, three Recharging handler traces, four Recharging item uses, five weapon checks against Aspenth and a rat, two Second Life traces and one Displacement wand trace, five Temple decision traces and one staged Gungnir hand-in. Dragon meals, worn rings, repeated Invulnerability and a Phasing potion in a phase trap brought the total to 75. Three Wishing comparisons and Hill Giant Crush brought it to 79. Three Hastening cases, four lycanthropy checks and Speed with Quickening brought it to 87. The knife and spear range boundaries brought it to 89. The Conjurer and Sage starter kits bring it to 91. Both engines allowed crossing rock, then blocked the next floor step once Phase expired. The report entries also include language files, save headers and C# checks | Nine known differences include the two starter kits, two text files, two worn ring comparisons (including Immunity), an invalid counted wish and two Hastening traces. At one tick left Java gives +1 speed and C# gives zero. Both expire normally. Both spend one charge on `3 green unknown`. Only Java awards three GreenLump. The [typed handler comparison](ab-test-java-vs-cs.txt) bypasses a Java ring parameter cast failure. Blessed IronShield rounding also differs outside the gate. The Aspenth checks stop before hit rolls. The Gungnir check invokes Odin's default action directly. No Java world turns |
-| Random sequences | 1,000 short sequences at master seed 15 and 100 more at 10020. Earlier runs covered 100 each at 10019, 10018, 10017, 10016, 10015, 10014, 10013, 10012, 10011, 10010, 10009 and 10008 and 500 longer sequences at 69 | See [replay instructions](fixtures/fuzz/README.txt) for limits and controls |
+| Java v0.11 | [113 checks](fixtures/ab/README.txt) including seven Temple choices, one direct Odin hand-in, two protected Crush comparisons, language files, save headers and C# checks | 14 known differences. Both engines check individual operations. C# covers the full journeys, reloading and world turns. The [typed handler comparison](ab-test-java-vs-cs.txt) bypasses a Java ring parameter cast failure. Blessed IronShield rounding also differs outside the gate. |
+| Random sequences | 1,000 short sequences at master seed 15 and 100 more at 10031. Earlier runs covered 100 each at 10020–10030, 10019, 10018, 10017, 10016, 10015, 10014, 10013, 10012, 10011, 10010, 10009 and 10008 and 500 longer sequences at 69 | See [replay instructions](fixtures/fuzz/README.txt) for limits and controls |
 
 The six [delivery tests](../project/NWR.Tests/Quests/QuestValidationTests.cs) cover Gjall → Heimdall, Mjollnir → Thor, DwarvenArm → Tyr, Mimming → Freyr, Gungnir → Odin and the soul-trapping ring containing Thokk → Hela. Each starts from the same saved village. The combined test visits all six original recipients in order from Hela through Thor, Tyr, Freyr and Odin to Heimdall. It checks inventory ownership and the journal after each transfer and after reload. Victory took 25 additional turns in the integration run. The test allows 100. A complete unassisted victory from a new game remains unverified.
 
@@ -783,7 +807,7 @@ The checked-in [item catalog](fixtures/catalogs/items.json) has 238 entries incl
 | Set Recall | 1 | 1 | Passed cross-layer replacement, the Bazaar and a fresh Conjurer’s SDL menu. Confirmed the menu hides it at zero MP and restores it after a supplied Restore Magic. |
 | Illusory Self | 3 | 6 | Passed the five versus six MP threshold. One escort and no duplicated gear. Check duration and expiry. |
 | Infravision | 4 | 12 | In a dark cave with a cleared lane, sight range stayed unchanged. The next tile beyond the boundary remained unseen. |
-| Reflect | 5 | 11 | A three-point fire hit still damaged the caster. Granting RayReflect directly sent the same damage to the attacking guard. |
+| Reflect | 5 | 11 | The command leaves the caster vulnerable to both consecutive Fire wand shots. Granting RayReflect redirects damage to the guard. Both shots also hit the rat behind the caster. |
 | Entomb | 7 | 13 | Answering west left both layers of the adjacent tile unchanged. Other tiles remain unchecked. |
 | Draw Life | 9 | 11 | With bare hands, gauntlets or a mace, targeting a guard changed neither HP total. A direct melee hit damaged the guard without healing the wounded caster. |
 
@@ -791,8 +815,8 @@ The four unfinished handlers and passive mana recovery are tracked in [#91](http
 
 ## Next milestones
 
-1. Repeat the uninterrupted win with Oldman located by sight. Replace hidden gate and merchant lookups with observations and retest supplies and travel costs.
+1. Keep the sighted Oldman route and find the Temple hole from explored Deep Caves tiles. Record blocked paths and the food cost. Then replace hidden merchant stock lookups with observed offers and compare the cost of early Immunity.
 2. Compare longbow and crossbow tactics against archers. On the two failed arrow searches record stack sizes, prices, seller location and eligibility before varying the minimum purchase of 12. Check the Ellegiant's boulder and Slinn's luck penalty on monster ray paths.
-3. Apply the approved [Crush protection rule](gameplay-rules.md) to #106. Compare direct and adjacent attacks with and without Invulnerability after reload. Verify Second Life and timer costs.
+3. Continue [G03](guide-coverage.md) with a packed spear at Odin, then repeat for the horn, arm, sword and occupied soul ring. Compare the existing packed hammer and loose hand-ins.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
