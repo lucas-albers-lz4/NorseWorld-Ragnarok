@@ -91,6 +91,34 @@ namespace NWR.Tests.Effects
             Assert.AreEqual(6, player.MPMax);
         }
 
+        [Test]
+        public void CursedRaiseMagic_ClampsCurrentMPAsCapacityFalls()
+        {
+            Player player = Start().Player;
+            for (int expected = 4; expected >= 0; expected--) {
+                Consume(player, "Potion_RaiseMagic", ItemState.is_Cursed);
+                Assert.AreEqual(expected, player.MPMax);
+                Assert.AreEqual(expected, player.MPCur);
+            }
+            player.UseSpell(EffectID.eid_SetRecall, null);
+            Assert.IsNull(player.Memory.Find("RecallPos"));
+        }
+
+        [Test]
+        public void CursedRaiseMagic_AtZeroCapacity_RestoreCannotProduceNegativeMP()
+        {
+            Player player = Start().Player;
+            player.SetSkill(SkillID.Sk_Spellcasting, 0);
+            player.MPMax = 0;
+            player.MPCur = 0;
+            Consume(player, "Potion_RaiseMagic", ItemState.is_Cursed);
+            Assert.AreEqual(0, player.MPMax);
+            Assert.AreEqual(0, player.MPCur);
+            Consume(player, "Potion_RestoreMagic");
+            Assert.AreEqual(0, player.MPMax);
+            Assert.AreEqual(0, player.MPCur);
+        }
+
         // Strategy Guide p. 30. Use direct travel between casts and scrolls.
         [Test]
         public void Recall_WithoutMarker_ReturnsFromAnotherLayerToVillage()

@@ -3287,6 +3287,10 @@ namespace NWR.Effects
             }
 
             creature.MPMax += cnt;
+            if (state == ItemState.is_Cursed) {
+                creature.MPMax = Math.Max(0, creature.MPMax);
+                creature.MPCur = Math.Max(0, Math.Min(creature.MPCur, creature.MPMax));
+            }
             if (cnt > 0) {
                 GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_YourMagicAbilityIncreases));
             } else {
