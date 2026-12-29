@@ -21,6 +21,111 @@ namespace NWR.Tests.Integration
         private const int Slot = SaveLoadScenarios.TestSlot;
         private static readonly string Root = AppDomain.CurrentDomain.BaseDirectory;
 
+        // LAND-08. Insulation isolates Vanseril's melee from the Niflheim cold.
+        // Supply the gear and stage the lane, the combatants and the potion timer.
+        private static void ApproachVanseril(int ticks)
+        {
+            const int edge = StaticData.FieldWidth - 1, y = 9;
+            using (new SeededEngine(69)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                using (var game = Load()) {
+                    var hero = game.Player;
+                    var ring = TestWorld.SpawnItem(hero, "Ring_Insulation", 1, true);
+                    QuestAcquisitionTests.Act(game, CreatureAction.caItemWear, ring.UID);
+                    Assert.IsTrue(ring.InUse);
+                    Assert.IsFalse(hero.HasAffect(EffectID.eid_Ice));
+                    TestWorld.SpawnItem(hero, "Potion_Invulnerability", 1, true);
+                    QuestAcquisitionTests.DrinkProtection(game);
+                    Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Vial"));
+
+                    int layer = GlobalVars.Layer_Niflheim;
+                    var west = game.GetField(layer, 1, 0);
+                    var east = game.GetField(layer, 2, 0);
+                    for (int dx = -1; dx <= 2; dx++) {
+                        var field = dx <= 0 ? west : east;
+                        int x = dx <= 0 ? edge + dx : dx - 1;
+                        Assert.IsNull(field.FindCreature(x, y));
+                        var tile = field.GetTile(x, y);
+                        tile.Background = PlaceID.pid_Floor;
+                        tile.Foreground = PlaceID.pid_Undefined;
+                    }
+                    var demon = game.FindCreature(GlobalVars.cid_Vanseril);
+                    Assert.IsNull(west.FindCreature(edge, y - 1));
+                    demon.TransferTo(layer, 1, 0, edge, y - 1, StaticData.MapArea, true, false);
+                    hero.TransferTo(layer, 1, 0, edge - 1, y, StaticData.MapArea, true, false);
+                    Assert.AreSame(demon, west.FindCreature(edge, y - 1));
+                    Assert.AreSame(hero, west.FindCreature(edge - 1, y));
+                    Assert.IsTrue(demon.IsEnemy(hero));
+                    hero.Effects.FindEffectByID(EffectID.eid_Invulnerable).Duration = ticks;
+
+                    int turn = hero.Turn, hp = hero.HPCur;
+                    Assert.IsNull(hero.LastAttacker);
+                    game.DoPlayerAction(CreatureAction.caMove, Directions.DtEast);
+                    game.ProcessGameStep();
+                    Assert.AreEqual(edge, hero.PosX);
+                    Assert.AreSame(demon, hero.LastAttacker);
+                    var effect = hero.Effects.FindEffectByID(EffectID.eid_Invulnerable);
+                    if (ticks == 1) {
+                        Assert.IsNull(effect);
+                        Assert.AreEqual(CreatureState.Dead, hero.State);
+                    } else {
+                        Assert.AreEqual(CreatureState.Alive, hero.State);
+                        Assert.AreEqual(hp, hero.HPCur);
+                        Assert.AreEqual(turn + 1, hero.Turn);
+                        Assert.AreEqual(1, effect.Duration);
+                        game.SaveGame(Slot);
+                    }
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
+        [Test]
+        public void Niflheim_RetreatPastVanserilOnLastProtectedTurn()
+        {
+            ApproachVanseril(1);
+            ApproachVanseril(2);
+
+            // Reload the surviving branch twice. Only the eastward step
+            // leaves the demon's field before the next attack.
+            foreach (bool retreat in new[] { false, true }) {
+                using (new SeededEngine(69))
+                using (var game = Load()) {
+                    var hero = game.Player;
+                    var demon = game.FindCreature(GlobalVars.cid_Vanseril);
+                    var west = game.GetField(GlobalVars.Layer_Niflheim, 1, 0);
+                    var east = game.GetField(GlobalVars.Layer_Niflheim, 2, 0);
+                    const int edge = StaticData.FieldWidth - 1, y = 9;
+                    Assert.AreSame(hero, west.FindCreature(edge, y));
+                    Assert.AreSame(demon, west.FindCreature(edge, y - 1));
+                    Assert.AreEqual(1, hero.Effects.FindEffectByID(EffectID.eid_Invulnerable).Duration);
+                    Assert.IsTrue(hero.FindItem("Ring_Insulation").InUse);
+                    Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Vial"));
+                    Assert.AreEqual(3, hero.Turn);
+                    Assert.AreEqual(30, hero.HPCur);
+                    Assert.IsNull(hero.LastAttacker);
+                    if (retreat) {
+                        Walk(game, Directions.DtEast, 1);
+                        Assert.AreSame(hero, east.FindCreature(0, y));
+                        Assert.IsNull(hero.LastAttacker);
+                        Assert.AreSame(demon, west.FindCreature(edge, y - 1));
+                        Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Invulnerable));
+                        Walk(game, Directions.DtEast, 1);
+                        Assert.AreSame(hero, east.FindCreature(1, y));
+                        Assert.AreEqual(CreatureState.Alive, hero.State);
+                        Assert.AreEqual(30, hero.HPCur);
+                        Assert.AreEqual(5, hero.Turn);
+                    } else {
+                        TestWorld.RunTurns(game, 1);
+                        Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Invulnerable));
+                        Assert.AreSame(demon, hero.LastAttacker);
+                        Assert.AreEqual(CreatureState.Dead, hero.State);
+                    }
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
         [Test]
         public void OdinWalk_CrossesBesideAnEnemyBeforeFightingItInTheSameField()
         {

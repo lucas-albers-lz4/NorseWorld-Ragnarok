@@ -141,7 +141,7 @@ For each location compare preparation, safe arrival, the objective and an escape
 | LAND-05 | 40,56 | locations magic | Compare Bifrost heat with Ashes equipped and removed. | EquipmentSlotTests.AshesProtectsOnBifrost_UntilRemoved |
 | LAND-06 | 40,46,56 | magic powers locations | Stack two Ashes rings over innate resistance, reload and remove each one. Recover the original baseline. | EquipmentSlotTests.TwoAshesRings_ReloadAndRemovePreservesUnderlyingHeatResistance |
 | LAND-07 | 54-56 | locations | Verify Bifrost collapses only after entering Valhalla. | TravelTests.Bifrost_CollapsesOnlyAfterEnteringValhalla |
-| LAND-08 | 54-56 | locations combat remedies | Cross a demon's attack range with protection expiring one turn before or after the last exposed step. Check survival and retreat. | Next |
+| LAND-08 | 54-56 | locations combat remedies | Wear Insulation and step past Vanseril. With one tick of Invulnerability the Viking dies. With two, reload at the edge and compare waiting with crossing out of range. | TravelTests.Niflheim_RetreatPastVanserilOnLastProtectedTurn |
 | LAND-09 | 42,60-61 | locations magic powers | Compare an untrained ocarina trip with a guard to a chosen return to the village after reload. | TravelTests.GlassOcarina_UntrainedTripWithGuard_ThenChooseVillageAfterReload |
 | LAND-10 | 60-61 | locations artifacts skills | At the Wasteland volcano compare digging, Terraforming and phasing. Check item survival and a return path. | Compare |
 | LAND-11 | 60-61 | locations artifacts | Contrast swimming, sailing and terrain changes at Slaeter's Sea. Record access, carrying capacity and escape with loot. | Compare |
