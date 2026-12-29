@@ -5108,6 +5108,16 @@ namespace NWR.Effects
 
         private static void Ray(EffectID effectID, NWCreature creature, InvokeMode invokeMode, EffectExt ext, DamageKind dk)
         {
+            // BeastBrain supplies the creature directly, bypassing Player.UseEffect's
+            // parameter initialization. Ray coordinates are local to the caster's field.
+            var target = ext.GetParam(EffectParams.ep_Creature) as NWCreature;
+            if (target == null || creature.CurrentField == null || target.CurrentField != creature.CurrentField) {
+                return;
+            }
+            if (ext.ReqParams.Empty && !Effect.InitParams(effectID, creature, null, invokeMode, ref ext)) {
+                return;
+            }
+
             MonsterSkillRay ray = new MonsterSkillRay();
             ray.DmgKind = dk;
             try {

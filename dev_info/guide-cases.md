@@ -78,11 +78,12 @@ The Weird Fume is adjacent and the engine seed selects the growth outcome. This 
 | FORM-04 | 48,62 | polymorph classes | Change size while wearing cursed gear. Check ownership, carried weight, occupied limbs and original class after returning. | Next |
 | FOE-01 | 2-5,13-17,63 | combat remedies | Compare the cockatrice special with petrification resistance active. | CreatureSpecialsTests.CockatriceGaze_RespectsPetrifyResist |
 | FOE-02 | 2-5,13-17,63 | combat remedies | Repeat the gaze without resistance and check stoning. | CreatureSpecialsTests.CockatriceGaze_AppliesStoning |
-| FOE-03 | 6-12,13-17 | combat powers | Compare adjacent breath, a blocked ray and a resistant target across dragon types. Record hit tiles separately from damage. | Next |
+| FOE-03 | 6-12,13-17 | combat powers | Compare adjacent breath, a blocked ray and a resistant target across dragon types. Record hit tiles separately from damage. | RayTests.DragonBreath_StopsAtTreesAndPassesThroughResistantCreatures |
 | FOE-04 | 12,62 | combat polymorph | A werewolf's successful bite special can apply lycanthropy. | CreatureSpecialsTests.WerewolfBite_AppliesLycanthropyOnHitSpecial |
 | FOE-05 | 13-17,19-23 | combat skills | At fixed melee damage, changing defender armor skill changes actual damage. Preserve the adopted remake rule. | CombatAttackInfoTests.MeleeDamage_DecreasesWithEnemyArmorSkill |
 | FOE-06 | 18-22 | combat magic | Fire one arrow from an enchanted blessed stack and check the fired and remaining arrows. | EquipmentSlotTests.ShootingFromEnchantedStack_PreservesArrowBonusAndBlessing |
 | FOE-07 | 19-22 | combat | Throw light and heavy weapons at the last reachable tile and one beyond. Check landing, damage, inventory and turn. | Next |
+| FOE-08 | 6-12,13-17 | combat powers | Have the Wyvern AI target an adjacent rat and a rat at the same coordinates in another field. Only the local attack should hit. | RayTests.WyvernBrain_BreathHitsAdjacentCreatureAndRejectsForeignCoordinates |
 
 ## Magic items, artifacts, wands and wishes
 

@@ -108,7 +108,8 @@ namespace NWR.Tests
         public GhostsList GhostsList { get { return fGhosts; } }
 
         public void SetScreen(GameScreen screen) { }
-        public void Repaint(int delayInterval) { }
+        public Action OnRepaint { get; set; }
+        public void Repaint(int delayInterval) { OnRepaint?.Invoke(); }
         public void PlaySound(string fileName, int kind, int sX, int sY) { }
         public SoundEngine.Reverb SoundsReverb { set { } }
 

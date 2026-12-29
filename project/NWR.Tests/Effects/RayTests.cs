@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using BSLib;
 using NUnit.Framework;
 using NWR.Creatures;
 using NWR.Effects;
@@ -6,6 +8,7 @@ using NWR.Game;
 using NWR.Game.Types;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
+using NWR.Universe;
 using ZRLib.Core;
 
 namespace NWR.Tests.Effects
@@ -152,6 +155,114 @@ namespace NWR.Tests.Effects
                 AimWest(game, "Wand_Polymorph");
                 Assert.AreEqual(before, village.Creatures.Count);
                 Assert.AreEqual(PlaceID.pid_Tree, tree.ForeBase);
+            }
+        }
+
+        // FOE-03. Step() moves the temporary map object before checking the
+        // barrier or the victim. Record visible tiles independently of HP.
+        private static void CheckPath(NWCreature caster, Action attack, params ExtPoint[] expected)
+        {
+            var host = (TestHost)GlobalVars.nwrHost;
+            var features = caster.CurrentField.Features;
+            int before = features.Count;
+            var path = new List<ExtPoint>();
+            host.OnRepaint = () => {
+                if (features.Count > before) {
+                    var ray = features[before] as MapObject;
+                    if (ray != null) path.Add(new ExtPoint(ray.PosX, ray.PosY));
+                }
+            };
+            try {
+                attack();
+            } finally {
+                host.OnRepaint = null;
+            }
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            Assert.AreEqual(before, features.Count, "temporary ray left on field");
+            CollectionAssert.AreEqual(expected, path, caster.Entry.Sign);
+        }
+
+        private static void Breathe(NWCreature dragon, SkillID skill, NWCreature target, params ExtPoint[] path)
+        {
+            using (var ext = new EffectExt()) {
+                ext.SetParam(EffectParams.ep_Creature, target);
+                CheckPath(dragon, () => dragon.UseSkill(skill, ext), path);
+            }
+        }
+
+        private static void CheckBreath(string sign, SkillID skill, AbilityID resistance)
+        {
+            using (new SeededEngine(69))
+            using (var game = Start()) {
+                var hero = game.Player;
+                var field = hero.CurrentField;
+                var dragon = field.AddCreature(hero.PosX - 4, hero.PosY, game.FindDataEntry(sign).GUID);
+                Assert.Greater(dragon.GetSkill(skill), 0, sign);
+                var near = Rat(hero, 3);
+                var far = Rat(hero, 1);
+                var middle = new ExtPoint(hero.PosX - 2, hero.PosY);
+                var tile = field.GetTile(middle.X, middle.Y);
+
+                // The opposite element must not protect this target.
+                var opposite = resistance == AbilityID.Resist_Heat ? AbilityID.Resist_Cold : AbilityID.Resist_Heat;
+                near.SetAbility(opposite, 1);
+                Breathe(dragon, skill, near, near.Location);
+                Assert.Less(near.HPCur, 100, sign);
+                Assert.AreEqual(100, far.HPCur, sign);
+
+                near.HPCur = 100;
+                near.SetAbility(opposite, 0);
+                near.SetAbility(resistance, 1);
+                Breathe(dragon, skill, near, near.Location);
+                Assert.AreEqual(100, near.HPCur, sign);
+
+                tile.Foreground = PlaceID.pid_Tree;
+                Breathe(dragon, skill, far, near.Location, middle);
+                Assert.AreEqual(PlaceID.pid_Tree, tile.ForeBase, sign);
+                Assert.AreEqual(100, far.HPCur, sign);
+
+                tile.Foreground = PlaceID.pid_Undefined;
+                var shielded = Rat(hero, 2);
+                shielded.SetAbility(AbilityID.Resist_Ray, 1);
+                Breathe(dragon, skill, far, near.Location, middle, far.Location);
+                Assert.AreEqual(100, near.HPCur, sign);
+                Assert.AreEqual(100, shielded.HPCur, sign);
+                Assert.Less(far.HPCur, 100, sign);
+            }
+        }
+
+        [Test]
+        public void DragonBreath_StopsAtTreesAndPassesThroughResistantCreatures()
+        {
+            CheckBreath("FireDragon", SkillID.Sk_Firedragon_Breath, AbilityID.Resist_Heat);
+            CheckBreath("IceDragon", SkillID.Sk_Icedragon_Breath, AbilityID.Resist_Cold);
+            CheckBreath("Wyvern", SkillID.Sk_Wyvern_Breath, AbilityID.Resist_Heat);
+            CheckBreath("Scyld", SkillID.Sk_Scyld_Breath, AbilityID.Resist_Cold);
+        }
+
+        [Test]
+        public void WyvernBrain_BreathHitsAdjacentCreatureAndRejectsForeignCoordinates()
+        {
+            using (new SeededEngine(69))
+            using (var game = Start()) {
+                var hero = game.Player;
+                var wyvern = hero.CurrentField.AddCreature(hero.PosX - 2, hero.PosY, game.FindDataEntry("Wyvern").GUID);
+                var local = Rat(hero, 1);
+                var west = game.GetField(hero.LayerID, hero.Field.X - 1, hero.Field.Y);
+                Assert.IsNull(west.FindCreature(local.PosX, local.PosY));
+                var remote = west.AddCreature(local.PosX, local.PosY, local.CLSID);
+                Assert.AreSame(west, remote.CurrentField);
+                Assert.AreEqual(local.Location, remote.Location);
+                remote.HPMax = remote.HPCur = 100;
+
+                // Wyvern breath outranks the maximum melee roll. Restrict the
+                // brain to ranged attacks so a melee hit cannot pass this test.
+                CheckPath(wyvern, () => wyvern.Brain.Attack(remote, true));
+                Assert.AreEqual(100, local.HPCur);
+                Assert.AreEqual(100, remote.HPCur);
+                CheckPath(wyvern, () => wyvern.Brain.Attack(local, true), local.Location);
+                Assert.Less(local.HPCur, 100);
+                Assert.AreEqual(100, remote.HPCur);
             }
         }
 
