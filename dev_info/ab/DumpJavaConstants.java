@@ -1,4 +1,9 @@
+import nwr.core.types.ItemState;
 import nwr.creatures.NWCreature;
+import nwr.database.NWDatabase;
+import nwr.engine.ResourceManager;
+import nwr.item.Item;
+import nwr.main.GlobalVars;
 import nwr.effects.Effect;
 import nwr.effects.EffectAction;
 import nwr.effects.EffectID;
@@ -28,6 +33,40 @@ public class DumpJavaConstants {
         for (String scenario : args) {
             System.out.println("has-turn:" + scenario + "=" + hasTurn(scenario));
         }
+        tradePrices();
+    }
+
+    private static void tradePrices() {
+        jzrlib.utils.Logger.init(System.getProperty("nwr.dbLog"));
+        ResourceManager.load();
+        GlobalVars.nwrBase = new NWDatabase();
+        GlobalVars.nwrBase.LoadXML("RDatabase.xml");
+        GlobalVars.cid_Merchant = GlobalVars.nwrBase.findEntryBySign("Merchant").GUID;
+        NWCreature trader = new NWCreature(null, null);
+        trader.setCLSID(GlobalVars.cid_Merchant);
+        trader.setIsTrader(true);
+        quote(trader, "LeatherArmor", 1, 0);
+        quote(trader, "Arrow", 7, 0);
+        quote(trader, "Wand_Wishing", 1, 0);
+        quote(trader, "Wand_Wishing", 1, 2);
+    }
+
+    private static void quote(NWCreature trader, String sign, int count, int bonus) {
+        NWCreature customer = new NWCreature(null, null);
+        Item item = new Item(null, null);
+        item.setCLSID(GlobalVars.nwrBase.findEntryBySign(sign).GUID);
+        item.Count = (short)count;
+        item.Bonus = bonus;
+        java.util.StringJoiner trace = new java.util.StringJoiner(",");
+        for (ItemState state : new ItemState[] { ItemState.is_Normal, ItemState.is_Blessed, ItemState.is_Cursed }) {
+            item.State = state;
+            for (boolean known : new boolean[] { false, true }) {
+                item.setIdentified(known);
+                trace.add(item.getPrice() + "/" + item.getTradePrice(customer, trader) + "/"
+                        + item.getTradePrice(trader, customer));
+            }
+        }
+        System.out.println("price:" + sign + ":" + count + ":" + bonus + "=" + trace);
     }
 
     // Fix the magnitudes so neither engine needs a shared random generator.

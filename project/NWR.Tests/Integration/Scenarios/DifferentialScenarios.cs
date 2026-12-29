@@ -8,6 +8,7 @@ using System.Text;
 using NWR.Creatures;
 using NWR.Effects;
 using NWR.Game;
+using NWR.Game.Types;
 using NWR.Items;
 using NWR.Tests.Integration;
 using ZRLib.Core;
@@ -15,7 +16,7 @@ using ZRLib.Core;
 namespace NWR.Tests.Integration.Scenarios
 {
     /// <summary>
-    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed and recovery.
+    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery and shop prices.
     /// The remaining gameplay snapshots run only on C#.
     /// </summary>
     public static class DifferentialScenarios
@@ -31,8 +32,10 @@ namespace NWR.Tests.Integration.Scenarios
 
             var checks = new List<DiffCheck>();
             CompareLanguageFiles(repoRoot, javaDir, checks);
-            CompareJavaReference(repoRoot, checks);
-            RunCsharpOps(repoRoot, checks);
+            using (var game = HarnessBootstrap.Init(repoRoot)) {
+                CompareJavaReference(repoRoot, checks);
+                RunCsharpOps(repoRoot, game, checks);
+            }
 
             string reportDir = Path.Combine(repoRoot, "dev_info", "fixtures", "ab");
             Directory.CreateDirectory(reportDir);
@@ -174,6 +177,43 @@ namespace NWR.Tests.Integration.Scenarios
                         : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs));
                 }
             }
+
+            using (var trader = new NWCreature(null, null)) {
+                trader.CLSID = GlobalVars.cid_Merchant;
+                trader.IsTrader = true;
+                CompareQuote(stdout, checks, trader, "LeatherArmor", 1, 0);
+                CompareQuote(stdout, checks, trader, "Arrow", 7, 0);
+                CompareQuote(stdout, checks, trader, "Wand_Wishing", 1, 0);
+                CompareQuote(stdout, checks, trader, "Wand_Wishing", 1, 2);
+            }
+        }
+
+        // Quote unowned stock in both directions. Replace the rolled bonus
+        // after assigning the database entry, just as in the Java probe.
+        private static void CompareQuote(string stdout, List<DiffCheck> checks, NWCreature trader,
+            string sign, ushort count, int bonus)
+        {
+            string key = "price:" + sign + ":" + count + ":" + bonus;
+            string java = ParseStrKV(stdout, key);
+            var trace = new List<string>();
+            using (var customer = new NWCreature(null, null))
+            using (var item = new Item(null, null)) {
+                item.CLSID = GlobalVars.nwrDB.FindEntryBySign(sign).GUID;
+                item.Count = count;
+                item.Bonus = bonus;
+                foreach (var state in new[] { ItemState.is_Normal, ItemState.is_Blessed, ItemState.is_Cursed }) {
+                    item.State = state;
+                    foreach (bool known in new[] { false, true }) {
+                        item.Identified = known;
+                        trace.Add(item.Price + "/" + item.GetTradePrice(customer, trader) + "/" +
+                            item.GetTradePrice(trader, customer));
+                    }
+                }
+            }
+            string cs = string.Join(",", trace);
+            checks.Add(java == cs
+                ? DiffCheck.Pass(key, "Java+C# list/buy/resell " + java)
+                : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs));
         }
 
         // Match the Java probe's fresh effect list without a world, ticking or RNG.
@@ -240,9 +280,8 @@ namespace NWR.Tests.Integration.Scenarios
             }
         }
 
-        private static void RunCsharpOps(string repoRoot, List<DiffCheck> checks)
+        private static void RunCsharpOps(string repoRoot, NWGameSpace game, List<DiffCheck> checks)
         {
-            NWGameSpace game = HarnessBootstrap.Init(repoRoot);
             SaveLoadScenarios.CopyFixtureToSlot(repoRoot, "slot8", SaveLoadScenarios.TestSlot);
             game.LoadGame(SaveLoadScenarios.TestSlot);
 

@@ -140,7 +140,12 @@ Current checks include
      speed changes on creation, after three ticks, after removing the source
      and the final effect count. Stop before the world-dependent expiry
      callback. The C# Alchemist route separately tests expiry and reload.
-  5. C# ops (same as issue minimums): player metadata, item spawn, save/load
+  5. Call recovery four times with depleted HP and MP under three effect
+     combinations. See fixtures/ab/README.txt for the starting values.
+  6. Load the Java item database from Ragnarok.rfa. Compare list, purchase
+     and resale prices with C# for normal, blessed and cursed stock before
+     and after identification. Set stack size and bonus after item creation.
+  7. C# ops (same as issue minimums): player metadata, item spawn, save/load
      snapshots recorded in the report (Java interactive A/B still manual above)
 
 Setup
@@ -170,6 +175,8 @@ Automated results (2026-12-28)
 | speed:timed                   | PASS   | 8,6,4,2,2 and one effect left |
 | speed:equipped                | PASS   | 6,6,6,6,0 and no effect left |
 | speed:both                    | PASS   | 14,12,10,8,2 and one effect left |
+| recovery (3 cases)            | PASS   | HP traces agree, MP stays depleted |
+| price (4 cases)               | PASS   | LeatherArmor, seven arrows, empty and two-charge wishing wands |
 | cs:player-metadata            | PASS   | Load fixture slot8 → name/hp/items/pos |
 | cs:item-spawn                 | PASS   | Potion_Curing GenItem |
 | cs:save-load-roundtrip        | PASS   | snapshot match after Save+Load |
@@ -180,6 +187,12 @@ Known discrepancies / limits
 - en_texts.xml / ru_texts.xml: C# tree replaced Java-style `%s` with .NET `{0}`
   format placeholders in several RS strings. Other changes are possible. DBs and
   dialog XML remain byte-identical. ab-diff records this as KNOWN_DIFF (non-fatal).
+- In a separate ab-diff run replace LeatherArmor with IronShield in both
+  probes. Identified blessed stock at base price 250 gives 312.5 before
+  rounding. Java v0.11 Math.round yields list/buy/resell 313/376/156.
+  C# Math.Round rounds the tie to even and gives 312/374/156. The other
+  five quotes agree. This unresolved rule is outside the four required
+  traces. No price mismatch is allowlisted.
 - Java getSaveFile() embeds a Windows-style path separator in the string
   (…\\save/rgame_N.rgp). C# uses Path.Combine (Linux-safe). The version check
   compares the shared 1.21 baseline. Fork terrain saves with active Ragnarok

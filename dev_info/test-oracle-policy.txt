@@ -59,6 +59,10 @@ recovery traces (no effect, Regeneration, Regeneration plus Withered).
 The latter call recovery directly with depleted HP and MP. See
 fixtures/ab/README.txt for the inputs and positive healing control.
 
+Compare merchant quotes on four fixed stacks across identification and
+item states. No item or money changes hands. The separate IronShield
+midpoint rounding discrepancy in ab-test-java-vs-cs.txt remains open.
+
 Checks prefixed cs: exercise player metadata, potion spawning, a snapshot
 round-trip and log markers on C# alone.
 

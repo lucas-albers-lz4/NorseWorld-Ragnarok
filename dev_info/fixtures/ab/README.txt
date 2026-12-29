@@ -5,7 +5,7 @@ Requires:     ./dev_info/fetch-java-dist.sh
 
 differential-report.json — per-check pass/fail from language SHA, RGF constants,
 seven Java/C# turn-eligibility cases, three speed traces, three recovery
-traces and C# metadata / item / save-load operations.
+traces, four shop price traces and C# metadata / item / save-load operations.
 
 The recovery traces start at strength 12, HP 7 of 10 and MP 0 of 5.
 Read current HP/MP before and after each of four direct recovery calls.
@@ -14,9 +14,17 @@ reaches 10 on call three normally and call two with Regeneration.
 Withered blocks healing even with Regeneration. MP stays at zero in all
 three cases. RecallTests separately checks 100 C# village waits on seed 47.
 
+Each price key gives the database sign, stack count and fixed bonus.
+Java v0.11 loads RDatabase.xml from Ragnarok.rfa. C# uses its own copy.
+Both quote leather armor, seven arrows and wishing wands with zero or two
+charges. For normal, blessed and cursed stock in that order, quote first
+unidentified and then identified. Read each triple as list price, cost to
+buy from a merchant and resale value. This tests quotes only. See
+BazaarTests and ShopTests for C# settlement and debt checks.
+
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 25 checks, including two known text differences.
+fresh private report with all 29 checks, including two known text differences.
 
 See also: ../../ab-test-java-vs-cs.txt
