@@ -329,6 +329,7 @@ namespace NWR.Tests.Quests
         internal static void Collect(Player player, Item item)
         {
             var field = player.CurrentField;
+            Assert.GreaterOrEqual(field.Items.IndexOf(item), 0);
             Assert.AreEqual(item.Location, player.Location);
             Assert.IsNull(field.FindBuilding(item.PosX, item.PosY));
             Assert.IsTrue(player.CanTake(item, false));
@@ -422,7 +423,7 @@ namespace NWR.Tests.Quests
             Assert.IsNull(player.FindItem("Potion_Music"));
             Assert.AreEqual(1, player.GetAbility(AbilityID.Ab_MusicalAcuity));
 
-            // The first, staged visit must have unlocked this destination in
+            // The first visit must have unlocked this destination in
             // the same list that SkillsWindow offers for the glass ocarina.
             bool visited = false;
             using (var choices = game.VisitedLands) {
@@ -448,11 +449,88 @@ namespace NWR.Tests.Quests
             Console.WriteLine("Glass ocarina returned to Valhalla at {0} on turn {1}", player.Location, player.Turn);
         }
 
+        // Pursue an existing enemy. A bat can fly over tiles where we could
+        // never pick up the body, so wait for it to come within reach on land.
+        private static void HuntForLoot(NWGameSpace game, NWCreature enemy)
+        {
+            var player = game.Player;
+            Assert.IsTrue(player.IsEnemy(enemy));
+            for (int i = 0; i < 220 && enemy.State == CreatureState.Alive; i++) {
+                if (enemy.CurrentField == player.CurrentField && player.IsNear(enemy.Location)) {
+                    if (player.CanMove(player.CurrentField, enemy.PosX, enemy.PosY)) {
+                        Act(game, CreatureAction.caAttackMelee,
+                            Directions.GetDirByCoords(player.PosX, player.PosY, enemy.PosX, enemy.PosY));
+                    } else {
+                        Act(game, CreatureAction.caWait, 0);
+                    }
+                } else {
+                    int dir = FieldPlay.ForestStep(player, enemy, false);
+                    Act(game, dir == Directions.DtNone ? CreatureAction.caWait : CreatureAction.caMove, dir);
+                }
+            }
+            Assert.AreEqual(CreatureState.Dead, enemy.State);
+            Assert.AreSame(player, enemy.LastAttacker);
+            Console.WriteLine("Defeated {0} at {1} on turn {2}", enemy.Entry.Sign, enemy.Location, player.Turn);
+        }
+
+        private static void ReachAsgard(NWGameSpace game)
+        {
+            var player = game.Player;
+            var forest = game.GetField(GlobalVars.Layer_Midgard, 2, 3);
+            Assert.IsFalse(game.GetField(GlobalVars.Layer_Asgard, 0, 0).Visited);
+            var kobold = (NWCreature)forest.FindCreature(64, 13);
+            var bat = (NWCreature)forest.FindCreature(35, 12);
+            Assert.IsNotNull(kobold);
+            Assert.IsNotNull(bat);
+            Assert.AreEqual("Kobold", kobold.Entry.Sign);
+            Assert.AreEqual("BrownBat", bat.Entry.Sign);
+            var scroll = kobold.FindItem("Scroll_Traveling");
+            Assert.IsNotNull(scroll);
+            Assert.AreEqual(ItemState.is_Normal, scroll.State);
+            HuntForLoot(game, kobold);
+            Assert.AreSame(forest, player.CurrentField);
+            Assert.GreaterOrEqual(forest.Items.IndexOf(scroll), 0);
+            WalkTo(player, scroll.PosX, scroll.PosY);
+            Collect(player, scroll);
+
+            // These waits select a reproducible hunt and random destination on
+            // seed 58. Other timings can take the bat out of the forest.
+            for (int i = 0; i < 9; i++) Act(game, CreatureAction.caWait, 0);
+            HuntForLoot(game, bat);
+            Item meal = null;
+            for (int i = 0; i < forest.Items.Count; i++) {
+                var item = forest.Items[i];
+                if (item.CLSID == GlobalVars.iid_DeadBody && item.Contents.Count > 0 && item.Contents[0] == bat) meal = item;
+            }
+            Assert.IsNotNull(meal);
+            WalkTo(player, meal.PosX, meal.PosY);
+            Collect(player, meal);
+            Assert.IsFalse(player.Confused);
+            Act(game, CreatureAction.caItemUse, meal.UID);
+            Assert.AreEqual(-1, player.Items.IndexOf(meal));
+            Assert.IsTrue(player.Confused);
+            Act(game, CreatureAction.caItemUse, scroll.UID);
+            Assert.IsNull(player.FindItem("Scroll_Traveling"));
+            Assert.AreSame(game.GetField(GlobalVars.Layer_Asgard, 0, 0), player.CurrentField);
+            Assert.AreSame(player, player.CurrentField.FindCreature(player.PosX, player.PosY));
+            Assert.IsFalse(game.BifrostCollapsed);
+            Console.WriteLine("Confused Traveling reached Asgard at {0} on turn {1}", player.Location, player.Turn);
+
+            // Reading Recharging while confused drains every wand.
+            var cure = player.FindItem("Potion_Curing");
+            Assert.IsNotNull(cure);
+            Assert.IsTrue(player.Confused);
+            Act(game, CreatureAction.caItemUse, cure.UID);
+            Assert.IsNull(player.FindItem("Potion_Curing"));
+            Assert.IsFalse(player.Confused);
+            WalkTo(player, 40, 11, limit: 90);
+        }
+
         internal static NWGameSpace DeliverHammer(NWGameSpace game, bool viaCrossroads)
         {
             var player = game.Player;
-            // Stage travel to the Asgard stairs. Stay on the bridges over the void.
-            player.TransferTo(GlobalVars.Layer_Asgard, 0, 0, 40, 11, StaticData.MapArea, true, false);
+            if (viaCrossroads) ReachAsgard(game);
+            else player.TransferTo(GlobalVars.Layer_Asgard, 0, 0, 40, 11, StaticData.MapArea, true, false);
             Act(game, CreatureAction.caMove, Directions.DtZenith);
             Assert.AreEqual(GlobalVars.Layer_GodsFortress, player.LayerID);
             WalkTo(player, 33, 14);
@@ -467,6 +545,7 @@ namespace NWR.Tests.Quests
             if (viaCrossroads) {
                 CollectAt(player, "Scroll_Recharging", 36, 15);
                 CollectAt(player, "Scroll_Recharging", 38, 15);
+                CollectAt(player, "Scroll_Recharging", 39, 16);
             }
             WalkTo(player, 37, 5);
             WalkTo(player, 60, 5);
@@ -475,6 +554,8 @@ namespace NWR.Tests.Quests
             if (viaCrossroads) {
                 ReadScrollOnItem(game, recharge, EffectID.eid_Recharging, wand);
                 Assert.AreEqual(5, wand.Bonus);
+                ReadScrollOnItem(game, player.FindItem("Scroll_Recharging"), EffectID.eid_Recharging, wand);
+                Assert.AreEqual(6, wand.Bonus);
             }
             Act(game, CreatureAction.caItemUse, transport.UID);
             Assert.IsNull(player.FindItem("Scroll_Transport"));
@@ -493,8 +574,11 @@ namespace NWR.Tests.Quests
                 Assert.AreEqual(total, CountItems(player, "Amulet_SertrudEye"));
             }
             if (viaCrossroads) {
-                Wish(player, wand, "potion of invulnerability", spendTurn: true);
-                DrinkProtection(game);
+                // A single dose can expire before the last pit.
+                for (int i = 0; i < 2; i++) {
+                    Wish(player, wand, "potion of invulnerability", spendTurn: true);
+                    DrinkProtection(game);
+                }
             }
             Assert.AreEqual(1, wand.Bonus);
 

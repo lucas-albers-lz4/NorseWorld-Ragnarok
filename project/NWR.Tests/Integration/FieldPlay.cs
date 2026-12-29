@@ -368,9 +368,11 @@ namespace NWR.Tests.Integration
                 if (i == limit) break;
                 NWCreature nearest;
                 int dir = NextStep(hero, targets, out nearest);
-                Assert.AreNotEqual(Directions.DtNone, dir, "No path to " + npc.Entry.Sign);
+                RequireControl(game);
+                // Other actors can briefly block all paths to a moving recipient.
+                if (completed == null) Assert.AreNotEqual(Directions.DtNone, dir, "No path to " + npc.Entry.Sign);
                 int turn = hero.Turn;
-                game.DoPlayerAction(CreatureAction.caMove, dir);
+                game.DoPlayerAction(dir == Directions.DtNone ? CreatureAction.caWait : CreatureAction.caMove, dir);
                 game.ProcessGameStep();
                 RequireSurvival(hero, turn);
                 Assert.Greater(hero.Turn, turn, "No progress on turn " + turn);

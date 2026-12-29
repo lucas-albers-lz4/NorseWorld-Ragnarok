@@ -166,7 +166,7 @@ namespace NWR.Tests.Quests
             Act(game, CreatureAction.caItemRemove, player.FindItem("Ring_Invisibility").UID);
         }
 
-        // Guide pp. 3, 58. Both routes stage travel. Only the control gets
+        // Guide pp. 3, 58. Only the personal sounding control stages travel,
         // swimming, strength, temporary protection and a supplied sword.
         private static NWGameSpace RetrieveGjall(bool earnGear)
         {
