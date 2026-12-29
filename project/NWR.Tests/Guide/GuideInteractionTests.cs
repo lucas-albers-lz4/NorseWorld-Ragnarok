@@ -207,7 +207,7 @@ namespace NWR.Tests.Guide
         // A Viking died after repeated crush messages on the return from
         // Mimer's Well. Isolate the skill from AI, melee rolls and healing.
         [Test]
-        public void HillGiantCrush_SpendsSecondLifeDespiteInvulnerabilityAfterReload()
+        public void HillGiantCrush_PreservesSecondLifeUntilInvulnerabilityExpiresAfterReload()
         {
             using (new SeededEngine(69)) {
                 int duration = SaveProtectedViking();
@@ -222,16 +222,28 @@ namespace NWR.Tests.Guide
                     Assert.AreEqual(1, hero.HPCur);
                     Assert.AreEqual(2, Count(hero, "Vial"));
                     Assert.AreEqual(duration, hero.Effects.FindEffectByID(EffectID.eid_Invulnerable).Duration);
-                    Assert.IsNotNull(hero.Effects.FindEffectByID(EffectID.eid_Immortal));
+                    var secondLife = hero.Effects.FindEffectByID(EffectID.eid_Immortal);
+                    Assert.IsNotNull(secondLife);
+                    var messages = ((TestHost)GlobalVars.nwrHost).Messages;
+                    messages.Clear();
 
                     giant.UseSkill(SkillID.Sk_Hillgiant_Crush, target);
                     Assert.AreEqual(CreatureState.Alive, hero.State);
                     Assert.AreEqual(1, hero.HPCur);
                     Assert.AreEqual(duration, hero.Effects.FindEffectByID(EffectID.eid_Invulnerable).Duration);
-                    // Characterization. The physical skill bypasses the melee
-                    // calculation, even though the potion description covers physical attacks.
+                    Assert.AreSame(secondLife, hero.Effects.FindEffectByID(EffectID.eid_Immortal));
+                    CollectionAssert.Contains(messages, BaseLocale.GetStr(RS.rs_YouAreBeingCrushed));
+                    CollectionAssert.DoesNotContain(messages, BaseLocale.GetStr(RS.rs_SecondLife));
+
+                    // Tick effects alone so the same Viking still has 1 HP when protection expires.
+                    for (int tick = 0; tick < duration; tick++) hero.Effects.Execute();
+                    Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Invulnerable));
+                    Assert.AreSame(secondLife, hero.Effects.FindEffectByID(EffectID.eid_Immortal));
+                    giant.UseSkill(SkillID.Sk_Hillgiant_Crush, target);
+                    Assert.AreEqual(CreatureState.Alive, hero.State);
+                    Assert.AreEqual(1, hero.HPCur);
                     Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Immortal));
-                    CollectionAssert.Contains(((TestHost)GlobalVars.nwrHost).Messages, BaseLocale.GetStr(RS.rs_SecondLife));
+                    CollectionAssert.Contains(messages, BaseLocale.GetStr(RS.rs_SecondLife));
                     giant.UseSkill(SkillID.Sk_Hillgiant_Crush, target);
                     Assert.AreEqual(CreatureState.Dead, hero.State);
                     LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
@@ -244,16 +256,18 @@ namespace NWR.Tests.Guide
         {
             int duration;
             using (new SeededEngine(69)) duration = SaveProtectedViking();
+            CheckHillGiantTurn(1, duration, removeProtection: true);
             CheckHillGiantTurn(1, duration);
             CheckHillGiantTurn(2, duration);
         }
 
-        private static void CheckHillGiantTurn(int distance, int duration)
+        private static void CheckHillGiantTurn(int distance, int duration, bool removeProtection = false)
         {
             const int heroX = 5;
             const int y = 8;
             bool adjacent = distance == 1;
-            string attempt = "Hill Giant at distance " + distance;
+            bool spendsLife = adjacent && removeProtection;
+            string attempt = "Hill Giant at distance " + distance + (removeProtection ? " (unprotected)" : " (protected)");
             using (new SeededEngine(69))
             using (var game = Start(false)) {
                 var hero = game.Player;
@@ -282,6 +296,10 @@ namespace NWR.Tests.Guide
                 var secondLife = hero.Effects.FindEffectByID(EffectID.eid_Immortal);
                 Assert.IsNotNull(protection, attempt);
                 Assert.AreEqual(duration, protection.Duration, attempt);
+                if (removeProtection) {
+                    hero.DoneEffect(EffectID.eid_Invulnerable, null);
+                    Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Invulnerable), attempt);
+                }
                 Assert.IsNotNull(secondLife, attempt);
                 Assert.IsNull(hero.LastAttacker, attempt);
                 int heroTurn = hero.Turn;
@@ -294,19 +312,20 @@ namespace NWR.Tests.Guide
                 string secondLifeText = BaseLocale.GetStr(RS.rs_SecondLife);
                 int crushes = messages.Count(message => message == crushText);
                 int secondLifeUses = messages.Count(message => message == secondLifeText);
+                var remaining = hero.Effects.FindEffectByID(EffectID.eid_Invulnerable);
                 Console.WriteLine("{0}: Crush {1}, melee {2}, HP {3}, Second Life uses {4}, " +
                     "Invulnerability {5}->{6}, giant ({7},{8}), player turn +{9}, giant ticks +{10}",
-                    attempt, crushes, hero.LastAttacker == giant, hero.HPCur, secondLifeUses, duration,
-                    protection.Duration, giant.PosX, giant.PosY, hero.Turn - heroTurn, giant.Turn - giantTurn);
+                    attempt, crushes, hero.LastAttacker == giant, hero.HPCur, secondLifeUses, removeProtection ? 0 : duration,
+                    remaining?.Duration ?? 0, giant.PosX, giant.PosY, hero.Turn - heroTurn, giant.Turn - giantTurn);
                 Assert.AreEqual(adjacent ? 1 : 0, crushes, attempt);
-                Assert.AreEqual(adjacent ? 1 : 0, secondLifeUses, attempt);
+                Assert.AreEqual(spendsLife ? 1 : 0, secondLifeUses, attempt);
                 Assert.IsNull(hero.LastAttacker, attempt);
                 Assert.AreEqual(CreatureState.Alive, hero.State, attempt);
                 Assert.AreEqual(1, hero.HPCur, attempt);
-                Assert.AreSame(adjacent ? null : secondLife,
+                Assert.AreSame(spendsLife ? null : secondLife,
                     hero.Effects.FindEffectByID(EffectID.eid_Immortal), attempt);
-                Assert.AreSame(protection, hero.Effects.FindEffectByID(EffectID.eid_Invulnerable), attempt);
-                Assert.AreEqual(duration - 1, protection.Duration, attempt);
+                Assert.AreSame(removeProtection ? null : protection, remaining, attempt);
+                if (!removeProtection) Assert.AreEqual(duration - 1, remaining.Duration, attempt);
                 Assert.AreEqual(new ExtPoint(heroX, y), hero.Location, attempt);
                 Assert.AreEqual(new ExtPoint(heroX + 1, y), giant.Location, attempt);
                 Assert.AreEqual(heroTurn + 1, hero.Turn, attempt);

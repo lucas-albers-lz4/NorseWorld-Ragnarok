@@ -2711,7 +2711,9 @@ namespace NWR.Effects
                         AuxUtils.ExStub("?? > A rolling boulder misses/hit you.");
                         AuxUtils.ExStub("?? > The hill giant hits.");
                         GlobalVars.nwrHost.ShowText(enemy, BaseLocale.GetStr(RS.rs_YouAreBeingCrushed));
-                        SimpleAttack(enemy, effectID, DamageKind.Physical, "");
+                        if (enemy.Effects.FindEffectByID(EffectID.eid_Invulnerable) == null) {
+                            SimpleAttack(enemy, effectID, DamageKind.Physical, "");
+                        }
                         break;
                     }
 
