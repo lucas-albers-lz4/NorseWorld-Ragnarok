@@ -1,0 +1,87 @@
+Choosing expected results for gameplay tests (#67)
+==================================================
+
+Choose the source of the expected result before writing an assertion.
+Record the action, initial state, expected outcome and evidence for the rule.
+
+Which result should a test expect?
+----------------------------------
+
+* C# safety and persistence. A supported action should complete without an
+  unexpected exception or null dereference. Compare persisted fields before
+  and after a C# save/load using the same fixture and format version. Check
+  relevant log markers when the game catches errors internally. A deliberate
+  rejection of a corrupt save can be the expected result.
+* C# game rules. Use an agreed remake rule and its regression case. For
+  example, #60 and PR #63 apply the defender's armor skill to damage. In
+  CombatAttackInfoTests.MeleeDamage_DecreasesWithEnemyArmorSkill, raising
+  HeavyArmor from 0 to 50 reduces fixed melee damage from 20 to 15. Java
+  v0.11 omits that reduction. Keep the C# expectation even if Java differs.
+* Java comparison. Use the v0.11 reference for the specific shared data or
+  behavior under comparison. Establish equivalent inputs first. Identical
+  seeds alone do not guarantee identical worlds or random choices.
+* DOS manual and descriptive text. Record discrepancies as observations
+  unless a remake rule adopts that requirement. For Midgard acceptance
+  (#69), report what the player actually observed against each checklist
+  step. Include a reproduction for a blocked step.
+
+When to fail the build
+----------------------
+
+Block on a reproducible violation of a supported C# rule, safety invariant,
+save contract or required Java comparison. For a fix, demonstrate that the
+test detects the defect before verifying the correction. Characterization
+tests can flag a behavior change while its intended outcome remains open.
+
+Report uncertain design differences and unconfirmed observations for
+review. Follow dev_info/remake-policy.txt for every DEFER. Do not require
+missing ExStub content to pass a test. A crash or blocked acceptance path
+still warrants a separate failure report. A skipped comparison provides
+no parity evidence. Both the unit runner and --all can skip Java when the
+JAR is missing. The explicit CI command mono NWR.Tests.exe ab-diff fails
+if the reference is unavailable.
+
+What ab-diff checks
+-------------------
+
+The Java comparisons require byte equality for en_db.xml, ru_db.xml,
+ru_dlg_oldman.xml and langs.xml, plus matching RGF version and RGP/RGT
+signatures. A missing input file fails even for the two text files below.
+Checks prefixed cs: exercise player metadata, potion spawning, a snapshot
+round-trip and log markers on C# alone.
+
+The allowlist lives in CompareLanguageFiles (the soft array) and
+CompareOneLang in project/NWR.Tests/Integration/Scenarios/DifferentialScenarios.cs.
+Only en_texts.xml and ru_texts.xml are soft. Any hash mismatch for either
+file currently passes with KNOWN_DIFF. Review the actual XML diff when
+either changes because this file-level check can hide unrelated changes.
+
+At b0d64c2, both languages match Java in the order and IDs of all 1,435
+entries per file. Of 81 changed English and 79 changed Russian entries,
+78 in each language only convert %s placeholders to {0} and optionally
+{1}. Both add a space after {0} in RS 594. English RS 1099 and 1100 also
+convert brace-wrapped {%s} placeholders to numbered ones.
+
+How to add a known difference
+-----------------------------
+
+1. The change author reproduces the mismatch and records the reference
+   version, affected check, both results and rationale in
+   dev_info/ab-test-java-vs-cs.txt. Ask the owner to settle disputed rules.
+2. The author updates the comparison code in the same change. Match only
+   the accepted difference, keep unrelated mismatches failing and include
+   a reason in the KNOWN_DIFF detail. The generated report is output only.
+3. Run mono NWR.Tests.exe ab-diff. The reviewer checks the evidence and
+   dev_info/fixtures/ab/differential-report.json, including a case where an
+   unexpected difference still fails. Remove obsolete exceptions.
+
+Coverage gaps
+-------------
+
+The automated comparison does not play Java turns, cross-load saves or
+compare combat, AI, quests or effect outcomes between runtimes. Matching
+headers cannot establish full save compatibility. A C# snapshot compares
+selected player fields and counts, which can miss a changed item or effect.
+Smoke checks do not settle balance, AI intent or stub behavior. The existing
+Oldman dialog test exercises C# scripts. The full Java/C# quest path and the
+Midgard display, controls and sound still need observed play.

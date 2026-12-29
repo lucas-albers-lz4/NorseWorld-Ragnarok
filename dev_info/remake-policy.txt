@@ -1,0 +1,37 @@
+Remake policy for deferred audit findings (#66)
+==============================================
+
+Use this table when interpreting a test result or a play report. Each area
+matches a DEFER row in dev_info/audit/*-checklist.md after reconciliation
+in #65. A classification describes how to investigate a finding. It does
+not settle an open design question.
+
+document-only       Record the difference. A description or an older version
+                    alone does not establish a required change to the remake.
+content-incomplete  A stub or missing feature is outside Phase 4 bug work
+                    unless it causes a crash (including a null dereference)
+                    or breaks a documented acceptance path.
+play-if-hit         Investigate when a play report or reproduction shows a
+                    concrete consequence. Keep the steps and affected save.
+never               Reserved for explicit exclusions. None are recorded.
+
+When a crash, lost save or blocked acceptance step is reproducible, report
+the failure separately. An unfinished feature does not excuse that failure.
+Keep the checklist and this table in sync when a finding changes status.
+
+Checklist | Area | Bucket | Rationale
+----------|------|--------|----------
+Combat | Integer overflow | play-if-hit | Ordinary database values fit the damage and HP calculations. Capture the inputs if arithmetic wraps.
+Combat | DOS AC-10 naming | document-only | The remake uses higher armor class for better defense. The DOS naming convention uses a different scale.
+Combat | AttackSpecialEffect stubs | content-incomplete | Some special attacks still use ExStub. Test implemented attacks individually.
+Combat | Speed above 100 | document-only | The speed getter logs a warning and returns the value. The log alone establishes no speed cap.
+Combat | HP after death | document-only | Death sets the Dead state without necessarily zeroing HPCur. Check the state when verifying a kill.
+Effects | Unbounded `ep_Increase` | play-if-hit | Positive durations can grow without a cap. Capture the effect and turn count if growth disrupts play.
+Effects | Factory `ExStub` effects | content-incomplete | Some handlers or messages are unfinished. Their intended outcomes need a specification.
+Effects | Flaying ray damage type | document-only | Flaying uses Radiation, which interacts with RayAbsorb. No alternate damage type has been established.
+AI | VictimBrain flee description | document-only | Victims inherit sentient behavior and add sacrifice dialogs. The audit's flee description was too narrow.
+AI | Friend goal | content-incomplete | BeastBrain evaluates gk_Friend but no code creates it. Its intended use is unresolved.
+AI | Warrior travel priority | play-if-hit | Non-mercenaries can retain the previous travel priority when EmitterID is zero. Record competing goals if travel stalls.
+AI | Blur attack count | play-if-hit | The database specifies one attack and the description suggests several. Record the attacks per action in an encounter.
+AI | Fyleisch continuous half-HP | play-if-hit | Fog entry rolls 1–40 damage for susceptible creatures. The description suggests damage each turn. Record entry and later turns separately.
+Serialization | Journal I/O errors | play-if-hit | Journal errors can be logged without reaching the caller. Keep the log and affected files if a save appears successful but entries are missing.

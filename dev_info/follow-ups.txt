@@ -1,33 +1,42 @@
-Follow-ups (not part of basic SDL_mixer sound support)
-======================================================
+Gameplay follow-ups (#68)
+=========================
 
-Captured from Linux/Mono play testing — defer to future branches.
+Start with the human Midgard run in playability-acceptance.txt (#69).
+Record the first failed step, the observed state and a local log pointer.
+For reproducible crashes, lost saves or blocked steps, keep the affected
+save and report the failure even if it involves unfinished content.
 
-Gameplay / stability
---------------------
-- Quit-time logged exceptions on exit (ProwlingEnd, EffectsList) — defer if saves
-  load clean; see dev_info/save-load-test.txt.
-- Save/load: overwrite + Item fEntry + terrain load fixes landed 2026-06-28; run
-  S4–S8 manually per dev_info/save-load-test.txt.
-
-Sound (later tiers)
--------------------
-- Obtain or build real soundpak (original v0.10 pack unavailable on SF).
-- Tier B: DOS/Valhalla PC-speaker captures as master clips (optional flavor).
-- generate-sfx-pack.sh --copy mode for Windows Mono (symlinks are Linux-first).
-- Per-spell / per-creature unique assets instead of Tier C category reuse.
-- Ambient loops re-enabled (PlayAmbient); Tier C placeholders may be loud vs SFX — tune volumes in options if needed.
-
-Platform / release
+Deferred mechanics
 ------------------
-- Merge feature/linux-sound to master after rebase review.
-- Continue Java vs C# A/B from dev_info/ab-test-java-vs-cs.txt (automated ab-diff landed; manual Oldman quest still optional).
-- README: note Music vs Sounds volume sliders in options (done).
-- Oldman / DemonBane dialog harness — see GitHub #59.
-- Combat armor-skill FIXME — see GitHub #60.
+Use audit/*-checklist.md for current status, remake-policy.txt (#66) for
+the full list of deferred findings and test-oracle-policy.txt (#67) to
+decide which behavior a test should expect.
 
-Misc
-----
-- BaseMainWindow.run(): "Method has zero rva" on Mono startup (benign?).
-- Do not commit: Ragnarok.log, mono_crash.*, .cursor/debug-*.log, sfx/ tree,
-  root staged *.exe/*.dll (gitignored).
+- play-if-hit. Capture a concrete example of unexpected combat arithmetic,
+  growing effect duration, stalled warrior travel, Blur attacks, Fyleisch
+  fog damage or missing journal entries before proposing a change.
+- content-incomplete. Special attack and effect stubs and the unused Friend
+  goal need a defined behavior before implementation.
+- document-only. Keep differences such as the remake's armor class scale
+  documented. The original audit notes preserve historical observations.
+
+Branch and test outputs
+-----------------------
+Start new work from current master. PR #1 merged feature/linux-sound.
+A remaining local or remote branch may be stale. PR #30 restored ambient
+loops. The Oldman dialog harness and armor skill fix landed in PRs #62
+and #63 respectively.
+
+The harness overwrites and deletes runtime slot 8. Use a separate checkout
+for tests if that slot holds a real save. See fixtures/*/README.txt for
+the commands to regenerate each set.
+
+- Commit intentional scenario changes with the tests they exercise.
+- Refresh golden saves when the save format or intended starting state
+  changes. Verify each affected player, terrain and journal file together.
+- Regenerate the affected catalogs after database, brain mapping or effect
+  changes. Review the actual differences before committing them.
+- Keep routine report and timestamp changes out of commits. Include a report
+  only for a deliberate baseline or report format update, with the command,
+  revision and applicable fuzz seed. Preserve unrelated local edits when
+  discarding generated changes. Keep runtime saves, binaries and logs local.

@@ -1,6 +1,16 @@
 # Game audits (`dev_info/audit`)
 
-Review notes for Phase 1 audits. Fixes go to Phase 4 issues (#19 serialization done; #20 combat done; #37 effects done; #45 AI pending).
+The four checklists below track current status. The numbered notes preserve the original Phase 1 observations, including problems fixed since then.
+
+| Closed work | Merged changes |
+|---|---|
+| Serialization #19 | [#29](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/pull/29) |
+| Combat #20 and armor skill #60 | [#36](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/pull/36), [#63](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/pull/63) |
+| Effects #37 | [#42](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/pull/42) |
+| Creature AI #45 | [#50](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/pull/50) |
+
+See the [remake policy](../remake-policy.txt) for every deferred row and the
+[test oracle policy](../test-oracle-policy.txt) for deciding what a test should assert.
 
 ## Method (serialization)
 
