@@ -116,11 +116,13 @@ def main():
                        help="retest saved starts from validation or new-game session directories without SDL")
     group.add_argument("--forest-starts", nargs="+", type=Path, metavar="DIR",
                        help="attempt Oldman's reward on saved turn-zero starts without supplying gear or travel")
+    group.add_argument("--shop-forest-starts", nargs="+", type=Path, metavar="DIR",
+                       help="buy and equip village stock before attempting Oldman's reward")
     group.add_argument("--gui-only", action="store_true")
     group.add_argument("--headless-only", action="store_true")
     group.add_argument("--fixtures", nargs="+", metavar="CLASS", help="run only named Tier B classes, without Java or SDL")
     args = parser.parse_args()
-    sources = args.replay_starts or args.forest_starts
+    sources = args.replay_starts or args.forest_starts or args.shop_forest_starts
     if (args.headless_only or args.fixtures or sources) and args.all_heroes:
         parser.error("--all-heroes requires the GUI tests")
     directory = Path(tempfile.mkdtemp(prefix="nwr-validation-")).resolve()
@@ -128,7 +130,8 @@ def main():
     os.environ["TMPDIR"] = str(directory)
     tempfile.tempdir = str(directory)
     if sources:
-        status = replay_starts(directory, sources, "forest-route" if args.forest_starts else "starter-action")
+        scenario = "forest-route" if args.forest_starts else "starter-action"
+        status = replay_starts(directory, sources, "shop-forest-route" if args.shop_forest_starts else scenario)
         if args.compact and not status:
             compact_sessions(directory)
         return status

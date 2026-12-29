@@ -69,21 +69,41 @@ namespace NWR.Tests.Integration
             ForestRoute("Viking", Slot);
         }
 
+        [Test]
+        public void BuyVillageArmor_ReloadAndEarnDemonBane()
+        {
+            SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+            ForestRoute("Viking", Slot, shop: true);
+        }
+
         // The SDL replay supplies only the turn-zero save. Keep its checkpoints
         // separate from both the launcher slots and any earlier replay.
-        internal static int ForestRoute(string hero, int startSlot, bool requireXP = true)
+        internal static int ForestRoute(string hero, int startSlot, bool requireXP = true, bool shop = false)
         {
-            int meeting = 10;
+            int first = 10;
             string saves = Path.Combine(Root, "save");
-            while (Directory.GetFiles(saves, "rgame_" + meeting + ".*").Length > 0 ||
-                   Directory.GetFiles(saves, "rgame_" + (meeting + 1) + ".*").Length > 0) meeting++;
+            int slots = shop ? 3 : 2;
+            for (int i = 0; i < slots; i++) {
+                if (Directory.GetFiles(saves, "rgame_" + (first + i) + ".*").Length == 0) continue;
+                first += i + 1;
+                i = -1;
+            }
+            int meeting = shop ? first + 1 : first;
             using (new SeededEngine(69)) {
+                Action<NWGameSpace> checkPurchase = null;
+                if (shop) {
+                    using (var game = Load(startSlot)) {
+                        CheckStart(game, hero);
+                        checkPurchase = VillageShop.BuyArmor(game);
+                        game.SaveGame(first);
+                    }
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
                 string snapshot;
-                using (var game = Load(startSlot)) {
+                using (var game = Load(shop ? first : startSlot)) {
                     var player = game.Player;
-                    Assert.AreEqual(hero, player.Entry.Sign);
-                    AssertPosition(game, 2, player.PosX, player.PosY, 0);
-                    Assert.IsFalse(GlobalVars.Debug_Divinity || GlobalVars.Debug_Fury || GlobalVars.Debug_Freeze);
+                    if (shop) checkPurchase(game);
+                    else CheckStart(game, hero);
                     var elder = game.FindCreature(GlobalVars.cid_Oldman);
                     Assert.IsNotNull(elder);
                     Assert.AreEqual(GlobalVars.Layer_Midgard, elder.LayerID);
@@ -93,10 +113,11 @@ namespace NWR.Tests.Integration
                     var ring = player.FindItem("Ring_Regeneration");
                     if (ring != null && !ring.InUse && player.CanBeUsed(ring)) {
                         FieldPlay.RequireControl(game);
+                        int turn = player.Turn;
                         game.DoPlayerAction(CreatureAction.caItemWear, ring.UID);
                         game.ProcessGameStep();
                         Assert.IsTrue(ring.InUse);
-                        Assert.AreEqual(1, player.Turn);
+                        Assert.AreEqual(turn + 1, player.Turn);
                         Console.WriteLine("Equipped the starting Ring of Regeneration");
                     }
                     WalkForest(game, elder);
@@ -140,6 +161,14 @@ namespace NWR.Tests.Integration
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
                 return meeting + 1;
             }
+        }
+
+        private static void CheckStart(NWGameSpace game, string hero)
+        {
+            var player = game.Player;
+            Assert.AreEqual(hero, player.Entry.Sign);
+            AssertPosition(game, 2, player.PosX, player.PosY, 0);
+            Assert.IsFalse(GlobalVars.Debug_Divinity || GlobalVars.Debug_Fury || GlobalVars.Debug_Freeze);
         }
 
         private static void WalkForest(NWGameSpace game, NWCreature elder)

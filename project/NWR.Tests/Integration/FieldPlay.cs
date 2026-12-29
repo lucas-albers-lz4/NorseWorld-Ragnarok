@@ -4,6 +4,7 @@ using NUnit.Framework;
 using NWR.Creatures;
 using NWR.Game;
 using NWR.Game.Types;
+using NWR.Universe;
 using ZRLib.Core;
 
 namespace NWR.Tests.Integration
@@ -107,6 +108,22 @@ namespace NWR.Tests.Integration
             }, (x, y) => Math.Abs(goal.X - x) <= 1 && Math.Abs(goal.Y - y) <= 1 &&
                 x / StaticData.FieldWidth == elder.Field.X && y / StaticData.FieldHeight == elder.Field.Y ? 0 : -1,
                 out unused);
+        }
+
+        public static void StepToShop(NWGameSpace game, Building shop)
+        {
+            var hero = game.Player;
+            var field = hero.CurrentField;
+            int unused;
+            int dir = Search(hero.Location, StaticData.FieldWidth, StaticData.FieldHeight, Order,
+                (x, y) => !field.IsTrap(x, y) && hero.CanMove(field, x, y),
+                (x, y) => shop.Area.Contains(x, y) ? 0 : -1, out unused);
+            int turn = hero.Turn;
+            if (dir == Directions.DtNone) game.DoPlayerAction(CreatureAction.caWait, 0);
+            else game.DoPlayerAction(CreatureAction.caMove, dir);
+            game.ProcessGameStep();
+            RequireSurvival(hero, turn);
+            Assert.Greater(hero.Turn, turn);
         }
 
         public static void Approach(NWGameSpace game, NWCreature npc, int limit)
