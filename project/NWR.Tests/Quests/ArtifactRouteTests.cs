@@ -166,14 +166,35 @@ namespace NWR.Tests.Quests
             Act(game, CreatureAction.caItemRemove, player.FindItem("Ring_Invisibility").UID);
         }
 
-        // Guide pp. 3, 58. Only the personal sounding control stages travel,
+        // Guide pp. 3, 58. The short controls stage travel,
         // swimming, strength, temporary protection and a supplied sword.
-        private static NWGameSpace RetrieveGjall(bool earnGear)
+        private static NWGameSpace RetrieveGjall(bool earnGear, EffectID upgrade = EffectID.eid_None)
         {
             SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
             int source = earnGear ? TravelTests.ForestRoute("Viking", Slot) : Slot;
             NWGameSpace game = HarnessBootstrap.Init(Root);
             game.LoadGame(source);
+            if (upgrade != EffectID.eid_None) {
+                Assert.IsFalse(earnGear, "Only the staged encounter supplies scrolls");
+                bool bless = upgrade == EffectID.eid_Blessing;
+                string sign = bless ? "Scroll_Blessing" : "Scroll_Enchantment";
+                var original = game.Player.PrimaryWeapon;
+                Assert.AreEqual("Mace", original.Entry.Sign);
+                Assert.AreEqual(ItemState.is_Normal, original.State);
+                Assert.AreEqual(0, original.Bonus);
+                var scroll = TestWorld.SpawnItem(game.Player, sign, 1, true);
+                scroll.State = ItemState.is_Normal;
+                FieldPlay.UseScrollOn(game, scroll, upgrade, original);
+                Assert.IsNull(game.Player.FindItem(sign));
+                int bonus = original.Bonus;
+                if (bless) Assert.AreEqual(0, bonus);
+                else Assert.Greater(bonus, 0);
+                game = Reload(game);
+                var equipped = game.Player.PrimaryWeapon;
+                Assert.AreEqual("Mace", equipped.Entry.Sign);
+                Assert.AreEqual(bless ? ItemState.is_Blessed : ItemState.is_Normal, equipped.State);
+                Assert.AreEqual(bonus, equipped.Bonus);
+            }
             if (earnGear) game = QuestAcquisitionTests.DeliverHammer(game, viaCrossroads: true);
             Player player = game.Player;
             int id = GlobalVars.iid_Gjall;
@@ -264,6 +285,20 @@ namespace NWR.Tests.Quests
             Assert.IsFalse(game.IsRagnarok);
             Assert.AreEqual(QuestItemState.Founded, game.CheckQuestItem(id, GlobalVars.cid_Heimdall));
             return game;
+        }
+
+        // Guide pp. 3, 58. A scroll can improve a mace without giving it
+        // the magic weapon flag. Follow each refusal with a Runesword kill.
+        [Test]
+        public void Aspenth_RejectsBlessedAndEnchantedMacesAfterReload()
+        {
+            foreach (var effect in new[] { EffectID.eid_Blessing, EffectID.eid_Enchantment }) {
+                using (new SeededEngine(58))
+                using (var game = RetrieveGjall(earnGear: false, upgrade: effect)) {
+                    Assert.AreEqual("Runesword", game.Player.PrimaryWeapon.Entry.Sign);
+                    Assert.IsNotNull(game.Player.Items.FindByCLSID(GlobalVars.iid_Gjall));
+                }
+            }
         }
 
         [Test]

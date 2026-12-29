@@ -150,6 +150,7 @@ For each location compare preparation, safe arrival, the objective and an escape
 | GOD-09 | 58-59 | quests locations | Sound Gjall directly and reload. Distinguish a started battle from handing in the horn. | ArtifactRouteTests.PlayerSoundsGjall_RagnarokPersistsWithoutHandIn |
 | GOD-10 | 57-59 | quests combat | Complete all six deliveries in one assisted world, reload and check the battle outcome. | CombinedDeliveryTests.SixDeliveries_GjallLast_ReloadAndWinTheBattle |
 | GOD-11 | 57-59 | quests combat classes | Repeat a chosen route with different professions. Compare earned solutions, consumables, turns and surviving allies. | Next |
+| GOD-12 | 3,58 | quests combat scrolls | Bless or enchant the equipped mace, reload and attack Aspenth. Check the refusal, then defeat him with a Runesword and collect Gjall. | ArtifactRouteTests.Aspenth_RejectsBlessedAndEnchantedMacesAfterReload |
 
 ## Discoverable combinations
 
