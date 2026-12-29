@@ -9,6 +9,7 @@ using NWR.Game.Types;
 using NWR.Items;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
+using ZRLib.Core;
 
 namespace NWR.Tests.Effects
 {
@@ -160,6 +161,29 @@ namespace NWR.Tests.Effects
                 Assert.AreEqual(destination, player.Location);
                 Assert.AreEqual(3, player.MPCur);
             }
+        }
+
+        [Test]
+        public void SetRecall_InJotenheim_ReportsOnlyTheSuccessfulCast()
+        {
+            NWGameSpace game = Start();
+            Player player = game.Player;
+            var field = game.GetRndFieldByLands(GlobalVars.Land_Jotenheim);
+            Assert.IsNotNull(field);
+            player.TransferTo(field.Layer.EntryID, field.Coords.X, field.Coords.Y, -1, -1,
+                StaticData.MapArea, true, false);
+            Assert.AreSame(field, player.CurrentField);
+            var messages = ((TestHost)GlobalVars.nwrHost).Messages;
+            messages.Clear();
+            player.UseSpell(EffectID.eid_SetRecall, null);
+            var marker = (RecallPos)player.Memory.Find("RecallPos");
+            Assert.IsNotNull(marker);
+            Assert.AreEqual(player.LayerID, marker.Layer);
+            Assert.AreEqual(player.Field, marker.Field);
+            Assert.AreEqual(player.Location, marker.Pos);
+            Assert.AreEqual(4, player.MPCur);
+            CollectionAssert.Contains(messages, BaseLocale.GetStr(RS.rs_YouveMakeAPointOfReturn));
+            CollectionAssert.DoesNotContain(messages, BaseLocale.GetStr(RS.rs_SpellFails));
         }
 
         [Test]

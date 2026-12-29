@@ -3550,10 +3550,6 @@ namespace NWR.Effects
         public static void e_SetRecall(EffectID effectID, NWCreature creature, object source, ItemState state, InvokeMode invokeMode, EffectExt ext)
         {
             if (creature.IsPlayer) {
-                NWField fld = creature.CurrentField;
-                if (fld.LandID == GlobalVars.Land_Jotenheim) {
-                    GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_SpellFails));
-                }
                 ((Player)creature).SetRecallPos();
                 GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_YouveMakeAPointOfReturn));
             }
