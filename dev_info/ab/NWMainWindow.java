@@ -54,6 +54,8 @@ public final class NWMainWindow {
         Messages.init();
     }
 
+    public void showText(String text) { showText(null, text); }
+
     public void showText(Object sender, String text) { messageCount++; }
 
     public void showText(Object sender, String text, LogFeatures features) { showText(sender, text); }

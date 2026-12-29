@@ -36,6 +36,7 @@ import nwr.effects.InvokeMode;
 import nwr.game.NWGameSpace;
 import nwr.universe.NWField;
 import jzrlib.core.Directions;
+import jzrlib.core.EntityList;
 import jzrlib.core.FileVersion;
 import jzrlib.core.Point;
 import jzrlib.core.body.Bodypart;
@@ -112,6 +113,9 @@ public class DumpJavaConstants {
         aspenth("demonbane", "DemonBane", null, null);
         NWGameSpace game = new NWGameSpace(null);
         System.out.println("second-life=" + secondLife(game));
+        for (int skill : new int[] { 0, 1 }) {
+            System.out.println("alchemy:repeat:" + skill + "=" + alchemy(game, skill));
+        }
         System.out.println("food-resistance:dragons=" + dragonMeals(game));
         System.out.println("food-resistance:rings=" + dragonRingMeals(game));
         System.out.println("lycanthropy:immunity-ring=" + immunityRing(game));
@@ -164,6 +168,52 @@ public class DumpJavaConstants {
         for (String role : new String[] { "Conjurer", "Sage" }) {
             System.out.println("starter-wands:" + role + "=" + starterWands(wishGame, role));
         }
+    }
+
+    private static String alchemy(NWGameSpace game, int skill) {
+        Player hero = bareViking(game);
+        try {
+            hero.setSkill(SkillID.Sk_Alchemy, skill);
+            Item vial = give(hero, "Vial", 0);
+            Item cure = give(hero, "Potion_Curing", 0);
+            cure.State = ItemState.is_Blessed;
+            Item restore = give(hero, "Potion_RestoreMagic", 0);
+            restore.State = ItemState.is_Cursed;
+            Item spare = give(hero, "RedMushroom", 0);
+            Item first = mixAlchemy(hero, spare, cure, restore);
+            String trace = hero.getSkill(SkillID.Sk_Alchemy) + "/" + (first == vial ? 1 : 0) + "/"
+                    + alchemyInventory(hero, vial, cure, restore, spare);
+
+            Item water = give(hero, "Potion_DrinkingWater", 0);
+            water.State = ItemState.is_Blessed;
+            Item mushroom = give(hero, "GreenMushroom", 0);
+            // Java v0.11's earlier corpse recipes dereference the selected corpse.
+            Item corpse = giveCorpse(game, hero, "Rat");
+            Item second = mixAlchemy(hero, corpse, water, mushroom, spare);
+            return trace + ">" + hero.getSkill(SkillID.Sk_Alchemy) + "/" + (second == cure ? 1 : 0) + "/"
+                    + alchemyInventory(hero, vial, cure, restore, water, mushroom, corpse, spare);
+        } finally {
+            hero.dispose();
+        }
+    }
+
+    private static Item mixAlchemy(Player hero, Item... selected) {
+        EntityList ingredients = new EntityList(null, false);
+        try {
+            for (Item item : selected) ingredients.add(item);
+            return hero.getCraft().alchemy(ingredients);
+        } finally {
+            ingredients.dispose();
+        }
+    }
+
+    private static String alchemyInventory(Player hero, Item... items) {
+        java.util.StringJoiner trace = new java.util.StringJoiner(",");
+        for (Item item : items) {
+            trace.add(hero.getItems().indexOf(item) < 0 ? "-"
+                    : item.getEntry().Sign + (item.State == ItemState.is_Normal && item.Count == 1 ? "" : "!"));
+        }
+        return hero.getItems().getCount() + "/" + trace;
     }
 
     private static String starterWands(NWGameSpace game, String role) {
@@ -450,7 +500,7 @@ public class DumpJavaConstants {
         java.util.StringJoiner trace = new java.util.StringJoiner(">");
         trace.add(dragonMealState(eater));
         for (String sign : new String[] { "FireDragon", "FireDragon", "IceDragon", "IceDragon" }) {
-            Item corpse = giveDragonCorpse(game, eater, sign);
+            Item corpse = giveCorpse(game, eater, sign);
             trace.add(dragonMealState(eater));
             eater.useItem(corpse, null);
             trace.add(dragonMealState(eater));
@@ -470,8 +520,8 @@ public class DumpJavaConstants {
         eater.wearItem(ashes);
         eater.wearItem(insulation);
         trace.add(ringMealState(eater, ashes, insulation));
-        eater.useItem(giveDragonCorpse(game, eater, "FireDragon"), null);
-        eater.useItem(giveDragonCorpse(game, eater, "IceDragon"), null);
+        eater.useItem(giveCorpse(game, eater, "FireDragon"), null);
+        eater.useItem(giveCorpse(game, eater, "IceDragon"), null);
         trace.add(ringMealState(eater, ashes, insulation));
         eater.removeItem(ashes);
         trace.add(ringMealState(eater, ashes, insulation));
@@ -496,13 +546,13 @@ public class DumpJavaConstants {
         return eater;
     }
 
-    private static Item giveDragonCorpse(NWGameSpace game, Player eater, String sign) {
-        NWCreature dragon = new NWCreature(game, null);
-        dragon.setCLSID(GlobalVars.nwrBase.findEntryBySign(sign).GUID);
-        dragon.setState(CreatureState.csDead);
-        dragon.Turn = -10;
-        Item corpse = give(eater, "DeadBody", 0);
-        corpse.getContents().add(dragon);
+    private static Item giveCorpse(NWGameSpace game, Player carrier, String sign) {
+        NWCreature creature = new NWCreature(game, null);
+        creature.setCLSID(GlobalVars.nwrBase.findEntryBySign(sign).GUID);
+        creature.setState(CreatureState.csDead);
+        creature.Turn = -10;
+        Item corpse = give(carrier, "DeadBody", 0);
+        corpse.getContents().add(creature);
         return corpse;
     }
 

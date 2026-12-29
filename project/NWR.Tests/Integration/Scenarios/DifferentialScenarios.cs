@@ -21,7 +21,7 @@ using ZRLib.Core;
 namespace NWR.Tests.Integration.Scenarios
 {
     /// <summary>
-    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement, phasing, melee, shooting, resistance, targeting, travel requests, recharging, wishing, weapon eligibility against Aspenth, Second Life, dragon meals, lycanthropy, Invulnerability, Hastening, Displacement and Temple captive decisions.
+    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement, phasing, melee, shooting, resistance, targeting, travel requests, recharging, wishing, weapon eligibility against Aspenth, Second Life, alchemy, dragon meals, lycanthropy, Invulnerability, Hastening, Displacement and Temple captive decisions.
     /// The remaining gameplay snapshots run only on C#.
     /// </summary>
     public static class DifferentialScenarios
@@ -289,6 +289,8 @@ namespace NWR.Tests.Integration.Scenarios
             CompareAspenth(stdout, checks, "demonbane", "DemonBane", null, EffectID.eid_None,
                 "DemonBane/is_Normal/0/true/true/true");
             CompareSecondLife(stdout, game, checks);
+            CompareAlchemy(stdout, game, checks, 0);
+            CompareAlchemy(stdout, game, checks, 1);
             CompareDragonMeals(stdout, game, checks);
             CompareDragonRingMeals(stdout, game, checks);
             CompareImmunityRing(stdout, game, checks);
@@ -322,6 +324,62 @@ namespace NWR.Tests.Integration.Scenarios
 
             CompareStarterWands(stdout, game, checks, "Conjurer", 2, 3);
             CompareStarterWands(stdout, game, checks, "Sage", 3, 5);
+        }
+
+        private static void CompareAlchemy(string stdout, NWGameSpace game, List<DiffCheck> checks, int skill)
+        {
+            string key = "alchemy:repeat:" + skill;
+            string java = ParseStrKV(stdout, key);
+            string cs;
+            using (var hero = BareViking(game)) {
+                hero.SetSkill(SkillID.Sk_Alchemy, skill);
+                Item vial = Give(hero, "Vial", 0);
+                Item cure = Give(hero, "Potion_Curing", 0);
+                cure.State = ItemState.is_Blessed;
+                Item restore = Give(hero, "Potion_RestoreMagic", 0);
+                restore.State = ItemState.is_Cursed;
+                Item spare = Give(hero, "RedMushroom", 0);
+                Item first = MixAlchemy(hero, spare, cure, restore);
+                cs = hero.GetSkill(SkillID.Sk_Alchemy) + "/" + (first == vial ? 1 : 0) + "/"
+                    + AlchemyInventory(hero, vial, cure, restore, spare);
+
+                Item water = Give(hero, "Potion_DrinkingWater", 0);
+                water.State = ItemState.is_Blessed;
+                Item mushroom = Give(hero, "GreenMushroom", 0);
+                // Java v0.11's earlier corpse recipes dereference the selected corpse.
+                Item corpse = GiveCorpse(game, hero, "Rat");
+                Item second = MixAlchemy(hero, corpse, water, mushroom, spare);
+                cs += ">" + hero.GetSkill(SkillID.Sk_Alchemy) + "/" + (second == cure ? 1 : 0) + "/"
+                    + AlchemyInventory(hero, vial, cure, restore, water, mushroom, corpse, spare);
+            }
+
+            string expected = skill + "/1/4/Potion_Rejuvenation,Vial,Vial,RedMushroom>"
+                + skill + "/1/6/Potion_Rejuvenation,Potion_Endurance,Vial,Vial,-,DeadBody,RedMushroom";
+            checks.Add(java == expected && cs == expected
+                ? DiffCheck.Pass(key, "Java+C# skill/product identity/inventory " + cs)
+                : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs + ", expected " + expected));
+        }
+
+        private static Item MixAlchemy(Player hero, params Item[] selected)
+        {
+            using (var ingredients = new EntityList<Item>(null)) {
+                foreach (Item item in selected) ingredients.Add(item);
+                try {
+                    return hero.Craft.Alchemy(ingredients);
+                } finally {
+                    foreach (Item item in selected) ingredients.Extract(item);
+                }
+            }
+        }
+
+        private static string AlchemyInventory(Player hero, params Item[] items)
+        {
+            var trace = new List<string>();
+            foreach (Item item in items) {
+                trace.Add(hero.Items.IndexOf(item) < 0 ? "-"
+                    : item.Entry.Sign + (item.State == ItemState.is_Normal && item.Count == 1 ? "" : "!"));
+            }
+            return hero.Items.Count + "/" + string.Join(",", trace);
         }
 
         private static void CompareStarterWands(string stdout, NWGameSpace game, List<DiffCheck> checks,
@@ -710,7 +768,7 @@ namespace NWR.Tests.Integration.Scenarios
             using (var eater = DragonEater(game)) {
                 var trace = new List<string> { DragonMealState(eater) };
                 foreach (string sign in new[] { "FireDragon", "FireDragon", "IceDragon", "IceDragon" }) {
-                    Item corpse = GiveDragonCorpse(game, eater, sign);
+                    Item corpse = GiveCorpse(game, eater, sign);
                     trace.Add(DragonMealState(eater));
                     eater.UseItem(corpse, null);
                     trace.Add(DragonMealState(eater));
@@ -742,8 +800,8 @@ namespace NWR.Tests.Integration.Scenarios
                 eater.WearItem(ashes);
                 eater.WearItem(insulation);
                 trace.Add(RingMealState(eater, ashes, insulation));
-                eater.UseItem(GiveDragonCorpse(game, eater, "FireDragon"), null);
-                eater.UseItem(GiveDragonCorpse(game, eater, "IceDragon"), null);
+                eater.UseItem(GiveCorpse(game, eater, "FireDragon"), null);
+                eater.UseItem(GiveCorpse(game, eater, "IceDragon"), null);
                 trace.Add(RingMealState(eater, ashes, insulation));
                 eater.RemoveItem(ashes);
                 trace.Add(RingMealState(eater, ashes, insulation));
@@ -775,14 +833,14 @@ namespace NWR.Tests.Integration.Scenarios
             return hero;
         }
 
-        private static Item GiveDragonCorpse(NWGameSpace game, Player eater, string sign)
+        private static Item GiveCorpse(NWGameSpace game, Player carrier, string sign)
         {
-            var dragon = new NWCreature(game, null);
-            dragon.CLSID = GlobalVars.nwrDB.FindEntryBySign(sign).GUID;
-            dragon.State = CreatureState.Dead;
-            dragon.Turn = -10;
-            Item corpse = Give(eater, "DeadBody", 0);
-            corpse.Contents.Add(dragon);
+            var creature = new NWCreature(game, null);
+            creature.CLSID = GlobalVars.nwrDB.FindEntryBySign(sign).GUID;
+            creature.State = CreatureState.Dead;
+            creature.Turn = -10;
+            Item corpse = Give(carrier, "DeadBody", 0);
+            corpse.Contents.Add(creature);
             return corpse;
         }
 

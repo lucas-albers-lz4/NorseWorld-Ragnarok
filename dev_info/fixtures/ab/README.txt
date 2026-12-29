@@ -10,8 +10,8 @@ two melee calculations, four shooting traces, two throw boundaries,
 three resistance traces, two starter wand kits,
 four targeting traces, seven travel requests, seven Recharging traces,
 four Wishing traces, five Aspenth weapon eligibility checks, one Second
-Life trace, two dragon meal traces, four lycanthropy traces, two anatomy
-Curing traces, two Invulnerability traces, three Hastening traces, one Displacement trace,
+Life trace, two alchemy traces, two dragon meal traces, four lycanthropy traces, two anatomy
+Curing traces, seven anatomy growth checks, two Invulnerability traces, three Hastening traces, one Displacement trace,
 five Temple decision traces, a Gungnir hand-in and C# metadata / item /
 save-load operations.
 
@@ -201,6 +201,21 @@ changing HP. After the next lethal hit the Viking is dead and carries
 no vial. The trace omits the random corpse timer, crafting and
 player-specific death handling.
 
+For each alchemy trace set a bare Viking's Alchemy skill to 0 or 1.
+Select a spare red mushroom, blessed Curing and cursed Restore Magic.
+The empty vial becomes Rejuvenation. Use the returned Curing vial for
+Endurance by selecting a rat corpse, blessed drinking water, a green
+mushroom and the same red mushroom. Only the green mushroom disappears.
+Both engines leave the rat and red mushroom untouched. Each trace records
+skill, product identity, pack size and the selected items in order.
+A dash marks a removed item. An exclamation mark flags a non-normal
+state or count other than one. The calls bypass menus and world turns.
+
+The rat is deliberate. In a separate Java v0.11 probe, omitting the rat
+from that selection logged a null item in Craft.alchemy and left the
+second brew unfinished. GuideAlchemyTests separately requires C# to
+brew Endurance from water and green mushroom alone.
+
 The dragon meal traces use a bare Viking player on Midgard floor at 1,000
 satiety. Supply fresh corpses and call the player’s item use. Record Heat,
 Cold, susceptibility to the same traps and rays as the resistance traces,
@@ -345,7 +360,7 @@ save/load. The C# route fixtures cover those operations separately.
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 101 checks. The nine known differences
+fresh private report with all 103 checks. The nine known differences
 cover two language files, two worn ring cases, invalid Wishing quantity
 input, Hastening decay on two targets and the two starter wand kits.
 
