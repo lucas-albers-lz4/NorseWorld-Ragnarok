@@ -1163,13 +1163,32 @@ namespace NWR.Universe
             }
         }
 
+        // Manual movement may step into space. Only automatic hero steps
+        // avoid a fatal fall. Bifrost has its own fall and landing rules.
+        internal bool CanStepAutomatically(CreatureEntity creature, int x, int y)
+        {
+            if (!(creature is Player player)) return creature.CanMove(this, x, y);
+
+            // Evasion at the field edge can step straight into a neighbouring land.
+            if (!IsValid(x, y)) {
+                var pos = new GlobalPosition(Coords.X, Coords.Y, x, y, false);
+                pos.CheckPos();
+                var next = Layer.GetField(pos.Fx, pos.Fy);
+                return next != null && next.CanStepAutomatically(player, pos.Px, pos.Py);
+            }
+
+            if (LandID != GlobalVars.Land_Bifrost && GetTile(x, y).BackBase == PlaceID.pid_Space &&
+                !player.HasMovement(Movements.mkFly)) return false;
+            return player.CanMove(this, x, y);
+        }
+
         public override float GetPathTileCost(CreatureEntity creature, int tx, int ty, BaseTile tile)
         {
             bool barrier;
             if (creature == null) {
                 barrier = IsBarrier(tx, ty);
             } else {
-                barrier = !creature.CanMove(this, tx, ty);
+                barrier = !CanStepAutomatically(creature, tx, ty);
                 // A chase may end at an occupied tile. Other actors still block the route.
                 if (!barrier && tile.PathStatus != PathSearch.tps_Finish && creature.IsSeen(tx, ty, false)) {
                     barrier = (FindCreature(tx, ty) != null);

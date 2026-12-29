@@ -305,6 +305,7 @@ namespace NWR.Tests.Integration.Scenarios
             CompareInvulnerability(stdout, game, checks);
             CompareHillGiantCrush(stdout, game, checks);
             CompareHillGiantSecondLife(stdout, game, checks);
+            CompareAdjacentSpace(stdout, game, checks);
             ComparePhasing(stdout, game, checks);
             CompareConfusedTrapGeneration(stdout, game, checks);
             CompareGrynrLastPit(stdout, game, checks);
@@ -1220,6 +1221,36 @@ namespace NWR.Tests.Integration.Scenarios
         private static string CrushRange(int damage)
         {
             return damage >= 4 && damage <= 32 ? "4-32" : damage.ToString(CultureInfo.InvariantCulture);
+        }
+
+        private static void CompareAdjacentSpace(string stdout, NWGameSpace game, List<DiffCheck> checks)
+        {
+            const string key = "fortress-path:adjacent-space";
+            const string expectedJava = "false/true/true>true/true/true";
+            const string expectedCsharp = "false/true/false>true/true/true";
+            string java = ParseStrKV(stdout, key);
+            using (var hero = BareViking(game)) {
+                var field = hero.CurrentField;
+                field.FillBackground(PlaceID.pid_Floor);
+                field.FillForeground(PlaceID.pid_Undefined);
+                var voidTile = new ExtPoint(3, 2);
+                field.GetTile(voidTile.X, voidTile.Y).Background = PlaceID.pid_Space;
+                string grounded = AdjacentSpaceState(hero, field, voidTile);
+                hero.SetAbility(AbilityID.Ab_Levitation, 1);
+                string csharp = grounded + ">" + AdjacentSpaceState(hero, field, voidTile);
+                string details = "flight/manual permission/automatic step, grounded then levitating: Java "
+                    + java + ", C# " + csharp;
+                checks.Add(java == expectedJava && csharp == expectedCsharp
+                    ? DiffCheck.Pass(key, "KNOWN_DIFF " + details)
+                    : DiffCheck.Fail(key, details + ", expected Java " + expectedJava + ", C# " + expectedCsharp));
+            }
+        }
+
+        private static string AdjacentSpaceState(Player hero, NWField field, ExtPoint voidTile)
+        {
+            return hero.HasMovement(ZRLib.Core.Movements.mkFly).ToString().ToLowerInvariant() + "/"
+                + hero.CanMove(field, voidTile.X, voidTile.Y).ToString().ToLowerInvariant() + "/"
+                + hero.GetStep(voidTile).Equals(voidTile).ToString().ToLowerInvariant();
         }
 
         private static void ComparePhasing(string stdout, NWGameSpace game, List<DiffCheck> checks)

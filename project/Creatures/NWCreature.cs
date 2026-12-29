@@ -3123,13 +3123,13 @@ namespace NWR.Creatures
         {
             ExtPoint result = ExtPoint.Empty;
             try {
-                AbstractMap map = CurrentField;
+                NWField map = CurrentField;
                 ExtPoint src = Location;
 
                 if (!src.Equals(target) && map.IsValid(target.X, target.Y)) {
                     int dist = MathHelper.Distance(src, target);
 
-                    if (dist == 1 && CanMove(map, target.X, target.Y)) {
+                    if (dist == 1 && map.CanStepAutomatically(this, target.X, target.Y)) {
                         result = target;
                     }
 
@@ -3151,7 +3151,7 @@ namespace NWR.Creatures
                             }
                         }
 
-                        if (CanMove(map, tx, ty)) {
+                        if (map.CanStepAutomatically(this, tx, ty)) {
                             result = new ExtPoint(tx, ty);
                         }
                     }

@@ -480,7 +480,7 @@ namespace NWR.Creatures.Brain
             if (Flock && fNearKinsfolk != null) {
                 int epX = fNearKinsfolk.PosX;
                 int epY = fNearKinsfolk.PosY;
-                bool res = self.CanMove(self.CurrentField, epX, epY);
+                bool res = self.CurrentField.CanStepAutomatically(self, epX, epY);
                 if (res) {
                     return new ExtPoint(epX, epY);
                 }
@@ -519,7 +519,7 @@ namespace NWR.Creatures.Brain
                     int epX = self.PosX + Directions.Data[dir].DX;
                     int epY = self.PosY + Directions.Data[dir].DY;
 
-                    if (self.CanMove(self.CurrentField, epX, epY)) {
+                    if (self.CurrentField.CanStepAutomatically(self, epX, epY)) {
                         return new ExtPoint(epX, epY);
                     }
                 }

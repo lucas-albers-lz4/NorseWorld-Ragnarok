@@ -139,6 +139,7 @@ public class DumpJavaConstants {
         System.out.println("invulnerability:repeat-expire=" + invulnerability(game));
         System.out.println("invulnerability:hill-giant-crush=" + hillGiantCrush(game));
         System.out.println("second-life:hill-giant-crush=" + hillGiantSecondLife(game));
+        System.out.println("fortress-path:adjacent-space=" + adjacentSpace(game));
         System.out.println("phasing:trap-and-rock=" + phasing(game));
         System.out.println("trap-generation:confused=" + confusedTrapGeneration(game));
         System.out.println("speed:drink-and-quickening=" + drinkSpeed(game));
@@ -853,6 +854,24 @@ public class DumpJavaConstants {
 
     private static String crushRange(int damage) {
         return damage >= 4 && damage <= 32 ? "4-32" : Integer.toString(damage);
+    }
+
+    private static String adjacentSpace(NWGameSpace game) {
+        Player hero = bareViking(game);
+        NWField field = hero.getCurrentField();
+        field.fillBackground(PlaceID.pid_Floor);
+        field.fillForeground(PlaceID.pid_Undefined);
+        field.getTile(3, 2).Background = PlaceID.pid_Space;
+        Point voidTile = new Point(3, 2);
+        String grounded = adjacentSpaceState(hero, field, voidTile);
+        hero.setAbility(AbilityID.Ab_Levitation, 1);
+        return grounded + ">" + adjacentSpaceState(hero, field, voidTile);
+    }
+
+    private static String adjacentSpaceState(Player hero, NWField field, Point voidTile) {
+        Point step = hero.getStep(voidTile);
+        return hero.hasMovement(Movements.mkFly) + "/" + hero.canMove(field, voidTile.X, voidTile.Y)
+                + "/" + (step != null && step.equals(voidTile));
     }
 
     private static String phasing(NWGameSpace game) {
