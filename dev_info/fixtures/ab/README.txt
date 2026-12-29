@@ -5,7 +5,8 @@ Requires:     ./dev_info/fetch-java-dist.sh
 
 differential-report.json — per-check pass/fail from language SHA, RGF constants,
 seven Java/C# turn-eligibility cases, three speed traces, three recovery
-traces, four shop price traces and C# metadata / item / save-load operations.
+traces, four shop price traces, two movement traces, two melee calculations
+and C# metadata / item / save-load operations.
 
 The recovery traces start at strength 12, HP 7 of 10 and MP 0 of 5.
 Read current HP/MP before and after each of four direct recovery calls.
@@ -22,9 +23,25 @@ unidentified and then identified. Read each triple as list price, cost to
 buy from a merchant and resale value. This tests quotes only. See
 BazaarTests and ShopTests for C# settlement and debt checks.
 
+For each well trace set a fresh NWCreature's database entry to Viking
+without generating stats or inventory. Set Swimming to 0 or 1. Query
+CanMove on floor (F), water (W) and rock (R) in an empty NWField.
+A dash means the tile is blocked. The number after / is speed, starting
+at zero. Read the baseline, add Phase, add Sail, remove Phase and remove
+Sail. Both effects use duration and magnitude 1 without ticking. Sail
+adds 40 speed and permits water even without Swimming. Phase permits
+rock. Neither effect removes the ability to walk on the floor.
+
+The melee traces call CalcAttackInfo on a bare Viking entry facing a
+visible Rat entry. Set ToHit to 50, both damage bounds to 20 and target
+armor to 0. Leave abilities empty. Compare ToHit/damage at strength 17,
+18, 19, 28 and 29, with and without Phase on the attacker. No weapon,
+attack roll or world turn is involved. See ab-test-java-vs-cs.txt for
+the separate armor 45 comparison.
+
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 29 checks, including two known text differences.
+fresh private report with all 33 checks, including two known text differences.
 
 See also: ../../ab-test-java-vs-cs.txt

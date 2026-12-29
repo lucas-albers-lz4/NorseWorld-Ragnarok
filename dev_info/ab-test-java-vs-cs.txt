@@ -145,7 +145,11 @@ Current checks include
   6. Load the Java item database from Ragnarok.rfa. Compare list, purchase
      and resale prices with C# for normal, blessed and cursed stock before
      and after identification. Set stack size and bonus after item creation.
-  7. C# ops (same as issue minimums): player metadata, item spawn, save/load
+  7. Query Viking tile access and speed with Swimming 0 or 1 as Phase
+     and Sail are added and removed. See fixtures/ab/README.txt.
+  8. Calculate unarmed melee hit chance and damage across five strengths
+     before and during Phase. Use an unarmored visible target.
+  9. C# ops (same as issue minimums): player metadata, item spawn, save/load
      snapshots recorded in the report (Java interactive A/B still manual above)
 
 Setup
@@ -177,6 +181,10 @@ Automated results (2026-12-28)
 | speed:both                    | PASS   | 14,12,10,8,2 and one effect left |
 | recovery (3 cases)            | PASS   | HP traces agree, MP stays depleted |
 | price (4 cases)               | PASS   | LeatherArmor, seven arrows, empty and two-charge wishing wands |
+| well:swimming:0               | PASS   | F--/0,F-R/0,FWR/40,FW-/40,F--/0 |
+| well:swimming:1               | PASS   | FW-/0,FWR/0,FWR/40,FW-/40,FW-/0 |
+| melee:none                    | PASS   | 50/20,50/20,54/20,90/20,94/20 |
+| melee:Phase                   | PASS   | 10/20,10/20,14/20,50/20,54/20 |
 | cs:player-metadata            | PASS   | Load fixture slot8 → name/hp/items/pos |
 | cs:item-spawn                 | PASS   | Potion_Curing GenItem |
 | cs:save-load-roundtrip        | PASS   | snapshot match after Save+Load |
@@ -193,6 +201,13 @@ Known discrepancies / limits
   C# Math.Round rounds the tie to even and gives 312/374/156. The other
   five quotes agree. This unresolved rule is outside the four required
   traces. No price mismatch is allowlisted.
+- Change target.ArmorClass to 45 in both melee probes to isolate the
+  defense value encountered at Mimer's Well. Java v0.11 returns the
+  same results as for armor 0. C# ToHit becomes 0,0,0,0,4 normally and
+  stays 0 throughout Phase. C# subtracts twice the armor class in melee
+  (#31, PR #36) and clamps negative chances to zero. This separate
+  comparison uses a Rat with adjusted armor. It does not test Aspenth's
+  magic weapon requirement. The required comparisons keep armor at zero.
 - Low strength recovery is a deliberate C# safety difference. Repeat
   the recovery probe in a private copy with Strength = 0 instead of 12
   in both runtimes. Starting at 7/10 HP, four calls in Java v0.11 give

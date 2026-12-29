@@ -63,6 +63,14 @@ Compare merchant quotes on four fixed stacks across identification and
 item states. No item or money changes hands. The separate IronShield
 midpoint rounding discrepancy in ab-test-java-vs-cs.txt remains open.
 
+Compare tile access and speed on a synthetic field with and without
+Swimming. The well traces add Phase and Sail directly. Launching the
+ship, entering a tile and reloading a save remain C# coverage only.
+
+Compare unarmed melee hit chance and fixed damage on a visible target
+with zero armor. Vary strength and phasing. The separate armor 45
+comparison documents the C# defense rule in ab-test-java-vs-cs.txt.
+
 Checks prefixed cs: exercise player metadata, potion spawning, a snapshot
 round-trip and log markers on C# alone.
 
@@ -95,7 +103,7 @@ Coverage gaps
 -------------
 
 The automated comparison does not play Java turns, cross-load saves or
-compare combat, AI, quests or full turn scheduling between runtimes. Matching
+compare combat outcomes, AI, quests or full turn scheduling. Matching
 headers cannot establish full save compatibility. A C# snapshot compares
 selected player fields and counts, which can miss a changed item or effect.
 Smoke checks do not settle balance, AI intent or stub behavior. The existing

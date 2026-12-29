@@ -1,3 +1,6 @@
+import nwr.core.types.AbilityID;
+import nwr.core.types.AttackKind;
+import nwr.core.types.PlaceID;
 import nwr.core.types.ItemState;
 import nwr.creatures.NWCreature;
 import nwr.database.NWDatabase;
@@ -8,7 +11,9 @@ import nwr.effects.Effect;
 import nwr.effects.EffectAction;
 import nwr.effects.EffectID;
 import nwr.game.NWGameSpace;
+import nwr.universe.NWField;
 import jzrlib.core.FileVersion;
+import jzrlib.core.Point;
 
 /**
  * Headless Java reference for C# differential testing (#18).
@@ -33,14 +38,73 @@ public class DumpJavaConstants {
         for (String scenario : args) {
             System.out.println("has-turn:" + scenario + "=" + hasTurn(scenario));
         }
+        loadDatabase();
         tradePrices();
+        for (int swimming : new int[] { 0, 1 }) {
+            System.out.println("well:swimming:" + swimming + "=" + wellTrace(swimming));
+        }
+        for (String scenario : new String[] { "none", "Phase" }) {
+            System.out.println("melee:" + scenario + "=" + new MeleeProbe().trace(scenario));
+        }
     }
 
-    private static void tradePrices() {
+    private static final class MeleeProbe extends NWCreature {
+        MeleeProbe() {
+            super(null, null);
+        }
+
+        String trace(String scenario) {
+            setCLSID(GlobalVars.nwrBase.findEntryBySign("Viking").GUID);
+            ToHit = 50;
+            DBMin = DBMax = 20;
+            addEffects(this, scenario);
+            NWCreature target = new NWCreature(null, null);
+            target.setCLSID(GlobalVars.nwrBase.findEntryBySign("Rat").GUID);
+            target.ArmorClass = 0;
+            java.util.StringJoiner trace = new java.util.StringJoiner(",");
+            for (int strength : new int[] { 17, 18, 19, 28, 29 }) {
+                Strength = strength;
+                AttackInfo info = calcAttackInfo(AttackKind.akMelee, target, null, null);
+                trace.add(info.ToHit + "/" + info.Damage);
+            }
+            return trace.toString();
+        }
+    }
+
+    private static void loadDatabase() {
         jzrlib.utils.Logger.init(System.getProperty("nwr.dbLog"));
         ResourceManager.load();
         GlobalVars.nwrBase = new NWDatabase();
         GlobalVars.nwrBase.LoadXML("RDatabase.xml");
+    }
+
+    private static String wellTrace(int swimming) {
+        NWField field = new NWField(null, null, new Point());
+        field.getTile(1, 1).Background = PlaceID.pid_Floor;
+        field.getTile(2, 1).Background = PlaceID.pid_Water;
+        field.getTile(3, 1).Background = PlaceID.pid_Rock;
+        NWCreature c = new NWCreature(null, null);
+        c.setCLSID(GlobalVars.nwrBase.findEntryBySign("Viking").GUID);
+        c.setAbility(AbilityID.Ab_Swimming, swimming);
+        java.util.StringJoiner trace = new java.util.StringJoiner(",");
+        trace.add(movement(c, field));
+        addEffects(c, "Phase");
+        trace.add(movement(c, field));
+        addEffects(c, "Sail");
+        trace.add(movement(c, field));
+        c.getEffects().remove(c.getEffects().findEffectByID(EffectID.eid_Phase));
+        trace.add(movement(c, field));
+        c.getEffects().remove(c.getEffects().findEffectByID(EffectID.eid_Sail));
+        trace.add(movement(c, field));
+        return trace.toString();
+    }
+
+    private static String movement(NWCreature c, NWField field) {
+        return (c.canMove(field, 1, 1) ? "F" : "-") + (c.canMove(field, 2, 1) ? "W" : "-")
+                + (c.canMove(field, 3, 1) ? "R" : "-") + "/" + c.getSpeed();
+    }
+
+    private static void tradePrices() {
         GlobalVars.cid_Merchant = GlobalVars.nwrBase.findEntryBySign("Merchant").GUID;
         NWCreature trader = new NWCreature(null, null);
         trader.setCLSID(GlobalVars.cid_Merchant);

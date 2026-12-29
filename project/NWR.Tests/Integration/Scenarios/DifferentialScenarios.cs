@@ -5,18 +5,20 @@ using System.Globalization;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
+using BSLib;
 using NWR.Creatures;
 using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
 using NWR.Items;
 using NWR.Tests.Integration;
+using NWR.Universe;
 using ZRLib.Core;
 
 namespace NWR.Tests.Integration.Scenarios
 {
     /// <summary>
-    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery and shop prices.
+    /// Differential checks vs Java v0.11 (#18) cover DB/RGF, turn eligibility, speed, recovery, shop prices, movement and melee.
     /// The remaining gameplay snapshots run only on C#.
     /// </summary>
     public static class DifferentialScenarios
@@ -186,6 +188,81 @@ namespace NWR.Tests.Integration.Scenarios
                 CompareQuote(stdout, checks, trader, "Wand_Wishing", 1, 0);
                 CompareQuote(stdout, checks, trader, "Wand_Wishing", 1, 2);
             }
+
+            foreach (int swimming in new[] { 0, 1 }) {
+                string key = "well:swimming:" + swimming;
+                string java = ParseStrKV(stdout, key);
+                string cs = WellTrace(swimming);
+                checks.Add(java == cs
+                    ? DiffCheck.Pass(key, "Java+C# floor, water, rock / speed " + java)
+                    : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs));
+            }
+
+            foreach (string scenario in new[] { "none", "Phase" }) {
+                string key = "melee:" + scenario;
+                string java = ParseStrKV(stdout, key);
+                using (var attacker = new MeleeProbe()) {
+                    string cs = attacker.Trace(scenario);
+                    checks.Add(java == cs
+                        ? DiffCheck.Pass(key, "Java+C# ToHit/damage " + java)
+                        : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs));
+                }
+            }
+        }
+
+        // Zero armor isolates strength and phasing from C#'s melee defense rule.
+        private sealed class MeleeProbe : NWCreature
+        {
+            public MeleeProbe() : base(null, null) { }
+
+            public string Trace(string scenario)
+            {
+                CLSID = GlobalVars.cid_Viking;
+                ToHit = 50;
+                DBMin = DBMax = 20;
+                AddEffects(this, scenario);
+                using (var target = new NWCreature(null, null)) {
+                    target.CLSID = GlobalVars.nwrDB.FindEntryBySign("Rat").GUID;
+                    target.ArmorClass = 0;
+                    var trace = new List<string>();
+                    foreach (int strength in new[] { 17, 18, 19, 28, 29 }) {
+                        Strength = strength;
+                        var info = CalcAttackInfo(AttackKind.Melee, target, null, null);
+                        trace.Add(info.ToHit + "/" + info.Damage);
+                    }
+                    return string.Join(",", trace);
+                }
+            }
+        }
+
+        // A bare Viking entry supplies walking but no generated stats or inventory.
+        // Compare CanMove on three tiles without taking a turn or ticking effects.
+        private static string WellTrace(int swimming)
+        {
+            using (var field = new NWField(null, null, new ExtPoint()))
+            using (var c = new NWCreature(null, null)) {
+                field.GetTile(1, 1).Background = PlaceID.pid_Floor;
+                field.GetTile(2, 1).Background = PlaceID.pid_Water;
+                field.GetTile(3, 1).Background = PlaceID.pid_Rock;
+                c.CLSID = GlobalVars.cid_Viking;
+                c.SetAbility(AbilityID.Ab_Swimming, swimming);
+                var trace = new List<string> { Movement(c, field) };
+                AddEffects(c, "Phase");
+                trace.Add(Movement(c, field));
+                AddEffects(c, "Sail");
+                trace.Add(Movement(c, field));
+                c.Effects.Remove(c.Effects.FindEffectByID(EffectID.eid_Phase));
+                trace.Add(Movement(c, field));
+                c.Effects.Remove(c.Effects.FindEffectByID(EffectID.eid_Sail));
+                trace.Add(Movement(c, field));
+                return string.Join(",", trace);
+            }
+        }
+
+        private static string Movement(NWCreature c, NWField field)
+        {
+            return (c.CanMove(field, 1, 1) ? "F" : "-") + (c.CanMove(field, 2, 1) ? "W" : "-")
+                + (c.CanMove(field, 3, 1) ? "R" : "-") + "/" + c.Speed;
         }
 
         // Quote unowned stock in both directions. Replace the rolled bonus
