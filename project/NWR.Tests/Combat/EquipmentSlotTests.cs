@@ -86,6 +86,161 @@ namespace NWR.Tests.Combat
             CheckClimate("Ring_Ashes", true, RS.rs_BifrostFlameDeath);
         }
 
+        // LOST-05 supplies both items. This records the remake's current
+        // behavior against Bifrost, a Flame scroll and a physical hit.
+        [Test]
+        public void BlazingCapeAndAshes_BifrostBeforeAndAfterReload()
+        {
+            CheckCapeOnBifrost(false, false);
+            CheckCapeOnBifrost(true, false);
+            CheckCapeOnBifrost(false, true);
+            CheckCapeOnBifrost(true, true);
+        }
+
+        private static void CheckCapeOnBifrost(bool wearCape, bool wearAshes)
+        {
+            using (new SeededEngine(69)) {
+                using (var game = Start()) {
+                    var player = game.Player;
+                    Item helmet = player.GetItemByEquipmentKind(BodypartType.bp_Head);
+                    if (helmet != null) player.RemoveItem(helmet);
+                    Item cape = Supply(player, "BlazingCape");
+                    Item ashes = Supply(player, "Ring_Ashes");
+                    if (wearCape) player.WearItem(cape);
+                    if (wearAshes) player.WearItem(ashes);
+                    player.TransferTo(GlobalVars.Layer_Midgard, 1, 6, 46, 1, StaticData.MapArea, true, false);
+                    game.SaveGame(Slot);
+                    CheckCapeClimateTurn(player, wearCape, wearAshes);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var loaded = HarnessBootstrap.Init(Root)) {
+                    loaded.LoadGame(Slot);
+                    CheckCapeClimateTurn(loaded.Player, wearCape, wearAshes);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
+        private static void CheckCapeClimateTurn(Player player, bool wearCape, bool wearAshes)
+        {
+            Assert.AreEqual(GlobalVars.Land_Bifrost, player.CurrentField.LandID);
+            CheckCapeEquipment(player, wearCape, wearAshes);
+
+            var messages = ((TestHost)GlobalVars.nwrHost).Messages;
+            messages.Clear();
+            int turn = player.Turn;
+            using (new SeededEngine(1)) {
+                player.DoTurn();
+            }
+            if (wearAshes) Assert.AreEqual(turn + 1, player.Turn);
+
+            string death = BaseLocale.Format(RS.rs_BifrostFlameDeath, new object[] { player.Name });
+            Assert.AreEqual(wearAshes ? CreatureState.Alive : CreatureState.Dead, player.State);
+            Assert.AreEqual(!wearAshes, messages.Contains(death));
+            Console.WriteLine("Bifrost with cape={0}, Ashes={1}: {2}", wearCape, wearAshes, player.State);
+        }
+
+        [Test]
+        public void BlazingCapeAndAshes_FlameAndMeleeAfterBothRemovalOrders()
+        {
+            CheckCapeRemovalOrder(true);
+            CheckCapeRemovalOrder(false);
+        }
+
+        private static void CheckCapeRemovalOrder(bool removeCapeFirst)
+        {
+            using (new SeededEngine(69)) {
+                var game = Start();
+                try {
+                    var player = game.Player;
+                    Item helmet = player.GetItemByEquipmentKind(BodypartType.bp_Head);
+                    if (helmet != null) player.RemoveItem(helmet);
+                    Item armor = player.GetItemByEquipmentKind(BodypartType.bp_Torso);
+                    if (armor != null) player.RemoveItem(armor);
+                    int baselineArmor = player.ArmorClass;
+                    Item cape = Supply(player, "BlazingCape");
+                    Item ashes = Supply(player, "Ring_Ashes");
+                    CheckCapeLoadout(game, false, false, baselineArmor);
+
+                    player.WearItem(cape);
+                    player.WearItem(ashes);
+                    player.DoTurn();
+                    CheckCapeLoadout(game, true, true, baselineArmor);
+                    game = Reload(game);
+                    player = game.Player;
+                    CheckCapeLoadout(game, true, true, baselineArmor);
+
+                    string first = removeCapeFirst ? "BlazingCape" : "Ring_Ashes";
+                    string second = removeCapeFirst ? "Ring_Ashes" : "BlazingCape";
+                    Console.WriteLine("Removing {0}, then {1}", first, second);
+                    player.RemoveItem(player.FindItem(first));
+                    player.DoTurn();
+                    CheckCapeLoadout(game, !removeCapeFirst, removeCapeFirst, baselineArmor);
+                    game = Reload(game);
+                    player = game.Player;
+                    CheckCapeLoadout(game, !removeCapeFirst, removeCapeFirst, baselineArmor);
+
+                    player.RemoveItem(player.FindItem(second));
+                    player.DoTurn();
+                    CheckCapeLoadout(game, false, false, baselineArmor);
+                    game = Reload(game);
+                    CheckCapeLoadout(game, false, false, baselineArmor);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                } finally {
+                    game.Dispose();
+                }
+            }
+        }
+
+        private static void CheckCapeEquipment(Player player, bool wearCape, bool wearAshes)
+        {
+            Item cape = player.FindItem("BlazingCape");
+            Item ashes = player.FindItem("Ring_Ashes");
+            Assert.IsNotNull(cape);
+            Assert.IsNotNull(ashes);
+            Assert.AreEqual(wearCape, cape.InUse);
+            Assert.AreEqual(wearAshes, ashes.InUse);
+            Assert.AreEqual(wearCape, player.Body.GetOccupiedPart(cape) != null);
+            Assert.AreEqual(wearAshes, player.Body.GetOccupiedPart(ashes) != null);
+            Assert.AreEqual(wearAshes ? 1 : 0, player.GetAbility(AbilityID.Resist_Heat));
+            if (wearCape) Assert.AreSame(cape, player.GetItemByEquipmentKind(BodypartType.bp_Head));
+        }
+
+        private static void CheckCapeLoadout(NWGameSpace game, bool wearCape, bool wearAshes, int baselineArmor)
+        {
+            var player = game.Player;
+            CheckCapeEquipment(player, wearCape, wearAshes);
+            // The generic equipment calculation adds one to each item's
+            // listed defense. Both supplied pieces have zero listed defense.
+            int armorBonus = (wearCape ? 1 : 0) + (wearAshes ? 1 : 0);
+            Assert.AreEqual(baselineArmor + armorBonus, player.ArmorClass);
+
+            player.HPMax = player.HPCur = 100;
+            Item flame = Supply(player, "Scroll_Flame");
+            using (new SeededEngine(1)) {
+                player.UseItem(flame, null);
+            }
+            Assert.AreEqual(-1, player.Items.IndexOf(flame), "flame scroll was read");
+            int flameDamage = 100 - player.HPCur;
+            Assert.AreEqual(wearAshes ? 0 : 5, flameDamage);
+
+            var rat = TestWorld.PlaceCreatureNearPlayer(game, game.FindDataEntry("Rat").GUID);
+            Assert.IsTrue(player.IsNear(rat.Location));
+            rat.DBMin = rat.DBMax = 8;
+            player.HPMax = player.HPCur = 100;
+            int attackerHP = rat.HPCur;
+            Assert.Greater(attackerHP, 0);
+            using (new SeededEngine(1)) {
+                Assert.IsTrue(rat.AttackTo(AttackKind.Melee, player, null, null), "rat must land the hit");
+            }
+            Assert.AreSame(rat, player.LastAttacker);
+            Assert.AreEqual(92, player.HPCur);
+            Assert.AreEqual(attackerHP, rat.HPCur);
+            Assert.IsNull(rat.Effects.FindEffectByID(EffectID.eid_Burns));
+            Console.WriteLine("Cape={0}, Ashes={1}, armor +{2}: flame {3} HP, melee {4} HP, attacker {5} HP lost",
+                wearCape, wearAshes, armorBonus, flameDamage, 100 - player.HPCur, attackerHP - rat.HPCur);
+        }
+
         [Test]
         public void InsulationProtectsInNiflheim_UntilRemoved()
         {
