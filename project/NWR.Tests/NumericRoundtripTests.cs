@@ -38,6 +38,37 @@ namespace NWR.Tests
             }
         }
 
+        [Test]
+        public void HighLevelExperienceCannotGiveThorAnInstantHeal()
+        {
+            var game = TestBootstrap.EnsureGame(null);
+            var thor = new NWCreature(game, null);
+            thor.InitEx(GlobalVars.cid_Thor, true, false);
+            Assert.AreEqual(120, thor.Level);
+            int max = thor.HPMax_Renamed;
+            thor.HPCur = 10000;
+            thor.Experience = 1;
+            Assert.AreEqual(120, thor.Level);
+            Assert.AreEqual(max, thor.HPMax_Renamed);
+            Assert.AreEqual(10000, thor.HPCur);
+        }
+
+        [Test]
+        public void ExperienceAtLastReachableLevel_StillAwardsOneLevel()
+        {
+            var game = TestBootstrap.EnsureGame(null);
+            var fighter = new NWCreature(game, null);
+            fighter.InitEx(GlobalVars.cid_Viking, true, false);
+            fighter.Level = 29;
+            const int threshold = (1 << 30) + 810000 + 750;
+            fighter.Experience = threshold - 1;
+            Assert.AreEqual(29, fighter.Level);
+            fighter.Experience = threshold;
+            Assert.AreEqual(30, fighter.Level);
+            fighter.Experience = int.MaxValue;
+            Assert.AreEqual(30, fighter.Level, "level 31 needs more than Int32.MaxValue XP");
+        }
+
         // ---- cs/equality-on-floats ----------------------------------------
 
         // Site: project/Creatures/NWCreature.cs:4355 (manifest :4351).

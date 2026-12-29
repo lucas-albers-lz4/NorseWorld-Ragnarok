@@ -731,8 +731,7 @@ namespace NWR.Creatures
     
                 try {
                     fExperience = value;
-                    int exp = GetNextLevelExp();
-                    if (fExperience >= exp) {
+                    if (fExperience >= GetNextLevelExp()) {
                         Level++;
                         HPMax_Renamed += RandomHelper.GetBoundedRnd(7, 11);
                         HPCur = HPMax_Renamed;
@@ -1678,17 +1677,11 @@ namespace NWR.Creatures
             }
         }
 
-        private int GetNextLevelExp()
+        private double GetNextLevelExp()
         {
-            int result;
-            try {
-                double lev = Level + 1;
-                result = (int)Math.Round((Math.Pow(2.0, lev) + Math.Pow(lev, 4.0)) + (25 * lev));
-            } catch (Exception ex) {
-                Logger.Write("NWCreature.GetNextLevelExp(): " + ex.Message);
-                result = 0;
-            }
-            return result;
+            // At level 30 and up the threshold exceeds the range of stored XP.
+            double lev = Level + 1.0;
+            return Math.Round(Math.Pow(2.0, lev) + Math.Pow(lev, 4.0) + 25 * lev);
         }
 
         public void ApplyDamage(int damage, DamageKind damageKind, object source, string deathMsg)
