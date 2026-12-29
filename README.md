@@ -59,9 +59,9 @@ The launcher fetches compatible library revisions for Mono 6.8; it leaves existi
 python3 dev_info/validate_gameplay.py --all-heroes
 ```
 
-**Save compatibility.** This fork reads the existing 1.21 saves. Once Ragnarök begins or Bifrost collapses, the terrain file switches to 1.22 to preserve those events. Builds limited to 1.21 reject that file. The fork now records when the battle result has been reported. Earlier 1.22 builds reject saves marked with a reported result. This build treats earlier 1.22 results as pending and loads 1.21 saves with both events inactive. Keep a pre-event save if you plan to switch back.
+**Save compatibility.** Keep a copy of each slot’s three files before upgrading if you plan to play in an older build. This fork reads player files from versions 1.21 and 1.22. Every new save uses player format 1.23, which older builds cannot read. It preserves the names of unidentified wands, rings, potions and scrolls, plus the speed bonus of a worn Quickening amulet. Older slots receive a fresh set of names on startup until saved again. Only 1.22 recorded the Quickening roll in an older slot.
 
-While the hero wears Quickening, the player file independently switches to 1.22 to preserve its speed bonus. Earlier C# builds reject this player file. Removing the amulet before saving restores the 1.21 player format. Older saves have no record of the original roll, so the first load assigns a new value.
+Terrain versions advance independently. Version 1.22 stores battle and bridge events, 1.23 preserves active NPC transformations and 1.24 keeps a completed delivery when the recipient no longer has the gift. See the [format notes](dev_info/test-harness.txt) for details.
 
 The [gameplay test matrix](dev_info/gameplay-test-matrix.md) tracks all six classes, combat, quest deliveries and remaining playthroughs. The runner builds private copies and leaves local saves alone. Omit `--all-heroes` for a shorter run with Viking. See the [harness guide](dev_info/test-harness.txt) for Linux dependencies.
 

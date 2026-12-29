@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using NUnit.Framework;
+using NWR.Database;
 using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
@@ -22,6 +23,159 @@ namespace NWR.Tests.Serialization
                 var header = new FileHeader();
                 header.Read(reader);
                 return header.Version.Revision;
+            }
+        }
+
+        private static readonly string[] UnknownItems = {
+            "Wand_Light", "Ring_Invisibility", "Potion_Mead", "Scroll_Traveling"
+        };
+
+        // Install two valid, guaranteed different shuffles without relying on the clock.
+        private static void SetPrefixes(NWGameSpace game, int shift, bool verify = false)
+        {
+            var groups = new[] { GlobalVars.dbWands, GlobalVars.dbRings, GlobalVars.dbPotions, GlobalVars.dbScrolls };
+            int[] first = { RS.rs_WandPrefixes_First, RS.rs_RingPrefixes_First,
+                            RS.rs_PotionPrefixes_First, RS.rs_ScrollPrefixes_First };
+            for (int group = 0; group < groups.Length; group++) {
+                var ids = groups[group];
+                for (int i = 0; i < ids.Count; i++) {
+                    var entry = (ItemEntry)game.GetDataEntry(ids[i]);
+                    int prefix = first[group] + (i + shift) % ids.Count;
+                    if (verify) Assert.AreEqual(prefix, entry.Prefix, entry.Sign);
+                    else entry.Prefix = prefix;
+                }
+            }
+        }
+
+        [Test]
+        public void UnidentifiedNames_SurviveRestartAndPreviewDoesNotChangeCurrentWorld()
+        {
+            using (new SeededEngine(69)) {
+                var names = new string[UnknownItems.Length];
+                using (var game = HarnessBootstrap.Init(Root)) {
+                    SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                    game.LoadGame(Slot);
+                    SetPrefixes(game, 0);
+                    for (int i = 0; i < names.Length; i++) {
+                        var item = TestWorld.SpawnItem(game.Player, UnknownItems[i], 1, false);
+                        item.State = ItemState.is_Normal;
+                        if (i == 0) item.Bonus = 9;
+                        Assert.IsFalse(item.Identified);
+                        names[i] = item.GetName(false);
+                    }
+                    game.SaveGame(Slot);
+                }
+                using (var game = HarnessBootstrap.Init(Root)) {
+                    SetPrefixes(game, 1);
+                    var light = (ItemEntry)game.FindDataEntry("Wand_Light");
+                    int before = light.Prefix;
+                    NWGameSpace.LoadPlayer(Slot, new Player(game, null));
+                    Assert.AreEqual(before, light.Prefix);
+                    game.LoadGame(Slot);
+                    for (int i = 0; i < names.Length; i++) {
+                        var item = game.Player.FindItem(UnknownItems[i]);
+                        Assert.IsFalse(item.Identified);
+                        Assert.AreEqual(names[i], item.GetName(false), UnknownItems[i]);
+                    }
+                    SetPrefixes(game, 0, verify: true);
+                    var wand = game.Player.FindItem("Wand_Light");
+                    Assert.AreEqual(9, wand.Bonus);
+                    game.DoPlayerAction(CreatureAction.caItemUse, wand.UID);
+                    game.ProcessGameStep();
+                    Assert.IsTrue(wand.Identified);
+                    Assert.AreEqual(8, wand.Bonus);
+                    Assert.AreEqual(wand.Entry.Name + " (8)", wand.GetName(false));
+                    game.LoadGame(Slot);
+                    wand = game.Player.FindItem("Wand_Light");
+                    Assert.IsFalse(wand.Identified);
+                    Assert.AreEqual(9, wand.Bonus);
+                    Assert.AreEqual(names[0], wand.GetName(false));
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
+        [Test]
+        public void LegacyQuickening_UsesStartupNamesUntilSavedThenRestoresBoth()
+        {
+            using (new SeededEngine(95))
+            using (var game = HarnessBootstrap.Init(Root)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                var light = (ItemEntry)game.FindDataEntry("Wand_Light");
+                int startup = light.Prefix;
+                game.LoadGame(Slot);
+                Assert.AreEqual(21, Revision(NWGameSpace.SAVEFILE_PLAYER));
+                Assert.AreEqual(startup, light.Prefix);
+                var player = game.Player;
+                int speed = player.Speed;
+                player.WearItem(TestWorld.SpawnItem(player, "Amulet_Quickening", 1, true));
+                // Reproduce the 1.22 writer independently of the current save path.
+                var header = new FileHeader(NWGameSpace.RGP_Sign, new ZRLib.Core.FileVersion(1, 22));
+                int roll = EffectsData.dbEffects[(int)EffectID.eid_Speedup].Magnitude.Max;
+                string path = NWGameSpace.GetSaveFile(NWGameSpace.SAVEFILE_PLAYER, Slot);
+                using (var writer = new BinaryWriter(File.Create(path))) {
+                    header.Write(writer);
+                    player.SaveToStream(writer, header.Version);
+                    writer.Write((byte)roll);
+                }
+                game.LoadGame(Slot);
+                Assert.AreEqual(speed + roll, player.Speed);
+                Assert.AreEqual(startup, light.Prefix);
+                SetPrefixes(game, 0);
+                if (light.Prefix == startup) SetPrefixes(game, 1);
+                int saved = light.Prefix;
+                Assert.AreNotEqual(startup, saved);
+                game.SaveGame(Slot);
+                game.LoadGame(Slot);
+                Assert.AreEqual(speed + roll, player.Speed);
+                Assert.AreEqual(saved, light.Prefix);
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                game.LoadGame(Slot);
+                Assert.AreEqual(startup, light.Prefix);
+            }
+        }
+
+        [Test]
+        public void InvalidPrefixes_RejectBeforeOverwriteAndNeverApplyAPartialTable()
+        {
+            using (var game = HarnessBootstrap.Init(Root)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                game.LoadGame(Slot);
+                SetPrefixes(game, 0);
+                game.SaveGame(Slot);
+                string path = NWGameSpace.GetSaveFile(NWGameSpace.SAVEFILE_PLAYER, Slot);
+                byte[] original = File.ReadAllBytes(path);
+                var ids = GlobalVars.dbScrolls;
+                var last = (ItemEntry)game.GetDataEntry(ids[ids.Count - 1]);
+                int duplicate = ((ItemEntry)game.GetDataEntry(ids[ids.Count - 2])).Prefix;
+                last.Prefix = duplicate;
+                Assert.Throws<InvalidDataException>(() => game.SaveGame(Slot));
+                CollectionAssert.AreEqual(original, File.ReadAllBytes(path));
+
+                SetPrefixes(game, 1);
+                var light = (ItemEntry)game.FindDataEntry("Wand_Light");
+                int before = light.Prefix;
+                // Keep the final prefix valid while replacing just its item ID.
+                using (var writer = new BinaryWriter(File.OpenWrite(path))) {
+                    writer.BaseStream.Seek(-6, SeekOrigin.End);
+                    writer.Write(light.GUID);
+                }
+                Assert.Throws<InvalidDataException>(() => game.LoadGame(Slot));
+                Assert.AreEqual(before, light.Prefix);
+                File.WriteAllBytes(path, original);
+                foreach (int invalid in new[] { duplicate, RS.rs_WandPrefixes_First }) {
+                    using (var writer = new BinaryWriter(File.OpenWrite(path))) {
+                        writer.BaseStream.Seek(-2, SeekOrigin.End);
+                        writer.Write((ushort)invalid);
+                    }
+                    Assert.Throws<InvalidDataException>(() => game.LoadGame(Slot));
+                    Assert.AreEqual(before, light.Prefix);
+                }
+                using (var stream = File.OpenWrite(path)) {
+                    stream.SetLength(stream.Length - 1);
+                }
+                Assert.Throws<EndOfStreamException>(() => game.LoadGame(Slot));
+                Assert.AreEqual(before, light.Prefix);
             }
         }
 
@@ -112,7 +266,7 @@ namespace NWR.Tests.Serialization
                     game.LoadGame(Slot);
                     player = game.Player;
                     Assert.AreEqual(wornSpeed, player.Speed);
-                    Assert.AreEqual(22, Revision(NWGameSpace.SAVEFILE_PLAYER));
+                    Assert.AreEqual(23, Revision(NWGameSpace.SAVEFILE_PLAYER));
                     Assert.AreEqual(21, Revision(NWGameSpace.SAVEFILE_TERRAINS));
                 }
                 amulet = player.FindItem("Amulet_Quickening");
@@ -125,7 +279,7 @@ namespace NWR.Tests.Serialization
                 Assert.AreEqual(duration, timed.Duration);
                 Assert.AreEqual(boost, timed.Magnitude);
                 game.SaveGame(Slot);
-                Assert.AreEqual(21, Revision(NWGameSpace.SAVEFILE_PLAYER));
+                Assert.AreEqual(23, Revision(NWGameSpace.SAVEFILE_PLAYER));
                 player.WearItem(amulet);
                 int reequipped = player.Speed;
                 Assert.Greater(reequipped, baseline + boost);
@@ -148,7 +302,7 @@ namespace NWR.Tests.Serialization
             var player = game.Player;
             player.WearItem(TestWorld.SpawnItem(player, "Amulet_Quickening", 1, true));
             game.SaveGame(Slot);
-            Assert.AreEqual(22, Revision(NWGameSpace.SAVEFILE_PLAYER));
+            Assert.AreEqual(23, Revision(NWGameSpace.SAVEFILE_PLAYER));
             game.Dispose();
             string path = NWGameSpace.GetSaveFile(NWGameSpace.SAVEFILE_PLAYER, Slot);
             using (var stream = File.OpenWrite(path)) {
@@ -214,7 +368,7 @@ namespace NWR.Tests.Serialization
 
             game.BifrostCollapsed = true;
             game.SaveGame(Slot);
-            Assert.AreEqual(21, Revision(NWGameSpace.SAVEFILE_PLAYER));
+            Assert.AreEqual(23, Revision(NWGameSpace.SAVEFILE_PLAYER));
             Assert.AreEqual(22, Revision(NWGameSpace.SAVEFILE_TERRAINS));
             game.Dispose();
 

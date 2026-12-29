@@ -358,12 +358,19 @@ to save/rgame_8.* at runtime.
   container/  — slot8 + Flask with Torch inside (S6)
   effects/    — slot8 + prowling effect on player (S7)
 
-The shared RGF baseline remains 1.21. A player wearing Quickening uses
-RGP 1.22 with one byte after the player record for the amulet's speed
-magnitude. The load restores the equipment effect by source and checks
-its range. A potion has a separate timer and magnitude. An old save has
-no equipment roll to recover. Load once and save again to retain the new
-roll. Removing the amulet returns the next player save to 1.21.
+RGP 1.23 keeps the 1.21 player record, followed by the shuffled names
+for all wands, rings, potions and scrolls in that order. Each non-meta
+item in database ID order has a 32-bit item ID and a 16-bit locale
+prefix ID. The game checks IDs, prefix ranges and uniqueness within
+each family. If Quickening is worn, its one-byte speed roll follows
+the table. This equipment effect is independent of a potion's timer
+and magnitude. Older builds cannot read newly written player files.
+
+RGP 1.21 and 1.22 remain readable. Only 1.22 has the Quickening byte.
+Neither recorded item prefixes. The startup shuffle applies to these
+older slots until they are saved again. Original names and any missing
+equipment roll cannot be recovered. Previewing a slot leaves the active
+adventure's item names alone.
 
 If no later extension is needed, the terrain writer uses RGT 1.22
 when Ragnarok has begun or Bifrost has collapsed.
@@ -382,7 +389,7 @@ original 1.21 creature image follow. The reader checks the source and
 length (1 byte to 1 MiB) before brain initialization. The writer checks
 active images before opening any slot file. Older terrain readers cannot
 load 1.23. Loading 1.21 or 1.22 cannot recover a previously lost form.
-Player saves during Prowling remain blocked. No RGP change.
+Player saves during Prowling remain blocked.
 
 RGT 1.24 preserves a completed hand-in when the recipient no longer
 holds the item. It retains the 1.23 creature layout and appends one

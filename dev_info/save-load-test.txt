@@ -13,7 +13,7 @@ Prerequisites
 
 Save format (slot N = 0..9)
 ----------------------------
-  save/rgame_N.rgp   player + inventory/effects (1.22 with Quickening worn, otherwise 1.21)
+  save/rgame_N.rgp   player + inventory/effects + item prefixes (1.23, final speed byte with Quickening worn)
   save/rgame_N.rgt   time + all terrain layers + volatiles
   save/rgame_N.rgj   journal
 

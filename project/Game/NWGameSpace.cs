@@ -59,6 +59,7 @@ namespace NWR.Game
         public static readonly FileVersion RGF_Version = new FileVersion(1, 21);
         // RGP and RGT opt into their own 1.22 trailers independently.
         private const ushort QuickeningRevision = 22;
+        private const ushort ItemPrefixesRevision = 23;
         private const ushort WorldEventsRevision = 22;
         internal const ushort ProwlingRevision = 23;
         private const ushort DeliveryRevision = 24;
@@ -70,6 +71,7 @@ namespace NWR.Game
         public static readonly char[] RGT_Sign = new char[]{ 'R', 'G', 'T' };
 
         private NWDatabase fDB;
+        private ItemPrefixes fLegacyPrefixes;
         private readonly ExtList<object> fEventsQueue;
         private int fFileIndex;
         private List<NWLayer> fLayers;
@@ -386,6 +388,9 @@ namespace NWR.Game
 
                 PrepareEntries();
                 PreparePrefixes();
+                // Old files have no table. Keep the startup shuffle across legacy
+                // reloads, even after visiting a slot with its own saved names.
+                fLegacyPrefixes = new ItemPrefixes();
             } catch (Exception ex) {
                 Logger.Write("NWGameSpace.initData(): " + ex.Message);
                 throw;
@@ -1019,7 +1024,57 @@ namespace NWR.Game
             return null;
         }
 
+        // RGP 1.23 stores locale IDs, not translated strings. Read into a separate
+        // table so metadata previews and failed loads never rename the active world.
+        private sealed class ItemPrefixes
+        {
+            private readonly List<KeyValuePair<ItemEntry, int>> fEntries = new List<KeyValuePair<ItemEntry, int>>();
+
+            // Without a reader, snapshot and validate the current shuffle before saving.
+            public ItemPrefixes(BinaryReader reader = null)
+            {
+                AddGroup(reader, GlobalVars.dbWands, RS.rs_WandPrefixes_First, RS.rs_WandPrefixes_Last);
+                AddGroup(reader, GlobalVars.dbRings, RS.rs_RingPrefixes_First, RS.rs_RingPrefixes_Last);
+                AddGroup(reader, GlobalVars.dbPotions, RS.rs_PotionPrefixes_First, RS.rs_PotionPrefixes_Last);
+                AddGroup(reader, GlobalVars.dbScrolls, RS.rs_ScrollPrefixes_First, RS.rs_ScrollPrefixes_Last);
+            }
+
+            private void AddGroup(BinaryReader reader, IntList ids, int first, int last)
+            {
+                var used = new HashSet<int>();
+                foreach (int id in ids) {
+                    var entry = (ItemEntry)GlobalVars.nwrDB.GetEntry(id);
+                    if (reader != null && reader.ReadInt32() != id) {
+                        throw new InvalidDataException("Unexpected item in prefix table");
+                    }
+                    int prefix = reader == null ? entry.Prefix : reader.ReadUInt16();
+                    if (prefix < first || prefix > last || !used.Add(prefix)) {
+                        throw new InvalidDataException("Invalid item prefix");
+                    }
+                    fEntries.Add(new KeyValuePair<ItemEntry, int>(entry, prefix));
+                }
+            }
+
+            public void Write(BinaryWriter writer)
+            {
+                foreach (var pair in fEntries) {
+                    writer.Write(pair.Key.GUID);
+                    writer.Write((ushort)pair.Value);
+                }
+            }
+
+            public void Apply()
+            {
+                foreach (var pair in fEntries) pair.Key.Prefix = pair.Value;
+            }
+        }
+
         public static void LoadPlayer(int index, Player player)
+        {
+            ReadPlayer(index, player);
+        }
+
+        private static ItemPrefixes ReadPlayer(int index, Player player)
         {
             try {
                 string fName = GetSaveFile(SAVEFILE_PLAYER, index);
@@ -1028,11 +1083,15 @@ namespace NWR.Game
                     FileHeader header = new FileHeader();
                     header.Read(dis);
                     
-                    player.LoadFromStream(dis, header.Version);
-                    if (header.Version.Revision >= QuickeningRevision) {
+                    // Keep the original player layout. Revision 23 in terrain
+                    // files adds NPC Prowling data which is absent from RGP.
+                    bool hasPrefixes = header.Version.Revision >= ItemPrefixesRevision;
+                    player.LoadFromStream(dis, hasPrefixes ? RGF_Version : header.Version);
+                    var prefixes = hasPrefixes ? new ItemPrefixes(dis) : null;
+                    Effect quickening = WornQuickening(player);
+                    if (header.Version.Revision == QuickeningRevision || (hasPrefixes && quickening != null)) {
                         int magnitude = dis.ReadByte();
                         var range = EffectsData.dbEffects[(int)EffectID.eid_Speedup].Magnitude;
-                        Effect quickening = WornQuickening(player);
                         if (quickening == null || magnitude < range.Min || magnitude > range.Max) {
                             throw new IOException("playerLoad(): invalid Quickening effect");
                         }
@@ -1041,6 +1100,7 @@ namespace NWR.Game
                     
                     if (dis.BaseStream.Length - dis.BaseStream.Position == 0) {
                         Logger.Write("playerLoad(): ok");
+                        return prefixes;
                     } else {
                         Logger.Write("playerLoad(): fail");
                         throw new IOException("playerLoad(): trailing data in save file");
@@ -1061,7 +1121,7 @@ namespace NWR.Game
 
             try {
                 fPlayer.LeaveField();
-                LoadPlayer(index, fPlayer);
+                var prefixes = ReadPlayer(index, fPlayer) ?? fLegacyPrefixes;
                 byte deliveries = 0;
 
                 int total = 0;
@@ -1159,6 +1219,7 @@ namespace NWR.Game
                     }
                 }
 
+                prefixes.Apply();
                 fPlayer.RestorePassengers();
                 fPlayer.TransferTo(fPlayer.LayerID, fPlayer.Field.X, fPlayer.Field.Y, fPlayer.PosX, fPlayer.PosY, StaticData.MapArea, true, false);
                 GlobalVars.nwrHost.ProgressDone();
@@ -1203,6 +1264,7 @@ namespace NWR.Game
             if (fPlayer.Prowling) {
                 throw new InvalidOperationException(ProwlingSaveMessage);
             }
+            var prefixes = new ItemPrefixes();
             bool saveProwling = HasProwlingNpcs();
             byte deliveries = DeliveriesOutsideRecipientInventories();
             CheckPath();
@@ -1215,11 +1277,10 @@ namespace NWR.Game
                         Array.Copy(RGP_Sign, 0, header.Sign, 0, 3);
                         header.Version = RGF_Version.Clone();
                         Effect quickening = WornQuickening(fPlayer);
-                        if (quickening != null) {
-                            header.Version.Revision = QuickeningRevision;
-                        }
+                        header.Version.Revision = ItemPrefixesRevision;
                         header.Write(dos);
-                        fPlayer.SaveToStream(dos, header.Version);
+                        fPlayer.SaveToStream(dos, RGF_Version);
+                        prefixes.Write(dos);
                         if (quickening != null) {
                             dos.Write(checked((byte)quickening.Magnitude));
                         }
@@ -1912,6 +1973,7 @@ namespace NWR.Game
                 BifrostCollapsed = false;
                 ClearVolatiles();
                 ResetTime(fTime);
+                PreparePrefixes();
 
                 fJournal.StoreTime(fTime);
 
