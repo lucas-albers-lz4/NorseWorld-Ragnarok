@@ -68,8 +68,8 @@ namespace NWR.Tests.Integration
         internal static int BuyEyes(NWGameSpace game, Item scroll)
         {
             Player hero = game.Player;
-            Assert.IsNull(game.GetField(GlobalVars.Layer_Svartalfheim3, 2, 2).FindCreature(11, 3));
-            hero.TransferTo(GlobalVars.Layer_Svartalfheim3, 2, 2, 11, 3, StaticData.MapArea, true, false);
+            Assert.AreEqual(11, hero.PosX);
+            Assert.AreEqual(3, hero.PosY);
             NWField field = hero.CurrentField;
             Assert.AreEqual(GlobalVars.Field_Bazaar, field.EntryID);
             var shop = field.FindBuilding(11, 3);
@@ -123,7 +123,10 @@ namespace NWR.Tests.Integration
                 game.LoadGame(slot);
                 Assert.IsNull(game.GetField(GlobalVars.Layer_GodsFortress, 0, 0).FindCreature(33, 14));
                 game.Player.TransferTo(GlobalVars.Layer_GodsFortress, 0, 0, 33, 14, StaticData.MapArea, true, false);
-                till = BuyEyes(game, CollectScroll(game));
+                var scroll = CollectScroll(game);
+                Assert.IsNull(game.GetField(GlobalVars.Layer_Svartalfheim3, 2, 2).FindCreature(11, 3));
+                game.Player.TransferTo(GlobalVars.Layer_Svartalfheim3, 2, 2, 11, 3, StaticData.MapArea, true, false);
+                till = BuyEyes(game, scroll);
                 game.SaveGame(slot);
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }

@@ -295,19 +295,20 @@ namespace NWR.Tests.Quests
 
         private static void Act(NWGameSpace game, CreatureAction action, int argument)
         {
+            FieldPlay.RequireControl(game);
             int turn = game.Player.Turn;
             game.DoPlayerAction(action, argument);
             game.ProcessGameStep();
-            Assert.AreEqual(CreatureState.Alive, game.Player.State, "Turn " + turn);
+            FieldPlay.RequireSurvival(game.Player, turn);
             Assert.AreEqual(turn + 1, game.Player.Turn);
         }
 
-        internal static void WalkTo(Player player, int x, int y)
+        internal static void WalkTo(Player player, int x, int y, int limit = 32)
         {
             var target = new ExtPoint(x, y);
             int start = player.Turn;
             while (!player.Location.Equals(target)) {
-                Assert.Less(player.Turn - start, 32, "Fortress waypoint " + target);
+                Assert.Less(player.Turn - start, limit, "Waypoint " + target);
                 var step = player.GetStep(target);
                 Assert.IsFalse(step.IsEmpty, "No path to " + target);
                 Act(player.Space, CreatureAction.caMove,
@@ -319,13 +320,74 @@ namespace NWR.Tests.Quests
         public void ThreePurchasedEyesAndTwoWishedEyes_FillPitsAndDeliverHammer()
         {
             using (new SeededEngine(1)) {
-                using (var game = DeliverHammer(Start())) {
+                using (var game = DeliverHammer(Start(), protection: false)) {
                     Assert.IsFalse(game.IsRagnarok);
                 }
             }
         }
 
-        internal static NWGameSpace DeliverHammer(NWGameSpace game)
+        internal static void Collect(Player player, Item item)
+        {
+            var field = player.CurrentField;
+            Assert.AreEqual(item.Location, player.Location);
+            Assert.IsNull(field.FindBuilding(item.PosX, item.PosY));
+            Assert.IsTrue(player.CanTake(item, false));
+            Act(player.Space, CreatureAction.caItemPickup, item.UID);
+            Assert.AreSame(player, item.Owner);
+            Assert.AreEqual(-1, field.Items.IndexOf(item));
+        }
+
+        internal static Item CollectAt(Player player, string sign, int x, int y)
+        {
+            WalkTo(player, x, y);
+            var items = player.CurrentField.Items;
+            for (int i = 0; i < items.Count; i++) {
+                var item = items[i];
+                if (item.Entry.Sign != sign || !item.Location.Equals(player.Location)) continue;
+                Collect(player, item);
+                return item;
+            }
+            throw new InvalidOperationException("Missing " + sign + " at " + player.Location);
+        }
+
+        internal static void DrinkProtection(NWGameSpace game)
+        {
+            var player = game.Player;
+            var protection = player.FindItem("Potion_Invulnerability");
+            Assert.IsNotNull(protection);
+            var effect = player.Effects.FindEffectByID(EffectID.eid_Invulnerable);
+            int remaining = effect == null ? 0 : effect.Duration;
+            Act(game, CreatureAction.caItemUse, protection.UID);
+            Assert.IsNull(player.FindItem("Potion_Invulnerability"));
+            effect = player.Effects.FindEffectByID(EffectID.eid_Invulnerable);
+            Assert.IsNotNull(effect);
+            Assert.Greater(effect.Duration, remaining);
+            Console.WriteLine("Protection on turn {0} increased from {1} to {2} turns",
+                player.Turn, remaining, effect.Duration);
+        }
+
+        private static void Recharge(NWGameSpace game, Item wand, Item recharge)
+        {
+            var player = game.Player;
+            var host = (TestHost)GlobalVars.nwrHost;
+            int turn = player.Turn;
+            FieldPlay.RequireControl(game);
+            Assert.AreEqual(4, wand.Bonus);
+            Assert.IsNull(host.PendingTarget);
+            game.DoPlayerAction(CreatureAction.caItemUse, recharge.UID);
+            Assert.IsNotNull(host.PendingTarget);
+            Assert.AreEqual(EffectID.eid_Recharging, host.PendingTarget.EffID);
+            Assert.AreSame(recharge, host.PendingTarget.Source);
+            host.AnswerItemTarget(wand);
+            Assert.IsNull(host.PendingTarget);
+            game.ProcessGameStep();
+            FieldPlay.RequireSurvival(player, turn);
+            Assert.AreEqual(turn + 1, player.Turn);
+            Assert.AreEqual(5, wand.Bonus);
+            Assert.IsNull(player.FindItem("Scroll_Recharging"));
+        }
+
+        internal static NWGameSpace DeliverHammer(NWGameSpace game, bool protection)
         {
             var player = game.Player;
             // Stage travel to the Asgard stairs. Stay on the bridges over the void.
@@ -334,10 +396,19 @@ namespace NWR.Tests.Quests
             Assert.AreEqual(GlobalVars.Layer_GodsFortress, player.LayerID);
             WalkTo(player, 33, 14);
             var scroll = BazaarTests.CollectScroll(game);
+            var recharge = protection ? CollectAt(player, "Scroll_Recharging", 35, 14) : null;
+            var transport = CollectAt(player, "Scroll_Transport", 38, 14);
             WalkTo(player, 37, 5);
             WalkTo(player, 60, 5);
             WalkTo(player, 56, 16);
             var wand = PickUpWand(player, 56, stage: false);
+            if (protection) Recharge(game, wand, recharge);
+            Act(game, CreatureAction.caItemUse, transport.UID);
+            Assert.IsNull(player.FindItem("Scroll_Transport"));
+            Assert.AreEqual(GlobalVars.Field_Bazaar, player.CurrentField.EntryID);
+            Console.WriteLine("Transport to Bazaar at {0} on turn {1}", player.Location, player.Turn);
+            WalkTo(player, 11, 3, limit: 100);
+            Console.WriteLine("Reached Eye at {0} on turn {1}", player.Location, player.Turn);
             BazaarTests.BuyEyes(game, scroll);
             Wish(player, wand, "ring of invisibility", spendTurn: true);
             var ring = player.FindItem("Ring_Invisibility");
@@ -347,6 +418,10 @@ namespace NWR.Tests.Quests
             for (int total = 4; total <= 5; total++) {
                 Wish(player, wand, "amulet of Sertrud Eye", spendTurn: true);
                 Assert.AreEqual(total, CountItems(player, "Amulet_SertrudEye"));
+            }
+            if (protection) {
+                Wish(player, wand, "potion of invulnerability", spendTurn: true);
+                DrinkProtection(game);
             }
             Assert.AreEqual(1, wand.Bonus);
 

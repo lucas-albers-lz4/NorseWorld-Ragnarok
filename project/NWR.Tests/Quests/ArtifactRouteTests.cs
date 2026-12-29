@@ -22,6 +22,7 @@ namespace NWR.Tests.Quests
 
         private static void Act(NWGameSpace game, CreatureAction action, int argument)
         {
+            FieldPlay.RequireControl(game);
             int turn = game.Player.Turn;
             game.DoPlayerAction(action, argument);
             game.ProcessGameStep();
@@ -40,30 +41,6 @@ namespace NWR.Tests.Quests
                 "terrainsLoad(): ok", "journalLoad(): ok");
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             return game;
-        }
-
-        private static void Collect(Player player, Item item)
-        {
-            var field = player.CurrentField;
-            Assert.AreEqual(item.Location, player.Location);
-            Assert.IsNull(field.FindBuilding(item.PosX, item.PosY));
-            Assert.IsTrue(player.CanTake(item, false));
-            Act(player.Space, CreatureAction.caItemPickup, item.UID);
-            Assert.AreSame(player, item.Owner);
-            Assert.AreEqual(-1, field.Items.IndexOf(item));
-        }
-
-        private static Item CollectAt(Player player, string sign, int x, int y)
-        {
-            QuestAcquisitionTests.WalkTo(player, x, y);
-            var items = player.CurrentField.Items;
-            for (int i = 0; i < items.Count; i++) {
-                var item = items[i];
-                if (item.Entry.Sign != sign || !item.Location.Equals(player.Location)) continue;
-                Collect(player, item);
-                return item;
-            }
-            throw new InvalidOperationException("Missing " + sign + " at " + player.Location);
         }
 
         // Walk back from Thor to the Asgard stairs, then cross the bridges to the potions
@@ -95,7 +72,7 @@ namespace NWR.Tests.Quests
             Assert.AreEqual(18, player.Strength);
             foreach (Item potion in potions) {
                 QuestAcquisitionTests.WalkTo(player, potion.PosX, potion.PosY);
-                Collect(player, potion);
+                QuestAcquisitionTests.Collect(player, potion);
                 int before = player.Strength;
                 Act(game, CreatureAction.caItemUse, potion.UID);
                 Assert.AreEqual(before + 1, player.Strength);
@@ -103,7 +80,7 @@ namespace NWR.Tests.Quests
             }
             Assert.IsNotNull(phase);
             QuestAcquisitionTests.WalkTo(player, phase.PosX, phase.PosY);
-            Collect(player, phase);
+            QuestAcquisitionTests.Collect(player, phase);
             QuestAcquisitionTests.WalkTo(player, 47, 5);
             QuestAcquisitionTests.WalkTo(player, 60, 5);
             // The wand collected at (56,16) has only one charge left.
@@ -122,7 +99,7 @@ namespace NWR.Tests.Quests
             Assert.IsFalse(game.TimeStop);
             // Renew protection before the fight and the return journey.
             QuestAcquisitionTests.Wish(player, wand, "potion of invulnerability", spendTurn: true);
-            DrinkProtection(game);
+            QuestAcquisitionTests.DrinkProtection(game);
         }
 
         private static void RetrieveShip(NWGameSpace game)
@@ -130,7 +107,7 @@ namespace NWR.Tests.Quests
             var player = game.Player;
             var items = player.CurrentField.Items;
             // Gather an extra wand and scrolls from the fortress before recalling to the village.
-            Item reserve = CollectAt(player, "Wand_Wishing", 58, 16);
+            Item reserve = QuestAcquisitionTests.CollectAt(player, "Wand_Wishing", 58, 16);
             Assert.AreEqual(2, reserve.Bonus);
             QuestAcquisitionTests.WalkTo(player, 60, 5);
             QuestAcquisitionTests.WalkTo(player, 37, 5);
@@ -143,28 +120,33 @@ namespace NWR.Tests.Quests
             }
             foreach (var extra in scrolls) {
                 QuestAcquisitionTests.WalkTo(player, extra.PosX, extra.PosY);
-                Collect(player, extra);
+                QuestAcquisitionTests.Collect(player, extra);
             }
-            Item scroll = CollectAt(player, "Scroll_Recall", 40, 14);
+            Item scroll = QuestAcquisitionTests.CollectAt(player, "Scroll_Recall", 40, 14);
             Assert.IsNull(player.Memory.Find("RecallPos"));
             Act(game, CreatureAction.caItemUse, scroll.UID);
             Assert.IsNull(player.FindItem("Scroll_Recall"));
             Assert.AreEqual(GlobalVars.Land_Village, player.CurrentField.LandID);
             Console.WriteLine("Recalled to village at {0} on turn {1}", player.Location, player.Turn);
             Act(game, CreatureAction.caItemWear, player.FindItem("Ring_Invisibility").UID);
-            DrinkProtection(game);
+            QuestAcquisitionTests.DrinkProtection(game);
             FieldPlay.WalkToVortex(game);
 
-            // The arrival island has no land route to Skidbladnir. The second random
-            // destination on this seed is on the shore within two steps of the ship.
+            // The pathfinder cannot reach the ship from the arrival tile. Keep
+            // trying Traveling until a step is available and even a direct walk
+            // would fit within Time Stop. Check the actual walk before pickup.
             var field = game.GetField(GlobalVars.Layer_Midgard, 5, 7);
             Assert.AreSame(field, player.CurrentField);
             var ship = (Item)field.Items.FindByCLSID(GlobalVars.iid_Skidbladnir);
             Assert.IsNotNull(ship);
             Assert.IsTrue(player.GetStep(ship.Location).IsEmpty);
             int copies = QuestAcquisitionTests.CountItems(player, "Scroll_Traveling");
-            Assert.GreaterOrEqual(copies, 2);
-            for (int i = 1; i <= 2; i++) {
+            Assert.AreEqual(9, copies);
+            for (int i = 1; i <= copies; i++) {
+                var stop = player.Effects.FindEffectByID(EffectID.eid_TimeStop);
+                Assert.IsNotNull(stop);
+                int distance = Math.Max(Math.Abs(player.PosX - ship.PosX), Math.Abs(player.PosY - ship.PosY));
+                if (distance == 0 || (distance < stop.Duration && !player.GetStep(ship.Location).IsEmpty)) break;
                 var previous = player.Location;
                 Act(game, CreatureAction.caItemUse, player.FindItem("Scroll_Traveling").UID);
                 Assert.AreEqual(copies - i, QuestAcquisitionTests.CountItems(player, "Scroll_Traveling"));
@@ -174,30 +156,14 @@ namespace NWR.Tests.Quests
             }
             QuestAcquisitionTests.WalkTo(player, ship.PosX, ship.PosY);
             Assert.IsTrue(game.TimeStop);
-            Collect(player, ship);
+            QuestAcquisitionTests.Collect(player, ship);
             Console.WriteLine("Collected Skidbladnir on turn {0}, strength {1}, charges across wands {2}",
                 player.Turn, player.Strength, WishingCharges(player));
             for (int i = 0; i < 2; i++) {
                 QuestAcquisitionTests.Wish(player, reserve, "potion of invulnerability", spendTurn: true);
-                DrinkProtection(game);
+                QuestAcquisitionTests.DrinkProtection(game);
             }
             Act(game, CreatureAction.caItemRemove, player.FindItem("Ring_Invisibility").UID);
-        }
-
-        private static void DrinkProtection(NWGameSpace game)
-        {
-            var player = game.Player;
-            var protection = player.FindItem("Potion_Invulnerability");
-            Assert.IsNotNull(protection);
-            var effect = player.Effects.FindEffectByID(EffectID.eid_Invulnerable);
-            int remaining = effect == null ? 0 : effect.Duration;
-            Act(game, CreatureAction.caItemUse, protection.UID);
-            Assert.IsNull(player.FindItem("Potion_Invulnerability"));
-            effect = player.Effects.FindEffectByID(EffectID.eid_Invulnerable);
-            Assert.IsNotNull(effect);
-            Assert.Greater(effect.Duration, remaining);
-            Console.WriteLine("Protection on turn {0} increased from {1} to {2} turns",
-                player.Turn, remaining, effect.Duration);
         }
 
         // Guide pp. 3, 58. Both routes stage travel. Only the control gets
@@ -208,7 +174,7 @@ namespace NWR.Tests.Quests
             int source = earnGear ? TravelTests.ForestRoute("Viking", Slot) : Slot;
             NWGameSpace game = HarnessBootstrap.Init(Root);
             game.LoadGame(source);
-            if (earnGear) game = QuestAcquisitionTests.DeliverHammer(game);
+            if (earnGear) game = QuestAcquisitionTests.DeliverHammer(game, protection: true);
             Player player = game.Player;
             int id = GlobalVars.iid_Gjall;
             NWCreature aspenth = game.FindCreature(GlobalVars.cid_Aspenth);
@@ -355,8 +321,9 @@ namespace NWR.Tests.Quests
                 Assert.IsTrue(player.FindItem("Ring_Ashes").InUse);
                 Assert.IsFalse(player.HasAffect(EffectID.eid_Fire));
                 Assert.IsFalse(game.IsRagnarok);
-                Act(game, CreatureAction.caItemWear, player.FindItem("Ring_Invisibility").UID);
-                Assert.IsNotNull(player.Effects.FindEffectByID(EffectID.eid_Invisibility));
+                // Staying visible changes encounter timing. In the invisible
+                // replay Heimdall left for Asgard before accepting the horn.
+                Assert.IsNull(player.Effects.FindEffectByID(EffectID.eid_Invisibility));
                 for (int remaining = 2; remaining > 0; remaining--) {
                     // A spent wand can still be the first one in the pack.
                     Item wand = null;
@@ -366,7 +333,7 @@ namespace NWR.Tests.Quests
                     }
                     Assert.IsNotNull(wand);
                     QuestAcquisitionTests.Wish(player, wand, "potion of invulnerability", spendTurn: true);
-                    DrinkProtection(game);
+                    QuestAcquisitionTests.DrinkProtection(game);
                     Assert.AreEqual(remaining - 1, WishingCharges(player));
                 }
                 FieldPlay.ReachHeimdall(game, heimdall);
