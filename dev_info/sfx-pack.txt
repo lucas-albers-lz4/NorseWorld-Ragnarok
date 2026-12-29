@@ -1,45 +1,82 @@
-Tier C — Minimal Playable Sfx Pack
-===================================
+Local sound effects on Linux
+============================
 
-The original NorseWorld "soundpak" (v0.10.0 era) is no longer available on
-SourceForge. The full game expects roughly 486 OGG files under sfx/ (creatures,
-items, spells, UI, land songs, ambient loops, faith fanfares).
+The game looks in sfx/ beside NWR.exe. Run commands from the repository
+root, with the game closed. Keep this directory out of commits and releases.
+The default launcher needs no external pack. When sfx/ is absent, play-cs.sh
+runs the generator unless NWR_SKIP_SFX_GENERATE=1 is set.
 
-Tier C provides placeholder audio so the C#/Mono Linux build is audibly playable
-without hunting down the lost pack or recording hundreds of unique clips.
-
-What is included in the repo
+Optional local import (#108)
 ----------------------------
-- dev_info/sfx-src/          ~18 master OGG clips (ffmpeg-generated tones)
-- dev_info/sfx-manifest.json category → master mapping rules
-- dev_info/sfx_pack.py       enumerates required paths from source/XML
-- dev_info/generate-sfx-pack.sh  builds sfx/ at repo root
 
-Generated output (not committed)
---------------------------------
-- sfx/ at repo root (~486 symlinks to master clips; gitignored)
+Use a local directory of effects you have permission to use. Point directly
+at the folder containing pack.ogg, creatures/, items/ and similar paths.
+No network access, download or configuration change is involved.
 
-Regenerate
-----------
-  ./dev_info/generate-sfx-pack.sh --force
+1. Back up your existing sfx/ outside the checkout, preserving symlinks.
+   Leave the source pack separate. Preview without changing either tree.
 
-Master clips only (needs ffmpeg):
-  ./dev_info/sfx-src/generate-masters.sh
+     python3 dev_info/import_sfx.py "/path/to/local/sfx"
 
-Auto-generation
----------------
-play-cs.sh runs generate-sfx-pack.sh when sfx/ is missing. Set
-NWR_SKIP_SFX_GENERATE=1 to disable.
+2. Review the paths and totals. Exact and missing refer to the source.
+   Skipped files include unknown names, case mismatches, links and files
+   without an Ogg Vorbis identification header. A case mismatch shows the
+   expected Linux spelling. Duplicate case variants conflict. There are no
+   guessed aliases. A destination conflict keeps the existing file even
+   if the source has an exact match. Other effects can still be installed.
 
-Limitations
------------
-- Placeholder audio, not original NorseWorld recordings.
-- Menu/land music and ambient loops use quiet pads or noise (not single-tone
-  beeps) because the game loops those tracks indefinitely.
-- Symlink mode targets Linux; use --copy for Windows Mono if needed.
-- One master clip per category (all bears sound like all wolves, etc.).
+3. To install, run the same scan with the explicit apply option.
 
-Official pack
--------------
-If you obtain the original soundpak, replace sfx/ with the real tree beside
-NWR.exe instead of using Tier C.
+     python3 dev_info/import_sfx.py "/path/to/local/sfx" --apply
+
+   The importer copies matching clips into empty slots or replaces links
+   pointing directly at the expected project placeholder. It fills missing
+   effects with links to dev_info/sfx-src. It leaves existing regular files,
+   including placeholder copies made with --copy, and other links alone.
+   Linked destination directories and overlapping trees are refused.
+   An absent source is an error. An empty directory gives only fallbacks.
+   Repeat runs leave identical copies unchanged. Close other writers first.
+   Installation is per file. After an interruption, preview again and rerun.
+
+4. Start with ./play-cs.sh --normal-play. The importer excludes all songs
+   and never changes your music. On an empty installation it supplies only
+   effects. To also fill missing stock placeholders, including menu and land
+   tracks, use the ordinary generator below.
+
+Rollback and generated pack
+---------------------------
+
+Move the entire installed sfx/ aside and put your backup back in its original
+location. If there was no previous tree, let the launcher regenerate one.
+For a single clip, move just that file aside and fill the gap with
+
+  ./dev_info/generate-sfx-pack.sh
+
+This command uses sfx_pack.py, sfx-manifest.json and the project's generated
+master clips. It keeps existing files by default. Add --copy to fill missing
+slots with regular files instead of symlinks. Avoid --force on a mixed tree.
+It deletes the entire sfx/ directory, including user files and import records.
+
+Provenance and limits
+---------------------
+
+The remake pack's original sources and licenses could not be verified.
+Keep its notice with the source and do not redistribute the recordings.
+See the original notice and discussion at
+
+  https://github.com/Serg-Norseman/NorseWorld-Ragnarok/blob/f46ec658bdbf41f5d6ece4b6371a051ac83abfb2/sfx/README.md
+  https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/88
+
+Before copying, the installer writes a private sfx/.import-*.json with the
+source directory, notice, source README.md text if present and SHA-256 for
+each planned copy. This records intent even if installation is interrupted.
+Treat these records as private. The tool cannot establish authorization,
+verify full decoding or recognize music disguised as an effect.
+
+The current manifest enumerates 456 effects and 30 song paths. An earlier
+path comparison reported 293 matches among 323 external names, leaving
+163 fallback effects, 30 excluded song targets and 30 unmapped source names.
+The importer tests use synthetic fixtures only. They make no assessment of
+recording quality or whether every game event has a distinct sound.
+
+  python3 -B -m unittest discover -s dev_info -p test_import_sfx.py

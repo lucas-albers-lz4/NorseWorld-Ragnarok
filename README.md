@@ -120,7 +120,7 @@ Place game audio next to `NWR.exe` at repo root after staging:
 
 `play-cs.sh` auto-generates `sfx/` when missing (set `NWR_SKIP_SFX_GENERATE=1` to skip). See [dev_info/sfx-pack.txt](dev_info/sfx-pack.txt).
 
-If you have a full release with real `sfx/`, copy or symlink it beside `NWR.exe`. `play-cs.sh` can symlink from `nwr-dist-v0.11.0-win/sfx` when that folder exists (the v0.11.0 Java dist does not ship audio).
+To preview an authorized local effects pack, run `python3 dev_info/import_sfx.py "/path/to/local/sfx"`. Review the matches and conflicts before adding `--apply`. The importer preserves existing files and music and fills missing effects with generated placeholders. The remake pack’s sources and licenses are unverified. Keep it local. See the [installation, provenance and rollback instructions](dev_info/sfx-pack.txt).
 
 ## Authors
 

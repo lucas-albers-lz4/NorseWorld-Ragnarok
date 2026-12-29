@@ -6,7 +6,6 @@ from __future__ import annotations
 import argparse
 import fnmatch
 import json
-import os
 import re
 import shutil
 import sys
@@ -20,7 +19,6 @@ ITEM_KINDS = [
 ]
 ITEM_ACTIONS = ["Drop", "Pickup", "Remove", "Wear", "Break", "Use", "Mix"]
 CREATURE_ACTIONS = ["Attack", "Killed", "Move", "Shot", "Slay", "Wounded"]
-MIN_COMPLETE = 480
 
 
 def repo_root() -> Path:
@@ -96,6 +94,10 @@ def enumerate_targets(root: Path) -> set[str]:
 
 
 def resolve_master(path: str, manifest: dict) -> str | None:
+    # Only the root and one category directory are valid. Never let a glob
+    # match extra path components from a source or database reference.
+    if not re.fullmatch(r"(?:[\w-]+/)?[\w.-]+\.ogg", path):
+        return None
     creature_actions = manifest.get("creature_actions", {})
     if path.startswith("creatures/") and path.endswith(".ogg"):
         action = path.rsplit("_", 1)[-1].removesuffix(".ogg")
@@ -117,26 +119,15 @@ def master_abs_path(manifest: dict, master_key: str, dev_info: Path) -> Path:
     return (dev_info / rel).resolve()
 
 
-def count_ogg_files(sfx_dir: Path) -> int:
-    if not sfx_dir.is_dir():
-        return 0
-    return sum(1 for _ in sfx_dir.rglob("*.ogg"))
-
-
 def build_pack(root: Path, force: bool, copy_mode: bool) -> int:
     dev_info = dev_info_dir()
     manifest = load_manifest()
     sfx_dir = root / "sfx"
     targets = enumerate_targets(root)
 
-    if sfx_dir.exists() and not force:
-        count = count_ogg_files(sfx_dir)
-        if count >= MIN_COMPLETE:
-            print(f"sfx/ already exists with {count} files (>= {MIN_COMPLETE}); use --force to regenerate.")
-            return 0
-
-    if sfx_dir.exists() and force:
-        shutil.rmtree(sfx_dir)
+    if sfx_dir.is_symlink():
+        print("Refusing to write through a linked sfx/ directory.", file=sys.stderr)
+        return 1
 
     unmapped: list[str] = []
     mapping: dict[str, str] = {}
@@ -160,16 +151,22 @@ def build_pack(root: Path, force: bool, copy_mode: bool) -> int:
             print("Run dev_info/sfx-src/generate-masters.sh first.", file=sys.stderr)
             return 1
 
+    if sfx_dir.exists() and force:
+        shutil.rmtree(sfx_dir)
+
     created = 0
     for rel_path, master_key in sorted(mapping.items()):
         dest = sfx_dir / rel_path
+        if dest.parent.is_symlink():
+            print(f"Skipping linked directory: {dest.parent}", file=sys.stderr)
+            continue
+        if dest.is_symlink() or dest.exists():
+            continue
         dest.parent.mkdir(parents=True, exist_ok=True)
         src = master_abs_path(manifest, master_key, dev_info)
         if copy_mode:
             shutil.copy2(src, dest)
         else:
-            if dest.exists() or dest.is_symlink():
-                dest.unlink()
             dest.symlink_to(src)
         created += 1
 
