@@ -5,6 +5,7 @@ using NWR.Creatures;
 using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
+using NWR.Items;
 using NWR.Universe;
 using ZRLib.Core;
 
@@ -587,6 +588,26 @@ namespace NWR.Tests.Integration
             Assert.Greater(hero.Turn, turn);
             if (target.State != CreatureState.Dead)
                 Assert.Greater(target.HPCur, 0, "Living WeirdFume after recovery");
+        }
+
+        // Answer the same item prompt as InventoryWindow. Do not supply a scroll.
+        public static void UseScrollOn(NWGameSpace game, Item scroll, EffectID effect, Item target)
+        {
+            var hero = game.Player;
+            var host = (TestHost)GlobalVars.nwrHost;
+            int turn = hero.Turn, count = scroll.Count;
+            RequireControl(game);
+            Assert.IsNull(host.PendingTarget);
+            game.DoPlayerAction(CreatureAction.caItemUse, scroll.UID);
+            Assert.IsNotNull(host.PendingTarget);
+            Assert.AreEqual(effect, host.PendingTarget.EffID);
+            Assert.AreSame(scroll, host.PendingTarget.Source);
+            host.AnswerItemTarget(target);
+            Assert.IsNull(host.PendingTarget);
+            game.ProcessGameStep();
+            RequireSurvival(hero, turn);
+            Assert.AreEqual(turn + 1, hero.Turn);
+            Assert.AreEqual(count - 1, hero.Items.IndexOf(scroll) < 0 ? 0 : scroll.Count);
         }
 
         public static void RequireControl(NWGameSpace game)

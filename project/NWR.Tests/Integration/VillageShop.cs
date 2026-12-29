@@ -136,7 +136,7 @@ namespace NWR.Tests.Integration
                 if (ring != null && !ring.InUse && hero.CanBeUsed(ring)) Equip(game, ring, true);
                 var scroll = hero.FindItem("Scroll_Recharging");
                 var wand = hero.FindItem("Wand_Fire");
-                UseScrollOn(game, scroll, EffectID.eid_Recharging, wand);
+                FieldPlay.UseScrollOn(game, scroll, EffectID.eid_Recharging, wand);
                 Assert.Greater(wand.Bonus, 0);
                 Console.WriteLine("Recharged starting fire wand to {0} on turn {1}, armor {2}",
                     wand.Bonus, hero.Turn, hero.ArmorClass);
@@ -157,31 +157,11 @@ namespace NWR.Tests.Integration
             }
         }
 
-        // Answer the same item prompt as InventoryWindow. Do not supply a scroll.
-        private static void UseScrollOn(NWGameSpace game, Item scroll, EffectID effect, Item target)
-        {
-            var hero = game.Player;
-            var host = (TestHost)GlobalVars.nwrHost;
-            int turn = hero.Turn, count = scroll.Count;
-            FieldPlay.RequireControl(game);
-            Assert.IsNull(host.PendingTarget);
-            game.DoPlayerAction(CreatureAction.caItemUse, scroll.UID);
-            Assert.IsNotNull(host.PendingTarget);
-            Assert.AreEqual(effect, host.PendingTarget.EffID);
-            Assert.AreSame(scroll, host.PendingTarget.Source);
-            host.AnswerItemTarget(target);
-            Assert.IsNull(host.PendingTarget);
-            game.ProcessGameStep();
-            FieldPlay.RequireSurvival(hero, turn);
-            Assert.AreEqual(turn + 1, hero.Turn);
-            Assert.AreEqual(count - 1, hero.Items.IndexOf(scroll) < 0 ? 0 : scroll.Count);
-        }
-
         private static void EnchantArmor(NWGameSpace game, Item scroll, Item armor)
         {
             var hero = game.Player;
             int before = hero.ArmorClass, bonus = armor.Bonus;
-            UseScrollOn(game, scroll, EffectID.eid_Enchantment, armor);
+            FieldPlay.UseScrollOn(game, scroll, EffectID.eid_Enchantment, armor);
             Assert.Greater(armor.Bonus, bonus);
             Assert.AreEqual(before + armor.Bonus - bonus, hero.ArmorClass);
             Console.WriteLine("Enchanted worn {0} with starting scroll, armor now {1}", armor.Entry.Sign, hero.ArmorClass);
