@@ -2,6 +2,7 @@
 """Run the C# and Java checks and isolated SDL sessions without touching local saves."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
+import json
 import os
 from pathlib import Path
 import shutil
@@ -11,7 +12,7 @@ import tempfile
 
 sys.dont_write_bytecode = True
 from new_game import HEROES
-from play_session import DEV, ROOT, prepare
+from play_session import DEV, PARTS, ROOT, prepare
 
 
 def run(label, command, directory, workdir):
@@ -47,20 +48,62 @@ def headless(directory, fixtures):
     return run("headless", ["./dev_info/run-tests.sh"], directory, game)
 
 
+def replay_starts(directory, sources):
+    """Build once and run each saved start in a fresh process. Keep the inputs intact."""
+    game = prepare(argparse.Namespace(fixture=None, checkpoint=None))
+    shutil.copy2(DEV / "run-tests.sh", game / "dev_info")
+    if not run("build", ["./dev_info/run-tests.sh", "--build-only"], directory, game):
+        return 1
+    passed = total = 0
+    for source in sources:
+        source = source.resolve()
+        starts = ([source / "player-0.json"] if (source / "player-0.json").is_file()
+                  else sorted(source.glob("nwr-play-*/player-0.json")))
+        if not starts:
+            print(f"No turn-zero sessions in {source}", file=sys.stderr)
+            return 1
+        for metadata in starts:
+            total += 1
+            case = directory / f"start-{total:03d}"
+            case.mkdir()
+            (case / "source.txt").write_text(str(metadata.parent) + "\n")
+            saves = game / "save"
+            saves.mkdir()
+            try:
+                hero = json.loads(metadata.read_text())["class"]
+                if hero not in HEROES:
+                    raise ValueError(f"Unknown hero {hero!r}")
+                for ext in PARTS:
+                    shutil.copyfile(metadata.parent / "game/save" / f"rgame_0.{ext}", saves / f"rgame_0.{ext}")
+                passed += run(hero, ["mono", "NWR.Tests.exe", "starter-action", hero], case, game)
+            except (OSError, ValueError, KeyError) as exc:
+                print(f"FAIL {metadata}: {exc}", file=sys.stderr)
+            finally:
+                saves.rename(case / "save")
+                if (game / "harness.log").exists():
+                    (game / "harness.log").rename(case / "harness.log")
+    print(f"{passed}/{total} starts passed. Checkpoints and logs in {directory}")
+    return int(passed != total)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--all-heroes", action="store_true", help="play each of the six classes instead of Viking alone")
     group = parser.add_mutually_exclusive_group()
+    group.add_argument("--replay-starts", nargs="+", type=Path, metavar="DIR",
+                       help="retest saved starts from validation or new-game session directories without SDL")
     group.add_argument("--gui-only", action="store_true")
     group.add_argument("--headless-only", action="store_true")
     group.add_argument("--fixtures", nargs="+", metavar="CLASS", help="run only named Tier B classes, without Java or SDL")
     args = parser.parse_args()
-    if (args.headless_only or args.fixtures) and args.all_heroes:
+    if (args.headless_only or args.fixtures or args.replay_starts) and args.all_heroes:
         parser.error("--all-heroes requires the GUI tests")
     directory = Path(tempfile.mkdtemp(prefix="nwr-validation-")).resolve()
     print(f"Validation directory: {directory}", flush=True)
     os.environ["TMPDIR"] = str(directory)
     tempfile.tempdir = str(directory)
+    if args.replay_starts:
+        return replay_starts(directory, args.replay_starts)
     results = {}
     # Two independent displays plus one headless build. Never share live binaries.
     with ThreadPoolExecutor(max_workers=2) as gui, ThreadPoolExecutor(max_workers=1) as engine:

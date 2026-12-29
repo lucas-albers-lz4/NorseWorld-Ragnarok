@@ -38,6 +38,9 @@ main() {
 
     stage_runtime
     cd "$ROOT"
+    if [[ "${1:-}" == "--build-only" ]]; then
+        return
+    fi
 
     echo "Tier B: NWR.Tests (engine and serialization tests) ..."
     if [[ "${1:-}" == "--fixtures" ]]; then
