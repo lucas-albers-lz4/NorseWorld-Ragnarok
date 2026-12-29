@@ -74,6 +74,7 @@ class Driver:
         raise RuntimeError(f"Timed out waiting for {description}. See {self.folder}")
 
     def start(self):
+        offset = len(self.read_log())
         with (self.folder / "console.log").open("a") as output:
             self.process = subprocess.Popen(["./play-cs.sh", "--normal-play"], stdin=subprocess.DEVNULL,
                                             stdout=output, stderr=subprocess.STDOUT)
@@ -87,7 +88,9 @@ class Driver:
 
         self.wait_for(find_window, "SDL window", 60)
         self.input("windowfocus", self.window)
-        time.sleep(.5)
+        # SDL maps the window before the startup dialog accepts input.
+        self.wait_for(lambda: "NWMainWindow.AppCreate(): ready" in self.read_log()[offset:],
+                      "startup menu", 30)
 
     def stop(self):
         if self.process and self.process.poll() is None:
@@ -142,7 +145,8 @@ class Driver:
             if any(p.exists() for p in paths):
                 raise ValueError("Choose an empty slot for a new checkpoint")
             self.input("key", "F2")
-        time.sleep(.4)
+        self.wait_for(lambda: f"FilesWindow: {action} ready" in self.read_log()[offset:],
+                      f"{action} dialog")
         self.click(170, 181 + 24 * int(slot))
         self.wait_for(completed, f"{action} slot {slot}")
         time.sleep(.3)

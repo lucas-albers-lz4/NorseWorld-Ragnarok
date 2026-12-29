@@ -1338,6 +1338,7 @@ namespace NWR.GUI
                 UpdateView();
                 ShowStartupWin();
                 fGameState = GameState.gsDefault;
+                Logger.Write("NWMainWindow.AppCreate(): ready");
             } catch (Exception ex) {
                 Logger.Write("NWMainWindow.AppCreate(): " + ex.Message);
                 throw;
@@ -2142,11 +2143,13 @@ namespace NWR.GUI
                         }
                         fFilesWindow.FilesMode = FilesWindow.FWMODE_SAVE;
                         fFilesWindow.Show();
+                        Logger.Write("FilesWindow: save ready");
                         break;
 
                     case EventID.event_Load:
                         fFilesWindow.FilesMode = FilesWindow.FWMODE_LOAD;
                         fFilesWindow.Show();
+                        Logger.Write("FilesWindow: load ready");
                         break;
 
                     case EventID.event_New:
