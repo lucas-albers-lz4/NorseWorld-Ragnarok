@@ -279,6 +279,8 @@ Automated results (2026-12-29)
 | lycanthropy:poison-resistance  | PASS   | One point of poison resistance blocks exposure. Removing it allows infection in both engines. |
 | lycanthropy:curing:is_Normal   | PASS   | Use one potion, gain one vial and recover from 9 to 10 HP. Infection remains. |
 | lycanthropy:curing:is_Blessed  | PASS   | Same potion, vial and HP outcome. Infection clears and a new exposure can infect again. |
+| anatomy:curing:is_Normal      | PASS   | Blindness clears. EyesMissing and LegsMissing remain, and walking stays unavailable. |
+| anatomy:curing:is_Blessed     | PASS   | All three effects clear and walking becomes available. |
 | invulnerability:repeat-expire | PASS   | Each potion adds 100–150 ticks and leaves one vial. Calculated melee damage returns on the final tick. |
 | invulnerability:hill-giant-crush | PASS | Melee falls from 20 to zero. Crush still deals 4–32 physical damage in both engines (#106). |
 | speed:drink-and-quickening    | PASS   | One vial. The two boosts add. The amulet retains its roll through potion expiry and removal restores base speed. |

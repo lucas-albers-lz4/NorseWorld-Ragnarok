@@ -294,6 +294,8 @@ namespace NWR.Tests.Integration.Scenarios
             ComparePoisonResistance(stdout, game, checks);
             CompareCuring(stdout, game, checks, ItemState.is_Normal, "ea_RandomTurn");
             CompareCuring(stdout, game, checks, ItemState.is_Blessed, "clear");
+            CompareAnatomyCuring(stdout, game, checks, ItemState.is_Normal, "false/true/true/false");
+            CompareAnatomyCuring(stdout, game, checks, ItemState.is_Blessed, "false/false/false/true");
             CompareInvulnerability(stdout, game, checks);
             CompareHillGiantCrush(stdout, game, checks);
             ComparePhasing(stdout, game, checks);
@@ -874,8 +876,43 @@ namespace NWR.Tests.Integration.Scenarios
 
         private static string CuringState(Player hero)
         {
-            return hero.HPCur + "/" + CarriedCount(hero, "Potion_Curing") + "/" + CarriedCount(hero, "Vial")
-                + "/" + LycanthropyState(hero);
+            return CuringInventoryState(hero) + "/" + LycanthropyState(hero);
+        }
+
+        private static void CompareAnatomyCuring(string stdout, NWGameSpace game, List<DiffCheck> checks,
+            ItemState state, string anatomyAfterDrink)
+        {
+            string key = "anatomy:curing:" + state;
+            string expected = "9/1/0/true/true/true/false>10/0/1/" + anatomyAfterDrink;
+            string java = ParseStrKV(stdout, key);
+            using (var hero = BareViking(game)) {
+                hero.HPMax = 10;
+                hero.HPCur = 9;
+                foreach (EffectID id in new[] { EffectID.eid_Blindness, EffectID.eid_EyesMissing, EffectID.eid_LegsMissing }) {
+                    hero.AddEffect(id, ItemState.is_Normal, EffectAction.ea_Persistent, 20, "");
+                }
+                Item cure = Give(hero, "Potion_Curing", 0);
+                cure.State = state;
+                string before = AnatomyCuringState(hero);
+                hero.UseItem(cure, null);
+                string cs = before + ">" + AnatomyCuringState(hero);
+                checks.Add(java == cs && cs == expected
+                    ? DiffCheck.Pass(key, "Java+C# HP/potions/vials/blindness/missing eyes/missing legs/can walk " + java)
+                    : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs + ", expected " + expected));
+            }
+        }
+
+        private static string AnatomyCuringState(Player hero)
+        {
+            return CuringInventoryState(hero) + "/" + hero.Blindness.ToString().ToLowerInvariant()
+                + "/" + (hero.Effects.FindEffectByID(EffectID.eid_EyesMissing) != null).ToString().ToLowerInvariant()
+                + "/" + (hero.Effects.FindEffectByID(EffectID.eid_LegsMissing) != null).ToString().ToLowerInvariant()
+                + "/" + hero.Movements.Contains(Movements.mkWalk).ToString().ToLowerInvariant();
+        }
+
+        private static string CuringInventoryState(Player hero)
+        {
+            return hero.HPCur + "/" + CarriedCount(hero, "Potion_Curing") + "/" + CarriedCount(hero, "Vial");
         }
 
         private static void ExposeToLycanthropy(Player hero)

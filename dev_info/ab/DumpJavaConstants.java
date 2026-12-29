@@ -36,6 +36,7 @@ import nwr.universe.NWField;
 import jzrlib.core.Directions;
 import jzrlib.core.FileVersion;
 import jzrlib.core.Point;
+import jzrlib.map.Movements;
 import jzrlib.utils.RefObject;
 
 /**
@@ -114,6 +115,7 @@ public class DumpJavaConstants {
         System.out.println("lycanthropy:poison-resistance=" + poisonResistance(game));
         for (ItemState state : new ItemState[] { ItemState.is_Normal, ItemState.is_Blessed }) {
             System.out.println("lycanthropy:curing:" + state + "=" + curing(game, state));
+            System.out.println("anatomy:curing:" + state + "=" + anatomyCuring(game, state));
         }
         System.out.println("invulnerability:repeat-expire=" + invulnerability(game));
         System.out.println("invulnerability:hill-giant-crush=" + hillGiantCrush(game));
@@ -549,8 +551,32 @@ public class DumpJavaConstants {
     }
 
     private static String curingState(Player hero) {
-        return hero.HPCur + "/" + carriedCount(hero, "Potion_Curing") + "/" + carriedCount(hero, "Vial")
-                + "/" + lycanthropyState(hero);
+        return curingInventoryState(hero) + "/" + lycanthropyState(hero);
+    }
+
+    private static String anatomyCuring(NWGameSpace game, ItemState state) {
+        Player hero = bareViking(game);
+        hero.setHPMax(10);
+        hero.HPCur = 9;
+        for (EffectID id : new EffectID[] { EffectID.eid_Blindness, EffectID.eid_EyesMissing, EffectID.eid_LegsMissing }) {
+            hero.addEffect(id, ItemState.is_Normal, EffectAction.ea_Persistent, 20, "");
+        }
+        Item cure = give(hero, "Potion_Curing", 0);
+        cure.State = state;
+        String before = anatomyCuringState(hero);
+        hero.useItem(cure, null);
+        return before + ">" + anatomyCuringState(hero);
+    }
+
+    private static String anatomyCuringState(Player hero) {
+        return curingInventoryState(hero) + "/" + hero.isBlindness()
+                + "/" + (hero.getEffects().findEffectByID(EffectID.eid_EyesMissing) != null)
+                + "/" + (hero.getEffects().findEffectByID(EffectID.eid_LegsMissing) != null)
+                + "/" + hero.getMovements().contains(Movements.mkWalk);
+    }
+
+    private static String curingInventoryState(Player hero) {
+        return hero.HPCur + "/" + carriedCount(hero, "Potion_Curing") + "/" + carriedCount(hero, "Vial");
     }
 
     private static void exposeToLycanthropy(Player hero) {

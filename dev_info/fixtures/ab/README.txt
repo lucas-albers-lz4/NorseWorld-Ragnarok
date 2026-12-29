@@ -10,8 +10,8 @@ two melee calculations, four shooting traces, two throw boundaries,
 three resistance traces, two starter wand kits,
 four targeting traces, seven travel requests, seven Recharging traces,
 three Wishing traces, five Aspenth weapon eligibility checks, one Second
-Life trace, two dragon meal traces, four lycanthropy traces, two
-Invulnerability traces, three Hastening traces, one Displacement trace,
+Life trace, two dragon meal traces, four lycanthropy traces, two anatomy
+Curing traces, two Invulnerability traces, three Hastening traces, one Displacement trace,
 five Temple decision traces, a Gungnir hand-in and C# metadata / item /
 save-load operations.
 
@@ -224,6 +224,15 @@ it, and both engines can be reinfected. These traces omit melee hits,
 world turns, transformation and save/load. ProwlingEffectsTests covers
 C# transformation, recovery, turn cost and reload separately.
 
+For each anatomy Curing trace, stage Blindness, EyesMissing and
+LegsMissing on a fresh Viking at 9/10 HP. Record HP, potions, vials,
+blindness, missing-eye and missing-leg effects, and walking capability
+before and after the dose. Both engines restore 1 HP, consume one potion
+and leave one vial. Normal Curing clears blindness and leaves both
+missing-part effects and the walking restriction. Blessed Curing clears
+all three effects and restores walking capability. The traces query
+status and movement flags without taking world turns.
+
 The Invulnerability trace gives an unarmored Rat two separate normal
 potions and calls item use on each. Read the duration gained, calculated
 damage from a Viking's fixed 20-damage melee attack, potion count,
@@ -319,7 +328,7 @@ save/load. The C# route fixtures cover those operations separately.
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 91 checks. The nine known differences
+fresh private report with all 93 checks. The nine known differences
 cover two language files, two worn ring cases, invalid Wishing quantity
 input, Hastening decay on two targets and the two starter wand kits.
 
