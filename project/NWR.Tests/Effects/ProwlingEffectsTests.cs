@@ -13,6 +13,102 @@ namespace NWR.Tests.Effects
     public class ProwlingEffectsTests
     {
         [Test]
+        public void ProwlingExpiresInAnotherField_PreservesOccupantAndSingleRegistration()
+        {
+            string root = FindRepoRoot();
+            const int slot = SaveLoadScenarios.TestSlot;
+            SaveLoadScenarios.CopyFixtureToSlot(root, "slot8", slot);
+            BSLib.ExtPoint start, landing;
+            int count;
+            using (var game = HarnessBootstrap.Init(root)) {
+                game.LoadGame(slot);
+                var thokk = game.FindCreature(GlobalVars.cid_Thokk);
+                Assert.IsNotNull(thokk);
+                var destination = thokk.CurrentField;
+                landing = thokk.Location;
+                Assert.AreSame(thokk, TestWorld.PlaceCreatureNearPlayer(game, GlobalVars.cid_Thokk));
+                var origin = thokk.CurrentField;
+                start = thokk.Location;
+                Assert.AreNotSame(origin, destination);
+
+                thokk.ProwlingBegin(EffectID.eid_Lycanthropy);
+                Assert.AreEqual(GlobalVars.cid_Werewolf, thokk.CLSID);
+                thokk.TransferTo(destination.Layer.EntryID, destination.Coords.X, destination.Coords.Y,
+                    landing.X, landing.Y, destination.AreaRect, true, false);
+                Assert.IsNull(origin.FindCreature(start.X, start.Y));
+                var rat = origin.AddCreature(start.X, start.Y, game.FindDataEntry("Rat").GUID);
+                Assert.IsNotNull(rat);
+                Assert.AreSame(rat, origin.FindCreature(start.X, start.Y));
+                Assert.AreSame(thokk, destination.FindCreature(landing.X, landing.Y));
+                count = destination.Creatures.Count;
+
+                thokk.Stamina = 0; // Prevent an AI move after expiry.
+                thokk.Effects.FindEffectByID(EffectID.eid_Prowling).Duration = 1;
+                thokk.DoTurn();
+
+                Assert.AreEqual(GlobalVars.cid_Thokk, thokk.CLSID);
+                Assert.AreSame(rat, origin.FindCreature(start.X, start.Y));
+                Assert.AreSame(destination, thokk.CurrentField);
+                Assert.AreEqual(landing, thokk.Location);
+                Assert.AreSame(thokk, destination.FindCreature(landing.X, landing.Y));
+                Assert.AreEqual(count, destination.Creatures.Count);
+                Assert.GreaterOrEqual(destination.Creatures.IndexOf(thokk), 0);
+                Assert.AreEqual(-1, origin.Creatures.IndexOf(thokk));
+                Assert.IsFalse(thokk.Prowling);
+                Assert.IsNull(thokk.ProwlImage);
+                // Save only after expiry. Mid-transformation NPC saves still
+                // lack the original form (#89).
+                game.SaveGame(slot);
+            }
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            using (var game = HarnessBootstrap.Init(root)) {
+                game.LoadGame(slot);
+                var rat = (NWCreature)game.Player.CurrentField.FindCreature(start.X, start.Y);
+                Assert.IsNotNull(rat);
+                Assert.AreEqual("Rat", rat.Entry.Sign);
+                var thokk = game.FindCreature(GlobalVars.cid_Thokk);
+                Assert.IsNotNull(thokk);
+                Assert.AreSame(thokk, thokk.CurrentField.FindCreature(landing.X, landing.Y));
+                Assert.AreEqual(count, thokk.CurrentField.Creatures.Count);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
+        public void PlayerProwlingExpiresAtCrossroads_KeepsSingleRegistrationAndPressedDisk()
+        {
+            string root = FindRepoRoot();
+            const int slot = SaveLoadScenarios.TestSlot;
+            SaveLoadScenarios.CopyFixtureToSlot(root, "slot8", slot);
+            using (var game = HarnessBootstrap.Init(root)) {
+                game.LoadGame(slot);
+                var player = game.Player;
+                var origin = player.CurrentField;
+                player.ProwlingBegin(EffectID.eid_Insanity);
+                Assert.IsTrue(player.Prowling);
+                player.TransferTo(GlobalVars.Layer_Crossroads, 0, 0, 38, 9, StaticData.MapArea, true, false);
+                var field = player.CurrentField;
+                Assert.AreEqual(GlobalVars.Land_Crossroads, field.LandID);
+                Assert.AreEqual(PlaceID.pid_cr_Disk_Pressed, field.GetTile(38, 9).ForeBase);
+                Assert.AreSame(player, field.FindCreature(38, 9));
+                int count = field.Creatures.Count;
+
+                player.Effects.FindEffectByID(EffectID.eid_Prowling).Duration = 1;
+                player.DoTurn();
+
+                Assert.IsFalse(player.Prowling);
+                Assert.IsNotNull(player.Memory.Find("Land_Crossroads"));
+                Assert.IsTrue(field.Visited);
+                Assert.AreSame(field, player.CurrentField);
+                Assert.AreSame(player, field.FindCreature(38, 9));
+                Assert.AreEqual(PlaceID.pid_cr_Disk_Pressed, field.GetTile(38, 9).ForeBase);
+                Assert.AreEqual(count, field.Creatures.Count);
+                Assert.GreaterOrEqual(field.Creatures.IndexOf(player), 0);
+                Assert.AreEqual(-1, origin.Creatures.IndexOf(player));
+            }
+        }
+
+        [Test]
         public void ReloadOverlappingEffectsContinuesForcedTurnsUntilWakeup()
         {
             string root = FindRepoRoot();

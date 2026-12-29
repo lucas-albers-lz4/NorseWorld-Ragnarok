@@ -105,6 +105,7 @@ namespace NWR.Creatures
         public bool Prowling;
         public byte[] ProwlImage;
         private bool fProwlingEndPending;
+        private bool fRestoringProwlImage;
 
 
         public NWField CurrentField
@@ -3790,16 +3791,29 @@ namespace NWR.Creatures
                 }
 
                 int lid = LayerID;
-                int fx = fField.X;
-                int fy = fField.Y;
+                ExtPoint field = fField;
                 ExtPoint p = Location;
 
                 using (var memStream = new MemoryStream(ProwlImage))
                 using (var reader = new BinaryReader(memStream)) {
-                    LoadFromStream(reader, NWGameSpace.RGF_Version);
+                    fRestoringProwlImage = true;
+                    try {
+                        LoadFromStream(reader, NWGameSpace.RGF_Version);
+                    } finally {
+                        fRestoringProwlImage = false;
+                        LayerID = lid;
+                        fField = field;
+                        base.SetPos(p.X, p.Y);
+                    }
                 }
-                TransferTo(lid, fx, fy, p.X, p.Y, StaticData.MapArea, true, false);
-                ProwlImage = null;
+
+                // We already occupy this tile and belong to this field. A transfer
+                // would trigger departure effects such as dropping a Crossroads disk.
+                if (IsPlayer) {
+                    KnowIt(CurrentField.LandID); // The image restored the old memory.
+                    SetPos(p.X, p.Y); // Refresh sight and any passengers.
+                }
+                CheckTile(true);
             } catch (IOException ex) {
                 Logger.Write("NWCreature.ProwlingEnd.io(): " + ex.Message);
             } catch (Exception ex) {
@@ -3945,7 +3959,8 @@ namespace NWR.Creatures
 
                 // LoadGame transfers the player after loading terrain. Until then,
                 // tile entry would apply hazards or disembark on another world's map.
-                if (!IsPlayer && fState != CreatureState.Dead) {
+                // The start tile in a prowl image can now belong to another creature.
+                if (!IsPlayer && !fRestoringProwlImage && fState != CreatureState.Dead) {
                     CheckTile(true);
                 }
             } catch (Exception ex) {
