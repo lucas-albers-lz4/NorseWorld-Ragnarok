@@ -1,6 +1,8 @@
 using System;
 using System.IO;
+using System.Linq;
 using NUnit.Framework;
+using NWR.Creatures;
 using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
@@ -14,6 +16,84 @@ namespace NWR.Tests.Effects
     [TestFixture]
     public class LycanthropyEffectsTests
     {
+        // FORM-04. A Gnome has no ring slot until the seeded Weird Fume attack.
+        // Supply Ashes and trigger lycanthropy directly, then save one tick before expiry.
+        [Test]
+        public void SavedWerewolf_RestoresGnomeAndFreeFingerAfterCursedRingDrops()
+        {
+            const int slot = SaveLoadScenarios.TestSlot;
+            SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", slot);
+            using (new SeededEngine(48)) {
+                BSLib.ExtPoint tile;
+                using (var game = TravelTests.Load()) {
+                    var hero = game.Player;
+                    var gnome = hero.CurrentField.AddCreature(hero.PosX - 1, hero.PosY, game.FindDataEntry("Gnome").GUID);
+                    Assert.IsNotNull(gnome);
+                    tile = gnome.Location;
+                    Assert.AreEqual(50f, gnome.Weight);
+                    var ring = Item.CreateItem(gnome, game.FindDataEntry("Ring_Ashes").GUID, true);
+                    ring.State = ItemState.is_Cursed;
+                    Assert.IsFalse(gnome.CanBeUsed(ring));
+                    var fume = TestWorld.PlaceCreatureNearPlayer(game, game.FindDataEntry("WeirdFume").GUID);
+                    Assert.IsTrue(fume.IsNear(tile));
+                    using (new SeededEngine(5)) fume.Brain.Attack(gnome, false);
+                    WearCursedRing(gnome, ring);
+
+                    gnome.UseEffect(EffectID.eid_Lycanthropy, null, InvokeMode.im_ItSelf, null);
+                    Assert.AreSame(ring, CheckDroppedRing(game, tile, transformed: true));
+                    gnome.Effects.FindEffectByID(EffectID.eid_Prowling).Duration = 1;
+                    game.SaveGame(slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = TravelTests.Load()) {
+                    var ring = CheckDroppedRing(game, tile, transformed: true);
+                    var wolf = (NWCreature)game.Player.CurrentField.FindCreature(tile.X, tile.Y);
+                    wolf.Stamina = 0; // Keep the restored Gnome on the drop tile.
+                    wolf.DoTurn();
+                    Assert.AreSame(ring, CheckDroppedRing(game, tile, transformed: false));
+                    game.SaveGame(slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = TravelTests.Load()) {
+                    var ring = CheckDroppedRing(game, tile, transformed: false);
+                    var gnome = (NWCreature)game.Player.CurrentField.FindCreature(tile.X, tile.Y);
+                    gnome.PickupItem(ring);
+                    Assert.AreEqual(-1, gnome.CurrentField.Items.IndexOf(ring));
+                    WearCursedRing(gnome, ring);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
+        private static void WearCursedRing(NWCreature gnome, Item ring)
+        {
+            Assert.AreSame(gnome, ring.Owner);
+            Assert.AreEqual(1f, gnome.TotalWeight);
+            Assert.AreEqual(0, gnome.GetAbility(AbilityID.Resist_Heat));
+            Assert.IsTrue(gnome.CanBeUsed(ring));
+            gnome.WearItem(ring);
+            gnome.RemoveItem(ring);
+            Assert.IsTrue(ring.InUse);
+            Assert.AreSame(ring, gnome.Body.Parts.Single(p => p.Type == (int)BodypartType.bp_Finger).Item);
+            Assert.AreEqual(1, gnome.GetAbility(AbilityID.Resist_Heat));
+        }
+
+        private static Item CheckDroppedRing(NWGameSpace game, BSLib.ExtPoint tile, bool transformed)
+        {
+            var target = (NWCreature)game.Player.CurrentField.FindCreature(tile.X, tile.Y);
+            Assert.IsNotNull(target);
+            Assert.AreEqual(game.FindDataEntry(transformed ? "Werewolf" : "Gnome").GUID, target.CLSID);
+            Assert.AreEqual(transformed ? 75f : 50f, target.Weight);
+            Assert.AreEqual(transformed, target.Prowling);
+            Assert.AreEqual(0, target.Items.Count);
+            Assert.AreEqual(0f, target.TotalWeight);
+            Assert.AreEqual(0, target.GetAbility(AbilityID.Resist_Heat));
+            var ring = DroppedGear(game.Player, tile, "Ring_Ashes");
+            Assert.IsNull(target.Body.GetOccupiedPart(ring));
+            Assert.AreEqual(!transformed, target.CanBeUsed(ring));
+            return ring;
+        }
+
         // Stage Ashes, both curses, the infection roll and the last forced tick.
         // A forced drop frees the slots and ends bonuses without lifting a curse.
         [Test]
