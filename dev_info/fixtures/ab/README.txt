@@ -10,8 +10,8 @@ one confused Trap Generation trace,
 two melee calculations, four shooting traces, two throw boundaries,
 three resistance traces, two starter wand kits,
 four targeting traces, seven travel requests, seven Recharging traces,
-four Wishing traces, five Aspenth weapon eligibility checks, one Second
-Life trace, two alchemy traces, two dragon meal traces, four lycanthropy traces, two anatomy
+four Wishing traces, five Aspenth weapon eligibility checks, two Second
+Life traces, two alchemy traces, two dragon meal traces, four lycanthropy traces, two anatomy
 Curing traces, seven anatomy growth checks, two Invulnerability traces, three Hastening traces, one Displacement trace,
 five Temple decision traces, a Gungnir hand-in and C# metadata / item /
 save-load operations.
@@ -299,6 +299,18 @@ still deals damage with protection active. Both Crush rolls are within
 through the protected hit. The trace bypasses AI and attack rolls and
 checks damage bounds without comparing the random rolls or simulating
 the failed return from Mimer's Well.
+
+The Second Life and Crush trace stages a bare Viking at 1 of 10 HP on
+a Midgard floor tile. Use an identified normal Invulnerability potion,
+then an identified normal Second Life potion. Invoke the Hill Giant's
+Crush skill twice using the skill entry point. Both engines consume
+each potion and return one empty vial per drink. The first Crush spends
+the Immortal effect while the Viking stays alive at 1 HP and keeps both
+vials. The second Crush changes the state to Dead and drops both vials
+on the Viking's tile. The raw HP still reads 1 and the original
+Invulnerability duration persists through both Crushes. Each engine
+must match the expected trace independently. The staged skill calls
+take place without world turns, AI targeting or a save and reload.
 
 The Speed potion trace uses a bare Viking on a Midgard floor. Drink
 the potion, wear Quickening and tick the effects directly. Check the

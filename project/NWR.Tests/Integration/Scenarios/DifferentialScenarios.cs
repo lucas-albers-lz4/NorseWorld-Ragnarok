@@ -302,6 +302,7 @@ namespace NWR.Tests.Integration.Scenarios
             CompareAnatomyGrowth(stdout, game, checks);
             CompareInvulnerability(stdout, game, checks);
             CompareHillGiantCrush(stdout, game, checks);
+            CompareHillGiantSecondLife(stdout, game, checks);
             ComparePhasing(stdout, game, checks);
             CompareConfusedTrapGeneration(stdout, game, checks);
             CompareDrinkingSpeed(stdout, game, checks);
@@ -1116,6 +1117,64 @@ namespace NWR.Tests.Integration.Scenarios
                     ? DiffCheck.Pass(key, "Java+C# melee/Crush before and during protection, duration/unchanged/alive " + java)
                     : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs + ", expected " + expected));
             }
+        }
+
+        private static void CompareHillGiantSecondLife(string stdout, NWGameSpace game, List<DiffCheck> checks)
+        {
+            const string key = "second-life:hill-giant-crush";
+            const string expected = "Alive/1/0/false/1/1/0/0>Alive/1/100-150/false/0/1/1/0>"
+                + "Alive/1/same/true/0/0/2/0>Alive/1/same/false/0/0/2/0>Dead/1/same/false/0/0/0/2";
+            string java = ParseStrKV(stdout, key);
+            using (var target = new NWCreature(game, null))
+            using (var giant = new NWCreature(game, null))
+            using (var ext = new EffectExt()) {
+                target.SetGlobalPos(GlobalVars.Layer_Midgard, 0, 3, true);
+                target.CurrentField.GetTile(3, 3).Background = PlaceID.pid_Floor;
+                target.SetPos(3, 3);
+                target.CLSID = GlobalVars.cid_Viking;
+                target.State = CreatureState.Alive;
+                target.HPMax = 10;
+                target.HPCur = 1;
+                giant.InitEx(GlobalVars.nwrDB.FindEntryBySign("HillGiant").GUID, true, false);
+                ext.SetParam(EffectParams.ep_Creature, target);
+
+                Item invulnerability = Give(target, "Potion_Invulnerability", 0);
+                Item secondLife = Give(target, "Potion_SecondLife", 0);
+                var trace = new List<string> { HillGiantSecondLifeState(target, 0) };
+                target.UseItem(invulnerability, null);
+                int duration = InvulnerabilityTurns(target);
+                trace.Add(HillGiantSecondLifeState(target, 0));
+                target.UseItem(secondLife, null);
+                trace.Add(HillGiantSecondLifeState(target, duration));
+                giant.UseSkill(SkillID.Sk_Hillgiant_Crush, ext);
+                trace.Add(HillGiantSecondLifeState(target, duration));
+                giant.UseSkill(SkillID.Sk_Hillgiant_Crush, ext);
+                trace.Add(HillGiantSecondLifeState(target, duration));
+                string cs = string.Join(">", trace);
+                checks.Add(java == expected && cs == expected
+                    ? DiffCheck.Pass(key, "Java+C# state/HP/Invulnerability/Immortal/potions/carried and dropped vials " + java)
+                    : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs + ", expected " + expected));
+            }
+        }
+
+        private static string HillGiantSecondLifeState(NWCreature target, int originalDuration)
+        {
+            int duration = InvulnerabilityTurns(target);
+            string protection = originalDuration > 0 && duration == originalDuration
+                ? "same" : DurationRange(duration);
+            bool immortal = target.Effects.FindEffectByID(EffectID.eid_Immortal) != null;
+            int droppedVials = 0;
+            NWField field = target.CurrentField;
+            for (int i = 0; i < field.Items.Count; i++) {
+                Item item = field.Items[i];
+                if (item.Entry.Sign == "Vial" && item.Location.Equals(target.Location)) {
+                    droppedVials += item.Count;
+                }
+            }
+            return target.State + "/" + target.HPCur + "/" + protection
+                + "/" + immortal.ToString().ToLowerInvariant() + "/" + CarriedCount(target, "Potion_Invulnerability")
+                + "/" + CarriedCount(target, "Potion_SecondLife") + "/" + CarriedCount(target, "Vial")
+                + "/" + droppedVials;
         }
 
         private static string CrushRange(int damage)

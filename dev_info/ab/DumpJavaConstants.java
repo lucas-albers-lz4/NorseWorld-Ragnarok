@@ -134,6 +134,7 @@ public class DumpJavaConstants {
         }
         System.out.println("invulnerability:repeat-expire=" + invulnerability(game));
         System.out.println("invulnerability:hill-giant-crush=" + hillGiantCrush(game));
+        System.out.println("second-life:hill-giant-crush=" + hillGiantSecondLife(game));
         System.out.println("phasing:trap-and-rock=" + phasing(game));
         System.out.println("trap-generation:confused=" + confusedTrapGeneration(game));
         System.out.println("speed:drink-and-quickening=" + drinkSpeed(game));
@@ -791,6 +792,56 @@ public class DumpJavaConstants {
         return unprotected + ">" + meleeProtected + "/" + crushRange(100 - target.HPCur)
                 + "/" + durationRange(duration) + "/" + (invulnerabilityTurns(target) == duration)
                 + "/" + (target.getState() == CreatureState.csAlive);
+    }
+
+    private static String hillGiantSecondLife(NWGameSpace game) {
+        NWCreature target = new NWCreature(game, null);
+        target.setGlobalPos(GlobalVars.Layer_Midgard, 0, 3, true);
+        target.getCurrentField().getTile(3, 3).Background = PlaceID.pid_Floor;
+        target.setPos(3, 3);
+        target.setCLSID(GlobalVars.cid_Viking);
+        target.setState(CreatureState.csAlive);
+        target.HPMax = 10;
+        target.HPCur = 1;
+        NWCreature giant = new NWCreature(game, null);
+        giant.initEx(GlobalVars.nwrBase.findEntryBySign("HillGiant").GUID, true, false);
+        EffectExt ext = new EffectExt();
+        ext.setParam(EffectParams.ep_Creature, target);
+
+        Item invulnerability = give(target, "Potion_Invulnerability", 0);
+        Item secondLife = give(target, "Potion_SecondLife", 0);
+        java.util.StringJoiner trace = new java.util.StringJoiner(">");
+        trace.add(hillGiantSecondLifeState(target, 0));
+        target.useItem(invulnerability, null);
+        int duration = invulnerabilityTurns(target);
+        trace.add(hillGiantSecondLifeState(target, 0));
+        target.useItem(secondLife, null);
+        trace.add(hillGiantSecondLifeState(target, duration));
+        giant.useSkill(SkillID.Sk_Hillgiant_Crush, ext);
+        trace.add(hillGiantSecondLifeState(target, duration));
+        giant.useSkill(SkillID.Sk_Hillgiant_Crush, ext);
+        trace.add(hillGiantSecondLifeState(target, duration));
+        return trace.toString();
+    }
+
+    private static String hillGiantSecondLifeState(NWCreature target, int originalDuration) {
+        int duration = invulnerabilityTurns(target);
+        String protection = originalDuration > 0 && duration == originalDuration
+                ? "same" : durationRange(duration);
+        boolean immortal = target.getEffects().findEffectByID(EffectID.eid_Immortal) != null;
+        int droppedVials = 0;
+        NWField field = target.getCurrentField();
+        for (int i = 0; i < field.getItems().getCount(); i++) {
+            Item item = field.getItems().getItem(i);
+            if (item.getEntry().Sign.equals("Vial") && item.getPosX() == target.getPosX()
+                    && item.getPosY() == target.getPosY()) {
+                droppedVials += item.Count;
+            }
+        }
+        return target.getState().name().substring(2) + "/" + target.HPCur + "/" + protection
+                + "/" + immortal + "/" + carriedCount(target, "Potion_Invulnerability")
+                + "/" + carriedCount(target, "Potion_SecondLife") + "/" + carriedCount(target, "Vial")
+                + "/" + droppedVials;
     }
 
     private static String crushRange(int damage) {
