@@ -1,5 +1,6 @@
 using System;
 using NWR.Creatures;
+using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
 
@@ -53,6 +54,10 @@ namespace NWR.Tests.Integration
             json.Property("strength", player.Strength);
             json.Property("attacks", player.Attacks);
             json.Property("toHit", player.ToHit);
+            var speedup = player.Effects.FindEffectByID(EffectID.eid_Speedup);
+            json.Property("speed", player.Speed);
+            json.Property("speedupMagnitude", speedup == null ? 0 : speedup.Magnitude);
+            json.Property("speedupDuration", speedup == null ? 0 : speedup.Duration);
             json.Property("money", player.Money);
             json.Property("xp", player.Experience);
             json.Property("alchemy", player.GetSkill(SkillID.Sk_Alchemy));

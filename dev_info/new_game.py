@@ -55,6 +55,34 @@ def check_kit(hero, state):
         raise RuntimeError(f"{hero} missing starting items {sorted(missing)}")
 
 
+def use_speed_potion(command, before):
+    # InventoryWindow shows unequipped items in save order. Extra potions vary.
+    pack = [item for item in before["items"] if not item["equipped"]]
+    row = next((i for i, item in enumerate(pack) if item["sign"] == "Potion_Speed"), None)
+    if row is None or before["speedupDuration"]:
+        raise RuntimeError("Expected a speed potion and no active speed effect")
+    slot = next((n for n in range(8, 0, -1) if not any(Path("save").glob(f"rgame_{n}.*"))), None)
+    if slot is None:
+        raise RuntimeError("No free checkpoint slot for the Alchemist")
+    command("key i")
+    command(f"right 384 {56 + 20 * row}")
+    command(f"save {slot}")
+    after = player(slot, "Alchemist")
+
+    def count(state, sign):
+        return sum(item["count"] for item in state["items"] if item["sign"] == sign)
+
+    if (after["turn"] != before["turn"] + 1 or
+            count(after, "Potion_Speed") != count(before, "Potion_Speed") - 1 or
+            count(after, "Vial") != count(before, "Vial") + 1):
+        raise RuntimeError("Expected one turn, one speed potion consumed and one empty vial")
+    if (after["speedupDuration"] <= 0 or after["speedupMagnitude"] <= 0 or
+            after["speed"] != before["speed"] + after["speedupMagnitude"]):
+        raise RuntimeError("Saved speed did not reflect the potion's active effect")
+    print(f"OK  SDL Alchemist drank a speed potion. Speed {before['speed']} to "
+          f"{after['speed']}, {after['speedupDuration']} turns left in slot {slot}")
+
+
 def run(driver, hero):
     def command(line):
         frame = driver.command(line, True)
@@ -119,10 +147,16 @@ def run(driver, hero):
     command("relaunch")
     command(f"load {slot}")
     command("save 9")
-    if player(9, hero) != moved:
-        raise RuntimeError("Player position, turn, name, stats or inventory changed across relaunch")
+    reloaded = player(9, hero)
+    if reloaded != moved:
+        changed = {key: (moved.get(key), reloaded.get(key))
+                   for key in sorted(moved.keys() | reloaded.keys())
+                   if moved.get(key) != reloaded.get(key)}
+        raise RuntimeError(f"{hero} changed across relaunch (before, after): {changed}")
     print("OK  Reload preserved position, turn, name, combat stats and inventory")
     subprocess.run(["mono", "NWR.Tests.exe", "starter-action", hero], check=True, timeout=30)
+    if hero == "Alchemist":
+        use_speed_potion(command, moved)
 
 
 def oldman(driver, dev, pixels):
