@@ -28,7 +28,7 @@ namespace NWR.Tests.Quests
             return Directory.GetCurrentDirectory();
         }
 
-        private static MainQuest RequireQuest(NWGameSpace game, int artefactId)
+        internal static MainQuest RequireQuest(NWGameSpace game, int artefactId)
         {
             for (int i = 0; i < game.QuestsCount; i++) {
                 MainQuest mq = game.GetQuest(i) as MainQuest;

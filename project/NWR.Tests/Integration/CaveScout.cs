@@ -251,7 +251,7 @@ namespace NWR.Tests.Integration
             }
         }
 
-        private static void RetrieveSpear(NWGameSpace game)
+        internal static void RetrieveSpear(NWGameSpace game, bool climbBack = true)
         {
             var player = game.Player;
             var temple = player.CurrentField;
@@ -272,6 +272,7 @@ namespace NWR.Tests.Integration
             var spear = QuestAcquisitionTests.CollectAt(player, "Gungnir", player.PosX, player.PosY);
             Console.WriteLine("Picked up Gungnir on turn " + player.Turn);
             Assert.AreEqual(QuestItemState.Founded, game.CheckQuestItem(GlobalVars.iid_Gungnir, GlobalVars.cid_Odin));
+            if (!climbBack) return;
             scout.captive = 0;
             Array.Clear(scout.goal, 0, scout.goal.Length);
             scout.Explore(game, 250);

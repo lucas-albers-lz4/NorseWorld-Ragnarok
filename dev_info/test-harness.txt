@@ -219,6 +219,24 @@ Allow 2,500 actions per cave level after the pickup, 400 per captive and
 250 for the exit. On observed cave tiles the scout can persist through
 28 blocks and can spend Time Stop after 15 in Deep Caves.
 
+To branch after the first cave pickup and attempt delivery to Odin, run
+
+  python3 dev_info/validate_gameplay.py --compact --scout-odin "$validation_dir"
+
+This opt-in scout follows the nearest wishing wand and Identification
+scroll, including loot carried away by monsters. It knows item identities,
+inventories, terrain, gates and traps. It needs three charges, scripts
+wishes and sacrifices, phases east into the Bazaar and sells the starting
+soul-trapping ring. The sale precludes using that ring to capture Thokk.
+The scout buys supplies, crosses the black disk, uses Relocation twice
+and checks Gungnir ownership, quest state and Bifrost after delivery.
+
+Typical slots 15, 16 and 18 reload at the Temple, Bazaar and Valhalla.
+Seed 69 restarts after slots 12, 14, 15 and 16. Slot 17 at Nidavellir is
+saved without restarting. Each new walk allows 600 steps and each use of
+Relocation allows 350 waits. The nearest loot may be blocked or uncharged.
+The fixed Temple waypoint and protection timing can fail on other maps.
+
 To attempt the forest quest instead, supply the same turn-zero inputs.
 
   python3 dev_info/validate_gameplay.py --compact --forest-starts "$validation_dir"

@@ -893,7 +893,7 @@ namespace NWR.Tests.Integration
             }
         }
 
-        internal static void ScoutCaves(string hero, bool temple)
+        internal static void ScoutCaves(string hero, bool temple, bool deliver)
         {
             int start = temple ? ForestRoute(hero, 0, requireXP: false, shop: true) : 0;
             int arrival = FreeSlots(2);
@@ -933,7 +933,8 @@ namespace NWR.Tests.Integration
                 }
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
-            if (temple) ScoutTemple(slot);
+            if (deliver) OdinRoute.Run(slot, FreeSlots(4));
+            else if (temple) ScoutTemple(slot);
         }
 
         private static void ScoutTemple(int pickup)
@@ -1091,7 +1092,7 @@ namespace NWR.Tests.Integration
             }
         }
 
-        private static NWGameSpace Load(int slot = Slot)
+        internal static NWGameSpace Load(int slot = Slot)
         {
             NWGameSpace game = HarnessBootstrap.Init(Root);
             game.LoadGame(slot);

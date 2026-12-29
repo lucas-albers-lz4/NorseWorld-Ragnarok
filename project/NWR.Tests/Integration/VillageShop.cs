@@ -60,7 +60,7 @@ namespace NWR.Tests.Integration
             throw new InvalidOperationException("Could not reach affordable " + goal + " within 180 actions");
         }
 
-        private static void Pay(Player hero, Item item)
+        internal static void Pay(Player hero, Item item)
         {
             var field = hero.CurrentField;
             var shop = field.FindBuilding(hero.PosX, hero.PosY);

@@ -264,7 +264,7 @@ namespace NWR.Tests.Quests
             host.Answer(name);
         }
 
-        internal static int CountItems(Player player, string sign)
+        internal static int CountItems(NWCreature player, string sign)
         {
             int count = 0;
             for (int i = 0; i < player.Items.Count; i++) {
@@ -364,7 +364,7 @@ namespace NWR.Tests.Quests
             Assert.AreSame(player.FindItem("Ring_Invisibility"), player.Effects.FindEffectByID(EffectID.eid_Invisibility).Source);
         }
 
-        private static void Act(NWGameSpace game, CreatureAction action, int argument)
+        internal static void Act(NWGameSpace game, CreatureAction action, int argument)
         {
             FieldPlay.RequireControl(game);
             int turn = game.Player.Turn;

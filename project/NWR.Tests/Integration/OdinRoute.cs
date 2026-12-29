@@ -1,0 +1,288 @@
+using System;
+using BSLib;
+using NUnit.Framework;
+using NWR.Creatures;
+using NWR.Effects;
+using NWR.Game;
+using NWR.Game.Types;
+using NWR.Items;
+using NWR.Tests.Integration.Scenarios;
+using NWR.Tests.Quests;
+using NWR.Universe;
+using ZRLib.Core;
+using static NWR.Tests.Quests.QuestAcquisitionTests;
+
+namespace NWR.Tests.Integration
+{
+    // Opt-in route for generated starts with a charged cave wand. Knows the map,
+    // traps, stock and monster inventories. No gifts, forced kills or transfers.
+    internal static class OdinRoute
+    {
+        private const int W = StaticData.FieldWidth, H = StaticData.FieldHeight;
+
+        private static ExtPoint Point(int fx, int fy, int x, int y)
+        {
+            return new ExtPoint(fx * W + x, fy * H + y);
+        }
+
+        // A monster may take an item while the hero is still crossing the layer.
+        // Reconsider all sources after every move, including the eventual drop.
+        private static ExtPoint Locate(Player hero, string sign)
+        {
+            var layer = hero.CurrentField.Layer;
+            var here = hero.CurrentField.GetLayerTileCoords(hero.Location);
+            int best = int.MaxValue;
+            var goal = ExtPoint.Empty;
+            Action<ExtPoint> consider = pos => {
+                int distance = Math.Abs(here.X - pos.X) + Math.Abs(here.Y - pos.Y);
+                if (distance >= best) return;
+                best = distance;
+                goal = pos;
+            };
+            for (int x = 0; x < layer.W; x++) {
+                for (int y = 0; y < layer.H; y++) {
+                    var field = layer.GetField(x, y);
+                    for (int i = 0; i < field.Items.Count; i++) {
+                        var item = field.Items[i];
+                        if (item.Entry.Sign == sign) consider(field.GetLayerTileCoords(item.Location));
+                    }
+                    for (int i = 0; i < field.Creatures.Count; i++) {
+                        var npc = field.Creatures[i];
+                        if (npc != hero && npc.FindItem(sign) != null && field.IsValid(npc.PosX, npc.PosY))
+                            consider(field.GetLayerTileCoords(npc.Location));
+                    }
+                }
+            }
+            Assert.AreNotEqual(int.MaxValue, best, "No source for " + sign);
+            return goal;
+        }
+
+        private static ExtPoint Gate(Player hero, int type)
+        {
+            var layer = hero.CurrentField.Layer;
+            for (int x = 0; x < layer.Width; x++)
+                for (int y = 0; y < layer.Height; y++) {
+                    var field = layer.GetField(x / W, y / H);
+                    if (field.GetTile(x % W, y % H).ForeBase == type && field.FindGate(x % W, y % H) != null)
+                        return new ExtPoint(x, y);
+                }
+            throw new InvalidOperationException("Missing gate " + type);
+        }
+
+        private static void Walk(Player hero, ExtPoint goal, string loot = null, bool protect = false)
+        {
+            var layer = hero.CurrentField.Layer;
+            for (int step = 0; step <= 600; step++) {
+                Assert.AreSame(layer, hero.CurrentField.Layer);
+                if (loot != null) goal = Locate(hero, loot);
+                var here = hero.CurrentField.GetLayerTileCoords(hero.Location);
+                if (here.Equals(goal)) return;
+                Assert.Less(step, 600, "Walk limit toward " + goal);
+                // Save protection for the exposed corridor beyond the arrival room.
+                if (protect && step == 8) DrinkProtection(hero.Space);
+                var moves = hero.Movements;
+                int unused;
+                int dir = FieldPlay.Search(here, layer.Width, layer.Height, FieldPlay.Order, (x, y) => {
+                    var f = layer.GetField(x / W, y / H);
+                    int tx = x % W, ty = y % H;
+                    var tile = f.GetTile(tx, ty);
+                    if (tile.BackBase == PlaceID.pid_Space || tile.ForeBase == PlaceID.pid_Vortex ||
+                        tile.ForeBase == PlaceID.pid_VortexStrange || f.IsTrap(tx, ty)) return false;
+                    var npc = (NWCreature)f.FindCreature(tx, ty);
+                    return f.IsValidMove(tx, ty, moves) && (npc == null || hero.IsEnemy(npc));
+                }, (x, y) => x == goal.X && y == goal.Y ? 0 : -1, out unused);
+                // The Temple guardians can block an entire corridor.
+                if (dir == Directions.DtNone) Assert.Less(step, 150, "No path toward " + goal);
+                Act(hero.Space, dir == Directions.DtNone ? CreatureAction.caWait : CreatureAction.caMove, dir);
+            }
+        }
+
+        private static Item Recover(Player hero, string sign)
+        {
+            Walk(hero, ExtPoint.Empty, sign);
+            var item = CollectAt(hero, sign, hero.PosX, hero.PosY);
+            Console.WriteLine("Recovered {0} at {1} {2} on turn {3}, identified {4}, bonus {5}",
+                sign, hero.Field, hero.Location, hero.Turn, item.Identified, item.Bonus);
+            return item;
+        }
+
+        private static void ToTemple(NWGameSpace game)
+        {
+            var hero = game.Player;
+            var wand = Recover(hero, "Wand_Wishing");
+            var scroll = Recover(hero, "Scroll_Identification");
+            FieldPlay.UseScrollOn(game, scroll, EffectID.eid_Identify, wand);
+            Assert.IsTrue(wand.Identified);
+            Console.WriteLine("Identified the wishing wand on turn " + hero.Turn);
+            Assert.IsNotNull(hero.Memory.Find("Wand_Wishing"));
+            Assert.GreaterOrEqual(wand.Bonus, 3, "Need three wishes");
+            Wish(hero, wand, "ring of invisibility", true);
+            VillageShop.Equip(game, hero.FindItem("Ring_Invisibility"), true);
+            Wish(hero, wand, "potion of invulnerability", true);
+            Wish(hero, wand, "potion of phasing", true);
+            Walk(hero, Gate(hero, PlaceID.pid_StairsDown));
+            Act(game, CreatureAction.caMove, Directions.DtNadir);
+            Assert.AreEqual(GlobalVars.Land_DeepCaves, hero.CurrentField.LandID);
+            Walk(hero, Gate(hero, PlaceID.pid_HoleDown), protect: true);
+            Act(game, CreatureAction.caMove, Directions.DtNadir);
+            CaveScout.RetrieveSpear(game, climbBack: false);
+        }
+
+        private static void ToBazaar(NWGameSpace game)
+        {
+            var hero = game.Player;
+            if (hero.Effects.FindEffectByID(EffectID.eid_Fever) != null) {
+                Act(game, CreatureAction.caItemUse, hero.FindItem("Potion_Curing").UID);
+                Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Fever));
+                Console.WriteLine("Cured fever on turn " + hero.Turn);
+            }
+            Walk(hero, Point(1, 2, 70, 7));
+            Act(game, CreatureAction.caItemUse, hero.FindItem("Potion_Phasing").UID);
+            var phase = hero.Effects.FindEffectByID(EffectID.eid_Phase);
+            Assert.IsNotNull(phase);
+            Console.WriteLine("Phasing on turn {0}, duration {1}", hero.Turn, phase.Duration);
+            Walk(hero, Point(2, 2, 8, 6));
+            Assert.AreEqual(GlobalVars.Land_Bazaar, hero.CurrentField.LandID);
+        }
+
+        private static Item Buy(Player hero, string sign)
+        {
+            var field = hero.CurrentField;
+            var shop = field.FindBuilding(hero.PosX, hero.PosY);
+            for (int i = 0; i < field.Items.Count; i++) {
+                var item = field.Items[i];
+                if (item.Entry.Sign != sign || !shop.Area.Contains(item.PosX, item.PosY)) continue;
+                VillageShop.Pay(hero, item);
+                return item;
+            }
+            throw new InvalidOperationException("Shop lacks " + sign);
+        }
+
+        private static void ToMidgard(NWGameSpace game)
+        {
+            var hero = game.Player;
+            // Selling the starting ring gives up the Thokk route with that ring.
+            var ring = hero.FindItem("Ring_SoulTrapping");
+            if (ring.InUse) VillageShop.Equip(game, ring, false);
+            var field = hero.CurrentField;
+            var seller = (NWCreature)field.FindBuilding(hero.PosX, hero.PosY).Holder;
+            Assert.IsTrue(ring.Ware && seller.CanBuy(ring, hero));
+            int price = ring.GetTradePrice(seller, hero), purse = hero.Money, till = seller.Money;
+            seller.Buy(ring, hero, true);
+            Assert.AreSame(field, ring.Owner);
+            Assert.AreEqual(purse + price, hero.Money);
+            Assert.AreEqual(till - price, seller.Money);
+            Console.WriteLine("Sold the soul-trapping ring for {0} on turn {1}", price, hero.Turn);
+            var ashes = Buy(hero, "Ring_Ashes");
+            Buy(hero, "Ring_Relocation");
+            VillageShop.Equip(game, ashes, true);
+            Walk(hero, Point(2, 2, 8, 11));
+            var travel = Buy(hero, "Scroll_Traveling");
+            var bless = Buy(hero, "Scroll_Blessing");
+            var recharge = Buy(hero, "Scroll_Recharging");
+            var wand = hero.FindItem("Wand_Wishing");
+            int charges = wand.Bonus;
+            FieldPlay.UseScrollOn(game, recharge, EffectID.eid_Recharging, wand);
+            Assert.AreEqual(charges + 1, wand.Bonus);
+            Wish(hero, wand, "potion of invulnerability", true);
+            FieldPlay.UseScrollOn(game, bless, EffectID.eid_Blessing, travel);
+            Assert.AreEqual(ItemState.is_Blessed, travel.State);
+            Act(game, CreatureAction.caItemUse, travel.UID);
+            int[] order = { Directions.DtNorth, Directions.DtEast, Directions.DtSouth, Directions.DtWest,
+                Directions.DtNorthWest, Directions.DtNorthEast, Directions.DtSouthWest, Directions.DtSouthEast };
+            FieldPlay.CrossDisks(game, order, tile => tile == PlaceID.pid_cr_k);
+            Assert.AreEqual(GlobalVars.Land_Nidavellir, hero.CurrentField.LandID);
+            Console.WriteLine("Entered Nidavellir at {0} {1} on turn {2}", hero.Field, hero.Location, hero.Turn);
+        }
+
+        private static void Relocate(Player hero, int maxX, int maxY)
+        {
+            var ring = hero.FindItem("Ring_Relocation");
+            VillageShop.Equip(hero.Space, ring, true);
+            for (int i = 0; hero.PosX > maxX || hero.PosY > maxY; i++) {
+                Assert.Less(i, 350, "Relocation limit");
+                Act(hero.Space, CreatureAction.caWait, 0);
+            }
+            VillageShop.Equip(hero.Space, ring, false);
+        }
+
+        private static void Deliver(NWGameSpace game)
+        {
+            var hero = game.Player;
+            Walk(hero, Point(3, 7, 42, 1));
+            Relocate(hero, 7, 2);
+            Walk(hero, Point(2, 7, 74, 1));
+            Relocate(hero, 24, 3);
+            DrinkProtection(game);
+            Walk(hero, Point(1, 6, 46, 1));
+            CheckSpear(game, false);
+            int crossing = hero.Turn;
+            Act(game, CreatureAction.caMove, Directions.DtNorth);
+            Assert.IsTrue(game.BifrostCollapsed);
+            Assert.AreEqual(GlobalVars.Land_Valhalla, hero.CurrentField.LandID);
+            // Odin can take the spear on the arrival turn itself.
+            var god = game.FindCreature(GlobalVars.cid_Odin);
+            FieldPlay.Approach(game, god, 250, () => hero.FindItem("Gungnir") == null, allowOccupied: true);
+            if (hero.FindItem("Gungnir") != null) Act(game, CreatureAction.caWait, 0);
+            CheckSpear(game, true);
+            Console.WriteLine("Crossed to Valhalla on turn {0}, delivered on turn {1}", crossing + 1, hero.Turn);
+        }
+
+        private static void CheckSpear(NWGameSpace game, bool delivered)
+        {
+            var hero = game.Player;
+            var god = game.FindCreature(GlobalVars.cid_Odin);
+            Assert.AreEqual(CreatureState.Alive, hero.State);
+            Assert.AreEqual(CreatureState.Alive, god.State);
+            Assert.AreSame(hero, hero.CurrentField.FindCreature(hero.PosX, hero.PosY));
+            var stage = delivered ? QuestItemState.Completed : QuestItemState.Founded;
+            var quest = QuestValidationTests.RequireQuest(game, GlobalVars.iid_Gungnir);
+            Assert.AreEqual(GlobalVars.cid_Odin, quest.DeityID);
+            Assert.AreEqual(stage, quest.Stage);
+            Assert.AreEqual(delivered, quest.IsComplete);
+            Assert.AreEqual(delivered, game.BifrostCollapsed);
+            Assert.AreEqual(stage, game.CheckQuestItem(GlobalVars.iid_Gungnir, GlobalVars.cid_Odin));
+            Assert.AreEqual(delivered ? 0 : 1, CountItems(hero, "Gungnir"));
+            Assert.AreEqual(delivered ? 1 : 0, CountItems(god, "Gungnir"));
+            NWCreature owner = delivered ? god : hero;
+            Assert.AreSame(owner, owner.FindItem("Gungnir").Owner);
+        }
+
+        private static void Replay(int start, int end, Action<NWGameSpace> play, bool delivered = false)
+        {
+            using (new SeededEngine(69)) {
+                string snapshot;
+                int food;
+                using (var game = TravelTests.Load(start)) {
+                    play(game);
+                    CheckSpear(game, delivered);
+                    snapshot = PlayerSnapshot.Describe(game.Player);
+                    food = game.Player.Satiety;
+                    game.SaveGame(end);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = TravelTests.Load(end)) {
+                    CheckSpear(game, delivered);
+                    var hero = game.Player;
+                    Assert.AreEqual(snapshot, PlayerSnapshot.Describe(hero));
+                    Assert.AreEqual(food, hero.Satiety);
+                    Console.WriteLine("Gungnir held by {0} in slot {1} on turn {2}, HP {3}, satiety {4}, purse {5}",
+                        delivered ? "Odin" : hero.Entry.Sign, end, hero.Turn, hero.HPCur, hero.Satiety, hero.Money);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
+        internal static void Run(int pickup, int first)
+        {
+            Replay(pickup, first, ToTemple);
+            Replay(first, first + 1, ToBazaar);
+            Replay(first + 1, first + 3, game => {
+                ToMidgard(game);
+                // Keep the same random stream from the Bazaar to the delivery.
+                game.SaveGame(first + 2);
+                Deliver(game);
+            }, delivered: true);
+        }
+    }
+}

@@ -14,7 +14,7 @@ namespace NWR.Tests.Integration
     // The driver knows the map. Movement, waiting and melee use the normal action loop.
     internal static class FieldPlay
     {
-        private static readonly int[] Order = {
+        internal static readonly int[] Order = {
             Directions.DtEast, Directions.DtSouthEast, Directions.DtNorthEast, Directions.DtSouth,
             Directions.DtSouthWest, Directions.DtNorthWest, Directions.DtNorth, Directions.DtWest
         };
@@ -61,7 +61,7 @@ namespace NWR.Tests.Integration
 
         // Search one distance at a time. Rank breaks ties, with -1 for non-goal tiles.
         // Recompute after each turn because opponents and destinations can move.
-        private static int Search(BSLib.ExtPoint start, int width, int height, int[] order,
+        internal static int Search(BSLib.ExtPoint start, int width, int height, int[] order,
             Func<int, int, bool> passable, Func<int, int, int> rank, out int best)
         {
             var queue = new Queue<int>();
@@ -112,9 +112,17 @@ namespace NWR.Tests.Integration
                 out unused);
         }
 
-        // Disks disappear when stepped off. Enter a white tile without a disk
-        // to leave for Grynr Halls, including mixed white tiles.
         public static void CrossToHalls(NWGameSpace game)
+        {
+            int start = game.Player.Turn;
+            CrossDisks(game, Order, tile => tile == PlaceID.pid_cr_w || tile == PlaceID.pid_cr_wl);
+            Assert.AreSame(game.GetField(GlobalVars.Layer_GrynrHalls, 0, 0), game.Player.CurrentField);
+            Console.WriteLine("Crossed to Grynr Halls in {0} turns, arrived on turn {1}",
+                game.Player.Turn - start, game.Player.Turn);
+        }
+
+        // Disks disappear on departure. An uncovered tile selects a destination by color.
+        internal static void CrossDisks(NWGameSpace game, int[] order, Func<int, bool> exitColor)
         {
             var hero = game.Player;
             var field = hero.CurrentField;
@@ -126,16 +134,15 @@ namespace NWR.Tests.Integration
                 var disk = field.GetTile(hero.PosX, hero.PosY);
                 Assert.AreEqual(PlaceID.pid_cr_Disk_Pressed, disk.ForeBase);
                 int unused;
-                int dir = Search(hero.Location, StaticData.FieldWidth, StaticData.FieldHeight, Order,
+                int dir = Search(hero.Location, StaticData.FieldWidth, StaticData.FieldHeight, order,
                     (x, y) => {
                         var tile = field.GetTile(x, y);
-                        return (tile.ForeBase == PlaceID.pid_cr_Disk || tile.BackBase == PlaceID.pid_cr_w ||
-                            tile.BackBase == PlaceID.pid_cr_wl) && hero.CanMove(field, x, y);
+                        return (tile.ForeBase == PlaceID.pid_cr_Disk || exitColor(tile.BackBase)) && hero.CanMove(field, x, y);
                     }, (x, y) => {
                         var tile = field.GetTile(x, y);
                         if (tile.ForeBase == PlaceID.pid_cr_Disk || tile.ForeBase == PlaceID.pid_cr_Disk_Pressed)
                             return -1;
-                        return tile.BackBase == PlaceID.pid_cr_w || tile.BackBase == PlaceID.pid_cr_wl ? 0 : -1;
+                        return exitColor(tile.BackBase) ? 0 : -1;
                     }, out unused);
                 Assert.AreNotEqual(Directions.DtNone, dir, "No route across the disks");
                 int turn = hero.Turn;
@@ -145,8 +152,6 @@ namespace NWR.Tests.Integration
                 Assert.AreEqual(turn + 1, hero.Turn);
                 Assert.AreEqual(PlaceID.pid_Undefined, disk.ForeBase);
             }
-            Assert.AreSame(game.GetField(GlobalVars.Layer_GrynrHalls, 0, 0), hero.CurrentField);
-            Console.WriteLine("Crossed to Grynr Halls in {0} turns, arrived on turn {1}", hero.Turn - start, hero.Turn);
         }
 
         public static void WalkToVortex(NWGameSpace game)
