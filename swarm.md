@@ -16,7 +16,7 @@ Run selected classes during development with `python3 dev_info/validate_gameplay
 
 ## Handoff for the next session
 
-The first wave ran with one integrator and three workers using the session model. The models below are recommendations for future runs. The [four audits](dev_info/audit/README.md), [14 deferred findings](dev_info/remake-policy.txt), [test oracle policy](dev_info/test-oracle-policy.txt) and [follow-ups](dev_info/follow-ups.txt) cover #65–#68 locally. Review the policy with the owner before adopting any disputed rules. The owner deferred the [human Midgard run](dev_info/playability-acceptance.txt) for #69 and audio quality review. Continue automated gameplay validation independently. The upstream cleanup commits are outside this validation branch.
+The [four audits](dev_info/audit/README.md), [14 deferred findings](dev_info/remake-policy.txt), [test oracle policy](dev_info/test-oracle-policy.txt) and [follow-ups](dev_info/follow-ups.txt) cover #65–#68 locally. Review the policy with the owner before adopting any disputed rules. The owner deferred the [human Midgard run](dev_info/playability-acceptance.txt) for #69 and audio quality review. Continue automated gameplay validation independently. The upstream cleanup commits are outside this validation branch.
 
 Run `python3 dev_info/validate_gameplay.py --all-heroes` after fetching the Java reference. The [gameplay test matrix](dev_info/gameplay-test-matrix.md) records class coverage, controlled quest setups and the next routes. Use the forest route as a working example of replacing staged encounters with real movement and melee. Assign independent routes to workers, keeping travel, item acquisition and victory assertions separate until they can run in one world. The lead owns the shared runner and integration. Use the [harness guide](dev_info/test-harness.txt) to replay inputs and share checkpoints. Keep screenshots, commands and the three starting save files together.
 
@@ -24,16 +24,20 @@ The village save exposed repeated equipment bonuses. Before the fix, armor rose 
 
 ## Swarm roles and limits
 
-This session supports four concurrent agents in total, including the lead. Use one lead and up to three workers; assign another task as a worker finishes. Check current model availability and limits before starting a later session.
+Use one lead and up to three workers. The owner requested these assignments. Check model availability before spawning. Give each worker a concrete task, a private workspace and a bounded test command. Only the lead integrates shared files.
 
-| Role | Suggested model | Thinking | Work |
-| --- | --- | --- | --- |
-| Lead / integrator | `gpt-6.3-astra` | high | Manage dependencies and integration, adjudicate evidence, review diffs and results, communicate with the owner. |
-| Audit / documentation worker | `gpt-6.2-sol` | medium | Reconcile a bounded checklist or prepare evidence for one policy document. |
-| Mechanics / test worker | `gpt-6.2-sol` | high | Reproduce one concrete defect, establish an oracle, add a discriminating regression test and implement a focused fix. |
-| Independent reviewer | `gpt-6.3-astra` | high | Examine the author's evidence, test design, changes, and failure modes; avoid reviewing one's own implementation. |
+| Role | Model | Reasoning |
+| --- | --- | --- |
+| Lead, integration and independent review of risky changes | `gpt-6.3-astra` | high |
+| Complex mechanics or save integrity | `gpt-6.3-astra` | high |
+| Independent gameplay routes or Java comparisons | `gpt-6.2-sol` | high |
+| Routine regression tests | `gpt-6.2-sol` | medium |
+| Standalone documentation or evidence gathering | `gpt-6-luna` | medium |
+| Unusually difficult root-cause investigation | `gpt-6.3-astra` | xhigh |
 
-Use `xhigh` selectively for disputed or unusually complex mechanics. Use separate focused reviewers for high-risk save-format or mechanics changes; no model's agreement alone establishes correctness.
+Full-history workers inherit the lead model and effort. To change either, explicitly pass `fork_turns="none"`, `model` and `reasoning_effort` to `spawn_agent`. Include the repo path, relevant evidence, expected result, isolation requirements and fork-only restrictions in the standalone brief. Record assignments and any fallback in the handoff. Have a second agent review high-risk changes and verify them with tests.
+
+Use focused fixtures and saved-start replays during development. The lead runs one full integration on the combined changes per wave. Repeat for high-risk changes or fixes after a failed integration. Reuse the same build for 100 additional sequences with a different seed each wave. For wave 9, run `python3 dev_info/validate_gameplay.py --compact --all-heroes --extra-fuzz-seed 10009`. Increment the extra seed for each new wave. Keep the default 1,000 sequences at seed 15 as the comparison baseline. Report both outcomes and replay any failures separately.
 
 ## Baseline and isolation
 
