@@ -58,11 +58,17 @@ namespace NWR.Tests.Quests
             Assert.IsNull(field.Items.FindByCLSID(GlobalVars.iid_Gungnir));
 
             var choice = brain.GetTopic(hero, 0, root, BaseLocale.GetStr(phrase));
+            var messages = ((TestHost)GlobalVars.nwrHost).Messages;
+            messages.Clear();
             Assert.IsTrue(DialogScript.Check(victim, hero, choice.Action));
             Assert.AreEqual(CreatureState.Dead, victim.State);
             Assert.AreEqual(VolatileState.Destroyed, game.GetVolatileState(id));
             Assert.IsFalse(DialogScript.Check(victim, hero, choice.Action), "stale choice");
             Assert.IsFalse(DialogScript.Check(victim, hero, root.GetTopic(1).Action), "release after death");
+            string award = BaseLocale.GetStr(RS.rs_SacrificeAward);
+            Assert.AreNotEqual(award, choice.Answer, "the answer must not promise a spear every time");
+            Assert.AreEqual(last ? 1 : 0, messages.FindAll(text => text == award).Count);
+            CollectionAssert.Contains(messages, BaseLocale.GetStr(RS.rs_VictimKill).Replace("#self#", victim.Name));
             Assert.IsNull(game.FindCreature(GlobalVars.cid_Vidur));
             int spears = 0;
             for (int i = 0; i < field.Items.Count; i++) {

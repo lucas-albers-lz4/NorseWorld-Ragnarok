@@ -4484,13 +4484,16 @@ namespace NWR.Creatures
             Player player = Space.Player;
 
             Space.SetVolatileState(CLSID, VolatileState.Destroyed);
-            Death(BaseLocale.Format(RS.rs_VictimKill, new object[]{ Name }), null);
+            Death(BaseLocale.GetStr(RS.rs_VictimKill).Replace("#self#", Name), null);
 
             VolatileState a = Space.GetVolatileState(GlobalVars.cid_Agnar);
             VolatileState h = Space.GetVolatileState(GlobalVars.cid_Haddingr);
             VolatileState k = Space.GetVolatileState(GlobalVars.cid_Ketill);
             if (a == VolatileState.Destroyed && h == VolatileState.Destroyed && k == VolatileState.Destroyed) {
-                Space.AddItemEx(GlobalVars.Layer_Svartalfheim3, 1, 2, player.PosX, player.PosY, GlobalVars.iid_Gungnir);
+                Item spear = Space.AddItemEx(GlobalVars.Layer_Svartalfheim3, 1, 2, player.PosX, player.PosY, GlobalVars.iid_Gungnir);
+                if (spear != null) {
+                    Space.ShowText(player, BaseLocale.GetStr(RS.rs_SacrificeAward));
+                }
             }
 
             return true;

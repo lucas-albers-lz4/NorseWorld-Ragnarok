@@ -76,7 +76,7 @@ namespace NWR.Creatures.Brain
 
             TopicEntry topic1 = rootTopic.AddTopic();
             topic1.Phrase = BaseLocale.GetStr(RS.rs_Agnar_KickOutStump);
-            topic1.Answer = BaseLocale.GetStr(RS.rs_SacrificeAward);
+            topic1.Answer = BaseLocale.GetStr(RS.rs_VictimKill);
             topic1.Action = "NPC.sacrificeVictim();";
 
             TopicEntry topic2 = rootTopic.AddTopic();
@@ -97,7 +97,7 @@ namespace NWR.Creatures.Brain
 
             topic1 = rootTopic.AddTopic();
             topic1.Phrase = BaseLocale.GetStr(RS.rs_Haddingr_TwistSpear);
-            topic1.Answer = BaseLocale.GetStr(RS.rs_SacrificeAward);
+            topic1.Answer = BaseLocale.GetStr(RS.rs_VictimKill);
             topic1.Action = "NPC.sacrificeVictim();";
 
             topic2 = rootTopic.AddTopic();
@@ -118,7 +118,7 @@ namespace NWR.Creatures.Brain
 
             topic1 = rootTopic.AddTopic();
             topic1.Phrase = BaseLocale.GetStr(RS.rs_Ketill_DrownHim);
-            topic1.Answer = BaseLocale.GetStr(RS.rs_SacrificeAward);
+            topic1.Answer = BaseLocale.GetStr(RS.rs_VictimKill);
             topic1.Action = "NPC.sacrificeVictim();";
 
             topic2 = rootTopic.AddTopic();
