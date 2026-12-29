@@ -9,8 +9,10 @@ save and report the failure even if it involves unfinished content.
 Persistence and quest checks
 ----------------------------
 See strategy-guide-tests.md for acquisition tests and the route backlog.
-Confirmed NPC transformation save gap, 2026-12-28
--------------------------------------------------
+
+NPC transformation save gap (#89), 2026-12-28
+---------------------------------------------
+https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/89
 Reproduced in a private slot8 fixture. Move the existing Thokk next to
 the player with TestWorld.PlaceCreatureNearPlayer and record the tile.
 Call ProwlingBegin(eid_Lycanthropy) on her. Confirm Werewolf, Prowling
@@ -27,8 +29,16 @@ The new player save guard does not protect NPCs. RGF 1.21 omits the
 original form. Compare an uninterrupted run and a fresh-engine reload
 before changing the format. Preserve compatibility with existing saves.
 
+A future format must distinguish the saved original and source of the
+transformation before brain initialization. Test expiry in another field
+without disturbing an occupant at the old location. Terrain revision 22
+already carries the Ragnarok and Bifrost flags.
+
 Deferred mechanics
 ------------------
+- #90. Verify field and tile registration when a carried corpse revives.
+- #91. Measure Conjurer MP recovery and check the four unfinished spells.
+
 Use audit/*-checklist.md for current status, remake-policy.txt (#66) for
 the full list of deferred findings and test-oracle-policy.txt (#67) to
 decide which behavior a test should expect.

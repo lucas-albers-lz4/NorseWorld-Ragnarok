@@ -6,6 +6,14 @@ Establish evidence that the C# game mechanics work before replacing the user int
 
 The immediate scope is [Phase 7, issues #64–#69](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/64), followed by focused mechanics investigations guided by actual failures. Keep the current remake behavior distinct from Java and DOS behavior unless the owner decides which rule should govern a particular case.
 
+## How we work on this fork
+
+Push only to the owner's [fork](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok). Leave upstream submissions to the owner. Keep a discrete mechanics fix and its regression test together so the commit can be cherry-picked. Keep unrelated test infrastructure and planning changes separate.
+
+Start immediate work directly. File a fork issue for a new finding we defer, with the first failed step or the evidence still needed. Link existing issues instead of duplicating them. Prioritize save integrity, quest blockers and tests that can distinguish real progress from a success message. Reorder or revise the plan as evidence changes.
+
+Run selected classes during development with `python3 dev_info/validate_gameplay.py --fixtures QuestValidationTests WorldStateTests`. Use the full matrix for integration. Keep agents in independent game directories and assign one writer per shared file.
+
 ## Handoff for the next session
 
 The first wave ran with one integrator and three workers using the session model. The models below are recommendations for future runs. The [four audits](dev_info/audit/README.md), [14 deferred findings](dev_info/remake-policy.txt), [test oracle policy](dev_info/test-oracle-policy.txt) and [follow-ups](dev_info/follow-ups.txt) cover #65–#68 locally. Review the policy with the owner before adopting any disputed rules. The owner deferred the [human Midgard run](dev_info/playability-acceptance.txt) for #69 and audio quality review. Continue automated gameplay validation independently. The upstream cleanup commits are outside this validation branch.

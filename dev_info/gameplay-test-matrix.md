@@ -3,11 +3,12 @@
 The immediate goal is to catch broken mechanics before the UI changes. See [tests from the strategy guide](strategy-guide-tests.md) for quest steps, remedies and differences to investigate. Run from the repository root on Linux with Mono 6.8, the pinned libraries, a JDK and the [virtual display dependencies](test-harness.txt).
 
 ```sh
-./dev_info/fetch-java-dist.sh                 # once per checkout
+python3 dev_info/validate_gameplay.py --fixtures QuestValidationTests WorldStateTests
+./dev_info/fetch-java-dist.sh                 # once per checkout for the full suite
 python3 dev_info/validate_gameplay.py --all-heroes
 ```
 
-Omit `--all-heroes` for faster feedback with Viking as the fresh start. Use `--headless-only` for the engine and Java checks or `--gui-only --all-heroes` for the eight SDL routes. Two private displays and one headless worker can run concurrently. Each has its own game, build outputs and saves. The printed directory holds per-route logs and temporary sessions. Preserve failed saves, screenshots, commands and logs before temporary storage expires.
+Use `--fixtures` with exact class names to run only the specified engine tests without Java or SDL. Omit `--all-heroes` for faster feedback with Viking as the fresh start. Use `--headless-only` for the engine and Java checks or `--gui-only --all-heroes` for the eight SDL routes. Two private displays and one headless worker can run concurrently. Each has its own game, build outputs and saves. The printed directory holds per-route logs and temporary sessions. Preserve failed saves, screenshots, commands and logs before temporary storage expires.
 
 ## Starting characters
 
@@ -28,7 +29,7 @@ To repeat one row, run `python3 dev_info/play_session.py --new-game --hero Woods
 
 ## Other routes
 
-All nine jobs passed locally on 2026-12-28. The final combined run covered 85 Tier B tests, 19 Tier C scenarios and eight SDL routes. After adding two last-turn remedy cases and the recall test, a separate Tier B run passed all 88 tests. The known NPC save failure below is outside these totals.
+A full local run on 2026-12-28 passed all nine jobs with **111 Tier B tests, 19 Tier C scenarios and eight SDL routes**. A separate run hit eight intermittent null references in the equipment and spell fixtures. All 14 tests in those fixtures then passed 12 consecutive runs. Track recurrence in [#92](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/92). The NPC transformation failure below is outside the suite.
 
 | Route | Evidence from the local run | Scope |
 | --- | --- | --- |
@@ -36,11 +37,14 @@ All nine jobs passed locally on 2026-12-28. The final combined run covered 85 Ti
 | Basic audio | Pass. Inventory opens with silent output at volume 0 and a signal at 255. Settings survive restart | SDL disk output, music muted. No listening, sound identification or spell coverage |
 | Village combat | Pass. Walk west, take damage, kill a rat in melee, earn XP, reload wounded and survive another turn | Seeded ambush in the fixture, debug invulnerability and fury off |
 | Oldman and DemonBane | Pass. Jint runs the dialogue scripts. The Russian SDL conversation awards one sword. Reload hides the finished topic and preserves one sword | Existing Oldman moved near the player, hostile creatures cleared in setup |
-| Quest acquisition | Pass. Capture Thokk and free Balder. Solve the five-pit puzzle and deliver Mjollnir to Thor | Separate [controlled encounters](strategy-guide-tests.md) using real rewards, with travel bypassed |
+| Field crossing | Pass. Walk 17 turns in the village, save and reload, step south into the forest, save and reload, return north on turn 19 | [Seeded slot 8](../project/NWR.Tests/Integration/TravelTests.cs). No teleport. Check both fields, tile occupancy, position and survival |
+| Quest acquisition | Pass. Capture Thokk, solve the five-pit puzzle, recover Mimming from Gymir and retrieve Gjall from Aspenth | Four separate [controlled encounters](strategy-guide-tests.md) with real rewards. Some travel, equipment, protection and stats supplied |
+| Equipment | Pass. Two-handed weapon versus shield, full fingers, cursed removal and restored slots. Compare Ashes on Bifrost and Insulation in Niflheim before and after reload, then remove each ring | [Engine tests](../project/NWR.Tests/Combat/EquipmentSlotTests.cs) stage the hazards and verify the fatal message |
+| World state | Pass. Sound Gjall personally or through Heimdall. Reload the started battle, check bridge flags, reject a missing event byte and clear previous creature states | [Terrain tests](../project/NWR.Tests/Serialization/WorldStateTests.cs) include old saves. Only worlds with active events use terrain 1.22 |
 | Remedies | Six tests pass. Normal and blessed curing, lethal final ticks, petrification and phase trap escape | Conditions and items supplied. Engine controls only |
-| Set Recall | Pass. Spend the last MP, reject a second cast, reload and read a scroll to return to the marker | [Fixture test](../project/NWR.Tests/Effects/RecallTests.cs) plus a separate engine check on one fresh SDL Conjurer save |
+| Recall and mana | Pass. Cross-layer replacement, no marker, low MP, Jotenheim, lethal Bazaar, Raise versus Restore Magic, six-MP Illusory Self | [Nine engine tests](../project/NWR.Tests/Effects/RecallTests.cs) supply skill and items. One separate check used a fresh Conjurer save. Spell menu still open |
 | Forced turns | Pass. Reload a hero affected by both paralysis and sleep. Paralysis ends first and sleep ends on the next tick | Tests automatic turns through recovery and return of control |
-| Main quest deliveries | All six pass independently. A living hero loses the item, the right recipient holds it, and completion survives a fresh engine load | Bring each deity nearby and supply the item. Hela uses a ring marked with Thokk and temporary protection during delivery |
+| Main quest deliveries | All six pass independently. A living hero loses the item, the recipient owns it, and completion survives a fresh engine load. Thor waits for an equipped hammer to be uncursed | Bring each deity nearby and supply the item. Hela uses a ring marked with Thokk and temporary protection during delivery |
 | Java v0.11 | Seven matching creature turn-eligibility results. The 19 report entries also include language files, save headers and C# checks | Two known text differences. No Java world turns or quest comparison |
 | Random sequences | 1,000 short sequences at master seed 15 and a separate 500 longer sequences at seed 69 | See [replay instructions](fixtures/fuzz/README.txt) for limits and controls |
 
@@ -48,7 +52,7 @@ The six [delivery tests](../project/NWR.Tests/Quests/QuestValidationTests.cs) co
 
 ## Open failure outside the passing suite
 
-A forced transformation of Thokk into a werewolf followed by a save and fresh load loses her original form. She remains a werewolf when the effect expires. This can make the authentic soul capture route impossible in that world. See [reproduction and expected result](follow-ups.txt). Keep this case separate from the passing test where Thokk starts in her normal form.
+A forced transformation of Thokk into a werewolf followed by a save and fresh load loses her original form. She remains a werewolf when the effect expires. This can make the authentic soul capture route impossible in that world. See [#89](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/89) and the [reproduction](follow-ups.txt). Keep this case separate from the passing test where Thokk starts in her normal form.
 
 ## Item and spell coverage plan
 
@@ -58,7 +62,7 @@ The checked-in [item catalog](fixtures/catalogs/items.json) has 238 entries incl
 
 | Order | Guide pages | Cases to build |
 | --- | --- | --- |
-| 1 | 27–34, 46–48 | Set Recall with a Conjurer, travel, reload, use a recall scroll. Compare no marker, replacement marker, low MP, village fallback and the Bazaar hazard. Test restoring current MP separately from raising maximum MP. |
+| 1 | 27–34, 46–48 | Repeat the recall and potion tests through the Conjurer menu. Check waiting, confusion, curse states and cancellation against the engine baseline. |
 | 2 | 24–34, 62–64 | Expand food, corpse, potion and scroll remedies. Check consumption, blessing, curses, expiry, unrelated conditions and death. |
 | 3 | 18–24, 39–45 | Cover each weapon, missile, armor piece, amulet and ring. Check equip, remove, re-equip, stacking, cursed removal and save/load. Pair melee and ranged tests with the Viking and Woodsman starts. |
 | 4 | 2–3, 34–39 | Exercise each wand and targeted spell against susceptible, resistant, reflective and absorbing targets. Check resources, targeting, cancellation and collateral effects. |
@@ -71,19 +75,19 @@ The checked-in [item catalog](fixtures/catalogs/items.json) has 238 entries incl
 
 | Effect | Skill | MP | First outcome to check |
 | --- | ---: | ---: | --- |
-| Set Recall | 1 | 1 | Passed the MP and saved-marker checks. Test cross-field returns and the Bazaar next. |
-| Illusory Self | 3 | 6 | Inspect the illusion and escort target. Check for duplicated equipment. |
+| Set Recall | 1 | 1 | Passed the engine checks including cross-layer replacement and the Bazaar. Test menu eligibility. |
+| Illusory Self | 3 | 6 | Passed the five versus six MP threshold. One escort and no duplicated gear. Check duration and expiry. |
 | Infravision | 4 | 12 | Check actual visibility in darkness. Handler currently stubbed. |
 | Reflect | 5 | 11 | Test an incoming ray and its recipient. The handler currently emits messages. |
 | Entomb | 7 | 13 | Verify chosen direction and changed terrain. Handler currently stubbed. |
 | Draw Life | 9 | 11 | Compare bare hands against gloves and a weapon. Check both HP totals. The handler currently emits messages. |
 
-Except for the listed Set Recall checks, these spell cases are planned. Check [EffectsFactory](../project/Effects/EffectsFactory.cs) and compare supported cases against Java before deciding disputed rules. Keep sound checks limited to whether an action triggers output.
+The four unfinished handlers and passive mana recovery are tracked in [#91](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/91). Check [EffectsFactory](../project/Effects/EffectsFactory.cs) and compare supported cases against Java before deciding disputed rules. Keep sound checks limited to whether an action triggers output.
 
 ## Next milestones
 
-1. Leave the village from a fresh start. Save before crossing the field boundary, reload after crossing and check the return trip.
+1. Extend the fixed village crossing to fresh starts. Pick a walkable route from the generated terrain and check both sides after reload.
 2. Find Oldman in the forest, verify the reward stays unavailable with hostiles present, clear the field through combat and collect DemonBane once. Keep checkpoints before combat and after reward.
-3. Obtain and deliver one main quest artifact without moving the recipient or granting items or protection. Check ownership, survival, completion and persistence at each step.
+3. Cover the remaining acquisitions independently. Compare Gungnir outcomes for releases and sacrifices, then test the anvil exchange with Eitri for the Dwarven Arm. Remove setup assists from one complete route.
 4. Repeat the route with different classes using the actions above. Carry a single world through all six deliveries and test the victory condition. Keep the shorter tests to isolate regressions.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
