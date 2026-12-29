@@ -113,14 +113,27 @@ namespace NWR.Tests.Quests
                 Assert.IsNotNull(sword);
                 Assert.AreEqual(QuestItemState.None, game.CheckQuestItem(id, GlobalVars.cid_Freyr));
 
+                // Rebuild the castle on mountains at both interior squares (#103).
+                // Keep the fixture's actual guardian, sword and quest.
+                int x = gymir.PosX, y = gymir.PosY;
+                for (int row = y - 3; row <= y + 2; row++) {
+                    for (int col = x - 2; col <= x + 2; col++) {
+                        castle.GetTile(col, row).Foreground = PlaceID.pid_Mountain;
+                    }
+                }
+                Assert.IsTrue(castle.IsBarrier(x, y));
+                UniverseBuilder.Build_GymirCastle(castle, x - 2, y - 3);
+                CheckCastle(castle, x, y);
+                Assert.AreSame(gymir, castle.FindCreature(x, y));
+
                 // Stage a late-game hero in the castle. The starting hero cannot hit
                 // Gymir's armor and a single blow can kill the hero.
                 player.Strength = 55;
                 player.AddEffect(EffectID.eid_Invulnerable, ItemState.is_Normal, EffectAction.ea_Persistent, 50, "");
-                int x = gymir.PosX, y = gymir.PosY;
                 player.TransferTo(gymir.LayerID, castle.Coords.X, castle.Coords.Y,
-                    x, y - 1, StaticData.MapArea, true, false);
+                    x, y + 1, StaticData.MapArea, true, false);
                 Assert.AreSame(castle, player.CurrentField);
+                Assert.AreSame(player, castle.FindCreature(x, y + 1));
                 for (int i = 0; i < 40 && gymir.State != CreatureState.Dead; i++) {
                     // Gymir can move between swings. Follow him and aim at his current tile.
                     if (!player.IsNear(gymir.Location)) FieldPlay.Approach(game, gymir, 20);
@@ -133,6 +146,10 @@ namespace NWR.Tests.Quests
                 Assert.AreEqual(CreatureState.Alive, player.State);
                 Assert.AreSame(player, gymir.LastAttacker);
                 Assert.AreSame(sword, castle.Items.FindByCLSID(id));
+                // Gymir can retreat to the other interior tile during combat.
+                Assert.AreEqual(x, sword.PosX);
+                Assert.That(sword.PosY, Is.InRange(y - 1, y));
+                var drop = sword.Location;
                 Assert.IsTrue(player.IsNear(sword.Location));
                 Act(game, CreatureAction.caMove,
                     Directions.GetDirByCoords(player.PosX, player.PosY, sword.PosX, sword.PosY));
@@ -146,6 +163,9 @@ namespace NWR.Tests.Quests
 
                 game = Reload(game);
                 player = game.Player;
+                CheckCastle(player.CurrentField, x, y);
+                Assert.AreEqual(drop, player.Location);
+                Assert.AreSame(player, player.CurrentField.FindCreature(drop.X, drop.Y));
                 sword = (Item)player.Items.FindByCLSID(id);
                 Assert.IsNotNull(sword);
                 Assert.AreEqual(QuestItemState.Founded, game.CheckQuestItem(id, GlobalVars.cid_Freyr));
@@ -165,6 +185,22 @@ namespace NWR.Tests.Quests
                 game = Reload(game);
                 Assert.AreEqual(QuestItemState.Completed, game.CheckQuestItem(id, GlobalVars.cid_Freyr));
             }
+        }
+
+        private static void CheckCastle(NWField field, int x, int y)
+        {
+            for (int row = y; row >= y - 1; row--) {
+                Assert.AreEqual(PlaceID.pid_Floor, field.GetTile(x, row).BackBase);
+                Assert.AreEqual(PlaceID.pid_Undefined, field.GetTile(x, row).ForeBase);
+                Assert.IsFalse(field.IsBarrier(x, row));
+                Assert.AreEqual(PlaceID.pid_WallW, field.GetTile(x - 1, row).ForeBase);
+                Assert.AreEqual(PlaceID.pid_WallE, field.GetTile(x + 1, row).ForeBase);
+            }
+            Assert.AreEqual(PlaceID.pid_WallN, field.GetTile(x, y - 2).ForeBase);
+            Assert.AreEqual(PlaceID.pid_DoorS, field.GetTile(x, y + 1).ForeBase);
+            Assert.IsFalse(field.IsBarrier(x, y + 1));
+            Assert.AreEqual(PlaceID.pid_Tree, field.GetTile(x, y + 2).ForeBase);
+            Assert.AreEqual(PlaceID.pid_Mountain, field.GetTile(x, y - 3).ForeBase);
         }
 
         private static List<ExtPoint> OpenPits(NWField halls)

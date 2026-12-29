@@ -52,7 +52,6 @@ namespace NWR.Game
 
         private const int TurnSeconds = 20;
         private const int CastleSize = 5;
-        private static readonly ExtRect Castle = ExtRect.Create(1, 1, 3, 4);
         private static readonly string[] Defenders;
         private static readonly string[] Attackers;
         private static readonly string[] Undeads;
@@ -1603,28 +1602,7 @@ namespace NWR.Game
             NWField fld = GetField(GlobalVars.Layer_Midgard, 5, 5);
             int aX = RandomHelper.GetBoundedRnd(5, StaticData.FieldWidth - 5);
             int aY = RandomHelper.GetBoundedRnd(2, StaticData.FieldHeight - 8);
-            ExtRect rtx = ExtRect.Create(0, 0, 4, 5);
-
-            for (int yy = 0; yy <= rtx.Bottom; yy++) {
-                for (int xx = 0; xx <= rtx.Right; xx++) {
-                    NWTile tile = (NWTile)fld.GetTile(aX + xx, aY + yy);
-                    if (rtx.IsBorder(xx, yy)) {
-                        tile.Background = PlaceID.pid_Grass;
-                        if (yy == 5) {
-                            tile.Foreground = PlaceID.pid_Tree;
-                        } else {
-                            tile.Foreground = PlaceID.pid_Mountain;
-                        }
-                    } else {
-                        tile.Background = PlaceID.pid_Floor;
-                        if (Castle.IsBorder(xx, yy)) {
-                            tile.Foreground = NWField.GetBuildPlaceKind(xx, yy, Castle, false);
-                        }
-                    }
-                }
-            }
-
-            fld.GetTile(aX + 2, aY + 4).Foreground = PlaceID.pid_DoorS;
+            UniverseBuilder.Build_GymirCastle(fld, aX, aY);
             fld.AddCreature(aX + 2, aY + 3, GlobalVars.cid_Gymir);
 
             fld = GetField(GlobalVars.Layer_Midgard, 5, 3);

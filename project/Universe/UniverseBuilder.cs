@@ -1181,6 +1181,28 @@ namespace NWR.Universe
             }
         }
 
+        public static void Build_GymirCastle(NWField field, int x, int y)
+        {
+            ExtRect walls = ExtRect.Create(1, 1, 3, 4);
+            ExtRect perimeter = ExtRect.Create(0, 0, 4, 5);
+
+            for (int yy = 0; yy <= perimeter.Bottom; yy++) {
+                for (int xx = 0; xx <= perimeter.Right; xx++) {
+                    NWTile tile = (NWTile)field.GetTile(x + xx, y + yy);
+                    if (perimeter.IsBorder(xx, yy)) {
+                        tile.Background = PlaceID.pid_Grass;
+                        tile.Foreground = (ushort)(yy == perimeter.Bottom ? PlaceID.pid_Tree : PlaceID.pid_Mountain);
+                    } else {
+                        tile.Background = PlaceID.pid_Floor;
+                        // The wall lookup also clears pre-existing mountains on the two floor tiles.
+                        tile.Foreground = NWField.GetBuildPlaceKind(xx, yy, walls, false);
+                    }
+                }
+            }
+
+            field.GetTile(x + 2, y + 4).Foreground = PlaceID.pid_DoorS;
+        }
+
         public static void Build_Jotenheim_Jarnvidr(NWField field)
         {
             ExtRect area = ExtRect.Create(2, 3, 50, 15);
