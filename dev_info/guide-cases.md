@@ -157,6 +157,6 @@ Reaching extreme power is a valid result. Keep hard assertions on the actions, c
 | ID | Pages | Topics | Experiment and observable result | Evidence |
 | --- | --- | --- | --- | --- |
 | BUILD-01 | 12,39-41,48 | anatomy powers magic wishes wands | Spend the last wish on a second regeneration ring, grow an eleventh finger and stack healing. Reload, try the spent wand and remove both rings in turn. | GuideAnatomyTests.WishForRegeneration_ExtraFingerStacksHealingUntilRingsAreRemoved |
-| BUILD-02 | 30,36-38,48,50 | anatomy wishes wands | Recharge a spent wand before using it again versus activating it empty first. Check whether the wand survives and whether another ring can be requested. | Next |
+| BUILD-02 | 30,36-38,48,50 | anatomy wishes wands | Recharge a spent wand before using it again versus activating it empty first. Check whether the wand survives and whether another ring can be requested. | RechargingTests.SpentWishingWand_RechargeRestoresWishButEmptyActivationDestroysWand |
 | BUILD-03 | 27-31,36-38,46-47 | classes skills wishes | Combine Sage writing, blessing and recharging. Measure how many wishes the player can sustain per blank scroll, tool and turn. | Next |
 | BUILD-04 | 34,46-48 | classes alchemy powers | Compare a Conjurer who knows alchemy with a single specialist. Test which spells and brews remain available after changing training and loading. | Compare #101 |

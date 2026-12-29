@@ -7,6 +7,7 @@ using NWR.Items;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
 using NWR.Tests.Quests;
+using ZRLib.Core;
 
 namespace NWR.Tests.Effects
 {
@@ -115,6 +116,87 @@ namespace NWR.Tests.Effects
         public void ConfusedReading_DrainsLooseWandsAndToolsButSpareInBagSurvives()
         {
             ReadAfterMead(false);
+        }
+
+        // BUILD-02. Supply a one-charge wand and a normal scroll in the village.
+        private static void TrySpentWand(bool rechargeFirst)
+        {
+            const int slot = SaveLoadScenarios.TestSlot;
+            const string wandSign = "Wand_Wishing";
+            const string scrollSign = "Scroll_Recharging";
+            const string ringSign = "Ring_Regeneration";
+            const string wish = "ring of regeneration";
+            string root = AppDomain.CurrentDomain.BaseDirectory;
+            using (new SeededEngine(58)) {
+                using (var game = HarnessBootstrap.Init(root)) {
+                    SaveLoadScenarios.CopyFixtureToSlot(root, "slot8", slot);
+                    game.LoadGame(slot);
+                    var hero = game.Player;
+                    Assert.IsNull(hero.FindItem(wandSign));
+                    Assert.IsNull(hero.FindItem(ringSign));
+                    Supply(hero, scrollSign);
+                    var wand = Supply(hero, wandSign, 1);
+                    QuestAcquisitionTests.Wish(hero, wand, wish, spendTurn: true);
+                    Assert.AreSame(wand, hero.FindItem(wandSign));
+                    Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, ringSign));
+                    game.SaveGame(slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+
+                using (var game = HarnessBootstrap.Init(root)) {
+                    game.LoadGame(slot);
+                    var hero = game.Player;
+                    var host = (TestHost)GlobalVars.nwrHost;
+                    var wand = hero.FindItem(wandSign);
+                    var scroll = hero.FindItem(scrollSign);
+                    Assert.IsNotNull(wand);
+                    Assert.IsNotNull(scroll);
+                    Assert.AreEqual(0, wand.Bonus);
+                    Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, ringSign));
+                    Assert.IsNull(host.PendingInput);
+
+                    if (rechargeFirst) {
+                        FieldPlay.UseScrollOn(game, scroll, EffectID.eid_Recharging, wand);
+                        Assert.AreEqual(1, wand.Bonus);
+                        Assert.AreSame(wand, hero.FindItem(wandSign));
+                        QuestAcquisitionTests.Wish(hero, wand, wish, spendTurn: true);
+                        Assert.AreSame(wand, hero.FindItem(wandSign));
+                    } else {
+                        FieldPlay.RequireControl(game);
+                        int turn = hero.Turn;
+                        game.DoPlayerAction(CreatureAction.caItemUse, wand.UID);
+                        game.ProcessGameStep();
+                        FieldPlay.RequireSurvival(hero, turn);
+                        Assert.AreEqual(turn + 1, hero.Turn);
+                        CollectionAssert.Contains(host.Messages, BaseLocale.GetStr(RS.rs_NoCharges));
+                        Assert.IsNull(hero.FindItem(wandSign));
+                        Assert.AreSame(scroll, hero.FindItem(scrollSign));
+                    }
+                    Assert.IsNull(host.PendingInput);
+                    Assert.AreEqual(rechargeFirst ? 2 : 1, QuestAcquisitionTests.CountItems(hero, ringSign));
+                    game.SaveGame(slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+
+                using (var game = HarnessBootstrap.Init(root)) {
+                    game.LoadGame(slot);
+                    var hero = game.Player;
+                    var wand = hero.FindItem(wandSign);
+                    FieldPlay.RequireSurvival(hero, hero.Turn);
+                    Assert.AreEqual(rechargeFirst ? 2 : 1, QuestAcquisitionTests.CountItems(hero, ringSign));
+                    Assert.AreEqual(rechargeFirst ? 0 : 1, QuestAcquisitionTests.CountItems(hero, scrollSign));
+                    Assert.AreEqual(rechargeFirst ? 1 : 0, QuestAcquisitionTests.CountItems(hero, wandSign));
+                    if (wand != null) Assert.AreEqual(0, wand.Bonus);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
+        [Test]
+        public void SpentWishingWand_RechargeRestoresWishButEmptyActivationDestroysWand()
+        {
+            TrySpentWand(rechargeFirst: true);
+            TrySpentWand(rechargeFirst: false);
         }
     }
 }
