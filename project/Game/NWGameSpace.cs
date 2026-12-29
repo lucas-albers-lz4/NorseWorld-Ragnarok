@@ -154,7 +154,7 @@ namespace NWR.Game
 
                 fTurnState = TurnState.Wait;
             } catch (Exception ex) {
-                Logger.Write("NWGameSpace.Create(): " + ex.Message);
+                Logger.Write("NWGameSpace.Create(): " + ex);
             }
         }
 

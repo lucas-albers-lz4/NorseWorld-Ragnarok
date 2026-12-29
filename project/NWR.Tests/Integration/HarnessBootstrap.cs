@@ -16,11 +16,20 @@ namespace NWR.Tests.Integration
             if (File.Exists(LogPath)) {
                 File.Delete(LogPath);
             }
-            NWGameSpace game = TestHost.CreateGameSpace(LogPath);
-            if (game.LayersCount == 0) {
-                throw new InvalidOperationException("NWGameSpace failed to initialize (see harness.log)");
+            try {
+                NWGameSpace game = TestHost.CreateGameSpace(LogPath);
+                if (game.LayersCount == 0) {
+                    throw new InvalidOperationException("NWGameSpace failed to initialize");
+                }
+                return game;
+            } catch {
+                // The next fixture clears harness.log. Keep the original startup
+                // diagnostics next to the failing stack in the runner output.
+                if (File.Exists(LogPath)) {
+                    Console.Error.WriteLine(File.ReadAllText(LogPath));
+                }
+                throw;
             }
-            return game;
         }
     }
 }
