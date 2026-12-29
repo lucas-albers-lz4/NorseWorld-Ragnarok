@@ -868,6 +868,12 @@ namespace NWR.Game
             }
         }
 
+        // Sailing needs the ship in the pack for movement, turns and saving.
+        internal bool IsActiveShip(Item item)
+        {
+            return item.CLSID == GlobalVars.iid_Skidbladnir && Sail && item == FindItem("Skidbladnir");
+        }
+
         internal void RestorePassengers()
         {
             if (!Sail) return;

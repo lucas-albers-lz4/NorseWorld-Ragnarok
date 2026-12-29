@@ -293,7 +293,7 @@ namespace NWR.GUI
             Player player = GlobalVars.nwrGame.Player;
             if (!aItem.Equipment || !aItem.InUse) {
                 if (fMode != IWMODE_GROUND) {
-                    if (Collocutor.CanBuy(aItem, player)) {
+                    if (!player.IsActiveShip(aItem) && Collocutor.CanBuy(aItem, player)) {
                         Collocutor.Buy(aItem, player, fMode == IWMODE_INSHOP);
                     }
                 } else {
@@ -549,6 +549,7 @@ namespace NWR.GUI
 
         private void PutToBag(Item aItem, EntityList<Item> aFromList)
         {
+            if (GlobalVars.nwrGame.Player.IsActiveShip(aItem)) return;
             aItem.InUse = false;
             aFromList.Extract(aItem);
             fContainer.Contents.Add(aItem);

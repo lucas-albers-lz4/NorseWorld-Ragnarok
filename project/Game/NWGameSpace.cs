@@ -881,6 +881,10 @@ namespace NWR.Game
                         if (item == null) {
                             throw new Exception("Assertion failure #3");
                         }
+                        if (fPlayer.IsActiveShip(item)) {
+                            ShowText(fPlayer, BaseLocale.GetStr(RS.rs_NoHappens));
+                            break;
+                        }
                         fPlayer.DropItem(item);
                         break;
                     }

@@ -3616,7 +3616,10 @@ namespace NWR.Effects
                 int nx = creature.PosX + Directions.Data[dir].DX;
                 int ny = creature.PosY + Directions.Data[dir].DY;
                 NWTile tile = (NWTile)creature.CurrentField.GetTile(nx, ny);
-                if (tile.BackBase != PlaceID.pid_Water) {
+                if (((Player)creature).Sail) {
+                    // Loading twice would add the same passengers again.
+                    GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_NoHappens));
+                } else if (tile.BackBase != PlaceID.pid_Water) {
                     AuxUtils.ExStub("todo: check message");
                     GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_NeedLaunchOntoWater));
                 } else {

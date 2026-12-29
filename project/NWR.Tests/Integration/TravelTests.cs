@@ -85,6 +85,52 @@ namespace NWR.Tests.Integration
         }
 
         [Test]
+        public void Sailing_UsingShipAgainDoesNotDuplicateTheGuard()
+        {
+            using (new SeededEngine(98)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                using (var game = Load()) {
+                    var player = game.Player;
+                    var guard = (NWCreature)player.CurrentField.FindCreature(34, 11);
+                    player.RecruitMercenary(guard, guard, false);
+                    LaunchInVillage(game);
+                    int speed = player.Speed;
+                    game.DoPlayerAction(CreatureAction.caItemUse, player.FindItem("Skidbladnir").UID);
+                    var host = (TestHost)GlobalVars.nwrHost;
+                    if (host.PendingTarget != null) host.AnswerDirection(Directions.DtWest);
+                    game.ProcessGameStep();
+                    Assert.AreSame(guard, CheckGuard(player, true));
+                    Assert.AreEqual(speed, player.Speed);
+                }
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
+        public void Sailing_DropShipOnlyAfterReturningToLand()
+        {
+            using (new SeededEngine(98)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                using (var game = Load()) {
+                    var player = game.Player;
+                    LaunchInVillage(game);
+                    var ship = player.FindItem("Skidbladnir");
+                    game.DoPlayerAction(CreatureAction.caItemDrop, ship.UID);
+                    game.ProcessGameStep();
+                    Assert.AreSame(ship, player.FindItem("Skidbladnir"));
+                    Assert.IsTrue(player.Sail);
+                    Walk(game, Directions.DtEast, 1);
+                    Assert.IsFalse(player.Sail);
+                    game.DoPlayerAction(CreatureAction.caItemDrop, ship.UID);
+                    game.ProcessGameStep();
+                    Assert.IsNull(player.FindItem("Skidbladnir"));
+                    Assert.AreSame(ship, player.CurrentField.Items.FindByCLSID(ship.CLSID));
+                }
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
         public void Sailing_ReloadKeepsOnePassengerUntilDisembarking()
         {
             using (new SeededEngine(98)) {

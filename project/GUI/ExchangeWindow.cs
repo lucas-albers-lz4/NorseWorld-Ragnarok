@@ -143,6 +143,7 @@ namespace NWR.GUI
             int idx = fPackList.SelIndex;
             if (idx >= 0 && idx < fPackList.Items.Count) {
                 Item item = (Item)fPackList.Items.GetItem(idx).Data;
+                if (GlobalVars.nwrGame.Player.IsActiveShip(item)) return;
                 GlobalVars.nwrGame.Player.DropItem(item);
                 fCollocutor.PickupItem(item);
                 UpdateView();
