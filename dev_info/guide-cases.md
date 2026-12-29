@@ -80,6 +80,7 @@ The Weird Fume is adjacent and the engine seed selects the growth outcome. This 
 | FORM-05 | 36,48 | polymorph wands | Polymorph a staged guard into a Gnome. Both rings and the wand stay in the pack after reload. The curse remains and the two worn resistances end. | RayTests.Polymorph_ItemUserKeepsPackWithoutWornBonusesAfterReload |
 | FORM-06 | 36,48 | polymorph wands | Force a Rat instead. Check the same items on the guard’s tile after reload, including the curse and three restoration charges. | RayTests.Polymorph_RatDropsPackWithoutWornBonusesAfterReload |
 | FORM-07 | 62-63 | polymorph quests | Save Thokk as a werewolf in another field. Verify her return after expiry and the occupant of her original tile. | ProwlingEffectsTests.SavedWerewolf_ExpiresLikeUninterruptedThokkInAnotherField |
+| FORM-08 | 48,62 | polymorph anatomy | Stage lycanthropy with a cursed mace and Ashes ring. Check bare stats, ground ownership, pickup, reload and the curse after re-equipping. Viking and werewolf have the same listed weight, so FORM-04 remains open. | LycanthropyEffectsTests.Lycanthropy_DropsCursedGearWithoutRestoringItsBonusesAfterReload |
 | FOE-01 | 2-5,13-17,63 | combat remedies | Compare the cockatrice special with petrification resistance active. | CreatureSpecialsTests.CockatriceGaze_RespectsPetrifyResist |
 | FOE-02 | 2-5,13-17,63 | combat remedies | Repeat the gaze without resistance and check stoning. | CreatureSpecialsTests.CockatriceGaze_AppliesStoning |
 | FOE-03 | 6-12,13-17 | combat powers | Compare adjacent breath, a blocked ray and a resistant target across dragon types. Record hit tiles separately from damage. | RayTests.DragonBreath_StopsAtTreesAndPassesThroughResistantCreatures |
@@ -158,6 +159,7 @@ For each location compare preparation, safe arrival, the objective and an escape
 | GOD-10 | 57-59 | quests combat | Complete all six deliveries in one assisted world, reload and check the battle outcome. | CombinedDeliveryTests.SixDeliveries_GjallLast_ReloadAndWinTheBattle |
 | GOD-11 | 57-59 | quests combat classes | Repeat a chosen route with different professions. Compare earned solutions, consumables, turns and surviving allies. | Next |
 | GOD-12 | 3,58 | quests combat scrolls | Bless or enchant the equipped mace, reload and attack Aspenth. Check the refusal, then defeat him with a Runesword and collect Gjall. | ArtifactRouteTests.Aspenth_RejectsBlessedAndEnchantedMacesAfterReload |
+| GOD-13 | 57 | quests locations | Stage the Temple entry and move Agnar into view. Seek Ketill first, return using the earlier sighting and collect Gungnir after all three sacrifices. | SacrificeRouteTests.TempleScout_RemembersAgnarWhileLookingForKetill |
 
 ## Discoverable combinations
 

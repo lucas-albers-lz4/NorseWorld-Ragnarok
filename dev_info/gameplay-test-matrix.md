@@ -217,6 +217,20 @@ Fortress supplies funded wishes for food, protection, Music and a glass ocarina.
 
 **Separate recovery attempt.** When control returned on turn 1,037, the stripped Viking walked from (41,16) to the dropped gear at (43,15). Three of twelve seed retries recovered eight items, including a one-charge Wishing wand. At 1,051 reload showed DemonBane, Invisibility and RingMail_2 equipped, 65 HP, armor 12 and 475 XP. The infection remained. Nine attempts relapsed. Neither victory depended on this recovery.
 
+### Wave 18 • forced drops and remembered captives
+
+**Equipment.** On the old build a cursed Ashes ring still counted as worn on the floor after a staged guard death or Viking transformation. A separate test switched the equipped Viking into a rat and got armor −1 instead of 3. Forced drops now end the old wearer's bonuses before ownership changes. Body switching drops gear before copying the new stats. [FORM-08](guide-cases.md) checks the ring and mace through reversion and reload. Picking up a dropped ring gives no protection until the hero wears it. Ordinary removal still fails while cursed. These changes do not repair already affected saves or establish what a change in size should do.
+
+**[Java v0.11 comparison](ab-test-java-vs-cs.txt).** One point of poison resistance blocked exposure in both engines. Wearing Immunity supplied that point only in C#. The ring did not clear an existing infection. Normal and blessed Curing each spent one potion, left a vial and restored one HP in the trace. Only the blessed dose cleared the infection.
+
+**[Animation potion](guide-cases.md).** The extra fuzz batch initially passed 99 of 100 sequences. Seed 10018, sequence 70, moved, dropped a ration and Curing, then used a supplied Animation potion. The engine caught and logged a null reference. Independent replay with `NWR_FUZZ_REPLAY_SEED=100851357` reproduced the error. The potion was consumed without teaching the skill. The item now passes skill ID 16 to the existing ChangeSkill handler. The same sequence passed, and SKILL-06 verified one turn, one vial and Animation 0 to 1 through reload. The test does not attempt to animate a corpse.
+
+**Scout.** The [Temple regression](../project/NWR.Tests/Quests/SacrificeRouteTests.cs) stages entry and places Agnar one step north of the hero. With seed 57 the scout saw him on turn 4, reached Ketill on 113, returned using the sighting, reached Agnar on 182 and picked up Gungnir on 211. It still scripts the choices. Use `--discover-odin-no-wish` for the Alchemist version. It keeps known cave gates. Use `--scout-odin-no-wish` to compare with known captive paths. Both can sell the soul ring before paying for the cloak if cash is short.
+
+**Pre-crash evidence.** The interrupted session recorded two Viking deliveries on selected starts. The first wore Immunity at 834, picked up Gungnir at 1,707 and delivered at 2,018. A private continuation collected Gjall at 2,623, delivered Mimming at 2,730, sounded the horn at 2,732 and won at **2,767** with 71 HP. The second wore Immunity at 441, picked up Gungnir at 1,731, ate at 2,005 and delivered at 2,110. These traces used wishes, scripted decisions, seed restarts and hidden information. The restart erased the temporary saves and private continuation. The recovered logs cannot establish a replay of the final scout or an unassisted victory.
+
+**Six fresh starts after recovery.** All six bought armor. Four earned DemonBane. No one delivered. One Viking died during wand discovery after turn 923. The other two lost the path during the first pickup search and after trying Armoring. One Alchemist died to a bandit after turn 293 and another exhausted the arrow search. The third spent 780 on ring mail and had only 220 left for a 300-coin cloak. The original 180-action search failed. Extending the search and selling the soul ring for 5,000 at the cloak shop allowed purchases of GreyCloak on turn 946 and Phasing for 1,080 on turn 954. Both reloads passed. A swordsman killed the Alchemist after turn 1,397 in Deep Caves.
+
 ### Immediate Traveling on six more starts
 
 A separate private probe used one fresh SDL start per class from the preceding integration run. All six met Oldman. Five earned DemonBane. The Sage died to a bandit before the reward and the Alchemist died to a ranger afterward. The Woodsman found no affordable Traveling within 600 village actions.
@@ -311,6 +325,8 @@ This follow-up starts at the same original turn-zero save. The headless driver u
 This private route replaces the direct trade. It still uses a selected world and travel timing, map and item knowledge, scripted Russian dialogue, targets and wishes. The shop runs in a separate SDL process. No items, wealth, stats, effects, kills, identification flags or map transfers were supplied. Mjollnir was the only delivery. Earlier attempts exceeded the 220-turn pit budget or exhausted nine Traveling scrolls without a path to the ship. The successful route allowed 340 turns in the halls. No reliable random landing or unassisted victory is established.
 
 ## Other routes
+
+Wave 18 passed **233 Tier B tests, 19 Tier C scenarios, 10 SDL routes and 86 linked guide tests** after the Animation potion fix. The Java comparison recorded 86 checks with seven known differences and no failures. Seed 15 passed 1,000/1,000 and seed 10018 passed 100/100 on the final build. The six optional scouting attempts above are separate from the passing suite.
 
 Wave 17 passed **228 Tier B tests, 19 Tier C scenarios and 83 linked guide tests**. Both fuzz batches passed. The combined invocation failed all ten SDL starts in the sandbox before gameplay. The GUI-only retry passed all ten. The subsequent opt-in ration adjustment was checked separately on both Alchemist worlds and the focused route fixtures.
 
@@ -469,7 +485,7 @@ The four unfinished handlers and passive mana recovery are tracked in [#91](http
 
 ## Next milestones
 
-1. Teach the scout to remember earlier captive sightings. Retest observed travel, Immunity and ration timing on more starts. Try buying supplies before leaving the village and replace known paths on the Alchemist route.
+1. Revisit the Viking wand search at field boundaries. Compare retreat with repeated blocked steps. Try a different Speed timing or a detour around the swordsman on the Alchemist's Deep Caves leg. Replace known cave gates incrementally and preserve a replayable delivery outside temporary storage.
 2. Compare longbow and crossbow tactics against archers. Check the Ellegiant's boulder and Slinn's luck penalty on monster ray paths.
 3. Trace where charges are lost between rolling a starting wand and adding it to the pack. Compare with the charged shop and cave wands under [#97](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/97).
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
