@@ -239,18 +239,18 @@ namespace NWR.GUI
         protected override void DoShowEvent()
         {
             base.DoShowEvent();
-            int h = GlobalVars.nwrWin.Resources.GetImage(0).Height;
-            int w = GlobalVars.nwrWin.Resources.GetImage(0).Width;
+            int h = NWMainWindow.Instance.Resources.GetImage(0).Height;
+            int w = NWMainWindow.Instance.Resources.GetImage(0).Width;
 
-            fPackList.ImagesList = GlobalVars.nwrWin.Resources;
+            fPackList.ImagesList = NWMainWindow.Instance.Resources;
             fPackList.IconHeight = h;
             fPackList.IconWidth = w;
 
-            fIngredientsList.ImagesList = GlobalVars.nwrWin.Resources;
+            fIngredientsList.ImagesList = NWMainWindow.Instance.Resources;
             fIngredientsList.IconHeight = h;
             fIngredientsList.IconWidth = w;
 
-            fResList.ImagesList = GlobalVars.nwrWin.Resources;
+            fResList.ImagesList = NWMainWindow.Instance.Resources;
             fResList.IconHeight = h;
             fResList.IconWidth = w;
             UpdateView();
@@ -302,7 +302,7 @@ namespace NWR.GUI
             btnForge.Left = fPackList.Left + 20;
             btnForge.Top = Height - 30 - 20;
             btnForge.OnClick = OnBtnSmithery;
-            btnForge.OnLangChange = GlobalVars.nwrWin.LangChange;
+            btnForge.OnLangChange = NWMainWindow.Instance.LangChange;
             btnForge.LangResID = 132;
             btnForge.ImageFile = "itf/DlgBtn.tga";
 
@@ -312,7 +312,7 @@ namespace NWR.GUI
             btnClose.Left = Width - 90 - 20;
             btnClose.Top = Height - 30 - 20;
             btnClose.OnClick = OnBtnClose;
-            btnClose.OnLangChange = GlobalVars.nwrWin.LangChange;
+            btnClose.OnLangChange = NWMainWindow.Instance.LangChange;
             btnClose.LangResID = 8;
             btnClose.ImageFile = "itf/DlgBtn.tga";
 

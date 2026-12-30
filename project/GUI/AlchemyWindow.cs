@@ -158,9 +158,9 @@ namespace NWR.GUI
         protected override void DoShowEvent()
         {
             base.DoShowEvent();
-            fPackList.ImagesList = GlobalVars.nwrWin.Symbols;
-            fIngredientsList.ImagesList = GlobalVars.nwrWin.Symbols;
-            fResList.ImagesList = GlobalVars.nwrWin.Symbols;
+            fPackList.ImagesList = NWMainWindow.Instance.Symbols;
+            fIngredientsList.ImagesList = NWMainWindow.Instance.Symbols;
+            fResList.ImagesList = NWMainWindow.Instance.Symbols;
             UpdateLists();
         }
 
@@ -207,7 +207,7 @@ namespace NWR.GUI
             btnAlchemy.Left = fPackList.Left + 20;
             btnAlchemy.Top = Height - 30 - 20;
             btnAlchemy.OnClick = OnBtnAlchemy;
-            btnAlchemy.OnLangChange = GlobalVars.nwrWin.LangChange;
+            btnAlchemy.OnLangChange = NWMainWindow.Instance.LangChange;
             btnAlchemy.LangResID = 131;
             btnAlchemy.ImageFile = "itf/DlgBtn.tga";
 
@@ -217,7 +217,7 @@ namespace NWR.GUI
             btnClose.Left = Width - 90 - 20;
             btnClose.Top = Height - 30 - 20;
             btnClose.OnClick = OnBtnClose;
-            btnClose.OnLangChange = GlobalVars.nwrWin.LangChange;
+            btnClose.OnLangChange = NWMainWindow.Instance.LangChange;
             btnClose.LangResID = 8;
             btnClose.ImageFile = "itf/DlgBtn.tga";
         }

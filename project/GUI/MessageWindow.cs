@@ -60,7 +60,7 @@ namespace NWR.GUI
 
         private void OnLinkClick(object sender, string linkValue)
         {
-            GlobalVars.nwrWin.ShowKnowledge(linkValue);
+            NWMainWindow.Instance.ShowKnowledge(linkValue);
         }
 
         protected override void DoKeyDownEvent(KeyEventArgs eventArgs)
@@ -97,7 +97,7 @@ namespace NWR.GUI
             tRButton.Height = 30;
             tRButton.ImageFile = "itf/DlgBtn.tga";
             tRButton.OnClick = OnBtnClose;
-            tRButton.OnLangChange = GlobalVars.nwrWin.LangChange;
+            tRButton.OnLangChange = NWMainWindow.Instance.LangChange;
             tRButton.LangResID = 8;
 
             fTextBox = new TextBox(this);

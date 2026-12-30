@@ -84,7 +84,7 @@ namespace NWR.GUI
         private void DoneIntro()
         {
             Hide();
-            GlobalVars.nwrWin.NewGame_Finish();
+            NWMainWindow.Instance.NewGame_Finish();
         }
 
         private void OnMarqueeMouseDown(object sender, MouseEventArgs eventArgs)

@@ -536,37 +536,37 @@ namespace NWR.Universe
 
         public void SetAmbient()
         {
-            SoundEngine.Reverb reverb = SoundEngine.Reverb.Forest;
+            Reverb reverb = Reverb.Forest;
 
             if (LandID == GlobalVars.Land_Vanaheim || LandID == GlobalVars.Land_Wasteland || LandID == GlobalVars.Land_Alfheim || LandID == GlobalVars.Land_Crossroads || LandID == GlobalVars.Land_Niflheim || LandID == GlobalVars.Land_Ocean) {
-                reverb = SoundEngine.Reverb.Plain;
+                reverb = Reverb.Plain;
             }
             if (LandID == GlobalVars.Land_Village || LandID == GlobalVars.Land_Forest) {
-                reverb = SoundEngine.Reverb.Forest;
+                reverb = Reverb.Forest;
             }
             if (LandID == GlobalVars.Land_MimerRealm || LandID == GlobalVars.Land_Muspelheim || LandID == GlobalVars.Land_Jotenheim) {
-                reverb = SoundEngine.Reverb.Mountains;
+                reverb = Reverb.Mountains;
             }
             if (LandID == GlobalVars.Land_MimerWell) {
-                reverb = SoundEngine.Reverb.Underwater;
+                reverb = Reverb.Underwater;
             }
             if (LandID == GlobalVars.Land_GreatCaves || LandID == GlobalVars.Land_Nidavellir) {
-                reverb = SoundEngine.Reverb.Cave;
+                reverb = Reverb.Cave;
             }
             if (LandID == GlobalVars.Land_Caves || LandID == GlobalVars.Land_DeepCaves || LandID == GlobalVars.Land_GrynrHalls || LandID == GlobalVars.Land_Temple || LandID == GlobalVars.Land_Armory || LandID == GlobalVars.Land_Bazaar || LandID == GlobalVars.Land_Crypt) {
-                reverb = SoundEngine.Reverb.Dungeon;
+                reverb = Reverb.Dungeon;
             }
             if (LandID == GlobalVars.Land_GodsFortress) {
-                reverb = SoundEngine.Reverb.Room;
+                reverb = Reverb.Room;
             }
             /*if (this.LandID == GlobalVars.Land_Valhalla || this.LandID == GlobalVars.Land_Vigrid) {
-                reverb = SoundEngine.Reverb.Arena;
+                reverb = Reverb.Arena;
             }*/
             if (LandID == GlobalVars.Land_Valhalla) {
-                reverb = SoundEngine.Reverb.CHall;
+                reverb = Reverb.CHall;
             }
             if (LandID == GlobalVars.Land_Vigrid) {
-                reverb = SoundEngine.Reverb.Quarry;
+                reverb = Reverb.Quarry;
             }
 
             GlobalVars.nwrHost.SoundsReverb = reverb;

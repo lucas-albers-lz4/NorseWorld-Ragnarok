@@ -83,11 +83,11 @@ namespace NWR.GUI
             for (int i = 0; i < 3; i++) {
                 int runeId = fRunes[i];
                 RuneRec rune = StaticData.dbRunes[runeId];
-                //GlobalVars.nwrWin.Resources.drawImage(screen, cr.Left + offset + (i * (32 + 10)), cr.Top + 3, rune.ImageIndex, 255);
+                //NWMainWindow.Instance.Resources.drawImage(screen, cr.Left + offset + (i * (32 + 10)), cr.Top + 3, rune.ImageIndex, 255);
                 InfoEntry inf = (InfoEntry)GlobalVars.nwrDB.FindEntryBySign(rune.Sign);
 
                 int sx = cr.Left + (offset * i);
-                GlobalVars.nwrWin.Resources.DrawImage(screen, sx, cr.Top + 3, rune.ImageIndex, 255);
+                NWMainWindow.Instance.Resources.DrawImage(screen, sx, cr.Top + 3, rune.ImageIndex, 255);
 
                 sx = sx + 32 + 3;
                 screen.DrawText(sx, sy, inf.Name, 0);
@@ -120,7 +120,7 @@ namespace NWR.GUI
             btnClose.Height = 30;
             btnClose.ImageFile = "itf/DlgBtn.tga";
             btnClose.OnClick = OnBtnClose;
-            btnClose.OnLangChange = GlobalVars.nwrWin.LangChange;
+            btnClose.OnLangChange = NWMainWindow.Instance.LangChange;
             btnClose.LangResID = 8;
         }
     }

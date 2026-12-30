@@ -22,7 +22,6 @@ using NWR.Database;
 using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
-using NWR.GUI;
 using NWR.Items;
 using NWR.Universe;
 using ZRLib.Core;
@@ -61,7 +60,7 @@ namespace NWR.Creatures
             int sy = Creature.PosY;
 
             int dir = Directions.GetDirByCoords(sx, sy, tX, tY);
-            if (GlobalVars.nwrHost.Style == NWMainWindow.RGS_MODERN) {
+            if (GlobalVars.nwrHost.Style == GraphicsStyle.Modern) {
                 dir = NWCreature.ShootIsoTrans[dir];
             }
 

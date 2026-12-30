@@ -1280,7 +1280,7 @@ namespace NWR.Game
 
                 GenMainQuests(deliveries);
 
-                GlobalVars.nwrHost.PlaySound("game_load.ogg", SoundEngine.sk_Sound, -1, -1);
+                GlobalVars.nwrHost.PlaySound("game_load.ogg", SoundKind.Sound, -1, -1);
             } catch (Exception ex) {
                 Logger.Write("NWGameSpace.loadGame(): " + ex.Message);
                 throw;
@@ -1403,7 +1403,7 @@ namespace NWR.Game
                     GlobalVars.nwrHost.ProgressDone();
                 }
 
-                GlobalVars.nwrHost.PlaySound("game_save.ogg", SoundEngine.sk_Sound, -1, -1);
+                GlobalVars.nwrHost.PlaySound("game_save.ogg", SoundKind.Sound, -1, -1);
             } catch (IOException ex) {
                 Logger.Write("NWGameSpace.saveGame.IO(): " + ex.Message);
                 throw;

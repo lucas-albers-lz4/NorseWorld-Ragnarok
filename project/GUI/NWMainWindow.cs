@@ -45,9 +45,12 @@ namespace NWR.GUI
 {
     public sealed class NWMainWindow : BaseMainWindow, INwrHost
     {
+        internal static NWMainWindow Instance { get; private set; }
+        private readonly CustomButton[] fMainButtons = new CustomButton[(int)MainControl.mbLast + 1];
+
         // graphics styles
-        public const int RGS_CLASSIC = 0;
-        public const int RGS_MODERN = 1;
+        public const int RGS_CLASSIC = GraphicsStyle.Classic;
+        public const int RGS_MODERN = GraphicsStyle.Modern;
 
         // Objects paint mode
         public const int OPM_FIELD = 0;
@@ -1168,8 +1171,7 @@ namespace NWR.GUI
             }
 
             for (var mc = (int)MainControl.mbMenu; mc <= (int)MainControl.mbPack; mc++) {
-                MainControlRec mCtl = StaticData.dbMainControls[mc];
-                mCtl.Button.Visible = (fMainScreen == GameScreen.gsMain && !fHideCtlPanel);
+                fMainButtons[mc].Visible = (fMainScreen == GameScreen.gsMain && !fHideCtlPanel);
             }
         }
 
@@ -1400,7 +1402,7 @@ namespace NWR.GUI
                     button.Visible = false;
                     button.Tag = (int)mb;
 
-                    mcRec.Button = button;
+                    fMainButtons[(int)mb] = button;
                 }
 
                 OptionsInit();
@@ -1475,27 +1477,27 @@ namespace NWR.GUI
         {
             switch (Key) {
                 case Keys.GK_F5:
-                    fSoundEngine.SfxSetReverb(SoundEngine.Reverb.Cave);
+                    fSoundEngine.SfxSetReverb(Reverb.Cave);
                     break;
 
                 case Keys.GK_F6:
-                    fSoundEngine.SfxSetReverb(SoundEngine.Reverb.Room);
+                    fSoundEngine.SfxSetReverb(Reverb.Room);
                     break;
 
                 case Keys.GK_F7:
-                    fSoundEngine.SfxSetReverb(SoundEngine.Reverb.Arena);
+                    fSoundEngine.SfxSetReverb(Reverb.Arena);
                     break;
 
                 case Keys.GK_F8:
-                    fSoundEngine.SfxSetReverb(SoundEngine.Reverb.CHall);
+                    fSoundEngine.SfxSetReverb(Reverb.CHall);
                     break;
 
                 case Keys.GK_F9:
-                    fSoundEngine.SfxSetReverb(SoundEngine.Reverb.Quarry);
+                    fSoundEngine.SfxSetReverb(Reverb.Quarry);
                     break;
 
                 case Keys.GK_F10:
-                    fSoundEngine.SfxSetReverb(SoundEngine.Reverb.Plain);
+                    fSoundEngine.SfxSetReverb(Reverb.Plain);
                     break;
             }
         }
@@ -2680,7 +2682,7 @@ namespace NWR.GUI
             ShowText(sender, msg, new LogFeatures());
         }
 
-        public SoundEngine.Reverb SoundsReverb
+        public Reverb SoundsReverb
         {
             set {
                 fSoundEngine.SfxSetReverb(value);
@@ -2916,9 +2918,9 @@ namespace NWR.GUI
             }
             InitEnvironment(StaticData.Rs_GameName);
             if (!InstanceExists) {
-                GlobalVars.nwrWin = new NWMainWindow();
-                GlobalVars.nwrWin.Run();
-                GlobalVars.nwrWin.Dispose();
+                NWMainWindow.Instance = new NWMainWindow();
+                NWMainWindow.Instance.Run();
+                NWMainWindow.Instance.Dispose();
             }
         }
     }

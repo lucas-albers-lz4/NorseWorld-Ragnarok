@@ -62,7 +62,7 @@ namespace NWR.GUI
 
         private void UpdateView()
         {
-            bool onlyIcons = GlobalVars.nwrWin.InventoryOnlyIcons;
+            bool onlyIcons = NWMainWindow.Instance.InventoryOnlyIcons;
             fPackList.Items.BeginUpdate();
             fColList.Items.BeginUpdate();
             fPackList.Items.Clear();

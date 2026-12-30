@@ -76,21 +76,21 @@ namespace NWR.GUI
 
             fServices.Items.EndUpdate();
 
-            GlobalVars.nwrWin.SetScriptVar("NPC", fCollocutor);
-            GlobalVars.nwrWin.SetScriptVar("dialog", this);
+            NWMainWindow.Instance.SetScriptVar("NPC", fCollocutor);
+            NWMainWindow.Instance.SetScriptVar("dialog", this);
             UpdateConversations();
 
-            GlobalVars.nwrWin.DoEvent(EventID.event_DialogBegin, GlobalVars.nwrGame.Player, fCollocutor, null);
+            NWMainWindow.Instance.DoEvent(EventID.event_DialogBegin, GlobalVars.nwrGame.Player, fCollocutor, null);
         }
 
         protected override void DoHideEvent()
         {
             base.DoHideEvent();
 
-            GlobalVars.nwrWin.SetScriptVar("NPC", null);
-            GlobalVars.nwrWin.SetScriptVar("dialog", null);
+            NWMainWindow.Instance.SetScriptVar("NPC", null);
+            NWMainWindow.Instance.SetScriptVar("dialog", null);
 
-            GlobalVars.nwrWin.DoEvent(EventID.event_DialogEnd, GlobalVars.nwrGame.Player, fCollocutor, null);
+            NWMainWindow.Instance.DoEvent(EventID.event_DialogEnd, GlobalVars.nwrGame.Player, fCollocutor, null);
         }
 
         private void OnGetVar(object sender, ref string  @var)
@@ -117,7 +117,7 @@ namespace NWR.GUI
                         Message = qst;
                         Message = BaseLocale.GetStr(RS.rs_NothingToTeach);
                     } else {
-                        GlobalVars.nwrWin.ShowTeachWin(fCollocutor);
+                        NWMainWindow.Instance.ShowTeachWin(fCollocutor);
                     }
                     break;
 
@@ -126,7 +126,7 @@ namespace NWR.GUI
                         Message = qst;
                         Message = BaseLocale.GetStr(RS.rs_NotTrader);
                     } else {
-                        GlobalVars.nwrWin.ShowInventory(fCollocutor);
+                        NWMainWindow.Instance.ShowInventory(fCollocutor);
                     }
                     break;
 
@@ -135,7 +135,7 @@ namespace NWR.GUI
                         Message = qst;
                         Message = BaseLocale.GetStr(RS.rs_NothingExchange);
                     } else {
-                        GlobalVars.nwrWin.ShowExchangeWin(fCollocutor);
+                        NWMainWindow.Instance.ShowExchangeWin(fCollocutor);
                     }
                     break;
 
@@ -148,7 +148,7 @@ namespace NWR.GUI
                             Message = qst;
                             Message = BaseLocale.GetStr(RS.rs_DoNotHired);
                         } else {
-                            GlobalVars.nwrWin.ShowRecruit(fCollocutor);
+                            NWMainWindow.Instance.ShowRecruit(fCollocutor);
                         }
                     }
                     break;
@@ -240,7 +240,7 @@ namespace NWR.GUI
                 return true;
             }
 
-            object res = GlobalVars.nwrWin.ExecuteScript(script);
+            object res = NWMainWindow.Instance.ExecuteScript(script);
             if (res == null) {
                 return false;
             }
@@ -286,7 +286,7 @@ namespace NWR.GUI
             CtlCommon.DrawCtlBorder(screen, cr);
             crt = ExtRect.Create(cr.Left + 2, cr.Top + 2, cr.Left + 2 + 32 - 1, cr.Top + 2 + 32 - 1);
             screen.FillRect(crt, Colors.White);
-            GlobalVars.nwrWin.Resources.DrawImage(screen, cr.Left + 2, cr.Top + 3, fCollocutor.Entry.ImageIndex, 255);
+            NWMainWindow.Instance.Resources.DrawImage(screen, cr.Left + 2, cr.Top + 3, fCollocutor.Entry.ImageIndex, 255);
             screen.DrawText(crt.Right + 10, cr.Top + (36 - screen.GetTextHeight("A")) / 2, fCollocutor.Name, 0);
         }
     }

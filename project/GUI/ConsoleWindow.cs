@@ -60,7 +60,7 @@ namespace NWR.GUI
             btn.Top = Height - 30 - 20;
             btn.ImageFile = "itf/DlgBtn.tga";
             btn.OnClick = OnBtnClose;
-            btn.OnLangChange = GlobalVars.nwrWin.LangChange;
+            btn.OnLangChange = NWMainWindow.Instance.LangChange;
             btn.LangResID = 8;
 
             fEditBox = new EditBox(this);

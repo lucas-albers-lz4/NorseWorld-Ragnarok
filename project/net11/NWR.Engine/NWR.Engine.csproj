@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <Compile Include="$(GameProject)/AssemblyInfo.cs;$(GameProject)/Creatures/**/*.cs;$(GameProject)/Database/**/*.cs;$(GameProject)/Effects/**/*.cs;$(GameProject)/Game/**/*.cs;$(GameProject)/Items/**/*.cs;$(GameProject)/Universe/**/*.cs"
+             Exclude="$(GameProject)/Game/SoundEngine.cs;$(GameProject)/Game/OggChunkLoader.cs" />
+    <Compile Include="LegacyEncoding.cs" />
+    <ProjectReference Include="../ZRLib/ZRLib.csproj" />
+  </ItemGroup>
+</Project>

@@ -10,11 +10,38 @@ using NWR.Database;
 using NWR.Effects;
 using NWR.Game.Ghosts;
 using NWR.Game.Types;
-using NWR.GUI;
-using ZRLib.Engine;
 
 namespace NWR.Game
 {
+    public delegate void IInputAcceptProc(string aInput);
+
+    public static class GraphicsStyle
+    {
+        public const int Classic = 0;
+        public const int Modern = 1;
+    }
+
+    public static class SoundKind
+    {
+        public const int Sound = 0;
+        public const int Song = 1;
+        public const int Ambient = 2;
+    }
+
+    public enum Reverb
+    {
+        Room,
+        Cave,
+        Arena,
+        Forest,
+        Mountains,
+        Underwater,
+        Dungeon,
+        CHall,
+        Quarry,
+        Plain
+    }
+
     public interface INwrHost
     {
         void DoEvent(EventID eventID, object sender, object receiver, object extData);
@@ -48,7 +75,7 @@ namespace NWR.Game
         void SetScreen(GameScreen screen);
         void Repaint(int delayInterval);
         void PlaySound(string fileName, int kind, int sX, int sY);
-        SoundEngine.Reverb SoundsReverb { set; }
+        Reverb SoundsReverb { set; }
 
         void ShowDivination();
         void ShowTextRes(object sender, int textID, object[] args);

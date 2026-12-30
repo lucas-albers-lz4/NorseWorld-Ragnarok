@@ -78,7 +78,7 @@ namespace NWR.GUI
         protected override void DoShowEvent()
         {
             base.DoShowEvent();
-            fDisciplinesList.ImagesList = GlobalVars.nwrWin.Resources;
+            fDisciplinesList.ImagesList = NWMainWindow.Instance.Resources;
             fDisciplinesList.IconHeight = 30;
             fDisciplinesList.IconWidth = 32;
             UpdateView();

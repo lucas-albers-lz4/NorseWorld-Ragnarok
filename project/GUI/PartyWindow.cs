@@ -65,7 +65,7 @@ namespace NWR.GUI
             btn.Top = Height - 30 - 20;
             btn.ImageFile = "itf/DlgBtn.tga";
             btn.OnClick = OnBtnClose;
-            btn.OnLangChange = GlobalVars.nwrWin.LangChange;
+            btn.OnLangChange = NWMainWindow.Instance.LangChange;
             btn.LangResID = 8;
 
             btn = new NWButton(this);
@@ -75,7 +75,7 @@ namespace NWR.GUI
             btn.Top = Height - 30 - 20;
             btn.ImageFile = "itf/DlgBtn.tga";
             btn.OnClick = OnBtnExchange;
-            btn.OnLangChange = GlobalVars.nwrWin.LangChange;
+            btn.OnLangChange = NWMainWindow.Instance.LangChange;
             btn.LangResID = (int)RS.rs_Exchange;
 
             btn = new NWButton(this);
@@ -85,7 +85,7 @@ namespace NWR.GUI
             btn.Top = Height - 30 - 20;
             btn.ImageFile = "itf/DlgBtn.tga";
             btn.OnClick = OnBtnTeach;
-            btn.OnLangChange = GlobalVars.nwrWin.LangChange;
+            btn.OnLangChange = NWMainWindow.Instance.LangChange;
             btn.LangResID = (int)RS.rs_Teach;
         }
 
@@ -101,7 +101,7 @@ namespace NWR.GUI
             NWCreature member = party.Members[idx + 1];
 
             if (member != null) {
-                GlobalVars.nwrWin.ShowTeachWin(member);
+                NWMainWindow.Instance.ShowTeachWin(member);
             }
         }
 
@@ -112,7 +112,7 @@ namespace NWR.GUI
             NWCreature member = party.Members[idx + 1];
 
             if (member != null) {
-                GlobalVars.nwrWin.ShowExchangeWin(member);
+                NWMainWindow.Instance.ShowExchangeWin(member);
             }
         }
 

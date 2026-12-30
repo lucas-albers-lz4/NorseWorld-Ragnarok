@@ -87,13 +87,13 @@ namespace NWR.GUI
             base.DoShowEvent();
 
             if (Shifted) { //GVHide
-                GlobalVars.nwrWin.DialogVisibleRefs++;
+                NWMainWindow.Instance.DialogVisibleRefs++;
             }
 
             if (Shifted) {
                 int w;
-                if (GlobalVars.nwrWin.HideCtlPanel && GlobalVars.nwrWin.HideInfoPanel) {
-                    w = GlobalVars.nwrWin.Width;
+                if (NWMainWindow.Instance.HideCtlPanel && NWMainWindow.Instance.HideInfoPanel) {
+                    w = NWMainWindow.Instance.Width;
                 } else {
                     w = 640;
                 }
@@ -107,7 +107,7 @@ namespace NWR.GUI
             base.DoHideEvent();
 
             if (Shifted) { //GVHide
-                GlobalVars.nwrWin.DialogVisibleRefs--;
+                NWMainWindow.Instance.DialogVisibleRefs--;
             }
         }
 
@@ -130,18 +130,18 @@ namespace NWR.GUI
         {
             int ih;
             int iw;
-            if (!GlobalVars.nwrWin.InventoryOnlyIcons) {
+            if (!NWMainWindow.Instance.InventoryOnlyIcons) {
                 ih = 10;
                 iw = 8;
-                aListBox.ImagesList = GlobalVars.nwrWin.Symbols;
+                aListBox.ImagesList = NWMainWindow.Instance.Symbols;
             } else {
                 iw = 32;
                 ih = 30;
-                aListBox.ImagesList = GlobalVars.nwrWin.Resources;
+                aListBox.ImagesList = NWMainWindow.Instance.Resources;
             }
             aListBox.IconHeight = ih;
             aListBox.IconWidth = iw;
-            if (!GlobalVars.nwrWin.InventoryOnlyIcons) {
+            if (!NWMainWindow.Instance.InventoryOnlyIcons) {
                 aListBox.Mode = ListBox.MODE_LIST;
                 aListBox.Columns = 1;
             } else {
@@ -170,7 +170,7 @@ namespace NWR.GUI
         public static string GetTextFileByLang(string fileName)
         {
             string result;
-            string ext = GlobalVars.nwrWin.LangExt;
+            string ext = NWMainWindow.Instance.LangExt;
             fileName = fileName + "." + ext;
 
             try {

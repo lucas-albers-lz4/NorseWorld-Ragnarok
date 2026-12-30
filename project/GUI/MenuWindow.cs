@@ -31,31 +31,31 @@ namespace NWR.GUI
         private void OnBtnSave(object sender)
         {
             Hide();
-            GlobalVars.nwrWin.DoEvent(EventID.event_Save, null, null, null);
+            NWMainWindow.Instance.DoEvent(EventID.event_Save, null, null, null);
         }
 
         private void OnBtnExit(object sender)
         {
-            GlobalVars.nwrWin.DoEvent(EventID.event_Quit, null, null, null);
+            NWMainWindow.Instance.DoEvent(EventID.event_Quit, null, null, null);
         }
 
         private void OnBtnLoad(object sender)
         {
             Hide();
-            GlobalVars.nwrWin.DoEvent(EventID.event_Load, null, null, null);
+            NWMainWindow.Instance.DoEvent(EventID.event_Load, null, null, null);
         }
 
         private void OnBtnNew(object sender)
         {
             Hide();
-            GlobalVars.nwrWin.SetScreen(GameScreen.gsStartup);
-            GlobalVars.nwrWin.DoEvent(EventID.event_New, null, null, null);
+            NWMainWindow.Instance.SetScreen(GameScreen.gsStartup);
+            NWMainWindow.Instance.DoEvent(EventID.event_New, null, null, null);
         }
 
         private void OnBtnOptions(object sender)
         {
             Hide();
-            GlobalVars.nwrWin.DoEvent(EventID.event_Options, null, null, null);
+            NWMainWindow.Instance.DoEvent(EventID.event_Options, null, null, null);
         }
 
         private void OnBtnClose(object sender)
@@ -88,7 +88,7 @@ namespace NWR.GUI
             tRButton.Height = 30;
             tRButton.ImageFile = "itf/MenuBtn.tga";
             tRButton.OnClick = OnBtnClose;
-            tRButton.OnLangChange = GlobalVars.nwrWin.LangChange;
+            tRButton.OnLangChange = NWMainWindow.Instance.LangChange;
             tRButton.LangResID = 7;
 
             NWButton tRButton2 = new NWButton(this);
@@ -98,7 +98,7 @@ namespace NWR.GUI
             tRButton2.Height = 30;
             tRButton2.ImageFile = "itf/MenuBtn.tga";
             tRButton2.OnClick = OnBtnNew;
-            tRButton2.OnLangChange = GlobalVars.nwrWin.LangChange;
+            tRButton2.OnLangChange = NWMainWindow.Instance.LangChange;
             tRButton2.LangResID = 1;
 
             NWButton tRButton3 = new NWButton(this);
@@ -108,7 +108,7 @@ namespace NWR.GUI
             tRButton3.Height = 30;
             tRButton3.ImageFile = "itf/MenuBtn.tga";
             tRButton3.OnClick = OnBtnLoad;
-            tRButton3.OnLangChange = GlobalVars.nwrWin.LangChange;
+            tRButton3.OnLangChange = NWMainWindow.Instance.LangChange;
             tRButton3.LangResID = 2;
 
             NWButton tRButton4 = new NWButton(this);
@@ -118,7 +118,7 @@ namespace NWR.GUI
             tRButton4.Height = 30;
             tRButton4.ImageFile = "itf/MenuBtn.tga";
             tRButton4.OnClick = OnBtnSave;
-            tRButton4.OnLangChange = GlobalVars.nwrWin.LangChange;
+            tRButton4.OnLangChange = NWMainWindow.Instance.LangChange;
             tRButton4.LangResID = 3;
 
             NWButton tRButton5 = new NWButton(this);
@@ -128,7 +128,7 @@ namespace NWR.GUI
             tRButton5.Height = 30;
             tRButton5.ImageFile = "itf/MenuBtn.tga";
             tRButton5.OnClick = OnBtnOptions;
-            tRButton5.OnLangChange = GlobalVars.nwrWin.LangChange;
+            tRButton5.OnLangChange = NWMainWindow.Instance.LangChange;
             tRButton5.LangResID = 5;
 
             NWButton tRButton6 = new NWButton(this);
@@ -138,7 +138,7 @@ namespace NWR.GUI
             tRButton6.Height = 30;
             tRButton6.ImageFile = "itf/MenuBtn.tga";
             tRButton6.OnClick = OnBtnExit;
-            tRButton6.OnLangChange = GlobalVars.nwrWin.LangChange;
+            tRButton6.OnLangChange = NWMainWindow.Instance.LangChange;
             tRButton6.LangResID = 6;
         }
 

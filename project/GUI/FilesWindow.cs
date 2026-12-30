@@ -69,7 +69,7 @@ namespace NWR.GUI
             btnClose.Top = Height - 30 - 20;
             btnClose.ImageFile = "itf/DlgBtn.tga";
             btnClose.OnClick = OnBtnClose;
-            btnClose.OnLangChange = GlobalVars.nwrWin.LangChange;
+            btnClose.OnLangChange = NWMainWindow.Instance.LangChange;
             btnClose.LangResID = 8;
         }
 
@@ -103,7 +103,7 @@ namespace NWR.GUI
                 switch (FilesMode) {
                     case FWMODE_LOAD:
                         if (fFiles[index].Exist) {
-                            GlobalVars.nwrWin.Clear();
+                            NWMainWindow.Instance.Clear();
                             GlobalVars.nwrGame.LoadGame(index);
                             Hide();
                         }
@@ -117,7 +117,7 @@ namespace NWR.GUI
             }
             catch (Exception ex) {
                 Logger.Write("FilesWindow.prepareFile(): " + ex.Message);
-                GlobalVars.nwrWin.ShowMessage("Critical error!");
+                NWMainWindow.Instance.ShowMessage("Critical error!");
             }
         }
 
@@ -164,8 +164,8 @@ namespace NWR.GUI
 
         protected override void DoClose()
         {
-            if (GlobalVars.nwrWin.MainScreen == GameScreen.gsStartup) {
-                GlobalVars.nwrWin.ShowStartupWin();
+            if (NWMainWindow.Instance.MainScreen == GameScreen.gsStartup) {
+                NWMainWindow.Instance.ShowStartupWin();
             }
         }
 
@@ -225,9 +225,9 @@ namespace NWR.GUI
 
             for (int i = 0; i < MaxList; i++) {
                 ExtRect rd = GetFileOpRect(i, MI_FILEDELETE);
-                GlobalVars.nwrWin.Resources.DrawImage(screen, rd.Left, rd.Top, StaticData.dbItfElements[(int)ItfElement.id_FileDelete].ImageIndex, 255);
+                NWMainWindow.Instance.Resources.DrawImage(screen, rd.Left, rd.Top, StaticData.dbItfElements[(int)ItfElement.id_FileDelete].ImageIndex, 255);
                 ExtRect rn = GetFileOpRect(i, MI_FILENUM);
-                GlobalVars.nwrWin.Resources.DrawImage(screen, rn.Left, rn.Top, StaticData.dbItfElements[(int)ItfElement.id_FileNum].ImageIndex, 255);
+                NWMainWindow.Instance.Resources.DrawImage(screen, rn.Left, rn.Top, StaticData.dbItfElements[(int)ItfElement.id_FileNum].ImageIndex, 255);
                 int col = Colors.Navy;
                 screen.SetTextColor(col, true);
                 screen.DrawText(rd.Left + 34, rd.Top + 2, Convert.ToString(i), 0);

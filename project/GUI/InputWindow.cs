@@ -24,8 +24,6 @@ using ZRLib.Engine;
 
 namespace NWR.GUI
 {
-    public delegate void IInputAcceptProc(string aInput);
-
     /// <summary>
     /// 
     /// </summary>
@@ -101,7 +99,7 @@ namespace NWR.GUI
             closeBtn.Top = fEditBox.Top + fEditBox.Height + 10;
             closeBtn.ImageFile = "itf/DlgBtn.tga";
             closeBtn.OnClick = OnBtnClose;
-            closeBtn.OnLangChange = GlobalVars.nwrWin.LangChange;
+            closeBtn.OnLangChange = NWMainWindow.Instance.LangChange;
             closeBtn.LangResID = 8;
 
             NWButton tRButton = new NWButton(this);
@@ -111,7 +109,7 @@ namespace NWR.GUI
             tRButton.Top = closeBtn.Top;
             tRButton.ImageFile = "itf/DlgBtn.tga";
             tRButton.OnClick = OnBtnAccept;
-            tRButton.OnLangChange = GlobalVars.nwrWin.LangChange;
+            tRButton.OnLangChange = NWMainWindow.Instance.LangChange;
             tRButton.LangResID = 26;
         }
     }

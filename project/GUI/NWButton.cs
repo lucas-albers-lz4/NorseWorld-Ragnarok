@@ -35,7 +35,7 @@ namespace NWR.GUI
 
         protected override void DoClickEvent()
         {
-            GlobalVars.nwrWin.PlaySound("buttonY.ogg", SoundEngine.sk_Sound, -1, -1);
+            NWMainWindow.Instance.PlaySound("buttonY.ogg", SoundEngine.sk_Sound, -1, -1);
             base.DoClickEvent();
         }
     }

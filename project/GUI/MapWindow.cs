@@ -165,7 +165,7 @@ namespace NWR.GUI
                 for (int y = 0; y < layer.H; y++) {
                     for (int x = 0; x < layer.W; x++) {
                         if (layer.GetField(x, y).Visited) {
-                            GlobalVars.nwrWin.Resources.DrawImage(screen,
+                            NWMainWindow.Instance.Resources.DrawImage(screen,
                                 ax + lre.MSX + (x << 5), ay + lre.MSY + y * 30,
                                 lre.IconsIndex + (y * lre.W + x), 255);
                         }
@@ -178,7 +178,7 @@ namespace NWR.GUI
 
             if (fMapCursor) {
                 ExtPoint f = player.CurrentField.Coords;
-                GlobalVars.nwrWin.Resources.DrawImage(screen, 
+                NWMainWindow.Instance.Resources.DrawImage(screen,
                     ax + layerEntry.MSX + (f.X << 5), ay + layerEntry.MSY + f.Y * 30,
                     StaticData.dbItfElements[(int)ItfElement.id_Cursor].ImageIndex, 255);
             }

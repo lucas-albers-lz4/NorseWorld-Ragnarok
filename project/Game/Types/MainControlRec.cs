@@ -19,7 +19,6 @@
  */
 
 using BSLib;
-using NWR.GUI.Controls;
 
 namespace NWR.Game.Types
 {
@@ -29,7 +28,6 @@ namespace NWR.Game.Types
         public string ImageFile;
         public EventID Event;
         public ExtRect R;
-        public CustomButton Button;
 
         public MainControlRec(int nameRes, string imageFile, EventID _event, ExtRect rt)
         {
@@ -37,7 +35,6 @@ namespace NWR.Game.Types
             ImageFile = imageFile;
             Event = _event;
             R = rt;
-            Button = null;
         }
     }
 }

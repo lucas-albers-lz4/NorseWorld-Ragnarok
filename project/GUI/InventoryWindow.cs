@@ -56,7 +56,7 @@ namespace NWR.GUI
         {
             ListBox box = (ListBox)sender;
 
-            if (box.Options.Contains(LBOptions.lboIcons) && GlobalVars.nwrWin.InventoryOnlyIcons) {
+            if (box.Options.Contains(LBOptions.lboIcons) && NWMainWindow.Instance.InventoryOnlyIcons) {
                 LBItem listItem = box.Items.GetItem(itemIndex);
                 Item item = (Item)listItem.Data;
 
@@ -79,7 +79,7 @@ namespace NWR.GUI
                         int idx = box.SelIndex;
                         if (idx >= 0 && idx < box.Items.Count) {
                             Item item = (Item)box.Items.GetItem(idx).Data;
-                            GlobalVars.nwrWin.ShowKnowledge(item.Entry.Name);
+                            NWMainWindow.Instance.ShowKnowledge(item.Entry.Name);
                         }
                     }
                     break;
@@ -156,7 +156,7 @@ namespace NWR.GUI
         {
             if (button == MouseButton.mbRight) {
                 if (fMode != IWMODE_GROUND) {
-                    GlobalVars.nwrWin.ShowText(GlobalVars.nwrWin, BaseLocale.GetStr(RS.rs_UseWarning));
+                    NWMainWindow.Instance.ShowText(NWMainWindow.Instance, BaseLocale.GetStr(RS.rs_UseWarning));
                 } else {
                     Item itm = (Item)item.Data;
                     if (itm.EquipmentKind == BodypartType.bp_None) {
@@ -310,7 +310,7 @@ namespace NWR.GUI
                 fEquipList.Items.Clear();
                 fOutList.Items.Clear();
 
-                bool onlyIcons = GlobalVars.nwrWin.InventoryOnlyIcons;
+                bool onlyIcons = NWMainWindow.Instance.InventoryOnlyIcons;
                 Player player = GlobalVars.nwrGame.Player;
                 NWField fld = player.CurrentField;
                 // F3 reuses this window and player but replaces the inventory.
@@ -593,12 +593,12 @@ namespace NWR.GUI
         private void HideWin()
         {
             Hide();
-            GlobalVars.nwrWin.Repaint(10);
+            NWMainWindow.Instance.Repaint(10);
         }
 
         private void UseInvItem(Item item)
         {
-            if (GlobalVars.nwrWin.TargetData == null) {
+            if (NWMainWindow.Instance.TargetData == null) {
                 if (item.EquipmentKind == BodypartType.bp_None || item.IsRestorationWand) {
                     if (item.Entry.Sign.Equals("RedBag")) {
                         if (fContainer == null) {
@@ -613,13 +613,13 @@ namespace NWR.GUI
                     }
                 }
             } else {
-                if (GlobalVars.nwrWin.TargetData.Target == EffectTarget.et_Item) {
+                if (NWMainWindow.Instance.TargetData.Target == EffectTarget.et_Item) {
                     HideWin();
 
-                    GlobalVars.nwrWin.TargetData.Ext.SetParam(EffectParams.ep_Item, item);
-                    GlobalVars.nwrWin.UseTarget();
+                    NWMainWindow.Instance.TargetData.Ext.SetParam(EffectParams.ep_Item, item);
+                    NWMainWindow.Instance.UseTarget();
                 } else {
-                    GlobalVars.nwrWin.ShowText(this, BaseLocale.GetStr(StaticData.dbEffectTarget[(int)EffectTarget.et_Item].Invalid));
+                    NWMainWindow.Instance.ShowText(this, BaseLocale.GetStr(StaticData.dbEffectTarget[(int)EffectTarget.et_Item].Invalid));
                 }
             }
         }
@@ -627,7 +627,7 @@ namespace NWR.GUI
         protected override void DoHideEvent()
         {
             base.DoHideEvent();
-            GlobalVars.nwrWin.HideHint();
+            NWMainWindow.Instance.HideHint();
         }
 
         protected override void DoPaintEvent(BaseScreen screen)
@@ -711,7 +711,7 @@ namespace NWR.GUI
             fPayBtn.Height = 30;
             fPayBtn.ImageFile = "itf/DlgBtn.tga";
             fPayBtn.OnClick = OnBtnPay;
-            fPayBtn.OnLangChange = GlobalVars.nwrWin.LangChange;
+            fPayBtn.OnLangChange = NWMainWindow.Instance.LangChange;
             fPayBtn.LangResID = 892;
 
             NWButton btnClose = new NWButton(this);
@@ -721,7 +721,7 @@ namespace NWR.GUI
             btnClose.Height = 30;
             btnClose.ImageFile = "itf/DlgBtn.tga";
             btnClose.OnClick = OnBtnClose;
-            btnClose.OnLangChange = GlobalVars.nwrWin.LangChange;
+            btnClose.OnLangChange = NWMainWindow.Instance.LangChange;
             btnClose.LangResID = 8;
 
             fPackList = new ListBox(this);

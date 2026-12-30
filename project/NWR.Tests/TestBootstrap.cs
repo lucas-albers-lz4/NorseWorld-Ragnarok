@@ -7,7 +7,6 @@ using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Ghosts;
 using NWR.Game.Types;
-using NWR.GUI;
 
 namespace NWR.Tests
 {
@@ -22,7 +21,7 @@ namespace NWR.Tests
         {
             LangExt = "en";
             GameState = GameState.gsDefault;
-            Style = NWMainWindow.RGS_CLASSIC;
+            Style = GraphicsStyle.Classic;
         }
 
         public System.Collections.Generic.List<string> Messages { get; } = new System.Collections.Generic.List<string>();
@@ -128,7 +127,7 @@ namespace NWR.Tests
         public Action OnRepaint { get; set; }
         public void Repaint(int delayInterval) { OnRepaint?.Invoke(); }
         public void PlaySound(string fileName, int kind, int sX, int sY) { }
-        public SoundEngine.Reverb SoundsReverb { set { } }
+        public Reverb SoundsReverb { set { } }
 
         public void ShowDivination() { }
         public void ShowTextRes(object sender, int textID, object[] args) { }

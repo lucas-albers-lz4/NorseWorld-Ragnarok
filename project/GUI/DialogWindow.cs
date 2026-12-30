@@ -58,7 +58,7 @@ namespace NWR.GUI
             btnClose.Top = Height - 30 - 20;
             btnClose.ImageFile = "itf/DlgBtn.tga";
             btnClose.OnClick = OnBtnClose;
-            btnClose.OnLangChange = GlobalVars.nwrWin.LangChange;
+            btnClose.OnLangChange = NWMainWindow.Instance.LangChange;
             btnClose.LangResID = 8;
         }
     }

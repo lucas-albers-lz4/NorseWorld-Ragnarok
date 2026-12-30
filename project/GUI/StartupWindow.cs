@@ -30,30 +30,30 @@ namespace NWR.GUI
         private void OnBtnNew(object sender)
         {
             Hide();
-            GlobalVars.nwrWin.DoEvent(EventID.event_New, null, null, null);
+            NWMainWindow.Instance.DoEvent(EventID.event_New, null, null, null);
         }
 
         private void OnBtnLoad(object sender)
         {
             Hide();
-            GlobalVars.nwrWin.DoEvent(EventID.event_Load, null, null, null);
+            NWMainWindow.Instance.DoEvent(EventID.event_Load, null, null, null);
         }
 
         private void OnBtnAbout(object sender)
         {
             Hide();
-            GlobalVars.nwrWin.DoEvent(EventID.event_About, null, null, null);
+            NWMainWindow.Instance.DoEvent(EventID.event_About, null, null, null);
         }
 
         private void OnBtnOptions(object sender)
         {
             Hide();
-            GlobalVars.nwrWin.DoEvent(EventID.event_Options, null, null, null);
+            NWMainWindow.Instance.DoEvent(EventID.event_Options, null, null, null);
         }
 
         private void OnBtnExit(object sender)
         {
-            GlobalVars.nwrWin.DoEvent(EventID.event_Quit, null, null, null);
+            NWMainWindow.Instance.DoEvent(EventID.event_Quit, null, null, null);
         }
 
         protected override void DoKeyDownEvent(KeyEventArgs eventArgs)
@@ -66,12 +66,12 @@ namespace NWR.GUI
 
                 case Keys.GK_S:
                     // FIXME: temp stub!
-                    GlobalVars.nwrWin.SetScreen(GameScreen.gsDead);
+                    NWMainWindow.Instance.SetScreen(GameScreen.gsDead);
                     Hide();
                     break;
 
                 default:
-                    GlobalVars.nwrWin.TestSound(eventArgs.Key);
+                    NWMainWindow.Instance.TestSound(eventArgs.Key);
                     break;
             }
 
@@ -93,7 +93,7 @@ namespace NWR.GUI
             btn.Height = StaticData.BtnHeight;
             btn.ImageFile = "itf/MenuBtn.tga";
             btn.OnClick = OnBtnNew;
-            btn.OnLangChange = GlobalVars.nwrWin.LangChange;
+            btn.OnLangChange = NWMainWindow.Instance.LangChange;
             btn.LangResID = 1;
 
             btn = new NWButton(this);
@@ -103,7 +103,7 @@ namespace NWR.GUI
             btn.Height = StaticData.BtnHeight;
             btn.ImageFile = "itf/MenuBtn.tga";
             btn.OnClick = OnBtnLoad;
-            btn.OnLangChange = GlobalVars.nwrWin.LangChange;
+            btn.OnLangChange = NWMainWindow.Instance.LangChange;
             btn.LangResID = 2;
 
             btn = new NWButton(this);
@@ -113,7 +113,7 @@ namespace NWR.GUI
             btn.Height = StaticData.BtnHeight;
             btn.ImageFile = "itf/MenuBtn.tga";
             btn.OnClick = OnBtnOptions;
-            btn.OnLangChange = GlobalVars.nwrWin.LangChange;
+            btn.OnLangChange = NWMainWindow.Instance.LangChange;
             btn.LangResID = 5;
 
             btn = new NWButton(this);
@@ -123,7 +123,7 @@ namespace NWR.GUI
             btn.Height = StaticData.BtnHeight;
             btn.ImageFile = "itf/MenuBtn.tga";
             btn.OnClick = OnBtnAbout;
-            btn.OnLangChange = GlobalVars.nwrWin.LangChange;
+            btn.OnLangChange = NWMainWindow.Instance.LangChange;
             btn.LangResID = 4;
 
             btn = new NWButton(this);
@@ -133,7 +133,7 @@ namespace NWR.GUI
             btn.Height = StaticData.BtnHeight;
             btn.ImageFile = "itf/MenuBtn.tga";
             btn.OnClick = OnBtnExit;
-            btn.OnLangChange = GlobalVars.nwrWin.LangChange;
+            btn.OnLangChange = NWMainWindow.Instance.LangChange;
             btn.LangResID = 6;
         }
     }

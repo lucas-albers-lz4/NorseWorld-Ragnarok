@@ -18,7 +18,7 @@ def build(directory):
     print("Building .NET 11 with SDK", subprocess.check_output(
         ["dotnet", "--version"], cwd=PROJECT, text=True).strip(), flush=True)
     for name in ("NWR.Tests", "NWR.Harness"):
-        subprocess.run(["dotnet", "build", f"{name}/{name}.csproj", "-c", "Release",
+        subprocess.run(["dotnet", "build", "--disable-build-servers", f"{name}/{name}.csproj", "-c", "Release",
                         "--artifacts-path", str(artifacts), "-m:1", "-v:minimal",
                         "-p:UseSharedCompilation=false"], cwd=PROJECT, check=True)
         output = artifacts / "bin" / name / "release"

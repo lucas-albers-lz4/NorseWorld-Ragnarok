@@ -5,6 +5,6 @@
   <ItemGroup>
     <Compile Include="$(GameProject)/$(MSBuildProjectName)/**/*.cs" Exclude="$(GameProject)/$(MSBuildProjectName)/obj/**;$(GameProject)/$(MSBuildProjectName)/bin/**" />
     <Compile Include="$(GameProject)/ScenarioDsl/**/*.cs" />
-    <ProjectReference Include="../NWR/NWR.csproj" />
+    <ProjectReference Include="../NWR.Engine/NWR.Engine.csproj" />
   </ItemGroup>
 </Project>

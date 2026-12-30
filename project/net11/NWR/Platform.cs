@@ -1,7 +1,6 @@
 using System;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
-using System.Text;
 
 namespace NWR
 {
@@ -10,9 +9,6 @@ namespace NWR
         [ModuleInitializer]
         internal static void Initialize()
         {
-            // StaticData and the original readers use Windows-1251 and DOS encodings.
-            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-
             // CoreCLR does not read the Mono dllmap in ZRLib.dll.config.
             // Resolve on first use so headless runs don't require SDL.
             if (OperatingSystem.IsLinux()) {

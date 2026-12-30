@@ -45,7 +45,7 @@ namespace NWR.GUI
 
             fRecruitBtn = new NWButton(this);
             fRecruitBtn.OnClick = OnBtnRecruit;
-            fRecruitBtn.OnLangChange = GlobalVars.nwrWin.LangChange;
+            fRecruitBtn.OnLangChange = NWMainWindow.Instance.LangChange;
             fRecruitBtn.LangResID = 49;
             fRecruitBtn.Width = 90;
             fRecruitBtn.Height = 30;

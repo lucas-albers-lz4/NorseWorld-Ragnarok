@@ -101,15 +101,15 @@ namespace NWR.GUI
                                 } else {
                                     string ts = GlobalVars.nwrGame.Player.Craft.CheckSmithyTools();
                                     if (ts.CompareTo("") != 0) {
-                                        GlobalVars.nwrWin.ShowText(GlobalVars.nwrWin, BaseLocale.Format(RS.rs_NoInstruments, new object[]{ ts }));
+                                        NWMainWindow.Instance.ShowText(NWMainWindow.Instance, BaseLocale.Format(RS.rs_NoInstruments, new object[]{ ts }));
                                     } else {
                                         Hide();
-                                        GlobalVars.nwrWin.ShowSmithyWin();
+                                        NWMainWindow.Instance.ShowSmithyWin();
                                     }
                                 }
                             } else {
                                 Hide();
-                                GlobalVars.nwrWin.ShowAlchemyWin();
+                                NWMainWindow.Instance.ShowAlchemyWin();
                             }
                             break;
                         }
@@ -121,26 +121,26 @@ namespace NWR.GUI
 
                     case SWM_TILES:
                         Hide();
-                        GlobalVars.nwrWin.TargetData.Ext.SetParam(EffectParams.ep_TileID, idx);
-                        GlobalVars.nwrWin.UseTarget();
+                        NWMainWindow.Instance.TargetData.Ext.SetParam(EffectParams.ep_TileID, idx);
+                        NWMainWindow.Instance.UseTarget();
                         break;
 
                     case SWM_LANDS:
                         Hide();
-                        GlobalVars.nwrWin.TargetData.Ext.SetParam(EffectParams.ep_Land, idx);
-                        GlobalVars.nwrWin.UseTarget();
+                        NWMainWindow.Instance.TargetData.Ext.SetParam(EffectParams.ep_Land, idx);
+                        NWMainWindow.Instance.UseTarget();
                         break;
 
                     case SWM_SCROLLS:
                         Hide();
-                        GlobalVars.nwrWin.TargetData.Ext.SetParam(EffectParams.ep_ScrollID, idx);
-                        GlobalVars.nwrWin.UseTarget();
+                        NWMainWindow.Instance.TargetData.Ext.SetParam(EffectParams.ep_ScrollID, idx);
+                        NWMainWindow.Instance.UseTarget();
                         break;
 
                     case SWM_GODS:
                         Hide();
-                        GlobalVars.nwrWin.TargetData.Ext.SetParam(EffectParams.ep_GodID, idx);
-                        GlobalVars.nwrWin.UseTarget();
+                        NWMainWindow.Instance.TargetData.Ext.SetParam(EffectParams.ep_GodID, idx);
+                        NWMainWindow.Instance.UseTarget();
                         break;
                 }
             }
@@ -156,7 +156,7 @@ namespace NWR.GUI
                 switch (fMode) {
                     case SWM_SKILLS:
                         {
-                            GlobalVars.nwrWin.ShowTextAux(BaseLocale.GetStr(RS.rs_UseWhichSkill));
+                            NWMainWindow.Instance.ShowTextAux(BaseLocale.GetStr(RS.rs_UseWhichSkill));
     
                             for (var sk = SkillID.Sk_First; sk <= SkillID.Sk_Last; sk++) {
                                 SkillRec skRec = StaticData.dbSkills[(int)sk];
@@ -176,7 +176,7 @@ namespace NWR.GUI
     
                     case SWM_SPELLS:
                         {
-                            GlobalVars.nwrWin.ShowTextAux(BaseLocale.GetStr(RS.rs_CastWhichSpell));
+                            NWMainWindow.Instance.ShowTextAux(BaseLocale.GetStr(RS.rs_CastWhichSpell));
     
                             int skill_Spellcasting = player.GetSkill(SkillID.Sk_Spellcasting);
                             for (var eff = EffectID.eid_First; eff <= EffectID.eid_Last; eff++) {
@@ -194,7 +194,7 @@ namespace NWR.GUI
                     case SWM_TILES:
                         {
                             // "Change the terrain where?"
-                            GlobalVars.nwrWin.ShowTextAux(BaseLocale.GetStr(RS.rs_CreateWhichTerrain));
+                            NWMainWindow.Instance.ShowTextAux(BaseLocale.GetStr(RS.rs_CreateWhichTerrain));
     
                             for (int pd = PlaceID.pid_First; pd <= PlaceID.pid_Last; pd++) {
                                 PlaceRec pRec = StaticData.dbPlaces[pd];
@@ -208,7 +208,7 @@ namespace NWR.GUI
     
                     case SWM_LANDS:
                         {
-                            GlobalVars.nwrWin.ShowTextAux(BaseLocale.GetStr(RS.rs_TravelWhere));
+                            NWMainWindow.Instance.ShowTextAux(BaseLocale.GetStr(RS.rs_TravelWhere));
                             StringList lst = GlobalVars.nwrGame.VisitedLands;
     
                             int num = lst.Count;
@@ -222,7 +222,7 @@ namespace NWR.GUI
                     case SWM_SCROLLS:
                         {
                             // "Rewrite which?"
-                            GlobalVars.nwrWin.ShowTextAux(BaseLocale.GetStr(RS.rs_WriteWhichScroll));
+                            NWMainWindow.Instance.ShowTextAux(BaseLocale.GetStr(RS.rs_WriteWhichScroll));
     
                             int num2 = GlobalVars.dbScrolls.Count;
                             for (int i = 0; i < num2; i++) {
@@ -260,7 +260,7 @@ namespace NWR.GUI
         protected override void DoShowEvent()
         {
             base.DoShowEvent();
-            fSkillsList.ImagesList = GlobalVars.nwrWin.Resources;
+            fSkillsList.ImagesList = NWMainWindow.Instance.Resources;
             ActiveControl = fSkillsList;
         }
     }

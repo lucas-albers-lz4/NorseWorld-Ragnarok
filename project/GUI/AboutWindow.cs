@@ -69,8 +69,8 @@ namespace NWR.GUI
 
         protected override void DoClose()
         {
-            if (GlobalVars.nwrWin.MainScreen == GameScreen.gsStartup) {
-                GlobalVars.nwrWin.ShowStartupWin();
+            if (NWMainWindow.Instance.MainScreen == GameScreen.gsStartup) {
+                NWMainWindow.Instance.ShowStartupWin();
             }
         }
 

@@ -28,28 +28,14 @@ namespace NWR.Game
 {
     public sealed class SoundEngine
     {
-        public const int sk_Sound = 0;
-        public const int sk_Song = 1;
-        public const int sk_Ambient = 2;
+        public const int sk_Sound = SoundKind.Sound;
+        public const int sk_Song = SoundKind.Song;
+        public const int sk_Ambient = SoundKind.Ambient;
 
         private const int AmbientChannel = 0;
         private const int MaxSounds = 64;
         private const int MaxDistance = 80;
         private const int MixVolumeMax = 128;
-
-        public enum Reverb
-        {
-            Room,
-            Cave,
-            Arena,
-            Forest,
-            Mountains,
-            Underwater,
-            Dungeon,
-            CHall,
-            Quarry,
-            Plain
-        }
 
         private sealed class SoundData
         {

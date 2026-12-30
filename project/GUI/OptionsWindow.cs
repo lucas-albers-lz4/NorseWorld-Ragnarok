@@ -95,72 +95,72 @@ namespace NWR.GUI
 
         private void OnLangSelect(object sender, MouseButton button, LBItem item)
         {
-            GlobalVars.nwrWin.Language = item.Text;
+            NWMainWindow.Instance.Language = item.Text;
         }
 
         private void OnAutoPickupClick(object Sender)
         {
-            GlobalVars.nwrWin.AutoPickup = fAutoPickup.Checked;
+            NWMainWindow.Instance.AutoPickup = fAutoPickup.Checked;
         }
 
         private void OnCircularFOVClick(object Sender)
         {
-            GlobalVars.nwrWin.CircularFOV = fCircularFOV.Checked;
+            NWMainWindow.Instance.CircularFOV = fCircularFOV.Checked;
         }
 
         private void OnExtremeModeClick(object Sender)
         {
-            GlobalVars.nwrWin.ExtremeMode = fExtremeMode.Checked;
+            NWMainWindow.Instance.ExtremeMode = fExtremeMode.Checked;
         }
 
         private void OnHideCtlPanelClick(object Sender)
         {
-            GlobalVars.nwrWin.HideCtlPanel = fHideCtlPanel.Checked;
+            NWMainWindow.Instance.HideCtlPanel = fHideCtlPanel.Checked;
         }
 
         private void OnHideInfoPanelClick(object Sender)
         {
-            GlobalVars.nwrWin.HideInfoPanel = fHideInfoPanel.Checked;
+            NWMainWindow.Instance.HideInfoPanel = fHideInfoPanel.Checked;
         }
 
         private void OnHideLocMapClick(object Sender)
         {
-            GlobalVars.nwrWin.HideLocMap = fHideLocMap.Checked;
+            NWMainWindow.Instance.HideLocMap = fHideLocMap.Checked;
         }
 
         private void OnInvOnlyIconsClick(object Sender)
         {
-            GlobalVars.nwrWin.InventoryOnlyIcons = fInvOnlyIcons.Checked;
+            NWMainWindow.Instance.InventoryOnlyIcons = fInvOnlyIcons.Checked;
         }
 
         private void OnModernStyleClick(object Sender)
         {
             if (fModernStyle.Checked) {
-                GlobalVars.nwrWin.Style = NWMainWindow.RGS_MODERN;
+                NWMainWindow.Instance.Style = NWMainWindow.RGS_MODERN;
             }
         }
 
         private void OnNewStyleClick(object Sender)
         {
             if (fNewStyle.Checked) {
-                GlobalVars.nwrWin.Style = NWMainWindow.RGS_CLASSIC;
+                NWMainWindow.Instance.Style = NWMainWindow.RGS_CLASSIC;
             }
         }
 
         private void OnSongsVolumeChange(object Sender)
         {
-            GlobalVars.nwrWin.SongsVolume = ((ScrollBar)Sender).Pos;
+            NWMainWindow.Instance.SongsVolume = ((ScrollBar)Sender).Pos;
         }
 
         private void OnSoundsVolumeChange(object Sender)
         {
-            GlobalVars.nwrWin.SoundsVolume = ((ScrollBar)Sender).Pos;
+            NWMainWindow.Instance.SoundsVolume = ((ScrollBar)Sender).Pos;
         }
 
         protected override void DoClose()
         {
-            if (GlobalVars.nwrWin.MainScreen == GameScreen.gsStartup) {
-                GlobalVars.nwrWin.ShowStartupWin();
+            if (NWMainWindow.Instance.MainScreen == GameScreen.gsStartup) {
+                NWMainWindow.Instance.ShowStartupWin();
             }
         }
 
@@ -168,13 +168,13 @@ namespace NWR.GUI
         {
             base.DoShowEvent();
 
-            fSngVolume.Pos = GlobalVars.nwrWin.SongsVolume;
-            fSndVolume.Pos = GlobalVars.nwrWin.SoundsVolume;
-            fCircularFOV.Checked = GlobalVars.nwrWin.CircularFOV;
-            fAutoPickup.Checked = GlobalVars.nwrWin.AutoPickup;
-            fExtremeMode.Checked = GlobalVars.nwrWin.ExtremeMode;
+            fSngVolume.Pos = NWMainWindow.Instance.SongsVolume;
+            fSndVolume.Pos = NWMainWindow.Instance.SoundsVolume;
+            fCircularFOV.Checked = NWMainWindow.Instance.CircularFOV;
+            fAutoPickup.Checked = NWMainWindow.Instance.AutoPickup;
+            fExtremeMode.Checked = NWMainWindow.Instance.ExtremeMode;
 
-            int itfStyle = GlobalVars.nwrWin.Style;
+            int itfStyle = NWMainWindow.Instance.Style;
             if (itfStyle != NWMainWindow.RGS_CLASSIC) {
                 if (itfStyle == NWMainWindow.RGS_MODERN) {
                     fModernStyle.Checked = true;
@@ -183,14 +183,14 @@ namespace NWR.GUI
                 fNewStyle.Checked = true;
             }
 
-            fHideCtlPanel.Checked = GlobalVars.nwrWin.HideCtlPanel;
-            fHideInfoPanel.Checked = GlobalVars.nwrWin.HideInfoPanel;
-            fHideLocMap.Checked = GlobalVars.nwrWin.HideLocMap;
-            fInvOnlyIcons.Checked = GlobalVars.nwrWin.InventoryOnlyIcons;
+            fHideCtlPanel.Checked = NWMainWindow.Instance.HideCtlPanel;
+            fHideInfoPanel.Checked = NWMainWindow.Instance.HideInfoPanel;
+            fHideLocMap.Checked = NWMainWindow.Instance.HideLocMap;
+            fInvOnlyIcons.Checked = NWMainWindow.Instance.InventoryOnlyIcons;
 
             UpdateKeyList();
 
-            int idx = fLangList.Items.IndexOf(GlobalVars.nwrWin.Language);
+            int idx = fLangList.Items.IndexOf(NWMainWindow.Instance.Language);
             if (idx >= 0) {
                 fLangList.SelIndex = idx;
                 fLangList.Items.GetItem(idx).Checked = true;
@@ -213,7 +213,7 @@ namespace NWR.GUI
             fPages.Height = Height - 30 - 40;
 
             TabSheet ts = fPages.AddPage(BaseLocale.GetStr(RS.rs_CommonOptions));
-            ts.OnLangChange = GlobalVars.nwrWin.LangChange;
+            ts.OnLangChange = NWMainWindow.Instance.LangChange;
             ts.LangResID = 9;
 
             fSngVolume = new ScrollBar(ts);
@@ -229,7 +229,7 @@ namespace NWR.GUI
             Label label = new Label(ts);
             label.Bounds = ExtRect.Create(25, 30 - 20, 25 + fSngVolume.Width, 30);
             label.LangResID = RS.rs_MusicVolume;
-            label.OnLangChange = GlobalVars.nwrWin.LangChange;
+            label.OnLangChange = NWMainWindow.Instance.LangChange;
 
             fSndVolume = new ScrollBar(ts);
             fSndVolume.Min = 0;
@@ -244,10 +244,10 @@ namespace NWR.GUI
             label = new Label(ts);
             label.Bounds = ExtRect.Create(25, 70 - 20, 25 + fSndVolume.Width, 70);
             label.LangResID = RS.rs_SoundsVolume;
-            label.OnLangChange = GlobalVars.nwrWin.LangChange;
+            label.OnLangChange = NWMainWindow.Instance.LangChange;
 
             fNewStyle = new CheckBox(ts);
-            fNewStyle.OnLangChange = GlobalVars.nwrWin.LangChange;
+            fNewStyle.OnLangChange = NWMainWindow.Instance.LangChange;
             fNewStyle.LangResID = 12;
             fNewStyle.Group = 1;
             fNewStyle.Left = 25;
@@ -256,7 +256,7 @@ namespace NWR.GUI
             fNewStyle.OnClick = OnNewStyleClick;
 
             fModernStyle = new CheckBox(ts);
-            fModernStyle.OnLangChange = GlobalVars.nwrWin.LangChange;
+            fModernStyle.OnLangChange = NWMainWindow.Instance.LangChange;
             fModernStyle.LangResID = 13;
             fModernStyle.Group = 1;
             fModernStyle.Left = 225;
@@ -265,7 +265,7 @@ namespace NWR.GUI
             fModernStyle.OnClick = OnModernStyleClick;
 
             fHideLocMap = new CheckBox(ts);
-            fHideLocMap.OnLangChange = GlobalVars.nwrWin.LangChange;
+            fHideLocMap.OnLangChange = NWMainWindow.Instance.LangChange;
             fHideLocMap.LangResID = 14;
             fHideLocMap.Left = 25;
             fHideLocMap.Top = 130;
@@ -273,7 +273,7 @@ namespace NWR.GUI
             fHideLocMap.OnClick = OnHideLocMapClick;
 
             fHideCtlPanel = new CheckBox(ts);
-            fHideCtlPanel.OnLangChange = GlobalVars.nwrWin.LangChange;
+            fHideCtlPanel.OnLangChange = NWMainWindow.Instance.LangChange;
             fHideCtlPanel.LangResID = 15;
             fHideCtlPanel.Left = 25;
             fHideCtlPanel.Top = 160;
@@ -281,7 +281,7 @@ namespace NWR.GUI
             fHideCtlPanel.OnClick = OnHideCtlPanelClick;
 
             fHideInfoPanel = new CheckBox(ts);
-            fHideInfoPanel.OnLangChange = GlobalVars.nwrWin.LangChange;
+            fHideInfoPanel.OnLangChange = NWMainWindow.Instance.LangChange;
             fHideInfoPanel.LangResID = 16;
             fHideInfoPanel.Left = 25;
             fHideInfoPanel.Top = 190;
@@ -289,7 +289,7 @@ namespace NWR.GUI
             fHideInfoPanel.OnClick = OnHideInfoPanelClick;
 
             fInvOnlyIcons = new CheckBox(ts);
-            fInvOnlyIcons.OnLangChange = GlobalVars.nwrWin.LangChange;
+            fInvOnlyIcons.OnLangChange = NWMainWindow.Instance.LangChange;
             fInvOnlyIcons.LangResID = 549;
             fInvOnlyIcons.Left = 25;
             fInvOnlyIcons.Top = 220;
@@ -297,7 +297,7 @@ namespace NWR.GUI
             fInvOnlyIcons.OnClick = OnInvOnlyIconsClick;
 
             ts = fPages.AddPage(BaseLocale.GetStr(RS.rs_KeyOptions));
-            ts.OnLangChange = GlobalVars.nwrWin.LangChange;
+            ts.OnLangChange = NWMainWindow.Instance.LangChange;
             ts.LangResID = 10;
 
             fKeyList = new ListBox(ts);
@@ -313,11 +313,11 @@ namespace NWR.GUI
             fKeyList.Hint = "hint";
 
             ts = fPages.AddPage(BaseLocale.GetStr(RS.rs_GameplayOptions));
-            ts.OnLangChange = GlobalVars.nwrWin.LangChange;
+            ts.OnLangChange = NWMainWindow.Instance.LangChange;
             ts.LangResID = 11;
 
             fCircularFOV = new CheckBox(ts);
-            fCircularFOV.OnLangChange = GlobalVars.nwrWin.LangChange;
+            fCircularFOV.OnLangChange = NWMainWindow.Instance.LangChange;
             fCircularFOV.LangResID = 17;
             fCircularFOV.Left = 25;
             fCircularFOV.Top = 25;
@@ -325,7 +325,7 @@ namespace NWR.GUI
             fCircularFOV.OnClick = OnCircularFOVClick;
 
             fAutoPickup = new CheckBox(ts);
-            fAutoPickup.OnLangChange = GlobalVars.nwrWin.LangChange;
+            fAutoPickup.OnLangChange = NWMainWindow.Instance.LangChange;
             fAutoPickup.LangResID = 536;
             fAutoPickup.Left = 25;
             fAutoPickup.Top = 65;
@@ -333,14 +333,14 @@ namespace NWR.GUI
             fAutoPickup.OnClick = OnAutoPickupClick;
 
             fExtremeMode = new CheckBox(ts);
-            fExtremeMode.OnLangChange = GlobalVars.nwrWin.LangChange;
+            fExtremeMode.OnLangChange = NWMainWindow.Instance.LangChange;
             fExtremeMode.LangResID = 82;
             fExtremeMode.Left = 25;
             fExtremeMode.Top = 105;
             fExtremeMode.Width = Width - 50;
             fExtremeMode.OnClick = OnExtremeModeClick;
             ts = fPages.AddPage(BaseLocale.GetStr(RS.rs_Language));
-            ts.OnLangChange = GlobalVars.nwrWin.LangChange;
+            ts.OnLangChange = NWMainWindow.Instance.LangChange;
             ts.LangResID = 815;
 
             fLangList = new ListBox(ts);
@@ -351,7 +351,7 @@ namespace NWR.GUI
             fLangList.Width = ts.Width - 20;
             fLangList.Height = ts.Height - 20;
 
-            Locale locale = GlobalVars.nwrWin.Locale;
+            Locale locale = NWMainWindow.Instance.Locale;
             int num = locale.LangsCount;
             for (int i = 0; i < num; i++) {
                 fLangList.Items.Add(locale.GetLang(i).Name, null);
@@ -367,7 +367,7 @@ namespace NWR.GUI
             tRButton.Top = Height - 30 - 20;
             tRButton.ImageFile = "itf/DlgBtn.tga";
             tRButton.OnClick = OnBtnClose;
-            tRButton.OnLangChange = GlobalVars.nwrWin.LangChange;
+            tRButton.OnLangChange = NWMainWindow.Instance.LangChange;
             tRButton.LangResID = 8;
         }
 
