@@ -27,7 +27,7 @@ The source is Boyd and Vawter’s *Ragnarok Strategy Guide*. Use printed pages t
 
 ## Test groups
 
-Continue with G10 unless a more urgent case fits the current route. G01–G24 correspond to the issue checklist. The last column points to related cases or tickets to inspect first. Those references may cover only the control. Add new groups as the chapter review uncovers them.
+Continue with G11 unless a more urgent case fits the current route. G01–G24 correspond to the issue checklist. The last column points to related cases or tickets to inspect first. Those references may cover only the control. Add new groups as the chapter review uncovers them.
 
 ### Progression and irreversible outcomes
 
@@ -47,8 +47,8 @@ Continue with G10 unless a more urgent case fits the current route. G01–G24 co
 | ID | Pages | Comparison | Status | Starting points |
 |---|---|---|---|---|
 | G09 | 4–5, 24–25, 63 | **Petrifying corpses.** Eat basilisk and cockatrice remains with and without petrification resistance. Compare eating with the existing gaze tests. Record death, stoning, consumption and rescue options. | Verified | [FOOD-03](strategy-guide-tests.md) compares both fatal meals with Hel dragon resistance and Second Life. FOE-01, FOE-02 and CURE-06 distinguish persistent gaze stoning and clay rescue. |
-| G10 | 25–26, 39–40, 63 | **Random teleportation.** Compare knilb and nymph meals with a Relocation ring. Remove the ring, reload and check which source remains. | Planned | FOOD-04 |
-| G11 | 10, 21–23 | **Ruxicon corrosion.** Compare equipped metal, leather and wooden gear with packed controls. Measure attack and armor changes after swapping and reloading. | Planned | FOE-05 |
+| G10 | 25–26, 39–40, 63 | **Random teleportation.** Compare knilb and nymph meals with a Relocation ring. Remove the ring, reload and check which source remains. | Verified | [FOOD-04 and FOOD-05](strategy-guide-tests.md) separate both meals and the ring across removal, Curing, resistance, Locus Mastery and reload. |
+| G11 | 10, 21–23 | **Ruxicon corrosion.** Compare equipped metal, leather and wooden gear with packed controls. Measure attack and armor changes after swapping and reloading. | Planned | FOE-11. FOE-05 controls for armor skill. |
 | G12 | 22, 41, 45 | **Black gem and soul ring.** Compare lethal and nonlethal throws, with and without the ring. Check max HP, soul contents and projectile recovery. | Planned | GOD-01 |
 | G13 | 41, 49 | **Famine and Draining.** Measure hunger and maximum HP at equal turns before wear, during wear, after removal and after reload. Compare a neutral ring. | Planned | CURE-05 |
 | G14 | 42–43, 50–52 | **Merchant goods in bags.** Pack unpaid goods, unpack, leave the shop and pay. Compare ordinary purchases. Track debt, gold and duplicate charges across a save. | Planned | SHOP-02, SHOP-04 |
@@ -74,8 +74,8 @@ The initial inventory covers named lists. Review prose, numerical tables, footno
 
 | Pages | Remaining work | Starting points | Status |
 |---|---|---|---|
-| 2–17 | Reconcile creature categories and stat tables with actual attacks, immunity, allegiance and special triggers. Check exceptions in table notes. | G08, G11, G17, G18, FOE-01 to FOE-10 | Unreviewed |
-| 18–26 | Check melee and throwing calculations at boundaries, equipment slots, food, corpse effects and survival. | G09–G13, FOOD-01 to FOOD-04 | Unreviewed |
+| 2–17 | Reconcile creature categories and stat tables with actual attacks, immunity, allegiance and special triggers. Check exceptions in table notes. | G08, G11, G17, G18, FOE-01 to FOE-11 | Unreviewed |
+| 18–26 | Check melee and throwing calculations at boundaries, equipment slots, food, corpse effects and survival. | G09–G13, FOOD-01 to FOOD-05 | Unreviewed |
 | 27–41 | Track blessing, curses, confusion, use costs, targeting, self-hits, cancellation and combinations across magic items. Include the cancellation targets on p. 35 and wish exceptions on p. 37. | G07, G17–G21, WISH-01 to WISH-04 | Unreviewed |
 | 42–45 | Check tools, ownership, crafted figures, containers, quest exceptions and breakage. | GOD-18, G03, G06, G12, G14–G16 | Unreviewed |
 | 46–52 | Compare profession progression, innate vs learned powers, ability sources, training, XP and shop tactics. | G14, G19, G22, CLASS-02, CLASS-03, BUILD-04, SHOP-06 and SHOP-07 | Unreviewed |
@@ -274,8 +274,8 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 18 | Ethereality | `Amulet_Ethereality` | Planned | LOST-02, GOD-19, GOD-20 |
 | 18 | Might | `Amulet_Might` | Unreviewed | LOST-01 |
 | 18 | Eternal life | `Amulet_Eternal_Life` | Unreviewed | — |
-| 18 | Quickening | `Amulet_Quickening` | Planned | ITEM-04 covers speed. GOD-03 tracks the approved conversion in [#94](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/94) |
-| 18 | Eye of Sertrud | `Amulet_SertrudEye` | Unreviewed | GOD-02, LAND-13, [#110](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/110) |
+| 18 | Quickening | `Amulet_Quickening` | Verified | ITEM-04, ITEM-07 to ITEM-10 and GOD-03 cover speed, wear, conversion, ownership, curses and the pit. |
+| 18 | Eye of Sertrud | `Amulet_SertrudEye` | Verified | GOD-02 and GOD-03 compare existing and converted Eyes in the pits. See LAND-13 and [#110](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/110) |
 
 </details>
 
@@ -356,7 +356,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 |---:|---|---|---|---|
 | 24 | Food ration | `FoodRation` | Unreviewed | — |
 | 24 | Urn | `Urn` | Unreviewed | — |
-| 24 | Clay lump | `ClayLump` | Unreviewed | CURE-06 and FOOD-03 cover rescue using an engine action. Check input while stoned in CURE-09. |
+| 24 | Clay lump | `ClayLump` | Unreviewed | CURE-06 and CURE-09 confirm the cure through engine and SDL. Clay gives 15 satiety before the turn cost. The guide lists zero. |
 | 24 | Strange herb | `StrangeHerb` | Unreviewed | [Vid River meal](gameplay-test-matrix.md#sveins-uninterrupted-victory) |
 | 24 | Magic cookie | `MagicCookie` | Unreviewed | — |
 | 24 | Speckled growth | `SpeckledGrowth` | Unreviewed | — |
@@ -424,7 +424,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 25 | Jagrèdin | `Jagredin` | Unreviewed | — |
 | 25 | Kalvin | `Kalvin` | Unreviewed | — |
 | 25 | Knell bird | `KnellBird` | Unreviewed | — |
-| 25 | Knilb | `Knilb` | Planned | G10 |
+| 25 | Knilb | `Knilb` | Verified | FOOD-04. Random jumps persist after ring removal, Curing and reload. |
 | 25 | Kobold | `Kobold` | Unreviewed | — |
 | 25 | Lacunar | `Lacunar` | Unreviewed | — |
 | 25 | Lorkesth | `Lorkesth` | Unreviewed | — |
@@ -435,7 +435,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 25 | Morph | `Morph` | Unreviewed | — |
 | 26 | Mudman | `Mudman` | Unreviewed | — |
 | 26 | Nidslacr | `Nidslacr` | Unreviewed | — |
-| 26 | Nymph | `Nymph` | Planned | G10 |
+| 26 | Nymph | `Nymph` | Verified | FOOD-04. Random jumps persist after ring removal, Curing and reload. |
 | 26 | Ogre | `Ogre` | Unreviewed | — |
 | 26 | Orc | `Orc` | Unreviewed | — |
 | 26 | Pale moss | `PaleMoss` | Unreviewed | — |
@@ -594,8 +594,8 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 |---:|---|---|---|---|
 | 39 | Protection | `Ring_Protection` | Unreviewed | — |
 | 39 | Agility | `Ring_Agility` | Unreviewed | — |
-| 39 | Relocation | `Ring_Relocation` | Planned | G10 |
-| 40 | Locus mastery | `Ring_LocusMastery` | Unreviewed | — |
+| 39 | Relocation | `Ring_Relocation` | Unreviewed | G10 verifies random jumps, removal and persistence. FOOD-07 tracks escape and Delusion. |
+| 40 | Locus mastery | `Ring_LocusMastery` | Unreviewed | FOOD-04 and FOOD-05 cover clear, occupied and blocked cave tiles. FOOD-06 tracks the exceptions. |
 | 40 | Ashes | `Ring_Ashes` | Unreviewed | LAND-05, LAND-06 |
 | 40 | Immunity | `Ring_Immunity` | Unreviewed | — |
 | 40 | Insulation | `Ring_Insulation` | Unreviewed | LAND-04 |
@@ -697,7 +697,7 @@ These entries have no candidate in the initial heading lists. Search prose, alte
 | 41, 57 | `Balder` | GOD-01 and GOD-16 check his presence in Asgard after an offer to Hela. His role in the final battle needs a separate check. |
 | 57, 59 | `Agnar`, `Haddingr`, `Ketill`, `Norseman`, `Odin` | The guide describes three captive adventurers. GOD-04, GOD-05, GOD-14 and GOD-15 connect their C# identities to sacrifices, recruitment and the spear hand-in. Recruitment after release is distinct from long-term escort survival. |
 | 39, 43, 51, 63–64 | `Wand_Tunneling`, `PickAxe` | Vertical wand use and reciprocal exits are covered by TRAP-12 to TRAP-17. TRAP-22 to TRAP-32 cover pick timing, interruptions and persistence. SHOP-07 separates tool effects on closed shop doors from a moving trader. Check the water trap and planar digging separately. |
-| 24–26, 63 | `DeadBody` | The food entries use the creature’s name. FOOD-01 to FOOD-03 check the stored species, meal effects and persistence. CURE-09 separates the player’s access to remedies from an engine action. |
+| 24–26, 63 | `DeadBody` | The food entries use the creature’s name. FOOD-01 to FOOD-04 check the stored species, meal effects and persistence. CURE-09 verifies SDL access to clay and a self-directed Polymorph wand while stoned. |
 | 27, 37, 50 | `Scroll_BodiesSwitch` | FORM-12 to FORM-17 cover targeting, Confusion, identity and inventories. FORM-18 tracks the wish restriction and rewriting exception separately. |
 | 57 | `Amulet_Infravision` | The guide places this amulet beside the rope at the Temple entrance. SPELL-06 picks it up and compares Guardian visibility with the spell. Both leave the observed range unchanged. See #91. |
 | 43, 57–59 | `Freyr`, `Heimdall`, `Thor`, `Tyr` | GOD-10 and GOD-18 compare Mimming, Gjall, Mjollnir and the arm in loose inventory and a red bag. GOD-21 to GOD-23 record survivors after the horn. Check individual combat skills and travel separately. |
@@ -718,11 +718,14 @@ These comparisons cover particular uses of each [effect](fixtures/catalogs/effec
 | ID | Effect | Observed comparison |
 |---|---|---|
 | 3 | `eid_Invulnerable` | FOE-09 and FOE-10 cover direct and adjacent Crush, expiry and Second Life. LAND-08 compares one tick with two. |
+| 36 | `eid_Relocation` | FOOD-04 compares a ring with two meals. Resistance stops the jumps while the effect remains. |
+| 49 | `eid_Speedup` | ITEM-04 and ITEM-08 separate the saved equipment roll from potion duration, including conversion into an Eye. |
+| 65 | `eid_LocusMastery` | FOOD-04 and FOOD-05 exercise destination choice and a blocked landing. |
 | 80 | `eid_TimeStop` | GOD-22 and GOD-23 check consumption, crossing, persistence and expiry. Vigrid keeps fighting from Valhalla and the village. See G05. |
 | 82 | `eid_TrapGeneration` | LAND-13 covers the last Grynr pit, a second replacement, two ways to reveal the pit and the final Eye cost. |
 | 92 | `eid_Transformation` | FORM-03 and FORM-11 compare a dose from the pack with one on the restricted hero’s tile. Each consumes a turn and leaves a vial. |
 | 105 | `eid_Restoration` | FORM-10 spends one charge after multiple changes. Manual pickup is required even after reload. |
-| 106 | `eid_Stoning` | FOE-01, FOE-02 and FOOD-03 compare the cockatrice gaze with and without resistance. CURE-06 checks clay. A fatal meal skips this effect. |
+| 106 | `eid_Stoning` | FOE-01, FOE-02 and FOOD-03 compare the cockatrice gaze with and without resistance. CURE-06 and CURE-09 check clay, a wand and movement. A fatal meal skips this effect. |
 | 116 | `eid_Tunneling` | TRAP-12 to TRAP-17 cover vertical directions, boundaries, charge and reload. SHOP-07 checks a planar breach. |
 | 123 | `eid_Reflect` | SPELL-04, SPELL-05 and SPELL-07 compare the cast with innate ray reflection and an ordinary melee attack. See #91. |
 | 124 | `eid_Entomb` | SPELL-08 checks terrain and occupancy before the next world tick. See #91. |
@@ -730,7 +733,7 @@ These comparisons cover particular uses of each [effect](fixtures/catalogs/effec
 | 126 | `eid_Infravision` | SPELL-06 checks three Guardians against the spell and amulet with the same field of view. See #91. |
 | 149 | `eid_Hillgiant_Crush` | SKILL-05 checks the hero’s borrowed attack. FOE-09 and FOE-10 check the [protection rule](gameplay-rules.md) for an enemy attack. |
 | 187 | `eid_PickAxeUse` | TRAP-08, TRAP-10 and SHOP-07 use the pick on the same level. TRAP-22 to TRAP-32 cover vertical work and saved progress. |
-| 198 | `eid_FoodEat` | FOOD-03 checks both fatal meals and the costs and protection after Hel dragon meat. Compare clay and a green lump in CURE-06. |
+| 198 | `eid_FoodEat` | FOOD-03 checks fatal meals and Hel dragon protection. FOOD-04 checks knilb and nymph meat. Compare clay and a green lump in CURE-06. |
 | 201 | `eid_GjallUse` | GOD-09 and GOD-21 distinguish using the horn personally from completing the quest. Both trigger the battle. |
 
 ### Remaining effect review

@@ -627,6 +627,18 @@ The forest herb came into view on 797 and the Temple hole on 1,955. Carrying Gun
 
 **Integration.** At `a1620c8`, 340 engine tests, 19 scenarios, ten SDL routes and 163 linked guide methods passed. The 129 Java v0.11 checks include 20 known differences. Seed 15 passed 1,000 sequences and seed 10038 passed 100.
 
+### Wave 39 • recognizing the return route and finding Freyr
+
+**Svein won on turn 3,514.** On the same seed 69 Viking start, Odin received Gungnir on 2,771. Svein took Mimming on 3,397. While confused he read Traveling until the displayed land name matched an Asgard destination. The seventh read landed in Gods Fortress on 3,405. He recognized the remembered stairs at (40,11) and descended. Waiting at the foot of the stairs had failed to reveal Freyr. This time, after Time Stop ended, Svein searched Valhalla using visible terrain. He saw Freyr at (49,8) from (45,9) on 3,477 and the hand-in was complete. Recall and Gjall followed. All five defenders survived, all attackers died and Svein kept 78 HP, 2,084 satiety and 3,720 coins.
+
+**The shop search was a separate run.** Two sightings of Hedin let Svein choose a visible north wall at (25,7). Phasing into it exposed the interior. He paid 60 for Mead on 3,055, collected Gjall on 3,347 and Mimming on 3,456, then froze in Niflheim on the eighth confused read. Another attempt with an extra Time Stop died in open space on the third read. Searching the Merchant’s offers for up to 620 actions failed to secure Insulation.
+
+**Assistance.** The winning script still used the previous Alchemist approach, the selected start, earlier field and stock knowledge, direct trading, scripted targeting and pathfinding. No wishes, supplied goods, forced transfers or checkpoint restarts. It has yet to combine the observed wall choice with a successful return.
+
+**Mechanics.** [GOD-03, ITEM-07 to ITEM-10, FOOD-04, FOOD-05 and CURE-09](strategy-guide-tests.md) cover Quickening, relocation, blocked destinations and clay after stoning. [SDL](test-harness.txt) showed both warnings and the worn Eye on turn 300. The [Java comparison](fixtures/ab/README.txt) kept both amulets intact through turn 301.
+
+**Integration.** A fresh replay at `45d54fd` matched all 120 save components from `26ce125`. After reload, both deliveries remained complete and waiting to 3,515 produced no second outcome. The combined run passed 348 engine tests, 19 scenarios, ten SDL routes and 171 linked methods. The 130 differential checks include 21 known differences. Fuzz seeds 15 and 10039 passed 1,000 and 100 sequences respectively.
+
 ### Immediate Traveling on six more starts
 
 A separate private probe used one fresh SDL start per class from the preceding integration run. All six met Oldman. Five earned DemonBane. The Sage died to a bandit before the reward and the Alchemist died to a ranger afterward. The Woodsman found no affordable Traveling within 600 village actions.
@@ -883,7 +895,7 @@ A private probe supplied a potion and Restoration wand to one generated start pe
 
 Before wave 13 a save during forced lycanthropy left Thokk permanently transformed. [RGT 1.23](test-harness.txt) preserves her original form and the cause of the transformation. After loading, expiry in a different field restored Thokk without displacing the rat on her old tile. In a private probe, staged infection, proximity, protection and direct attacks allowed capture in the ring and delivery to Hela. Balder returned and survived reload. Natural infection and off-field passengers remain unverified. Older saves cannot recover a lost form.
 
-The Quickening amulet stayed equipped through 10,000 player turns with satiety maintained. The [approved conversion after 300 worn turns](gameplay-rules.md) awaits implementation. Loading 1.21 rerolls speed. Player formats from 1.22 onward record the roll when the amulet is worn. Repeated reloads preserve the bonus independently of a speed potion. See [#94](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/94) and [#95](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/95).
+Before [#94](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/94), Quickening never converted in 10,000 player turns with hunger offset. The remake now [converts at 300 worn turns](gameplay-rules.md). Loading RGP 1.21 still rerolls speed. Player formats from 1.22 onward preserve a worn amulet’s roll independently of a speed potion ([#95](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/95)). Wear data requires [Release 2](test-harness.txt) only in files containing partly worn amulets.
 
 ## Item and spell coverage plan
 
@@ -917,8 +929,8 @@ The four unfinished handlers and passive mana recovery are tracked in [#91](http
 
 ## Next milestones
 
-1. Repeat the two deliveries with less foreknowledge. Find the Alchemist and choose a wall from observed terrain. Recognize a safe Traveling landing by sight and adapt to a different scroll count. Broaden the herb search beyond the supplied river field.
+1. Combine the observed Alchemist wall with the return by sight. Try earning cold protection and flight before confused Traveling. Vary the generated start. Broaden the herb search beyond the supplied river field.
 2. Compare longbow and crossbow tactics against archers. On the two failed arrow searches record stack sizes, prices, seller location and eligibility before varying the minimum purchase of 12. Check the Ellegiant's boulder and Slinn's luck penalty on monster ray paths.
-3. Check [Quickening](gameplay-rules.md) over 300 turns of wear. Compare knilb and nymph meals with a Relocation ring for [G10](guide-coverage.md). For the Armory route, earn the access gear and reach the Great Caves scroll on foot.
+3. Compare Ruxicon attacks against worn and packed equipment for [G11](guide-coverage.md). For the Armory route, earn the access gear and reach the Great Caves scroll on foot.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.

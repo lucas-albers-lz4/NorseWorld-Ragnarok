@@ -135,6 +135,12 @@ The upward job took 18 at staged Strength 30. Both kept the hero on
 the original tile with unchanged inventory. Nearby actors were neutral
 for timing. The display shows turns left in place of the clock.
 
+For Quickening, stage a village Viking wearing a normal amulet with
+224, 284 or 299 turns of wear. Load each slot, wait once with period,
+save and reload with F3. The two messages at 225 and 285 left speed
+at 16. At 300 the Eye message appeared, speed returned to 10 and
+the save held one equipped Eye. Waiting to 301 kept the same result.
+
 Replay a recorded session from the same starting save, replacing DIR with
 the printed directory. Commands reproduce inputs. Timing and random choices
 can still change results. Prefer a checkpoint close to a failure.
@@ -486,6 +492,20 @@ Neither recorded item prefixes. The startup shuffle applies to these
 older slots until they are saved again. Original names and any missing
 equipment roll cannot be recovered. Previewing a slot leaves the active
 adventure's item names alone.
+
+Quickening wear (#94) is a separate extension of both player and
+terrain files. The writer sets Release to 2 only for a file containing
+at least one amulet with partial wear. Its revision keeps the meaning
+described here. Release 1 files load with zero wear. Older builds cannot
+read the additional data. Preserve the original save before upgrading.
+
+In RGP the wear table follows the prefixes and optional speed roll,
+before any potion form. In RGT it follows any event and delivery bytes,
+before any digging jobs. A 32-bit count precedes a 16-bit worn-turn
+value for each Quickening amulet in serialization order, including
+nested items. Each value is 0–299. The count must match and at least
+one value must be positive. Completed Eyes need no counter. Insanity
+snapshots preserve wear separately while the hero lacks control.
 
 The RGT tile state byte reserves 0x08 for a generated trap covering
 the last open Grynr pit. The loader separates this bit from runtime

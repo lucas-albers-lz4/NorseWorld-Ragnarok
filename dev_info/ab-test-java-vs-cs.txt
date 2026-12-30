@@ -213,6 +213,8 @@ Current checks include
  26. Sound Gjall with three ticks of Time Stop. Compare the local Orc
      with Loki on Vigrid. Stage travel to Vigrid, wait through expiry
      and then wait in Valhalla. Check alive status and actor turns.
+ 27. Wear one of two Quickening amulets. Compare identity, ownership,
+     effect source and speed on player turns 299–301 and after removal.
 
 Setup
 -----
@@ -304,6 +306,7 @@ Automated results (2026-12-29)
 | cartography (3 cases) | PASS | Normal and blessed scrolls reveal the local stairs. Only blessing discovers the hidden trap. A curse preserves known trap discovery while removing terrain memory. |
 | temple:odin-hand-in | PASS | The same earned spear stays in a red bag through Odin’s action. Unpack and repeat twice. Odin ends with one. Java stages the bag list operations. |
 | temple:release-first-then-kill, release-last-then-kill | PASS | One release and two sacrifices, either order. One armed Vidur until death, then one spear on the floor. |
+| quickening:pair | KNOWN_DIFF | Only C# converts the worn amulet to an equipped Eye on turn 300 and ends its speed bonus. Both keep the spare unchanged (#94). |
 | speed:drink-and-quickening    | PASS   | One vial. The two boosts add. The amulet retains its roll through potion expiry and removal restores base speed. |
 | throw:range:FlintKnife        | PASS   | One of two knives lands at tile 24. Only the rat at 24 takes damage. |
 | throw:range:CrudeSpear        | PASS   | One of two spears lands at tile 22. Only the rat at 22 takes damage. |

@@ -353,6 +353,14 @@ the original Invulnerability duration and raw HP of 1. Check each
 engine against its own expected state at every step. FOE-09 and
 FOE-10 separately exercise C# reload, expiry and a real enemy turn.
 
+For quickening:pair (#94), give a bare Viking with a human body and
+1,000 satiety two normal amulets. Equip one before 301 direct player
+turns. Both engines keep the rolled boost through turn 299. Java keeps
+it through 301. C# converts the equipped item at 300. Check its sign,
+both owners, wear flags, spare identity, source effect and speed relative
+to that engine's initial roll. Removal returns both heroes to base speed.
+The C# QuickeningTests also check the equip command, waits and reload.
+
 The Speed potion trace uses a bare Viking on a Midgard floor. Drink
 the potion, wear Quickening and tick the effects directly. Check the
 30–50 tick duration and the separate worn effect. Compare the sum of
@@ -486,11 +494,11 @@ SHOP-04, SHOP-06 and SHOP-07 cover purchases, pursuit and breaches.
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 129 checks. The 20 known differences
+fresh private report with all 130 checks. The 21 known differences
 cover two language files, two worn ring cases, invalid Wishing quantity
 input, Hastening decay on two targets, two starter wand kits, Confusion
 expiry, automatic movement into space, last-pit recovery, both
 protected Crush comparisons, four Switch Bodies traces, the Valhalla
-wait during Ragnarök and the unpaid trader step.
+wait during Ragnarök, the unpaid trader step and Quickening conversion.
 
 See also: ../../ab-test-java-vs-cs.txt

@@ -4,15 +4,15 @@ This page records deliberate choices that affect how people play. **Approved** r
 
 ## Approved
 
-### Amulet of Quickening [#94](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/94)
-
-Each amulet grants its full speed bonus for 300 turns of wear. Taking it off pauses the count. Putting it back on resumes it, even after saving and loading. Its glow begins to fade after 225 turns, and a faint eye appears after 285. At 300 turns the amulet becomes an Eye of Sertrud and stays around the wearer’s neck. Only its own speed bonus ends. The Eye works in the sacred pits of Grynr.
-
 ### Changing professions [#101](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/101)
 
 Master your starting profession before switching. You can then return to any mastered profession or resume one unfinished apprenticeship without losing progress. Finish that apprenticeship before starting another, even if you switch back to a mastered profession. Earned abilities remain usable in every profession. The requirements for training and mastery are still undecided.
 
 ## Published
+
+### Amulet of Quickening [#94](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/94)
+
+Each amulet grants its full speed bonus for 300 turns of wear. Taking it off pauses the count. Putting it back on resumes it, even after saving and loading. Its glow begins to fade after 225 turns, and a faint eye appears after 285. At 300 turns the amulet becomes an Eye of Sertrud and stays around the wearer’s neck. Only its own speed bonus ends. The Eye works in the sacred pits of Grynr.
 
 ### Vertical digging [#117](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/117)
 

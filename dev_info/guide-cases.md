@@ -64,6 +64,8 @@ Recipe inputs come from `Craft.dbRecipes`. The guide motivates the outcome. Supp
 | FOOD-03 | 4-5,24-25,46,63 | food combat remedies | Eat basilisk and cockatrice remains after Hel dragon meat, Second Life or neither. Check consumption, resistance, the gaze, clay and reload. | GuideInteractionTests.PetrifyingMeals_CompareResistanceSecondLifeAndGazeAfterReload |
 | FOOD-04 | 25-26,39-40,63 | food equipment travel remedies | Eat knilb or nymph meat, wear and remove Relocation, then reload. Compare ring alone, Curing, teleport resistance and a chosen Locus Mastery destination. | GuideInteractionTests.Relocation_RemovingRingAfterReloadLeavesOnlyTheMeal |
 | FOOD-05 | 39-40,63 | equipment travel | With Relocation and Locus Mastery choose an occupied tile, rock or the only other floor in a sealed room. Check both actors after reload. | GuideInteractionTests.LocusMastery_RetriesBlockedLandingsWithoutDisplacingActors |
+| FOOD-06 | 39-40,63 | equipment travel | Compare Locus Mastery after a meal in a cave, in a trance and in each excluded region. Check destination, cost and control with the ring on and off. | Compare |
+| FOOD-07 | 39-40,63 | equipment travel traps | Compare Relocation with a lookalike Delusion ring while trapped in rock or a phase hole. Track actual escape, waiting cost, removal and reload. | Compare |
 | CURE-01 | 32,62-63 | remedies | Normal curing removes fever and withering while leaving contamination and lycanthropy. | RemedyTests.NormalCuring_RemovesFeverAndWithering_ButLeavesContaminationAndLycanthropy |
 | CURE-02 | 32,62-63 | remedies polymorph | Blessed curing removes lycanthropy, contamination and vertigo but leaves stoning. | RemedyTests.BlessedCuring_RemovesContaminationLycanthropyAndVertigo_ButLeavesStoning |
 | CURE-03 | 32,62 | remedies | Compare the last fever tick with and without curing. | RemedyTests.Fever_LastTickIsFatalUnlessCured |
@@ -112,6 +114,7 @@ The Weird Fume is adjacent and the engine seed selects the growth outcome. This 
 | FOE-08 | 6-12,13-17 | combat powers | Have the Wyvern AI target an adjacent rat and a rat at the same coordinates in another field. Only the local attack should hit. | RayTests.WyvernBrain_BreathHitsAdjacentCreatureAndRejectsForeignCoordinates |
 | FOE-09 | 7,34,46 | combat remedies powers | Reload at 1 HP with both potions active. Direct Crush leaves Second Life intact until Invulnerability expires. The next two hits spend it and kill the Viking. | GuideInteractionTests.HillGiantCrush_PreservesSecondLifeUntilInvulnerabilityExpiresAfterReload |
 | FOE-10 | 7,34,46 | combat remedies powers | Wait beside a Hill Giant after reload. Crush spends Second Life only without Invulnerability. Protection ticks down normally. From two tiles away the giant advances. | GuideInteractionTests.HillGiantAI_CrushesAdjacentVikingAndApproachesFromTwoTiles |
+| FOE-11 | 10,21-23 | combat equipment | Compare actual adjacent Ruxicon hits with attacks from range. Swap worn metal, leather and wood for packed copies. Check condition, bonuses, damage and armor after reload. | Next |
 
 ## Magic items, artifacts, wands and wishes
 

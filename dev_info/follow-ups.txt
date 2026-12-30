@@ -10,14 +10,12 @@ Persistence and quest checks
 ----------------------------
 See strategy-guide-tests.md for acquisition tests and the route backlog.
 
-Quickening conversion (#94)
----------------------------
-https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/94
-The amulet stayed equipped for 10,000 turns with satiety maintained.
-Its current speed effect has no countdown. Implement the approved
-conversion after 300 accumulated turns of wear. Check both warnings,
-separate amulets, interrupted wear, a saved roll alongside other speed
-sources and actual use of the resulting Eye in Grynr. See GOD-03.
+Quickening and old saves (#94, #95)
+-----------------------------------
+GOD-03 and ITEM-07 to ITEM-10 cover conversion after 300 equipped turns,
+independent counters, ownership and actual pit use. Older saves start
+at zero wear. See test-harness.txt before loading a newer slot in an
+older build.
 
 The speed reroll was a separate save defect (#95, fixed in 44e2744).
 RGP 1.21 omitted the worn bonus. On seed 94, speed rose from 10 to 16,
