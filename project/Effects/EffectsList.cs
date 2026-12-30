@@ -80,8 +80,18 @@ namespace NWR.Effects
         {
             try {
                 int clearVersion = fClearVersion;
-                for (int i = Count - 1; i >= 0; i--) {
-                    Effect eff = this[i];
+                // A hit can consume Second Life or drop multiple worn items.
+                // Visit each original effect once in reverse order, skipping removals.
+                int count = Count;
+                Effect[] pending = null;
+                if (count > 1) {
+                    pending = new Effect[count];
+                    for (int i = 0; i < count; i++) pending[i] = this[i];
+                }
+
+                for (int i = count - 1; i >= 0; i--) {
+                    Effect eff = pending == null ? this[i] : pending[i];
+                    if ((i >= Count || this[i] != eff) && IndexOf(eff) < 0) continue;
 
                     eff.Execute();
 
@@ -106,11 +116,8 @@ namespace NWR.Effects
                             eff.Magnitude = (int)Math.Round((float)eff.Magnitude * ((float)eff.Duration / (float)oldDuration));
 
                             if (eff.Source == null && eff.Duration == 0) {
-                                // FinAction (e.g. Prowling) must not mutate this list mid-loop;
-                                // ProwlingEnd is deferred until after Execute returns.
-                                if (i < Count && this[i] == eff) {
-                                    Delete(i);
-                                }
+                                // The callback may have shifted this effect to another slot.
+                                Remove(eff);
                             }
                         }
                     }

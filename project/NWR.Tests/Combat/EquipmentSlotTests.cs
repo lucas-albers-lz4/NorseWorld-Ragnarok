@@ -45,6 +45,85 @@ namespace NWR.Tests.Combat
             return game;
         }
 
+        // At 1 HP every drain is lethal before natural recovery. Reloading
+        // reattaches worn effects after the saved Second Life, even if drunk last.
+        [Test]
+        public void Draining_OneHitPerRingWhenSecondLifeIsConsumed()
+        {
+            CheckDraining(drinkFirst: false, reload: false, rings: 1);
+            CheckDraining(drinkFirst: false, reload: true, rings: 1);
+            CheckDraining(drinkFirst: true, reload: false, rings: 1);
+            CheckDraining(drinkFirst: true, reload: true, rings: 1);
+            CheckDraining(drinkFirst: true, reload: true, rings: 2);
+        }
+
+        private static void CheckDraining(bool drinkFirst, bool reload, int rings)
+        {
+            using (new SeededEngine(69))
+            using (var game = Start()) {
+                var hero = game.Player;
+                hero.Strength = 20;
+                hero.Satiety = 1000;
+                hero.AddEffect(EffectID.eid_Invisibility, ItemState.is_Normal, EffectAction.ea_Persistent, 3, "");
+                var potion = Supply(hero, "Potion_SecondLife");
+                if (drinkFirst) hero.UseItem(potion, null);
+                for (int i = 0; i < rings; i++) hero.WearItem(Supply(hero, "Ring_Draining"));
+                if (!drinkFirst) hero.UseItem(potion, null);
+                hero.HPCur = 1;
+                if (reload) {
+                    game.SaveGame(Slot);
+                    game.LoadGame(Slot);
+                    hero = game.Player;
+                }
+
+                Assert.AreEqual(1, hero.HPCur);
+                Assert.IsNotNull(hero.Effects.FindEffectByID(EffectID.eid_Immortal));
+                int worn = 0;
+                for (int i = 0; i < hero.Items.Count; i++) {
+                    var item = hero.Items[i];
+                    if (item.Entry.Sign == "Ring_Draining" && item.InUse) worn++;
+                }
+                Assert.AreEqual(rings, worn);
+                var messages = ((TestHost)GlobalVars.nwrHost).Messages;
+                messages.Clear();
+                hero.DoTurn();
+                CollectionAssert.Contains(messages, BaseLocale.GetStr(RS.rs_SecondLife));
+                Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Immortal));
+                Assert.AreEqual(rings == 1 ? CreatureState.Alive : CreatureState.Dead, hero.State,
+                    "drink first={0}, reload={1}, rings={2}", drinkFirst, reload, rings);
+                Assert.AreEqual(rings == 2, messages.Contains(BaseLocale.GetStr(RS.rs_DrainedByRing)));
+                Assert.AreEqual(2, hero.Effects.FindEffectByID(EffectID.eid_Invisibility).Duration);
+                if (rings == 1) {
+                    Assert.AreEqual(4, hero.HPCur, "Strength 20 heals three after the protected hit");
+                    Assert.AreEqual(30, hero.HPMax_Renamed);
+                }
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
+        public void FatalDrain_DroppingBothRingsDoesNotRepeatOrRunRemovedEffects()
+        {
+            using (new SeededEngine(69))
+            using (var game = Start()) {
+                var hero = game.Player;
+                hero.Satiety = 1000;
+                hero.WearItem(Supply(hero, "Ring_Famine"));
+                hero.WearItem(Supply(hero, "Ring_Draining"));
+                hero.AddEffect(EffectID.eid_Confusion, ItemState.is_Normal, EffectAction.ea_Persistent, 4, "");
+                hero.HPCur = 1;
+
+                // Confusion ticks first. Death drops both rings before Famine can act.
+                hero.Effects.Execute();
+                Assert.AreEqual(CreatureState.Dead, hero.State);
+                Assert.AreEqual(3, hero.Effects.FindEffectByID(EffectID.eid_Confusion).Duration);
+                Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Famine));
+                Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Draining));
+                Assert.AreEqual(1000, hero.Satiety);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
         // FOE-11. Compare the described wooden club with an explicit wood tag.
         // No stock weapon has mk_Wood. Only the private test catalog is changed.
         [Test]
