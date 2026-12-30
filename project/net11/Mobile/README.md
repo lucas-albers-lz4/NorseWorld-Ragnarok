@@ -104,8 +104,10 @@ Run the setup once, then use the last command for subsequent launches.
 image='system-images;android-36;google_apis;x86_64'
 sdkmanager --sdk_root="$ANDROID_HOME" emulator "$image"
 "$ANDROID_HOME/emulator/emulator" -accel-check
+# Point Homebrew's avdmanager at the SDK containing the downloaded image.
+export AVDMANAGER_OPTS="-Dcom.android.sdkmanager.toolsdir=$ANDROID_HOME/cmdline-tools/latest"
 avdmanager create avd --name Midgard36 --device pixel_7 --package "$image"
-"$ANDROID_HOME/emulator/emulator" -avd Midgard36 -gpu auto
+"$ANDROID_HOME/emulator/emulator" -avd Midgard36 -gpu host
 ```
 
 After the phone boots, use `adb -e install -r /path/to/Midgard-x64.apk`
@@ -118,11 +120,13 @@ Android settings, then reopen it and check turn 2 and position (32, 11).
 On Linux the shared smoke test and Chrome touch simulation passed 30
 actions. Chrome resumed offline at turns 2 and 30 in a 390×844 portrait
 and 844×390 landscape test. Both Android APKs built and passed signature
-and ABI inspection. Android execution and real-device measurements are
-pending. No platform has been selected.
+and ABI inspection. The x86-64 APK passed the same route on an Android 16
+Pixel 7 emulator with KVM and host graphics. After force stops at turns 2
+and 30 it reopened in landscape and portrait respectively, with 30 HP at
+(32, 11). At turn 30 the message reset to the village entry text on reload.
+The test does not establish full state equivalence. The ARM64 build still
+needs a physical phone test. No platform has been selected.
 
-Next, repeat this route using the native app, including a force stop and
-reopen. Use a KVM-enabled x86-64 emulator for repeatable rotation and
-lifecycle checks. Use the same physical Android phone for both clients
+Next, use the same physical Android phone for both clients
 before comparing startup, storage, touch accuracy and recovery. Add real
 prompt handling and test cancellation before extending the route.
