@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType></PropertyGroup>
   <ItemGroup><ProjectReference Include="../Shared/Shared.csproj" /></ItemGroup>
+  <ItemGroup><Compile Include="$(Repo)/project/NWR.Tests/Integration/TestWorld.cs" /></ItemGroup>
 </Project>

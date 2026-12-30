@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Dialog>
+  <Conversation Name="Greetings">
+    <Topic>
+      <Phrase>Greetings, Jarl!</Phrase>
+      <Answer>Greetings. I am #self#, elder of this village.</Answer>
+    </Topic>
+  </Conversation>
+  <Conversation Name="The village">
+    <Topic>
+      <Phrase>How fares the village?</Phrase>
+      <Answer>These are dark days. Monsters and the restless dead roam the forest. We have heard nothing from our neighbors, and a year has passed since the last traders came. The seer must have woken in her cave. Ragnarok draws near.</Answer>
+    </Topic>
+  </Conversation>
+  <Conversation Name="Ragnarok">
+    <Topic>
+      <Phrase>Is Ragnarok truly upon us?</Phrase>
+      <Answer>No mortal can prevent the battle of battles. But a brave warrior can stand beside the gods. Then the battle might end differently from what the seer foretold. Such is the fate of a Viking.</Answer>
+    </Topic>
+  </Conversation>
+  <Conversation Name="The Viking’s fate">
+    <Topic>
+      <Phrase>My fate is sealed. I am leaving.</Phrase>
+      <Answer>May the gods bless you with good fortune. Travel to the center of Midgard to find the way into the caves. Take food and fill your waterskin. Clean springs are scarce in the forest.</Answer>
+    </Topic>
+  </Conversation>
+</Dialog>

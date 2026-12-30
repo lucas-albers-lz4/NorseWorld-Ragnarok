@@ -6,4 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Repo>$(MSBuildThisFileDirectory)../../..</Repo>
   </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Jint" HintPath="$(Repo)/project/libs/Jint.dll" />
+  </ItemGroup>
 </Project>

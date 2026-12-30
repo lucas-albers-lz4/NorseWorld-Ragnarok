@@ -8,6 +8,7 @@ async function run() {
         const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
         const page = await context.newPage();
         page.on('pageerror', console.error);
+        page.on('console', m => { if(m.type()==='error') console.error(m.text().slice(0,650)); });
         await page.goto(process.argv[2] || 'http://127.0.0.1:48761/', { waitUntil: 'domcontentloaded' });
         const state = async (turn, x) => {
             await page.waitForSelector('button');
@@ -22,7 +23,19 @@ async function run() {
             assert.equal(await page.locator('#position').innerText(), x + ', 11');
             assert.match(await page.locator('.stats').innerText(), /HP 30\/30\s+MP 0\/0/);
         };
-        await state(0, 33);
+        const tap = async (...names) => {
+            for (const name of names)
+                await page.getByRole('button', {name, exact:true}).tap({timeout:7000});
+        };
+        await tap('Quick start · Viking');
+        await tap('Actions','Talk');
+        await page.getByRole('button',{name:/34, 11/}).tap({timeout:6000});
+        await tap('Greetings');
+        await page.getByRole('dialog').getByText(/Greetings, /).waitFor({timeout:5000});
+        await page.screenshot({path:'dialogue.png'});
+        await tap('Close','Actions','Shoot','Close','Spells','Close');
+        await state(0,33);
+        console.log('OK dialogue and canceled targeting');
         await page.waitForFunction(() => navigator.serviceWorker.controller != null);
         await page.screenshot({path: 'midgard-portrait.png'});
         for (let turn = 1; turn <= 30; turn++) {
@@ -40,28 +53,58 @@ async function run() {
             }
         }
         await page.screenshot({path: 'midgard-landscape.png'});
-        const tap = async (...names) => {
-            for (const name of names)
-                await page.getByRole('button', {name, exact:true}).tap({timeout:7000});
-        };
         await tap('Menu', 'Save game');
         await page.getByText('Manual save · Turn 30', {exact:true}).waitFor();
         await tap('Menu', 'New game', 'Close');
         await state(30, 32);
-        await tap('Menu', 'New game', 'Start new game');
-        await page.getByText('New game · Viking', {exact:true}).waitFor({timeout:10000});
-        await state(0, 33);
         await page.setViewportSize({width:390, height:844});
         await tap('Inventory');
         await page.screenshot({path:'inventory.png'});
         await tap('Equipped · mace','Remove','Inventory','mace','Drop');
         await tap('Actions','Pick up','Pick up · mace','Inventory','mace','Equip');
-        await state(4, 33);
+        await state(34, 32);
         await page.reload({waitUntil:'domcontentloaded'});
-        await state(4, 33);
+        await state(34, 32);
         await tap('Character','Close','Menu','Load game','Load saved game');
         await page.getByText('Loaded manual save', {exact:true}).waitFor({timeout:10000});
         await state(30, 32);
+        await tap('Menu','New game');
+        await page.screenshot({path:'heroes.png'});
+        await tap('Conjurer');
+        await page.getByLabel('Hero name').fill('Astrid');
+        const start = Date.now();
+        await tap('Start new game');
+        await page.getByText('New game · Astrid',{exact:true}).waitFor({timeout:180000});
+        console.log('OK world creation in', Date.now()-start, 'ms');
+        await tap('Spells');
+        await page.screenshot({path:'spells.png'});
+        await page.getByRole('button',{name:/1 MP/}).tap({timeout:6000});
+        await tap('Cast');
+        await page.getByText('Turn 1 saved on this device').waitFor({timeout:10000});
+        await page.reload({waitUntil:'domcontentloaded'});
+        await tap('Character');
+        await page.getByText(/Astrid · conjurer/i).waitFor({timeout:5000});
+        assert.match(await page.locator('.details').innerText(), /MP 4\/5/);
+        await tap('Close','Menu','Load game','Load saved game');
+        await state(30,32);
+        // An optional, isolated TestWorld checkpoint skips hours of progression.
+        if (process.env.MIDGARD_TEST_FIXTURE) {
+            const bytes = require('node:fs').readFileSync(process.env.MIDGARD_TEST_FIXTURE);
+            await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
+            await page.reload({waitUntil:'domcontentloaded'});
+            await tap('Actions','Talk');
+            await page.getByRole('button',{name:/Oldman/}).tap();
+            await tap('A task', 'I will hunt them down.', 'Other topics', 'Close');
+            await tap('Spells', 'Draw life · 11 MP', 'Close');
+            await tap('Spells', 'Entomb · 13 MP', 'Close');
+            assert.match(await page.locator('.stats').innerText(), /MP 30\/30/);
+            await tap('Spells', 'Entomb · 13 MP');
+            await page.getByRole('button',{name:/Northwest/}).tap();
+            await page.getByText('Turn 2 saved on this device').waitFor({timeout:10000});
+            assert.match(await page.locator('.stats').innerText(), /MP 17\/30/);
+            console.log('OK staged quest, canceled targets and directional spell');
+        }
+        console.log('OK named Conjurer, spell and offline resume');
         console.log('OK offline inventory, equipment, restart, manual save and restore');
     } finally {
         await browser.close();

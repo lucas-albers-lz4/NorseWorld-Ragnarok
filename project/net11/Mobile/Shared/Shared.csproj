@@ -5,6 +5,8 @@
   <ItemGroup>
     <ProjectReference Include="../../NWR.Engine/NWR.Engine.csproj" />
     <InternalsVisibleTo Include="Smoke" />
+    <Compile Include="$(Repo)/project/NWR.Tests/Integration/DialogScript.cs" />
+    <EmbeddedResource Include="Dialog/*.xml" LogicalName="data/languages/%(Filename)%(Extension)" />
     <EmbeddedResource Include="$(Repo)/resources/tileset/*.tga" LogicalName="art/tileset/%(Filename)" />
     <EmbeddedResource Include="$(Repo)/resources/items/*.tga" LogicalName="art/items/%(Filename)" />
     <EmbeddedResource Include="$(Repo)/resources/creatures/*.tga" LogicalName="art/creatures/%(Filename)" />

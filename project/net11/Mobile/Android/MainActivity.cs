@@ -17,7 +17,7 @@ public class MainActivity : Activity
     TextView title = null!, stats = null!, message = null!, status = null!;
     Village village = null!;
     readonly List<Button> buttons = [];
-    bool landscape, stopped;
+    bool landscape, stopped, generating;
     static readonly Color Amber = Color.Rgb(255, 208, 132);
     static readonly Color Night = Color.Rgb(16, 29, 32);
 
@@ -30,6 +30,7 @@ public class MainActivity : Activity
             game = new Midgard(Path.Combine(CacheDir!.AbsolutePath, "world"),
                 resuming ? File.ReadAllBytes(checkpoint) : null);
             BuildLayout();
+            if (!resuming) SelectChoice(new("", Command.Heroes), true);
             Refresh(resuming ? "Resumed on this device" : "Viking · Village");
         } catch (Exception e) {
             SetContentView(Label(e.GetBaseException().Message, 18));
@@ -42,7 +43,8 @@ public class MainActivity : Activity
         if (game == null) return;
         var note = status.Text;
         BuildLayout();
-        Refresh(note ?? "");
+        if (generating) status.Text = note;
+        else Refresh(note ?? "");
     }
 
     TextView Label(string text, int size)
@@ -96,7 +98,7 @@ public class MainActivity : Activity
         }
         var toolbar = new LinearLayout(this) { Orientation = Orientation.Horizontal };
         foreach (var choice in Midgard.Toolbar) {
-            var tab = new Button(this) { Text = choice.Label, TextSize = 13 };
+            var tab = new Button(this) { Text = choice.Label, TextSize = 12 };
             tab.SetAllCaps(false);
             tab.SetPadding(0, 0, 0, 0);
             tab.SetTextColor(Amber);
@@ -111,24 +113,46 @@ public class MainActivity : Activity
         SetContentView(root);
     }
 
-    void SelectChoice(Choice choice)
+    void SelectChoice(Choice choice, bool quick = false)
     {
-        if (game == null || stopped) return;
+        if (game == null || stopped || generating) return;
         if (choice.OpensPanel) {
-            var panel = game.Open(choice, File.Exists(Manual));
+            Panel panel;
+            try {
+                panel = game.Open(choice, File.Exists(Manual));
+                if (choice.Command == Command.Topic) {
+                    Save(checkpoint);
+                    Refresh("Saved on this device");
+                }
+            } catch (Exception e) {
+                status.Text = e.GetBaseException().Message;
+                return;
+            }
             var dialog = new AlertDialog.Builder(this);
-            dialog.SetNegativeButton(choice.Command == Command.Menu ? "Resume" : "Close", (_, _) => { });
+            dialog.SetNegativeButton(quick ? "Quick start · Viking" : choice.Command == Command.Menu ? "Resume" : "Close", (_, _) => { });
             if (panel.Choices.Length == 0 || choice.Command is Command.ConfirmRestart or Command.ConfirmSave or Command.ConfirmLoad) {
                 dialog.SetTitle(panel.Title);
                 dialog.SetMessage(panel.Text);
-                if (panel.Choices.Length == 1)
+                if (choice.Command == Command.ConfirmRestart) {
+                    var input = new EditText(this) { Hint = "Hero name" };
+                    input.SetSingleLine(true);
+                    input.SetFilters([new Android.Text.InputFilterLengthFilter(20)]);
+                    dialog.SetView(input);
+                    dialog.SetPositiveButton("Start new game", (_, _) => Execute(panel.Choices[0], name: input.Text ?? ""));
+                } else if (panel.Choices.Length == 1)
                     dialog.SetPositiveButton(panel.Choices[0].Label, (_, _) => SelectChoice(panel.Choices[0]));
             } else {
                 var heading = Label(panel.Title + "\n" + panel.Text, 17);
                 heading.SetPadding(18, 28, 18, 24);
                 heading.SetTextColor(Amber);
                 heading.SetBackgroundColor(Night);
-                dialog.SetCustomTitle(heading);
+                if (choice.Command == Command.Topic) {
+                    var scroll = new ScrollView(this);
+                    scroll.AddView(heading);
+                    heading.SetMaxHeight((int)(Resources!.DisplayMetrics!.HeightPixels * .36));
+                    heading.MovementMethod = Android.Text.Method.ScrollingMovementMethod.Instance;
+                    dialog.SetCustomTitle(scroll);
+                } else dialog.SetCustomTitle(heading);
                 dialog.SetItems(panel.Choices.Select(c => c.Label).ToArray(), (_, e) => SelectChoice(panel.Choices[e.Which]));
             }
             dialog.Show();
@@ -137,35 +161,45 @@ public class MainActivity : Activity
         Execute(choice);
     }
 
-    void Execute(Choice? choice, int index = -1)
+    void Save(string path)
+    {
+        var bytes = game!.Checkpoint();
+        using (var file = File.Create(path + ".tmp")) {
+            file.Write(bytes);
+            file.Flush(true);
+        }
+        File.Move(path + ".tmp", path, true);
+    }
+
+    async void Execute(Choice? choice, int index = -1, string name = "")
     {
         var command = choice?.Command;
-        if (stopped || game == null || (!game.Ready && command is not (Command.Restart or Command.Load))) return;
+        if (generating || stopped || game == null || (!game.Ready && command is not (Command.Create or Command.Load))) return;
         try {
             if (choice == null) game.Act(index);
-            else if (command == Command.Restart) game.Restore(null);
+            else if (command == Command.Create) {
+                generating = true;
+                status.Text = "Creating your world…";
+                await Task.Run(() => game.CreateHero(choice.Id, name));
+                if (IsDestroyed) { game.Dispose(); return; }
+            }
             else if (command == Command.Load) game.Restore(File.ReadAllBytes(Manual));
             else if (command != Command.Save && !game.Perform(choice)) {
                 Refresh("Action unavailable");
                 return;
             }
             string path = command == Command.Save ? Manual : checkpoint;
-            var bytes = game.Checkpoint();
-            using (var file = File.Create(path + ".tmp")) {
-                file.Write(bytes);
-                file.Flush(true);
-            }
-            File.Move(path + ".tmp", path, true);
+            Save(path);
             Refresh(command switch {
                 Command.Save => "Manual save · Turn " + game.Turn,
                 Command.Load => "Loaded manual save",
-                Command.Restart => "New game · Viking",
+                Command.Create => "New game · " + game.HeroName,
                 _ => game.MovementFeedback == "" ? "Saved on this device" : game.MovementFeedback + " · Saved"
             });
         } catch (Exception e) {
             stopped = true;
-            Refresh("Stopped · " + e.GetBaseException().Message);
-        }
+            status.Text = "Stopped · " + e.GetBaseException().Message;
+        } finally { generating = false; }
     }
 
     void Refresh(string note)
@@ -181,7 +215,7 @@ public class MainActivity : Activity
 
     protected override void OnDestroy()
     {
-        game?.Dispose();
+        if (!generating) game?.Dispose();
         base.OnDestroy();
     }
 

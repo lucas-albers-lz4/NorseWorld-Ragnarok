@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Dialog>
+  <Conversation Name="Greetings">
+    <Topic>
+      <Answer>Greetings, #player#! So you have decided to set out after all. Few of us remain, and the monsters are at our gates. Many brave souls have gone before you. None have returned. Perhaps the gods will favor your courage.</Answer>
+    </Topic>
+  </Conversation>
+  <Conversation Name="Fate">
+    <Topic>
+      <Answer>The Norns have already spun your fate. Meet it as a Viking should.</Answer>
+      <Action />
+    </Topic>
+  </Conversation>
+  <Conversation Name="The village">
+    <Topic>
+      <Answer>If I were younger, I would come with you. My grip is weaker now, and who would guard the village? May the Aesir guide you. Honor Thor, but remember Odin, Loki and Mimir too. A sword cannot settle everything.</Answer>
+    </Topic>
+  </Conversation>
+  <Conversation Name="Monsters">
+    <Topic>
+      <Answer>The monsters grow bolder. From the southwest tower I saw one like a blue wagon wheel with six spokes and no rim!</Answer>
+    </Topic>
+    <Topic>
+      <Answer>There are plenty in the forest. Most are no stronger than a bear or a boar. Can they cast spells? I could not say, but judging by the smell, I suspect they can!</Answer>
+    </Topic>
+  </Conversation>
+</Dialog>

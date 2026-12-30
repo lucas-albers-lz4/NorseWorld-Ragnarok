@@ -31,6 +31,7 @@
             <small id="status">@(busy ? "Saving…" : !game.Ready ? "No action available" : status)</small>
         </aside>
     }
+    @if (generating) { <div class="shade" role="status"><article><h2>Creating your world…</h2>Keep this tab open while Midgard takes shape.</article></div> }
     @if (error != null) { <p role="alert">@error</p> }
 </main>
 
@@ -40,18 +41,24 @@
         <article role="dialog" aria-modal="true" aria-labelledby="heading">
             <h2 id="heading">@panel.Title</h2>
             <div class="details">@panel.Text</div>
+            @if (panel.Choices.FirstOrDefault()?.Command == Command.Create)
+            {
+                <input placeholder="Hero name" aria-label="Hero name" autocomplete="off" maxlength="20" @bind="heroName" @bind:event="oninput" />
+            }
             @foreach (var choice in panel.Choices)
             {
                 <button @onclick="() => Select(choice)">@choice.Label</button>
             }
-            <button class="close" @onclick="() => panel = null">@(panel.Title == "Game menu" ? "Resume" : "Close")</button>
+            <button class="close" @onclick="Close">@(quick ? "Quick start · Viking" : panel.Title == "Game menu" ? "Resume" : "Close")</button>
         </article>
     </div>
 }
 
 @code {
     Panel? panel;
-    bool hasSave;
+    bool hasSave, quick, generating;
+    string heroName = "";
+    void Close() { quick = false; panel = null; }
     Midgard? game;
     string? error;
     bool busy;
@@ -63,6 +70,10 @@
             hasSave = await JS.InvokeAsync<bool>("village.hasManual");
             game = new Midgard("/midgard", save);
             if (save != null) status = "Resumed from this device";
+            else {
+                quick = true;
+                panel = game.Open(new("", Command.Heroes), hasSave);
+            }
         } catch (Exception e) { Fail(e); }
     }
 
@@ -84,7 +95,16 @@
     {
         if (game == null || busy || error != null) return;
         if (choice.OpensPanel) {
-            panel = game.Open(choice, hasSave);
+            quick = false;
+            if (choice.Command == Command.ConfirmRestart) heroName = "";
+            try {
+                panel = game.Open(choice, hasSave);
+                if (choice.Command == Command.Topic) {
+                    busy = true;
+                    await JS.InvokeVoidAsync("village.store", game.Checkpoint());
+                }
+            } catch (Exception e) { Close(); Fail(e); }
+            finally { busy = false; }
             return;
         }
         panel = null;
@@ -94,11 +114,15 @@
     async Task Execute(int index, Choice? choice)
     {
         if (busy || error != null || game == null) return;
-        if (!game.Ready && choice?.Command is not (Command.Restart or Command.Load)) return;
+        if (!game.Ready && choice?.Command is not (Command.Create or Command.Load)) return;
         busy = true;
         try {
             if (choice == null) game.Act(index);
-            else if (choice.Command == Command.Restart) game.Restore(null);
+            else if (choice.Command == Command.Create) {
+                generating = true;
+                await Task.Delay(80);
+                game.CreateHero(choice.Id, heroName);
+            }
             else if (choice.Command == Command.Load)
                 game.Restore(await JS.InvokeAsync<byte[]?>("village.load", "manual")
                     ?? throw new InvalidOperationException("Manual save missing"));
@@ -114,12 +138,12 @@
             await JS.InvokeVoidAsync("village.store", game.Checkpoint());
             status = choice?.Command switch {
                 Command.Load => "Loaded manual save",
-                Command.Restart => "New game · Viking",
+                Command.Create => "New game · " + game.HeroName,
                 _ => game.MovementFeedback == "" ? "Turn " + game.Turn + " saved on this device"
                     : game.MovementFeedback + " · Saved"
             };
         } catch (Exception e) { Fail(e); }
-        finally { busy = false; }
+        finally { generating = busy = false; }
     }
 
     void Fail(Exception e)

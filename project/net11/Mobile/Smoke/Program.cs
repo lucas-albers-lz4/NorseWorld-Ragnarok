@@ -10,6 +10,7 @@ Console.WriteLine($"OK  Decoded {art.Length} classic sprites");
 var folder = Directory.CreateTempSubdirectory("midgard-");
 try {
     byte[] checkpoint;
+    AdventureChecks.Run(Path.Combine(folder.FullName, "adventure"), args.Contains("--all-heroes"));
     using (var test = new Midgard(Path.Combine(folder.FullName, "controls"))) {
         Choice Find(Command panel, string text) => test.Open(new("", panel), false).Choices.Single(c => c.Label.Contains(text));
         void ItemAction(Command action) {

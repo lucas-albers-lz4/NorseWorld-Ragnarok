@@ -9,16 +9,19 @@ namespace NWR.Mobile;
 
 public enum Command
 {
+    Heroes, Create, Spells, Aim, Cast, Shoot, Fire, Talk, Speaker, Topic,
     Inventory, Actions, Character, Menu, Ground, Item, Journal, Help,
-    ConfirmRestart, ConfirmLoad, ConfirmSave, Restart, Save, Load,
+    ConfirmRestart, ConfirmLoad, ConfirmSave, Save, Load,
     PickUp, Drop, Equip, Remove, Use, Wait
 }
 
-public record Choice(string Label, Command Command, int Id = 0)
+public record Choice(string Label, Command Command, int Id = 0, int Target = -1)
 {
     public bool OpensPanel => Command is Command.Inventory or Command.Actions or Command.Character or
         Command.Menu or Command.Ground or Command.Item or Command.Journal or Command.Help or
-        Command.ConfirmLoad or Command.ConfirmRestart or Command.ConfirmSave;
+        Command.ConfirmLoad or Command.ConfirmRestart or Command.ConfirmSave or
+        Command.Heroes or Command.Spells or Command.Aim or Command.Shoot or
+        Command.Talk or Command.Speaker or Command.Topic;
 }
 public record Panel(string Title, string Text, params Choice[] Choices);
 
@@ -26,7 +29,7 @@ public sealed partial class Midgard
 {
     public static readonly Choice[] Toolbar = [
         new("Inventory", Command.Inventory), new("Actions", Command.Actions),
-        new("Character", Command.Character), new("Menu", Command.Menu)
+        new("Spells", Command.Spells), new("Character", Command.Character), new("Menu", Command.Menu)
     ];
 
     IEnumerable<Item> Items(bool ground)
@@ -47,6 +50,16 @@ public sealed partial class Midgard
         var p = game.Player;
         var options = new List<Choice>();
         switch (choice.Command) {
+            case Command.Heroes:
+                for (var i = SysCreature.sc_First; i <= SysCreature.sc_Last; i++)
+                    options.Add(new(StaticData.dbSysCreatures[(int)i].Sign, Command.ConfirmRestart, (int)i));
+                return new("Choose a hero", "Each hero starts in a newly generated world. Conjurers begin with magic.", options.ToArray());
+            case Command.Spells: return Spellbook();
+            case Command.Aim: return Aim(choice.Id);
+            case Command.Shoot: return Compass("Shoot", Command.Fire, 0);
+            case Command.Talk: return Neighbors();
+            case Command.Speaker: return Conversations(choice.Id);
+            case Command.Topic: return Reply(choice);
             case Command.Inventory:
                 options.Add(new($"On the ground · {Items(true).Count()}", Command.Ground));
                 foreach (var item in Items(false).OrderByDescending(i => i.Equipment && i.InUse)) {
@@ -73,10 +86,10 @@ public sealed partial class Midgard
                     options.Add(new("Pick up · " + ItemName(item), Command.PickUp, item.UID));
                 return new("On the ground", options.Count == 0 ? "Nothing here to pick up." : LoadLabel, options.ToArray());
             case Command.Actions:
-                return new("Actions", $"Turn {Turn}   ·   {Position}", new("Pick up", Command.Ground),
+                return new("Actions", $"Turn {Turn}   ·   {Position}", new("Talk", Command.Talk), new("Shoot", Command.Shoot), new("Pick up", Command.Ground),
                     new("Wait one turn", Command.Wait), new("Recent messages", Command.Journal));
             case Command.Character:
-                return new(p.Entry.Name, $"{Health}\nLevel {p.Level}   ·   Experience {p.Experience}\n\n" +
+                return new($"{p.Name} · {p.Entry.Name}", $"{Health}\nLevel {p.Level}   ·   Experience {p.Experience}\n\n" +
                     $"Strength {p.Strength}\nDexterity {p.Dexterity}\nConstitution {p.Constitution}\n" +
                     $"Armor class {p.ArmorClass}\nSpeed {p.Speed}\n\n{LoadLabel}");
             case Command.Journal:
@@ -85,12 +98,13 @@ public sealed partial class Midgard
             case Command.Menu:
                 options.Add(new("Save game", hasSave ? Command.ConfirmSave : Command.Save));
                 if (hasSave) options.Add(new("Load game", Command.ConfirmLoad));
-                options.Add(new("New game", Command.ConfirmRestart));
+                options.Add(new("New game", Command.Heroes));
                 options.Add(new("Help", Command.Help));
                 return new("Game menu", $"Turn {Turn} · " + (hasSave ? "Manual save available" : "No manual save yet"), options.ToArray());
             case Command.ConfirmRestart:
-                return new("Start a new game?", "Restart as the Viking in the village at turn 0. This replaces your autosave. Your manual save is kept.",
-                    new Choice("Start new game", Command.Restart));
+                return new("Start as " + StaticData.dbSysCreatures[choice.Id].Sign + "?",
+                    "Enter a name or leave it blank for a random one. Starting replaces the autosave and keeps your manual save.",
+                    new Choice("Start new game", Command.Create, choice.Id));
             case Command.ConfirmSave:
                 return new("Replace manual save?", $"Save turn {Turn} over your previous manual save.",
                     new Choice("Replace save", Command.Save));
@@ -98,7 +112,7 @@ public sealed partial class Midgard
                 return new("Load manual save?", "This replaces the current autosave with your manual save.",
                     new Choice("Load saved game", Command.Load));
             case Command.Help:
-                return new("How to play", "Gold corners mark your character. Tap a direction to move or attack. Wait passes one turn.\n\nInventory lets you equip, remove or drop gear. Actions lets you pick up items underfoot. Browsing costs no turns.\n\nProgress saves automatically on this device. Use Save game to keep one separate checkpoint before restarting.");
+                return new("How to play", "Gold corners mark your character. Tap a direction to move or attack. Wait passes one turn.\n\nInventory lets you equip, remove or drop gear. Actions lets you pick up items, shoot in a direction or talk to an adjacent neighbor. Spells lists magic you can cast. Close the targeting panel to cancel. Browsing costs no turns.\n\nProgress saves automatically on this device. Use Save game to keep one separate checkpoint before restarting.");
             default: throw new ArgumentOutOfRangeException(nameof(choice));
         }
     }
@@ -107,6 +121,13 @@ public sealed partial class Midgard
     {
         if (!Ready) return false;
         MovementFeedback = "";
+        if (choice.Command == Command.Cast) return Cast(choice);
+        if (choice.Command == Command.Fire) {
+            if ((uint)choice.Target >= Moves.Length || choice.Target == 4) return false;
+            game.DoPlayerAction(CreatureAction.caAttackShoot, Moves[choice.Target]);
+            game.ProcessGameStep();
+            return true;
+        }
         if (choice.Command == Command.Wait) { Act(4); return true; }
         var item = Items(choice.Command == Command.PickUp).FirstOrDefault(i => i.UID == choice.Id);
         if (item == null) return false;

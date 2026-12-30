@@ -16,7 +16,7 @@ public sealed partial class Midgard : IDisposable
     static readonly int[] Moves = [Directions.DtNorthWest, Directions.DtNorth, Directions.DtNorthEast,
         Directions.DtWest, Directions.DtPlace, Directions.DtEast, Directions.DtSouthWest, Directions.DtSouth, Directions.DtSouthEast];
     static readonly string[] Parts = ["rgp", "rgt", "rgj"];
-    readonly NWGameSpace game;
+    NWGameSpace game;
     readonly string root;
 
     public Midgard(string directory, byte[]? checkpoint = null)
@@ -48,6 +48,9 @@ public sealed partial class Midgard : IDisposable
         MovementFeedback = "";
         ((HeadlessHost)GlobalVars.nwrHost).Messages.Clear();
         game.LoadGame(checkpoint == null ? 8 : 9);
+        if (checkpoint == null) game.Player.Name = "Erik";
+        speaker = null;
+        replies.Clear();
     }
 
     string FileName(string part) => Path.Combine(root, "save", "rgame_9." + part);

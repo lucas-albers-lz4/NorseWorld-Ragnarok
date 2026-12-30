@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Dialog>
+  <Conversation Name="Greetings">
+    <Topic>
+      <Answer>Greetings, my friend!</Answer>
+    </Topic>
+  </Conversation>
+  <Conversation Name="The village">
+    <Topic>
+      <Answer>Things have taken a bad turn here. Many have fled, but nobody can outrun fate. Ragnarok is coming!</Answer>
+    </Topic>
+  </Conversation>
+  <Conversation Name="Ragnarok">
+    <Topic>
+      <Answer>The end of the world! The death of the gods! The ancient powers of evil have waited for the Aesir to weaken. Now darkness spreads across the worlds of Yggdrasil.</Answer>
+    </Topic>
+  </Conversation>
+</Dialog>
