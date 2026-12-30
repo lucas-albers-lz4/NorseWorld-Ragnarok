@@ -151,3 +151,37 @@ needs a physical phone test. No platform has been selected.
 Next, use the same physical Android phone for both clients
 before comparing startup, storage, touch accuracy and recovery. Add real
 prompt handling and test cancellation before extending the route.
+
+## GitHub Pages
+
+[Play the prototype](https://lucas-albers-lz4.github.io/NorseWorld-Ragnarok/).
+Open it online first and let the service worker finish caching the game.
+Saves stay in this browser profile. Close all game tabs and reopen online
+to pick up a deployed update. Pre-release saves may break across builds.
+
+The fork publishes the root of the dedicated `gh-pages` branch. Only
+publish a committed revision that is available on the fork. From the
+repository root with the pinned SDK on PATH, prepare and test a preview.
+
+```sh
+work=$(mktemp -d)
+./dev_info/build-pages.sh "$work/NorseWorld-Ragnarok"
+python3 -m http.server 48761 --bind 127.0.0.1 -d "$work"
+```
+
+Run the browser check described above with
+`http://127.0.0.1:48761/NorseWorld-Ragnarok/` as its URL argument.
+After it passes, stop the preview and update the deployment branch
+from the same shell. The separate clone contains generated files only.
+
+```sh
+git clone --single-branch --branch gh-pages "$(git remote get-url origin)" "$work/site"
+rsync -a --delete --exclude='.git' "$work/NorseWorld-Ragnarok/" "$work/site/"
+git -C "$work/site" add -Af
+git -C "$work/site" commit -m "Publish Midgard $(git rev-parse --short HEAD)"
+git -C "$work/site" push origin gh-pages
+```
+
+The commit ID in SOURCE.txt identifies the build. No tag or version
+increment is needed. To roll back a deployment, revert its commit on
+`gh-pages` and push that branch.

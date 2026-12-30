@@ -1,5 +1,7 @@
 # NorseWorld: Ragnarok
 
+[Play the Midgard browser prototype](https://lucas-albers-lz4.github.io/NorseWorld-Ragnarok/) · [Controls and limitations](project/net11/Mobile/README.md)
+
 Copyright (c) 2002-2008, Alchemist Team
 
 The development of this game was begun at november 2002, 
