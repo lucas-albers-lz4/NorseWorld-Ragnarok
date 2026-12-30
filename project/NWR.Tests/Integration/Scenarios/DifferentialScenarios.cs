@@ -314,6 +314,7 @@ namespace NWR.Tests.Integration.Scenarios
             CompareCartography(stdout, game, checks, ItemState.is_Blessed, "61:V-D/60:VSD/45:V--/45:---/true");
             CompareCartography(stdout, game, checks, ItemState.is_Cursed, "61:---/60:-SD/45:---/45:---/false");
             CompareGrynrLastPit(stdout, game, checks);
+            CompareQuickeningPair(stdout, game, checks);
             CompareDrinkingSpeed(stdout, game, checks);
             CompareThrowBoundary(stdout, game, checks, "FlintKnife", 24, 4, 8, 8);
             CompareThrowBoundary(stdout, game, checks, "CrudeSpear", 22, 8, 11, 10);
@@ -1878,6 +1879,44 @@ namespace NWR.Tests.Integration.Scenarios
                     viking.CheckTile(false);
                     viking.LeaveField();
                 }
+            }
+        }
+
+        // #94. Match the actual player turns, not just the effect countdown.
+        private static void CompareQuickeningPair(string stdout, NWGameSpace game, List<DiffCheck> checks)
+        {
+            const string key = "quickening:pair";
+            const string boost = "/Amulet_Quickening/true/boost";
+            const string eye = "/Amulet_SertrudEye/true/base";
+            const string common = "299" + boost + ">300";
+            string java = ParseStrKV(stdout, key);
+            using (var hero = BareViking(game)) {
+                hero.Body = new HumanBody(hero);
+                hero.Satiety = 1000;
+                Item worn = Give(hero, "Amulet_Quickening", 0);
+                Item spare = Give(hero, "Amulet_Quickening", 0);
+                int baseline = hero.Speed;
+                hero.WearItem(worn);
+                int roll = hero.Speed - baseline;
+                var trace = new List<string>();
+                for (int turn = 1; turn <= 301; turn++) {
+                    hero.DoTurn();
+                    if (turn < 299) continue;
+                    int index = hero.Effects.EffectBySource(worn);
+                    Effect source = index < 0 ? null : hero.Effects[index];
+                    bool pair = worn.InUse && !spare.InUse && worn.Owner == hero && spare.Owner == hero
+                        && spare.Entry.Sign == "Amulet_Quickening" && hero.Effects.EffectBySource(spare) < 0;
+                    bool boosted = roll >= 3 && roll <= 10 && source != null && source.Magnitude == roll
+                        && source.CLSID == (int)EffectID.eid_Speedup && hero.Speed == baseline + roll;
+                    trace.Add(hero.Turn + "/" + worn.Entry.Sign + "/" + (pair ? "true" : "false") + "/"
+                        + (boosted ? "boost" : source == null && hero.Speed == baseline ? "base" : "invalid"));
+                }
+                hero.RemoveItem(worn);
+                bool removed = !worn.InUse && hero.Speed == baseline && hero.Effects.EffectBySource(worn) < 0;
+                string cs = string.Join(">", trace) + ">" + (removed ? "true" : "false");
+                checks.Add(java == common + boost + ">301" + boost + ">true" && cs == common + eye + ">301" + eye + ">true"
+                    ? DiffCheck.Pass(key, "KNOWN_DIFF #94 Only C# converts on turn 300. Java " + java + " vs C# " + cs)
+                    : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs));
             }
         }
 

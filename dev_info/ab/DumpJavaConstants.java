@@ -147,6 +147,7 @@ public class DumpJavaConstants {
         for (ItemState state : new ItemState[] { ItemState.is_Normal, ItemState.is_Blessed, ItemState.is_Cursed }) {
             System.out.println("cartography:" + state + "=" + cartography(game, state));
         }
+        System.out.println("quickening:pair=" + quickeningPair(game));
         System.out.println("speed:drink-and-quickening=" + drinkSpeed(game));
         throwBoundary(game, "FlintKnife", 24, 4, 8, 8);
         throwBoundary(game, "CrudeSpear", 22, 8, 11, 10);
@@ -1371,6 +1372,32 @@ public class DumpJavaConstants {
             viking.checkTile(false);
             viking.leaveField();
         }
+    }
+
+    private static String quickeningPair(NWGameSpace game) {
+        Player hero = bareViking(game);
+        hero.setBody(new HumanBody(hero));
+        hero.setSatiety((short)1000);
+        Item worn = give(hero, "Amulet_Quickening", 0);
+        Item spare = give(hero, "Amulet_Quickening", 0);
+        int baseline = hero.getSpeed();
+        hero.wearItem(worn);
+        int boost = hero.getSpeed() - baseline;
+        java.util.StringJoiner trace = new java.util.StringJoiner(">");
+        for (int turn = 1; turn <= 301; turn++) {
+            hero.doTurn();
+            if (turn < 299) continue;
+            int index = hero.getEffects().EffectBySource(worn);
+            Effect source = index < 0 ? null : hero.getEffects().getItem(index);
+            boolean pair = worn.getInUse() && !spare.getInUse() && worn.Owner == hero && spare.Owner == hero
+                    && spare.getEntry().Sign.equals("Amulet_Quickening") && hero.getEffects().EffectBySource(spare) < 0;
+            boolean boosted = boost >= 3 && boost <= 10 && source != null && source.Magnitude == boost
+                    && source.getCLSID() == EffectID.eid_Speedup.getValue() && hero.getSpeed() == baseline + boost;
+            trace.add(hero.Turn + "/" + worn.getEntry().Sign + "/" + pair + "/"
+                    + (boosted ? "boost" : source == null && hero.getSpeed() == baseline ? "base" : "invalid"));
+        }
+        hero.removeItem(worn);
+        return trace + ">" + (!worn.getInUse() && hero.getSpeed() == baseline && hero.getEffects().EffectBySource(worn) < 0);
     }
 
     private static String drinkSpeed(NWGameSpace game) {
