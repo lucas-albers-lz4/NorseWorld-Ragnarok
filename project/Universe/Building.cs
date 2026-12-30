@@ -381,6 +381,10 @@ namespace NWR.Universe
             for (int i = 0; i < num; i++) {
                 Door door = Doors[i];
                 if (door.State != ds) {
+                    // A pick or tunneling ray can clear the tile without removing
+                    // its saved door record. Switching the other doors must not rebuild it.
+                    var tile = f.GetTile(door.X, door.Y);
+                    if (tile.ForeBase == PlaceID.pid_Undefined) continue;
                     door.State = ds;
 
                     switch (ds) {
@@ -392,7 +396,7 @@ namespace NWR.Universe
                             break;
                     }
 
-                    f.GetTile(door.X, door.Y).Foreground = dbDoorsState[door.Dir - 1, (int)door.State];
+                    tile.Foreground = dbDoorsState[door.Dir - 1, (int)door.State];
                 }
             }
         }

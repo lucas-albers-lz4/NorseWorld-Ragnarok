@@ -341,7 +341,7 @@ namespace NWR.Tests.Integration
             }
         }
 
-        // SHOP-06, #116. Characterize the current interior step separately from the
+        // SHOP-06, #116. Check trader steps separately from the
         // inventory refresh. Neither Buy nor PayDebt itself changes the doors.
         [Test]
         public void UnpaidShield_InteriorStepAndStationarySmithAcrossEquipmentAndPayment()
@@ -377,22 +377,33 @@ namespace NWR.Tests.Integration
                 CheckSmithyCredit(hero, 22, false, false);
                 Assert.IsTrue(seller.FindHouse().Area.Contains(21, 12));
                 ((TraderBrain)seller.Brain).StepTo(21, 12);
-                CheckSmithyCredit(hero, 21, false, true);
+                CheckSmithyCredit(hero, 21, false, false);
+
+                // A paid smith still opens his shop, even with an unrelated debt.
+                var other = (NWCreature)hero.CurrentField.FindBuilding(44, 8).Holder;
+                Assert.AreNotEqual(seller.Name, other.Name);
+                hero.AddDebt(other.Name, 10);
+                hero.PayDebt(seller);
+                ((TraderBrain)seller.Brain).StepTo(22, 12);
+                CheckSmithyCredit(hero, 22, false, true, paid: true);
+                Assert.AreEqual(10, hero.GetDebt(other.Name));
+
+                // The smith can still enter a closed shop from the street.
+                hero.MoveTo(23, 12);
+                Assert.AreEqual(new ExtPoint(23, 12), hero.Location);
+                seller.TransferTo(hero.LayerID, hero.Field.X, hero.Field.Y, 25, 12, StaticData.MapArea, false, false);
+                Assert.AreEqual(new ExtPoint(25, 12), seller.Location);
+                var shop = seller.FindHouse();
+                shop.SwitchDoors(DoorState.Closed);
+                ShopScenarios.CheckSmithyDoors(hero, shop, false);
+                ((TraderBrain)seller.Brain).StepTo(24, 12);
+                Assert.AreEqual(new ExtPoint(24, 12), seller.Location);
+                ShopScenarios.CheckSmithyDoors(hero, shop, true);
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
 
-            CheckShieldTurn(0, 22, false);
-            CheckShieldTurn(7, 23, true);
-
-            // Apply the SDL preparation to the same credit save. Even seed 7
-            // must now leave the smith in place during the equipment turn.
-            using (var game = HarnessBootstrap.Init(Root)) {
-                game.LoadGame(Slot);
-                CheckLoad();
-                ShopScenarios.SaveEquipmentBranch(game, Slot);
-                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
-            }
-            CheckShieldTurn(7, 22, false);
+            CheckShieldTurn(0, 22);
+            CheckShieldTurn(7, 23);
         }
 
         private static void CheckSmithyCredit(Player hero, int smithX, bool equipped, bool open, bool paid = false)
@@ -407,7 +418,7 @@ namespace NWR.Tests.Integration
             Assert.AreEqual(new ExtPoint(smithX, 12), seller.Location);
         }
 
-        private static void CheckShieldTurn(int seed, int smithX, bool open)
+        private static void CheckShieldTurn(int seed, int smithX)
         {
             using (var game = HarnessBootstrap.Init(Root)) {
                 game.LoadGame(Slot);
@@ -419,7 +430,7 @@ namespace NWR.Tests.Integration
                 var doors = seller.FindHouse().Doors;
                 Console.WriteLine("Shield seed {0}, smith {1}, doors {2}/{3}, debt {4}", seed, seller.Location,
                     doors[0].State, doors[1].State, hero.GetDebt(seller.Name));
-                CheckSmithyCredit(hero, smithX, true, open);
+                CheckSmithyCredit(hero, smithX, true, false);
                 game.SaveGame(9);
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
@@ -427,7 +438,7 @@ namespace NWR.Tests.Integration
                 game.LoadGame(9);
                 CheckLoad();
                 var hero = game.Player;
-                CheckSmithyCredit(hero, smithX, true, open);
+                CheckSmithyCredit(hero, smithX, true, false);
                 var seller = Merchant(hero);
                 hero.PayDebt(seller);
                 CheckShieldBalance(hero, seller, 700, 22188, 0);
@@ -447,12 +458,58 @@ namespace NWR.Tests.Integration
         [Test]
         public void UnpaidShield_WalkingAndPhasingPreserveDebtAndAllowRepayment()
         {
-            foreach (bool phase in new[] { false, true }) {
-                using (new SeededEngine(69)) CheckSmithyExit(phase);
+            using (new SeededEngine(69)) CheckSmithyExit("PickAxe", true);
+        }
+
+        // SHOP-07. Use the supplied tools on an intact, closed door.
+        [Test]
+        public void UnpaidShield_TunnelingAndPickPreserveBreachAndPursuit()
+        {
+            foreach (string tool in new[] { "PickAxe", "Wand_Tunneling" }) {
+                using (new SeededEngine(69)) CheckSmithyExit(tool, false);
             }
         }
 
-        private static void CheckSmithyExit(bool phase)
+        private static void Breach(NWGameSpace game, Building shop, string tool, int direction)
+        {
+            var hero = game.Player;
+            var seller = (NWCreature)shop.Holder;
+            Item item;
+            using (new SeededEngine(0)) item = TestWorld.SpawnItem(hero, tool, 1, true);
+            bool wand = tool == "Wand_Tunneling";
+            if (wand) item.Bonus = 2;
+            var smith = seller.Location;
+            int turn = hero.Turn;
+            using (new SeededEngine(0)) {
+                game.DoPlayerAction(CreatureAction.caItemUse, item.UID);
+                var prompt = (TestHost)GlobalVars.nwrHost;
+                Assert.AreSame(item, prompt.PendingTarget.Source);
+                prompt.AnswerDirection(direction);
+                game.ProcessGameStep();
+            }
+            Assert.AreEqual(turn + 1, hero.Turn);
+            if (direction == Directions.DtEast) Assert.AreEqual(smith, seller.Location);
+            if (wand) Assert.AreEqual(1, item.Bonus);
+            CheckExit(hero, shop, true);
+            Console.WriteLine("Breach {0}, smith {1}, direction {2}", tool, smith, direction);
+        }
+
+        private static void CheckExit(Player hero, Building shop, bool breached)
+        {
+            // Use the grounded merchant for walkability while the buyer is phasing.
+            var seller = (NWCreature)shop.Holder;
+            int eastTile = breached ? PlaceID.pid_Undefined : PlaceID.pid_DoorE_Closed;
+            Assert.AreEqual(2, shop.Doors.Count);
+            foreach (var door in shop.Doors) {
+                bool east = door.X == 24;
+                Assert.AreEqual(DoorState.Closed, door.State);
+                Assert.AreEqual(east ? eastTile : PlaceID.pid_DoorW_Closed,
+                    hero.CurrentField.GetTile(door.X, door.Y).ForeBase);
+                Assert.AreEqual(east && breached, seller.CanMove(hero.CurrentField, door.X, door.Y));
+            }
+        }
+
+        private static void CheckSmithyExit(string tool, bool phase)
         {
             const string shield = "IronShield";
             const int price = 300, purse = 1000;
@@ -493,7 +550,7 @@ namespace NWR.Tests.Integration
                 Assert.AreEqual(PlaceID.pid_DoorE_Closed, field.GetTile(door.X, door.Y).ForeBase);
                 QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtEast);
                 Assert.AreEqual(interior, hero.Location, "First attempt through the closed door");
-                Assert.AreEqual(PlaceID.pid_DoorE, field.GetTile(door.X, door.Y).ForeBase);
+                ShopScenarios.CheckSmithyDoors(hero, shop, false);
                 vials = QuestAcquisitionTests.CountItems(hero, "Vial");
                 if (phase) {
                     Assert.AreEqual(PlaceID.pid_WallE, field.GetTile(wall.X, wall.Y).ForeBase);
@@ -509,6 +566,7 @@ namespace NWR.Tests.Integration
                     QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtNorthEast);
                     Assert.AreEqual(wall, hero.Location);
                 } else {
+                    Breach(game, shop, tool, Directions.DtEast);
                     QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtEast);
                     Assert.AreEqual(door, hero.Location);
                 }
@@ -518,11 +576,17 @@ namespace NWR.Tests.Integration
                 Assert.IsFalse(hero.InRect(shop.Area));
                 Assert.AreEqual(!phase, seller.IsAvailable(hero, true));
                 var host = (TestHost)GlobalVars.nwrHost;
+                if (!phase) {
+                    Assert.AreEqual(door, seller.Location);
+                    Assert.IsNotNull(seller.Brain.FindGoalByKind(GoalKind.gk_DebtTake));
+                    QuestAcquisitionTests.Act(game, CreatureAction.caWait, 0);
+                }
                 Assert.AreEqual(phase ? null : seller, host.InventoryCollocutor);
                 CheckShieldBalance(hero, seller, purse, till, price);
                 exitTurn = hero.Turn;
                 duration = hero.Effects.FindEffectByID(EffectID.eid_Phase)?.Duration ?? 0;
                 Assert.AreEqual(phase, duration > 0);
+                CheckExit(hero, shop, !phase);
                 Console.WriteLine("Smithy {0} exit on turn {1}: {2} debt, purse {3}, till {4}",
                     phase ? "wall" : "door", exitTurn, price, purse, till);
                 game.SaveGame(Slot);
@@ -536,6 +600,8 @@ namespace NWR.Tests.Integration
                 var seller = (NWCreature)shop.Holder;
                 Assert.AreEqual(sellerName, seller.Name);
                 Assert.AreEqual(exitTurn, hero.Turn);
+                if (tool == "Wand_Tunneling") Assert.AreEqual(1, hero.FindItem(tool).Bonus);
+                CheckExit(hero, shop, !phase);
                 Assert.AreEqual(exit, hero.Location);
                 Assert.AreEqual(duration, hero.Effects.FindEffectByID(EffectID.eid_Phase)?.Duration ?? 0);
                 Assert.AreEqual(vials, QuestAcquisitionTests.CountItems(hero, "Vial"));
@@ -551,6 +617,8 @@ namespace NWR.Tests.Integration
                     CollectionAssert.DoesNotContain(host.Messages, demand);
                     QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtSouth);
                     Assert.AreEqual(street, hero.Location);
+                    // Open a line of sight from outside the still-sealed shop.
+                    Breach(game, shop, tool, Directions.DtWest);
                     Assert.IsTrue(seller.IsAvailable(hero, true));
                     var pursuit = seller.Brain.FindGoalByKind(GoalKind.gk_DebtTake) as DebtTakeGoal;
                     Assert.IsNotNull(pursuit);
@@ -574,6 +642,10 @@ namespace NWR.Tests.Integration
                 Assert.AreEqual(paymentTurn, hero.Turn);
                 Console.WriteLine("Smithy {0} repayment on turn {1}: purse {2}, till {3} to {4}",
                     phase ? "wall" : "door", paymentTurn, hero.Money, till, seller.Money);
+                ((TraderBrain)seller.Brain).StepTo(23, 12);
+                Assert.AreEqual(interior, seller.Location);
+                Assert.AreEqual(PlaceID.pid_Undefined, hero.CurrentField.GetTile(door.X, door.Y).ForeBase);
+                Assert.AreEqual(PlaceID.pid_DoorW, hero.CurrentField.GetTile(20, 11).ForeBase);
                 paidTill = seller.Money;
                 game.SaveGame(Slot);
 
@@ -593,6 +665,8 @@ namespace NWR.Tests.Integration
                 Assert.AreEqual(sellerName, seller.Name);
                 Assert.AreEqual(street, hero.Location);
                 CheckShieldBalance(hero, seller, purse - price, paidTill, 0);
+                Assert.AreEqual(PlaceID.pid_Undefined, hero.CurrentField.GetTile(door.X, door.Y).ForeBase);
+                Assert.AreEqual(PlaceID.pid_DoorW, hero.CurrentField.GetTile(20, 11).ForeBase);
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
         }

@@ -403,11 +403,8 @@ def shops(driver, dev):
     checkpoint(1)
 
     step("relaunch")
-    # The ordinary smith has no hold effect. Archive this input outside the
-    # live slots before reusing slot 2 for the paid equipment checkpoint.
-    step("load 2")
-    for part in ("rgp", "rgt", "rgj"):
-        Path(f"save/rgame_2.{part}").rename(driver.folder / f"smithy_2.{part}")
+    # Buy to the pack from the same pre-purchase checkpoint.
+    step("load 5")
     step("key i")
     step("drag 130 316 463 176")  # Iron shield at the village smithy.
     checkpoint(4)

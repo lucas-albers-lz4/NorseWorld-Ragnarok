@@ -147,14 +147,19 @@ namespace NWR.Creatures.Brain
         public override void StepTo(int aX, int aY)
         {
             try {
-                Building house = ((NWCreature)fSelf).FindHouse();
+                NWCreature self = (NWCreature)fSelf;
+                Building house = self.FindHouse();
                 if (house == null) {
                     base.StepTo(aX, aY);
                     return;
                 }
 
                 if (house.Area.Contains(aX, aY)) {
-                    house.SwitchDoors(DoorState.Opened);
+                    // Keep entry possible, but an interior step must not undo
+                    // the inventory's credit lock or rebuild a breached exit.
+                    if (!self.InRect(house.Area) || GlobalVars.nwrGame.Player.GetDebt(self.Name) <= 0) {
+                        house.SwitchDoors(DoorState.Opened);
+                    }
                     base.StepTo(aX, aY);
                 } else {
                     base.StepTo(aX, aY);

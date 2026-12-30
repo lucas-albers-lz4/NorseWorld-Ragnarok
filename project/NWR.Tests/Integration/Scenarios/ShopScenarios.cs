@@ -26,8 +26,7 @@ namespace NWR.Tests.Integration.Scenarios
                 game.LoadGame(8);
                 var shield = VillageShop.FindArmor(game, VillageShop.NeedsBow(game));
                 Assert.AreEqual("IronShield", shield.Entry.Sign);
-                game.SaveGame(2); // Ordinary smith for the pack purchase and payment.
-                SaveEquipmentBranch(game, 5);
+                game.SaveGame(5); // Same unrestrained seller for both SDL branches.
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
             using (new SeededEngine(69))
@@ -42,16 +41,6 @@ namespace NWR.Tests.Integration.Scenarios
                 game.SaveGame(8);
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
-        }
-
-        internal static void SaveEquipmentBranch(NWGameSpace game, int slot)
-        {
-            // #116. Direct equipment spends a turn. Hold only this seller so an
-            // interior step cannot reopen both doors after the credit refresh.
-            var hero = game.Player;
-            var seller = (NWCreature)hero.CurrentField.FindBuilding(hero.PosX, hero.PosY).Holder;
-            seller.AddEffect(EffectID.eid_Paralysis, ItemState.is_Normal, EffectAction.ea_Persistent, 2, "");
-            game.SaveGame(slot);
         }
 
         internal static void CheckSmithyDoors(Player hero, Building shop, bool open)
@@ -150,9 +139,9 @@ namespace NWR.Tests.Integration.Scenarios
                     Assert.AreEqual(GlobalVars.Land_Village, hero.CurrentField.LandID);
                     Assert.AreEqual(bought ? 0 : 1, Stock(shop, sign));
                     Assert.AreEqual(new ExtPoint(24, 12), hero.Location);
-                    bool held = slot == 5 || slot == 0;
-                    Assert.AreEqual(held, seller.Effects.FindEffectByID(EffectID.eid_Paralysis) != null);
-                    if (held) Assert.AreEqual(new ExtPoint(22, 12), seller.Location);
+                    Assert.IsNull(seller.Effects.FindEffectByID(EffectID.eid_Paralysis));
+                    Console.WriteLine("Smithy slot {0}, smith {1}, doors {2}/{3}", slot,
+                        seller.Location, shop.Doors[0].State, shop.Doors[1].State);
                     CheckSmithyDoors(hero, shop, debt == 0);
                 }
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
