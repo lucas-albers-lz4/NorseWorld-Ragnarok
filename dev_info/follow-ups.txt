@@ -43,9 +43,11 @@ Deferred mechanics
   null, interrupting the turn before death. Required entry parse errors
   now identify the database and entry before world setup (7765b56).
   See LocaleLoadsAndDisposesTests. This does not check for omitted records.
-- #122. Thrown black gems log a caught effect error. Decide which hits
+- #122. Thrown gems no longer trigger targeting. Decide which hits
   grant life, how much, current vs maximum HP and the soul ring exception.
   Inventory use can leave 46/30 HP after reload. See ITEM-12 and ITEM-13.
+- #125. Draining costs current HP in both engines. Decide whether the
+  guide’s maximum HP loss should apply. See G13 and ITEM-14.
 - #123. Ruxicon contact did not damage worn or bagged gear. Decide
   whether corrosion belongs in the remake and how to recover from it.
 - #124. Enchantment stores a bonus on light, medium and heavy armor

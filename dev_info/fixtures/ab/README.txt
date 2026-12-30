@@ -503,10 +503,17 @@ both open flags and both walkability results. Java opens the doors
 on both steps. The C# remake opens them only after the debt clears.
 SHOP-04, SHOP-06 and SHOP-07 cover purchases, pursuit and breaches.
 
+Famine, Draining and Ashes (#125)
+---------------------------------
+At Strength 8, start at 55/60 HP and 1,000 satiety. Compare five waits
+while wearing each ring with two after removal. Famine costs ten extra
+satiety per worn wait. Draining takes 1–3 current HP. Maximum HP stays
+at 60. Ashes provides a neutral control. ITEM-14 tests C# reloads.
+
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 131 checks. The 21 known differences
+fresh private report with all 134 checks. The 21 known differences
 cover two language files, two worn ring cases, invalid Wishing quantity
 input, Hastening decay on two targets, two starter wand kits, Confusion
 expiry, automatic movement into space, last-pit recovery, both

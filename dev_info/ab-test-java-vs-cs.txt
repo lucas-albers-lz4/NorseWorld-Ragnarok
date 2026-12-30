@@ -219,6 +219,9 @@ Current checks include
      shield with a mace or silver sword. Compare carrying all four
      items unequipped. Check HP and whether armor and gear change.
 
+ 29. Wear Famine, Draining and Ashes separately. Compare five worn waits
+     and two after removal at Strength 8. Track hunger and both HP values.
+
 Setup
 -----
   ./dev_info/fetch-java-dist.sh          # downloads official zip → nwr-dist-v0.11.0-win/

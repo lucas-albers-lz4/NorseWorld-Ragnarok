@@ -27,7 +27,7 @@ The source is Boyd and Vawter’s *Ragnarok Strategy Guide*. Use printed pages t
 
 ## Test groups
 
-Continue with G13 unless a more urgent case fits the current route. G01–G24 correspond to the issue checklist. The last column points to related cases or tickets to inspect first. Those references may cover only the control. Add new groups as the chapter review uncovers them.
+Continue with G15 unless a more urgent case fits the current route. G01–G24 correspond to the issue checklist. The last column points to related cases or tickets to inspect first. Those references may cover only the control. Add new groups as the chapter review uncovers them.
 
 ### Progression and irreversible outcomes
 
@@ -49,9 +49,9 @@ Continue with G13 unless a more urgent case fits the current route. G01–G24 co
 | G09 | 4–5, 24–25, 63 | **Petrifying corpses.** Eat basilisk and cockatrice remains with and without petrification resistance. Compare eating with the existing gaze tests. Record death, stoning, consumption and rescue options. | Verified | [FOOD-03](strategy-guide-tests.md) compares both fatal meals with Hel dragon resistance and Second Life. FOE-01, FOE-02 and CURE-06 distinguish persistent gaze stoning and clay rescue. |
 | G10 | 25–26, 39–40, 63 | **Random teleportation.** Compare knilb and nymph meals with a Relocation ring. Remove the ring, reload and check which source remains. | Verified | [FOOD-04 and FOOD-05](strategy-guide-tests.md) separate both meals and the ring across removal, Curing, resistance, Locus Mastery and reload. |
 | G11 | 10, 21–23 | **Ruxicon corrosion.** Compare equipped metal, leather and wooden gear with packed controls. Measure attack and armor changes after swapping and reloading. | Unsupported | [FOE-11 and FOE-12](strategy-guide-tests.md) compare real hits and a longbow shot. Gear stayed intact. No corrosion handler was found. See [#123](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/123) and the separate armor comparison in ITEM-11. |
-| G12 | 22, 41, 45 | **Black gem and soul ring.** Compare lethal and nonlethal throws, with and without the ring. Check max HP, soul contents and projectile recovery. | Defect | [ITEM-12 and ITEM-13](strategy-guide-tests.md) distinguish directed use from throwing. Throws captured a soul only on a kill with the ring worn, but every gem impact logged an exception. See [#122](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/122). |
-| G13 | 41, 49 | **Famine and Draining.** Measure hunger and maximum HP at equal turns before wear, during wear, after removal and after reload. Compare a neutral ring. | Planned | ITEM-14, CURE-05. The [Wave 40 Conjurer](gameplay-test-matrix.md) lost 50 extra satiety over five turns with Famine. Draining and a neutral ring remain. |
-| G14 | 42–43, 50–52 | **Merchant goods in bags.** Pack unpaid goods, unpack, leave the shop and pay. Compare ordinary purchases. Track debt, gold and duplicate charges across a save. | Planned | SHOP-02, SHOP-04 |
+| G12 | 22, 41, 45 | **Black gem and soul ring.** Compare lethal and nonlethal throws, with and without the ring. Check max HP, soul contents and projectile recovery. | Defect | [ITEM-12 and ITEM-13](strategy-guide-tests.md) distinguish directed use from throwing. Throws captured a soul only on a kill with the ring worn, and thrown impacts now avoid the targeting error. Life transfer remains open. See [#122](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/122). |
+| G13 | 41, 49 | **Famine and Draining.** Measure hunger and maximum HP at equal turns before wear, during wear, after removal and after reload. Compare a neutral ring. | Defect | [ITEM-14](strategy-guide-tests.md) confirms extra hunger from Famine. Draining reduces current HP while maximum HP stays fixed. See [#125](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/125). |
+| G14 | 42–43, 50–52 | **Merchant goods in bags.** Pack unpaid goods, unpack, leave the shop and pay. Compare ordinary purchases. Track debt, gold and duplicate charges across a save. | Verified | [SHOP-08](strategy-guide-tests.md) compares loose and packed shields across escape, reload and repayment. See also SHOP-02 and SHOP-04. |
 | G15 | 43 | **Disruption horn.** Compare an underground chamber, doorway, outdoors and Bazaar. Check elapsed turns, trapped actors, loose items and remaining exits. | Planned | — |
 | G16 | 44, 47 | **Origami.** Compare dropping and throwing the same folded figure. Verify scroll cost, creature creation, allegiance and no duplicate after reload. Check feature availability first. | Planned | — |
 
@@ -322,11 +322,11 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 |---:|---|---|---|---|
 | 23 | War vest | `WarVest` | Unreviewed | LOST-01 |
 | 23 | Mithril mail | `MithrilMail` | Unreviewed | — |
-| 23 | Plate mail | `PlateMail` | Unreviewed | ITEM-11 checks enchantment only. See [#124](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/124). |
+| 23 | Plate mail | `PlateMail` | Unreviewed | ITEM-11 and ITEM-15 check enchantment and recovery after transformation. See [#124](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/124). |
 | 23 | Banded mail | `BandedMail` | Unreviewed | — |
-| 23 | Chain mail | `ChainMail` | Unreviewed | ITEM-11 checks enchantment only. See [#124](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/124). |
+| 23 | Chain mail | `ChainMail` | Unreviewed | ITEM-11 and ITEM-15 check enchantment and recovery after transformation. See [#124](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/124). |
 | 23 | Scale mail | `ScaleMail` | Unreviewed | — |
-| 23 | Leather armor | `LeatherArmor` | Unreviewed | ITEM-11 checks enchantment only. See [#124](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/124). |
+| 23 | Leather armor | `LeatherArmor` | Unreviewed | ITEM-11 and ITEM-15 check enchantment and recovery after transformation. See [#124](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/124). |
 | 23 | Helm of knowledge | `KnowledgeHelm` | Unreviewed | — |
 | 23 | Disperser helm | `DisperserHelm` | Unreviewed | — |
 | 23 | Helmet | `Helmet` | Unreviewed | — |
@@ -605,8 +605,8 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 41 | Invisibility | `Ring_Invisibility` | Planned | GOD-19, GOD-20 |
 | 41 | Soul trapping | `Ring_SoulTrapping` | Planned | GOD-01, GOD-16 to GOD-18, G02, G03, G12, ITEM-12. Compare ally kills in GOD-17. |
 | 41 | Genesis | `Ring_Genesis` | Unreviewed | — |
-| 41 | Famine | `Ring_Famine` | Planned | G13, ITEM-14. A starting ring resumed the hunger penalty after reload. |
-| 41 | Draining | `Ring_Draining` | Planned | G13 |
+| 41 | Famine | `Ring_Famine` | Verified | G13, ITEM-14. Five worn turns cost 50 extra satiety across reload. |
+| 41 | Draining | `Ring_Draining` | Defect | G13, ITEM-14, [#125](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/125) |
 | 41 | Purity and luck | `Ring_Luck` | Unreviewed | — |
 | 41 | Delusion | `Ring_Delusion` | Unreviewed | — |
 
@@ -629,7 +629,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 43 | Statues, boulders, blue rocks | `Boulder`, `BlueRock` | Unreviewed | — |
 | 43 | Dwarven arm | `DwarvenArm` | Planned | GOD-06, GOD-18, GOD-19, G03, G04 |
 | 43 | Skidbladnir | `Skidbladnir` | Unreviewed | — |
-| 43 | Red bag | `RedBag` | Planned | GOD-18 checks hand-ins. Compare the 127-item limit, weight, stacking and gold separately. See ITEM-03, G03, G14. |
+| 43 | Red bag | `RedBag` | Planned | GOD-18 checks hand-ins and SHOP-08 checks debt. Compare the 127-item limit, weight, stacking and gold separately. See ITEM-03, G03, G14. |
 | 43 | Lodestone | `Lodestone` | Unreviewed | — |
 | 44 | Grappling hook | `GrapplingHook` | Unreviewed | TRAP-01 |
 | 44 | Diamond needle | `DiamondNeedle` | Unreviewed | — |
