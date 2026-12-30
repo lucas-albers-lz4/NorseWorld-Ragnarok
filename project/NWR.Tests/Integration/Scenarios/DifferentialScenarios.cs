@@ -214,6 +214,19 @@ namespace NWR.Tests.Integration.Scenarios
                 }
             }
 
+            const string ruxiconKey = "ruxicon:contact";
+            string javaContact = ParseStrKV(stdout, ruxiconKey);
+            string csContact = RuxiconContact(game, "Mace") + ">" + RuxiconContact(game, "SilverSword")
+                + ">" + RuxiconContact(game, null);
+            const string contactAndArmor = "true/8/true/";
+            string wornContact = contactAndArmor + "1:true:2:is_Normal,1:true:3:is_Normal,1:true:4:is_Normal,1:false:5:is_Normal/true";
+            string looseContact = contactAndArmor + "1:false:2:is_Normal,1:false:3:is_Normal,1:false:4:is_Normal,1:false:5:is_Normal/true";
+            string swordContact = contactAndArmor + "1:true:2:is_Normal,1:true:3:is_Normal,1:false:4:is_Normal,1:true:5:is_Normal/true";
+            string expectedContact = wornContact + ">" + swordContact + ">" + looseContact;
+            checks.Add(javaContact == csContact && csContact == expectedContact
+                ? DiffCheck.Pass(ruxiconKey, "Java+C# hit/HP loss/armor and gear stability " + csContact)
+                : DiffCheck.Fail(ruxiconKey, "Java " + javaContact + " vs C# " + csContact + ", expected " + expectedContact));
+
             foreach (string role in new[] { "Alchemist", "Woodsman" }) {
                 foreach (string bow in new[] { "LongBow", "CrossBow" }) {
                     string key = "shoot:" + role + ":" + bow;
@@ -2128,6 +2141,58 @@ namespace NWR.Tests.Integration.Scenarios
                         : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs));
                 }
             }
+        }
+
+        private static string RuxiconContact(NWGameSpace game, string weapon)
+        {
+            using (var hero = BareViking(game))
+            using (var ruxicon = new NWCreature(game, null)) {
+                hero.Body = new HumanBody(hero);
+                hero.HPCur = hero.HPMax = 100;
+                Item[] gear = { Give(hero, "LeatherArmor", 2), Give(hero, "Shield_1", 3),
+                    Give(hero, "Mace", 4), Give(hero, "SilverSword", 5) };
+                foreach (Item item in gear) {
+                    string sign = item.Entry.Sign;
+                    if (weapon != null && (sign == "LeatherArmor" || sign == "Shield_1" || sign == weapon))
+                        hero.WearItem(item);
+                }
+                int armor = hero.ArmorClass;
+                string gearBefore = ContactGear(hero, gear);
+                var field = hero.CurrentField;
+                field.GetTile(3, 2).Background = PlaceID.pid_Floor;
+                ruxicon.CLSID = game.FindDataEntry("Ruxicon").GUID;
+                ruxicon.SetGlobalPos(GlobalVars.Layer_Midgard, 0, 0, true);
+                ruxicon.SetPos(3, 2);
+                ruxicon.State = CreatureState.Alive;
+                ruxicon.ToHit = 200;
+                ruxicon.DBMin = ruxicon.DBMax = 8;
+                hero.CheckTile(true);
+                ruxicon.CheckTile(true);
+                try {
+                    // Chance(100) can miss on a roll of 100. Pin only this attack.
+                    bool hit;
+                    using (new SeededEngine(61)) {
+                        hit = ruxicon.AttackTo(AttackKind.Melee, hero, null, null);
+                    }
+                    return hit.ToString().ToLowerInvariant() + "/" + (100 - hero.HPCur) + "/" + (hero.ArmorClass == armor).ToString().ToLowerInvariant()
+                        + "/" + gearBefore + "/" + (gearBefore == ContactGear(hero, gear)).ToString().ToLowerInvariant();
+                } finally {
+                    ruxicon.CheckTile(false);
+                    ruxicon.LeaveField();
+                    hero.CheckTile(false);
+                    hero.LeaveField();
+                }
+            }
+        }
+
+        private static string ContactGear(Player hero, Item[] gear)
+        {
+            var trace = new List<string>();
+            foreach (Item item in gear) {
+                trace.Add(CarriedCount(hero, item.Entry.Sign) + ":" + item.InUse.ToString().ToLowerInvariant()
+                    + ":" + item.Bonus + ":" + item.State);
+            }
+            return string.Join(",", trace);
         }
 
         private static Item Give(NWCreature c, string sign, int bonus)

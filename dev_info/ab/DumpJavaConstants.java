@@ -186,6 +186,9 @@ public class DumpJavaConstants {
         for (String scenario : new String[] { "erased", "cleared", "surviving" }) {
             System.out.println("grynr-last-pit:" + scenario + "=" + grynrLastPit(game, scenario));
         }
+        System.out.println("ruxicon:contact=" + ruxiconContact(new NWGameSpace(null), "Mace")
+                + ">" + ruxiconContact(new NWGameSpace(null), "SilverSword")
+                + ">" + ruxiconContact(new NWGameSpace(null), null));
         System.out.println("shop:interior=" + interiorStep(new NWGameSpace(null)));
         System.out.println("ragnarok:gjall-time-stop=" + gjallTimeStop(new NWGameSpace(null)));
         GlobalVars.Layer_Svartalfheim2 = GlobalVars.nwrBase.findEntryBySign("Layer_Caves2").GUID;
@@ -225,6 +228,54 @@ public class DumpJavaConstants {
             trace.add(seller.getPosX() + "/" + hero.getDebt(seller.getName()) + "/" + east.State + "/" + west.State
                     + "/" + hero.canMove(field, 24, 12) + "/" + hero.canMove(field, 20, 11));
             if (x == 21) hero.subDebt(seller.getName(), 300);
+        }
+        return trace.toString();
+    }
+
+    private static String ruxiconContact(NWGameSpace game, String weapon) {
+        Player hero = bareViking(game);
+        hero.setBody(new HumanBody(hero));
+        hero.HPCur = hero.HPMax = 100;
+        Item[] gear = { give(hero, "LeatherArmor", 2), give(hero, "Shield_1", 3),
+                give(hero, "Mace", 4), give(hero, "SilverSword", 5) };
+        for (Item item : gear) {
+            String sign = item.getEntry().Sign;
+            if (weapon != null && (sign.equals("LeatherArmor") || sign.equals("Shield_1") || sign.equals(weapon)))
+                hero.wearItem(item);
+        }
+        int armor = hero.ArmorClass;
+        String gearBefore = contactGear(hero, gear);
+        NWField field = hero.getCurrentField();
+        field.getTile(3, 2).Background = PlaceID.pid_Floor;
+        NWCreature ruxicon = new NWCreature(game, null);
+        ruxicon.setCLSID(GlobalVars.nwrBase.findEntryBySign("Ruxicon").GUID);
+        ruxicon.setGlobalPos(GlobalVars.Layer_Midgard, 0, 0, true);
+        ruxicon.setPos(3, 2);
+        ruxicon.setState(CreatureState.csAlive);
+        ruxicon.ToHit = 200;
+        ruxicon.DBMin = ruxicon.DBMax = 8;
+        hero.checkTile(true);
+        ruxicon.checkTile(true);
+        boolean previousDivinity = GlobalVars.Debug_Divinity;
+        try {
+            GlobalVars.Debug_Divinity = false;
+            boolean hit = ruxicon.attackTo(AttackKind.akMelee, hero, null, null);
+            return hit + "/" + (100 - hero.HPCur) + "/" + (hero.ArmorClass == armor)
+                    + "/" + gearBefore + "/" + gearBefore.equals(contactGear(hero, gear));
+        } finally {
+            GlobalVars.Debug_Divinity = previousDivinity;
+            ruxicon.checkTile(false);
+            ruxicon.leaveField();
+            hero.checkTile(false);
+            hero.leaveField();
+        }
+    }
+
+    private static String contactGear(Player hero, Item[] gear) {
+        java.util.StringJoiner trace = new java.util.StringJoiner(",");
+        for (Item item : gear) {
+            trace.add(carriedCount(hero, item.getEntry().Sign) + ":" + item.getInUse()
+                    + ":" + item.Bonus + ":" + item.State);
         }
         return trace.toString();
     }
