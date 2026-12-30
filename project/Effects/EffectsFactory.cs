@@ -1427,19 +1427,18 @@ namespace NWR.Effects
                 r.Inflate(-1, -1);
 
                 AbstractMap map = room.Map;
-                while ((int)map.GetTile(r.Left, r.Top).Background == PlaceID.pid_Water) {
+                // Inclusive bounds keep the last single tile, but never probe past it.
+                while (r.Left <= r.Right && r.Top <= r.Bottom &&
+                        map.GetTile(r.Left, r.Top).Background == PlaceID.pid_Water) {
                     r.Inflate(-1, -1);
                 }
 
                 for (int x = r.Left; x <= r.Right; x++) {
                     for (int y = r.Top; y <= r.Bottom; y++) {
-                        BaseTile tile = map.GetTile(x, y);
-                        if (r.IsBorder(x, y)) {
-                            tile.Background = (ushort)PlaceID.pid_Water;
-                        }
+                        if (!r.IsBorder(x, y)) continue;
 
-                        NWCreature cr = (NWCreature)map.FindCreature(x, y);
-                        cr.Drown();
+                        map.GetTile(x, y).Background = PlaceID.pid_Water;
+                        if (map.FindCreature(x, y) is NWCreature cr) cr.Drown();
                     }
                 }
             }

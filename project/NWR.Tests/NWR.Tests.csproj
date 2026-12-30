@@ -39,6 +39,7 @@
     <Compile Include="Guide\GuideAnatomyTests.cs" />
     <Compile Include="Guide\GuideInteractionTests.cs" />
     <Compile Include="Guide\DisruptionHornTests.cs" />
+    <Compile Include="Guide\WaterTrapTests.cs" />
     <Compile Include="Guide\GuideProgressionTests.cs" />
     <Compile Include="Guide\GuideAlchemyTests.cs" />
     <Compile Include="ScenarioRunner.cs" />

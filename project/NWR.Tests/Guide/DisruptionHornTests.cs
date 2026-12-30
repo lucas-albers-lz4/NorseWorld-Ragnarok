@@ -19,7 +19,7 @@ namespace NWR.Tests.Guide
         private const string Horn = "DisruptionHorn";
         private const int Slot = SaveLoadScenarios.TestSlot;
 
-        private static NWGameSpace Start()
+        internal static NWGameSpace Start()
         {
             SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", Slot);
             var game = TravelTests.Load();
@@ -28,7 +28,7 @@ namespace NWR.Tests.Guide
         }
 
         // Stage a field-owned cave room with an open south door and one loose tool.
-        private static NWField Chamber(NWGameSpace game)
+        internal static NWField Chamber(NWGameSpace game)
         {
             int layer = GlobalVars.Layer_Svartalfheim1;
             var field = game.GetField(layer, 1, 2);
