@@ -1,2 +1,2 @@
 NorseWorld Midgard prototype
-Source and build instructions: https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/tree/6633c5de239c46c4e2a65f351b21fbaffcfdd25a/project/net11/Mobile
+Source and build instructions: https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/tree/58aa461cd762fcab6f1196a8778c606964d1d25d/project/net11/Mobile

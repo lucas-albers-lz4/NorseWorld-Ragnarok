@@ -23,8 +23,9 @@ window.village = {
       tx.objectStore("slots").put(bytes,slot);
     });
   },
-  draw(bytes) {
-    const canvas = document.getElementById("field");
+  draw(bytes, id = "field") {
+    const canvas = document.getElementById(id);
+    if (!canvas) return;
     // WebAssembly stores the shared ARGB integers in little-endian order.
     const rgba = new Uint8ClampedArray(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     for (let i = 0; i < rgba.length; i += 4) {

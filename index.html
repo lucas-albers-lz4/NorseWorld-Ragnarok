@@ -11,14 +11,14 @@
 <link rel="icon" href="mark.svg">
 <script type="importmap">{
   "imports": {
-    "./_framework/dotnet.js": "./_framework/dotnet.jfgt06uaxu.js",
+    "./_framework/dotnet.js": "./_framework/dotnet.0pyztjepag.js",
     "./_framework/dotnet.native.js": "./_framework/dotnet.native.816pn5h37b.js",
     "./_framework/dotnet.runtime.js": "./_framework/dotnet.runtime.er77secmon.js"
   },
   "scopes": {},
   "integrity": {
-    "./_framework/dotnet.jfgt06uaxu.js": "sha256-bzBA45KBoRMXAMz9SXpQD5NQCgG2qbtTrFjROWTXR5Y=",
-    "./_framework/dotnet.js": "sha256-bzBA45KBoRMXAMz9SXpQD5NQCgG2qbtTrFjROWTXR5Y=",
+    "./_framework/dotnet.0pyztjepag.js": "sha256-ZCN804AFxjNapL+iB7TSJ+M3sJUavrafEtlFqMCIGh4=",
+    "./_framework/dotnet.js": "sha256-ZCN804AFxjNapL+iB7TSJ+M3sJUavrafEtlFqMCIGh4=",
     "./_framework/dotnet.native.816pn5h37b.js": "sha256-zGXiJ+npZsYxD0d1nYlvAtdFWhib8BblrcthbR6YiSk=",
     "./_framework/dotnet.native.js": "sha256-zGXiJ+npZsYxD0d1nYlvAtdFWhib8BblrcthbR6YiSk=",
     "./_framework/dotnet.runtime.er77secmon.js": "sha256-9gh2lBvX2GO80YcJjiqlkvTqf7geSLspIBdC3d43do0=",
@@ -27,9 +27,32 @@
 }</script>
 </head>
 <body>
-<div id="app">Entering Midgard…</div>
+<div id="app"><div class="loading"><div class="brand">ᛟ &nbsp; MIDGARD</div>
+<h2>Entering the village…</h2><small>The first visit downloads the game for offline play.</small></div></div>
 <script src="village.js"></script>
-<script src="_framework/blazor.webassembly.js"></script>
-<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js');</script>
+<script autostart="false" src="_framework/blazor.webassembly.js"></script>
+<script>
+(async () => {
+  if ('serviceWorker' in navigator)
+    navigator.serviceWorker.register('service-worker.js').catch(console.warn);
+  try {
+    // A minimal module with one (param exnref) type. Older engines may
+    // never reject Blazor.start() when the runtime fails to compile.
+    const exnref = new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,1,0x69,0]);
+    if (!window.WebAssembly || !WebAssembly.validate(exnref))
+      throw new Error("WebAssembly exception references unavailable");
+    await Blazor.start();
+  } catch (error) {
+    console.error(error);
+    const box = document.querySelector('.loading');
+    if (!box) return;
+    const outdated = /WebAssembly|WASM|exnref/i.test(String(error));
+    box.querySelector('h2').textContent = outdated ? 'Update your browser to play' : 'Midgard could not start';
+    box.querySelector('small').textContent = outdated
+      ? 'This game needs newer WebAssembly features. Update Chrome or open this link in another current browser.'
+      : 'Check your connection and reload. If this continues, open the link in an updated browser.';
+  }
+})();
+</script>
 </body>
 </html>
