@@ -77,6 +77,86 @@ namespace NWR.Tests.Effects
             Assert.IsTrue(((NWCreature)party[1]).Mercenary);
         }
 
+        // ITEM-15, #124. A saved AC includes permanent Scaling, even when a dragon
+        // forces every armor piece onto the floor. Compare packed enchantments.
+        [Test]
+        public void EnchantedPack_DragonDropsArmorAndRestorationKeepsScaling()
+        {
+            foreach (string sign in new[] { "LeatherArmor", "ChainMail", "PlateMail" })
+            using (new SeededEngine(48))
+            using (var game = Start()) {
+                var hero = game.Player;
+                var leather = hero.FindItem("LeatherArmor");
+                Step(game, CreatureAction.caItemRemove, leather.UID);
+                var armor = sign == "LeatherArmor" ? leather : Supply(hero, sign);
+                var bracers = Supply(hero, "Bracers");
+                int baseline = hero.ArmorClass;
+                foreach (var piece in new[] { armor, bracers }) {
+                    piece.State = ItemState.is_Cursed;
+                    piece.Bonus = 0;
+                    FieldPlay.UseScrollOn(game, Supply(hero, "Scroll_Enchantment"), EffectID.eid_Enchantment, piece);
+                    Assert.IsFalse(piece.InUse);
+                    Assert.AreEqual(ItemState.is_Normal, piece.State);
+                    Assert.Greater(piece.Bonus, 0);
+                    Assert.AreEqual(baseline, hero.ArmorClass);
+                }
+                int torsoBonus = armor.Bonus, handBonus = bracers.Bonus;
+                // Current AC is base defense plus one per piece. Only bracers
+                // include the enchantment. Keep the expected totals independent
+                // of GetAttribute so a future migration has to revisit this save.
+                int torso = armor.Entry.Attributes[ItemAttribute.ia_Defense - 1] + 1;
+                int hands = bracers.Entry.Attributes[ItemAttribute.ia_Defense - 1] + 1 + handBonus;
+                Step(game, CreatureAction.caItemWear, armor.UID);
+                Assert.AreEqual(baseline + torso, hero.ArmorClass);
+                Step(game, CreatureAction.caItemWear, bracers.UID);
+                Assert.AreEqual(baseline + torso + hands, hero.ArmorClass);
+                Step(game, CreatureAction.caItemUse, Supply(hero, "Potion_Scaling").UID);
+                var wand = Supply(hero, Wand);
+                wand.Bonus = 2;
+                Step(game, CreatureAction.caItemWear, wand.UID);
+                Assert.AreEqual(baseline + torso + hands + 1, hero.ArmorClass);
+                game.SaveGame(Slot);
+                game.LoadGame(Slot);
+                hero = game.Player;
+                Assert.AreEqual(baseline + torso + hands + 1, hero.ArmorClass);
+                Assert.IsTrue(hero.FindItem(sign).InUse);
+                Assert.IsTrue(hero.FindItem("Bracers").InUse);
+
+                using (new SeededEngine(2))
+                    Step(game, CreatureAction.caItemUse, hero.FindItem(Potion).UID);
+                Assert.AreEqual("IceDragon", hero.Entry.Sign);
+                Assert.AreEqual(21, hero.ArmorClass);
+                game.SaveGame(Slot);
+                game.LoadGame(Slot);
+                hero = game.Player;
+                Assert.AreEqual("IceDragon", hero.Entry.Sign);
+                Assert.AreEqual(21, hero.ArmorClass);
+                Step(game, CreatureAction.caItemUse, hero.FindItem(Wand).UID);
+                Assert.AreEqual("Viking", hero.Entry.Sign);
+                Assert.AreEqual(1, hero.ArmorClass);
+
+                armor = OnFloor(hero, hero.Location, sign);
+                bracers = OnFloor(hero, hero.Location, "Bracers");
+                Assert.AreEqual(torsoBonus, armor.Bonus);
+                Assert.AreEqual(handBonus, bracers.Bonus);
+                foreach (var piece in new[] { armor, bracers }) {
+                    Step(game, CreatureAction.caItemPickup, piece.UID);
+                    Step(game, CreatureAction.caItemWear, piece.UID);
+                    Assert.IsTrue(piece.InUse);
+                }
+                Console.WriteLine("{0} +{1}, bracers +{2}, AC after pickup and wear {3}", sign, torsoBonus, handBonus, hero.ArmorClass);
+                Assert.AreEqual(1 + torso + hands, hero.ArmorClass);
+                Step(game, CreatureAction.caItemRemove, bracers.UID);
+                Assert.AreEqual(1 + torso, hero.ArmorClass);
+                Step(game, CreatureAction.caItemRemove, armor.UID);
+                Assert.AreEqual(1, hero.ArmorClass);
+                game.SaveGame(Slot);
+                game.LoadGame(Slot);
+                Assert.AreEqual(1, game.Player.ArmorClass);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
         // FORM-03. Compare the actual potion with a self-aimed ray from
         // the same equipped save. No Restoration wand has been supplied.
         [Test]
