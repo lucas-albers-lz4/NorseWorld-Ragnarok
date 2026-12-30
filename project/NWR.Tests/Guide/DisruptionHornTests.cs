@@ -327,6 +327,11 @@ namespace NWR.Tests.Guide
                 var other = new DungeonRoom(game, layer);
                 other.SetArea(5, 6, 9, 10);
                 layer.Features.Add(other);
+                // Exact room and adjacent door from a generated Sage world.
+                var passage = new DungeonRoom(game, layer);
+                passage.SetArea(112, 48, 114, 52);
+                passage.AddDoor(114, 47, Directions.DtEast, DoorState.Opened);
+                layer.Features.Add(passage);
                 var room = new DungeonRoom(game, layer);
                 room.SetArea(edge - 2, 6, edge + 2, 10);
                 layer.Features.Add(room);
@@ -353,6 +358,12 @@ namespace NWR.Tests.Guide
                 TestWorld.RunTurns(game, remaining);
                 Assert.AreEqual(PlaceID.pid_Rubble, layer.GetTile(edge - 1, 8).ForeBase);
                 Assert.AreEqual(PlaceID.pid_Rubble, layer.GetTile(edge + 1, 8).ForeBase);
+                var adjacent = layer.FindDungeonRoom(113, 50);
+                Assert.AreEqual(1, adjacent.Doors.Count);
+                Assert.AreEqual(114, adjacent.Doors[0].X);
+                Assert.AreEqual(47, adjacent.Doors[0].Y);
+                Assert.AreEqual(Directions.DtEast, adjacent.Doors[0].Dir);
+                Assert.IsFalse(adjacent.InArea(114, 47));
                 Assert.AreEqual(PlaceID.pid_Undefined, layer.GetTile(7, 8).ForeBase);
                 Assert.AreEqual(0, layer.Effects.Count);
 

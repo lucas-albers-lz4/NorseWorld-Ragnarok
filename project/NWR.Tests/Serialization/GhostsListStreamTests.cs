@@ -151,7 +151,8 @@ namespace NWR.Tests.Serialization
                     game.SaveGame(9);
                     list.Save(path);
                     Assert.AreEqual(1, Revision(path));
-                    Assert.AreEqual(25, Revision(NWGameSpace.GetSaveFile(NWGameSpace.SAVEFILE_TERRAINS, 9)));
+                    // InitBegin generates dungeon rooms alongside the two forest ghosts.
+                    Assert.AreEqual(27, Revision(NWGameSpace.GetSaveFile(NWGameSpace.SAVEFILE_TERRAINS, 9)));
                     LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
                 }
 

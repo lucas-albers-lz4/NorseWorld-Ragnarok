@@ -100,7 +100,8 @@ namespace NWR.Universe
                     int x = reader.ReadInt32(), y = reader.ReadInt32();
                     int direction = reader.ReadByte();
                     var state = (DoorState)reader.ReadByte();
-                    if (!room.InArea(x, y) || direction < Directions.DtNorth || direction > Directions.DtEast ||
+                    // A generated passage can mark a door just outside the room.
+                    if (!map.IsValid(x, y) || direction < Directions.DtNorth || direction > Directions.DtEast ||
                             state > DoorState.Opened)
                         throw new InvalidDataException("Invalid dungeon door");
                     room.AddDoor(x, y, direction, state);
