@@ -24,7 +24,7 @@ window.village = {
   },
   draw(rows) {
     const c = document.getElementById("field").getContext("2d");
-    const palette = {" ":"#0c171a","#":"#556466","≈":"#2d6987","·":"#735940","+":"#945c37","/":"#846842"};
+    const palette = {" ":"#0c171a","▲":"#434c5c","×":"#5e413a","#":"#556466","≈":"#2d6987","·":"#735940","+":"#945c37","/":"#846842"};
     rows.forEach((row,y) => [...row].forEach((ch,x) => {
       c.save(); c.translate(x*60,y*60);
       const box = (color,a,b,w,h) => { c.fillStyle=color;c.fillRect(a,b,w,h); };

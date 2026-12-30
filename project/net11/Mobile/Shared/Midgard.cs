@@ -73,6 +73,11 @@ public sealed class Midgard : IDisposable
             '=' => "blocked by fence",
             '#' => "blocked by wall",
             '+' => "closed door",
+            '▲' => "blocked by mountain",
+            '♠' => "blocked by tree",
+            '≈' => "blocked by water",
+            '|' => "blocked by gate",
+            '×' => "impassable terrain",
             _ => "no movement"
         };
         MovementFeedback = $"{Actions[index]} · {reason}";
@@ -94,13 +99,16 @@ public sealed class Midgard : IDisposable
                 else if (field.FindCreature(x, y) is NWCreature c && game.IsCreatureVisible(c, tile)) line[col] = 'N';
                 else if (tile.HasState(BaseTile.TS_VISITED)) {
                     line[col] = (tile.ForeBase == 0 ? tile.BackBase : tile.ForeBase) switch {
-                        PlaceID.pid_Tree or PlaceID.pid_DeadTree => '♠',
+                        PlaceID.pid_Mountain => '▲',
+                        PlaceID.pid_Tree or PlaceID.pid_DeadTree or PlaceID.pid_IronTree => '♠',
                         PlaceID.pid_Water => '≈',
                         >= PlaceID.pid_DoorN and <= PlaceID.pid_DoorE => '/',
                         >= PlaceID.pid_DoorN_Closed and <= PlaceID.pid_DoorE_Closed => '+',
                         >= PlaceID.pid_WallN and <= PlaceID.pid_WallSE => '#',
                         >= PlaceID.pid_FenceN and <= PlaceID.pid_FenceSW => '=',
                         >= PlaceID.pid_FenceGateN and <= PlaceID.pid_FenceGateE => '|',
+                        // Missing artwork must not make a barrier look like open ground.
+                        _ when !p.CanMove(field, x, y) => '×',
                         PlaceID.pid_Floor => '·',
                         _ => '.'
                     };

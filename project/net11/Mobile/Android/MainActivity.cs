@@ -147,6 +147,8 @@ public class MainActivity : Activity
                     float b = (Height - unit * 9) / 2 + y * unit;
                     paint.Color = cell switch {
                         ' ' => Color.Rgb(12, 23, 26), '#' => Color.Rgb(85, 100, 102),
+                        '▲' => Color.Rgb(67, 76, 92),
+                        '×' => Color.Rgb(94, 65, 58),
                         '≈' => Color.Rgb(45, 105, 135), '+' or '/' => Color.Rgb(132, 104, 66),
                         _ => Color.Rgb(38, 76, 65)
                     };
@@ -159,7 +161,11 @@ public class MainActivity : Activity
                         }
                         continue;
                     }
-                    paint.Color = cell == '@' ? Amber : Color.Rgb(172, 212, 217);
+                    paint.Color = cell switch {
+                        '@' => Amber,
+                        '▲' or '×' => Color.White,
+                        _ => Color.Rgb(172, 212, 217)
+                    };
                     if (cell != '#') canvas.DrawText(cell.ToString(), a + unit / 2, b + .78f * unit, paint);
                 }
         }
