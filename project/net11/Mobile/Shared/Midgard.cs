@@ -32,6 +32,11 @@ public sealed partial class Midgard : IDisposable
             input.CopyTo(output);
         }
         game = HarnessBootstrap.Init(root);
+        Restore(checkpoint);
+    }
+
+    public void Restore(byte[]? checkpoint)
+    {
         if (checkpoint != null) {
             using var archive = new ZipArchive(new MemoryStream(checkpoint));
             foreach (var part in Parts) {
@@ -40,6 +45,8 @@ public sealed partial class Midgard : IDisposable
                 input.CopyTo(output);
             }
         }
+        MovementFeedback = "";
+        ((HeadlessHost)GlobalVars.nwrHost).Messages.Clear();
         game.LoadGame(checkpoint == null ? 8 : 9);
     }
 

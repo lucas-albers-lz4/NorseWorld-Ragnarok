@@ -10,6 +10,26 @@ Console.WriteLine($"OK  Decoded {art.Length} classic sprites");
 var folder = Directory.CreateTempSubdirectory("midgard-");
 try {
     byte[] checkpoint;
+    using (var test = new Midgard(Path.Combine(folder.FullName, "controls"))) {
+        Choice Find(Command panel, string text) => test.Open(new("", panel), false).Choices.Single(c => c.Label.Contains(text));
+        void ItemAction(Command action) {
+            var item = Find(Command.Inventory, "mace");
+            var command = test.Open(item, false).Choices.Single(c => c.Command == action);
+            if (!test.Perform(command)) throw new InvalidOperationException(action.ToString());
+        }
+        ItemAction(Command.Remove);
+        ItemAction(Command.Drop);
+        if (!test.Perform(Find(Command.Ground, "mace"))) throw new InvalidOperationException("Pickup");
+        ItemAction(Command.Equip);
+        Require(test, 4, "33, 11");
+        var saved = test.Checkpoint();
+        test.Restore(null);
+        Require(test, 0, "33, 11");
+        test.Restore(saved);
+        Require(test, 4, "33, 11");
+        Find(Command.Inventory, "Equipped · mace");
+        Console.WriteLine("OK  Equipment, drop, pickup, restart and manual restore");
+    }
     using (var game = new Midgard(folder.FullName)) {
         Require(game, 0, "33, 11");
         var first = game.Render().ToArray();

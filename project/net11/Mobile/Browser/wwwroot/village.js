@@ -5,21 +5,22 @@ const openSave = new Promise((resolve,reject) => {
   request.onsuccess = () => resolve(request.result);
 });
 window.village = {
-  async load() {
+  async hasManual() { return !!(await window.village.load("manual")); },
+  async load(slot = "current") {
     const db = await openSave;
     return new Promise((resolve,reject) => {
-      const get = db.transaction("slots").objectStore("slots").get("current");
+      const get = db.transaction("slots").objectStore("slots").get(slot);
       get.onsuccess = () => resolve(get.result ?? null);
       get.onerror = () => reject(get.error);
     });
   },
-  async store(bytes) {
+  async store(bytes, slot = "current") {
     const db = await openSave;
     return new Promise((resolve,reject) => {
       const tx = db.transaction("slots","readwrite");
       tx.oncomplete = () => resolve();
       tx.onabort = () => reject(tx.error);
-      tx.objectStore("slots").put(bytes,"current");
+      tx.objectStore("slots").put(bytes,slot);
     });
   },
   draw(bytes) {

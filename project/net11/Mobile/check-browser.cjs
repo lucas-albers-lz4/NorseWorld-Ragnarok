@@ -38,6 +38,27 @@ async function run() {
             }
         }
         await page.screenshot({path: 'midgard-landscape.png'});
+        const tap = async (...names) => {
+            for (const name of names)
+                await page.getByRole('button', {name, exact:true}).tap({timeout:7000});
+        };
+        await tap('Menu', 'Save game');
+        await page.getByText('Manual save · Turn 30', {exact:true}).waitFor();
+        await tap('Menu', 'New game', 'Close');
+        await state(30, 32);
+        await tap('Menu', 'New game', 'Start new game');
+        await state(0, 33);
+        await page.setViewportSize({width:390, height:844});
+        await tap('Inventory');
+        await page.screenshot({path:'inventory.png'});
+        await tap('Equipped · mace','Remove','Inventory','mace','Drop');
+        await tap('Actions','Pick up','Pick up · mace','Inventory','mace','Equip');
+        await state(4, 33);
+        await page.reload({waitUntil:'domcontentloaded'});
+        await state(4, 33);
+        await tap('Character','Close','Menu','Load game','Load saved game');
+        await state(30, 32);
+        console.log('OK offline inventory, equipment, restart, manual save and restore');
     } finally {
         await browser.close();
     }

@@ -13,6 +13,7 @@ public class MainActivity : Activity
 {
     Midgard? game;
     string checkpoint = "";
+    string Manual => checkpoint + ".manual";
     TextView title = null!, stats = null!, message = null!, status = null!;
     Village village = null!;
     readonly List<Button> buttons = [];
@@ -86,29 +87,81 @@ public class MainActivity : Activity
                 button.SetPadding(0, 0, 0, 0);
                 button.SetBackgroundColor(index == 4 ? Amber : Color.Rgb(32, 56, 61));
                 button.SetTextColor(index == 4 ? Night : Color.White);
-                button.Click += (_, _) => Act(index);
+                button.Click += (_, _) => Execute(null, index);
                 var layout = Weight(true);
                 layout.SetMargins(5, 5, 5, 5);
                 row.AddView(button, layout);
                 buttons.Add(button);
             }
         }
+        var toolbar = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+        foreach (var choice in Midgard.Toolbar) {
+            var tab = new Button(this) { Text = choice.Label, TextSize = 13 };
+            tab.SetAllCaps(false);
+            tab.SetPadding(0, 0, 0, 0);
+            tab.SetTextColor(Amber);
+            tab.SetBackgroundColor(Color.Rgb(34, 66, 69));
+            tab.Click += (_, _) => SelectChoice(choice);
+            var cell = Weight(true);
+            cell.SetMargins(4, 6, 4, 6);
+            toolbar.AddView(tab, cell);
+        }
+        (landscape ? board : padView).AddView(toolbar, new LinearLayout.LayoutParams(-1, pad * 5));
         padView.AddView(status = Label("", 14));
         SetContentView(root);
     }
 
-    void Act(int index)
+    void SelectChoice(Choice choice)
     {
-        if (stopped || game == null || !game.Ready) return;
+        if (game == null || stopped) return;
+        if (choice.OpensPanel) {
+            var panel = game.Open(choice, File.Exists(Manual));
+            var dialog = new AlertDialog.Builder(this);
+            dialog.SetNegativeButton(choice.Command == Command.Menu ? "Resume" : "Close", (_, _) => { });
+            if (panel.Choices.Length == 0 || choice.Command is Command.ConfirmRestart or Command.ConfirmSave or Command.ConfirmLoad) {
+                dialog.SetTitle(panel.Title);
+                dialog.SetMessage(panel.Text);
+                if (panel.Choices.Length == 1)
+                    dialog.SetPositiveButton(panel.Choices[0].Label, (_, _) => SelectChoice(panel.Choices[0]));
+            } else {
+                var heading = Label(panel.Title + "\n" + panel.Text, 17);
+                heading.SetPadding(18, 28, 18, 24);
+                heading.SetTextColor(Amber);
+                heading.SetBackgroundColor(Night);
+                dialog.SetCustomTitle(heading);
+                dialog.SetItems(panel.Choices.Select(c => c.Label).ToArray(), (_, e) => SelectChoice(panel.Choices[e.Which]));
+            }
+            dialog.Show();
+            return;
+        }
+        Execute(choice);
+    }
+
+    void Execute(Choice? choice, int index = -1)
+    {
+        var command = choice?.Command;
+        if (stopped || game == null || (!game.Ready && command is not (Command.Restart or Command.Load))) return;
         try {
-            game.Act(index);
+            if (choice == null) game.Act(index);
+            else if (command == Command.Restart) game.Restore(null);
+            else if (command == Command.Load) game.Restore(File.ReadAllBytes(Manual));
+            else if (command != Command.Save && !game.Perform(choice)) {
+                Refresh("Action unavailable");
+                return;
+            }
+            string path = command == Command.Save ? Manual : checkpoint;
             var bytes = game.Checkpoint();
-            using (var file = File.Create(checkpoint + ".tmp")) {
+            using (var file = File.Create(path + ".tmp")) {
                 file.Write(bytes);
                 file.Flush(true);
             }
-            File.Move(checkpoint + ".tmp", checkpoint, true);
-            Refresh(game.MovementFeedback == "" ? "Saved on this device" : game.MovementFeedback + " · Saved");
+            File.Move(path + ".tmp", path, true);
+            Refresh(command switch {
+                Command.Save => "Manual save · Turn " + game.Turn,
+                Command.Load => "Loaded manual save",
+                Command.Restart => "New game · Viking",
+                _ => game.MovementFeedback == "" ? "Saved on this device" : game.MovementFeedback + " · Saved"
+            });
         } catch (Exception e) {
             stopped = true;
             Refresh("Stopped · " + e.GetBaseException().Message);

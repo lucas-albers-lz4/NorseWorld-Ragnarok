@@ -1,0 +1,127 @@
+using NWR.Game.Types;
+using NWR.Creatures;
+using NWR.Game;
+using NWR.Harness;
+using NWR.Items;
+using ZRLib.Core;
+
+namespace NWR.Mobile;
+
+public enum Command
+{
+    Inventory, Actions, Character, Menu, Ground, Item, Journal, Help,
+    ConfirmRestart, ConfirmLoad, ConfirmSave, Restart, Save, Load,
+    PickUp, Drop, Equip, Remove, Use, Wait
+}
+
+public record Choice(string Label, Command Command, int Id = 0)
+{
+    public bool OpensPanel => Command is Command.Inventory or Command.Actions or Command.Character or
+        Command.Menu or Command.Ground or Command.Item or Command.Journal or Command.Help or
+        Command.ConfirmLoad or Command.ConfirmRestart or Command.ConfirmSave;
+}
+public record Panel(string Title, string Text, params Choice[] Choices);
+
+public sealed partial class Midgard
+{
+    public static readonly Choice[] Toolbar = [
+        new("Inventory", Command.Inventory), new("Actions", Command.Actions),
+        new("Character", Command.Character), new("Menu", Command.Menu)
+    ];
+
+    IEnumerable<Item> Items(bool ground)
+    {
+        var p = game.Player;
+        var list = ground ? p.CurrentField.Items : p.Items;
+        for (int i = 0; i < list.Count; i++) {
+            var item = list[i];
+            if (!ground || (item.PosX == p.PosX && item.PosY == p.PosY)) yield return item;
+        }
+    }
+
+    string ItemName(Item item) => item.GetName(game.Player.Blindness);
+    string LoadLabel => $"Weight {game.Player.TotalWeight:0.##} / {game.Player.MaxItemsWeight:0.##}";
+
+    public Panel Open(Choice choice, bool hasSave)
+    {
+        var p = game.Player;
+        var options = new List<Choice>();
+        switch (choice.Command) {
+            case Command.Inventory:
+                options.Add(new($"On the ground · {Items(true).Count()}", Command.Ground));
+                foreach (var item in Items(false).OrderByDescending(i => i.Equipment && i.InUse)) {
+                    string prefix = item.Equipment && item.InUse ? "Equipped · " : "";
+                    options.Add(new(prefix + ItemName(item), Command.Item, item.UID));
+                }
+                return new("Inventory", LoadLabel, options.ToArray());
+            case Command.Item:
+                var selected = Items(false).FirstOrDefault(i => i.UID == choice.Id);
+                if (selected == null) return new("Inventory", "This item is no longer in your pack.");
+                string info = $"Weight {selected.Weight:0.##}   ·   {LoadLabel}";
+                if (selected.Equipment && selected.InUse) {
+                    options.Add(new("Remove", Command.Remove, choice.Id));
+                } else {
+                    if (selected.Kind == ItemKind.ik_Food) options.Add(new("Eat", Command.Use, choice.Id));
+                    if (selected.Kind == ItemKind.ik_Potion) options.Add(new("Drink", Command.Use, choice.Id));
+                    if (p.CanBeUsed(selected)) options.Add(new("Equip", Command.Equip, choice.Id));
+                    else if (selected.Equipment) info += "\nCannot equip now. Check your occupied slots.";
+                    options.Add(new("Drop", Command.Drop, choice.Id));
+                }
+                return new(ItemName(selected), info, options.ToArray());
+            case Command.Ground:
+                foreach (var item in Items(true))
+                    options.Add(new("Pick up · " + ItemName(item), Command.PickUp, item.UID));
+                return new("On the ground", options.Count == 0 ? "Nothing here to pick up." : LoadLabel, options.ToArray());
+            case Command.Actions:
+                return new("Actions", $"Turn {Turn}   ·   {Position}", new("Pick up", Command.Ground),
+                    new("Wait one turn", Command.Wait), new("Recent messages", Command.Journal));
+            case Command.Character:
+                return new(p.Entry.Name, $"{Health}\nLevel {p.Level}   ·   Experience {p.Experience}\n\n" +
+                    $"Strength {p.Strength}\nDexterity {p.Dexterity}\nConstitution {p.Constitution}\n" +
+                    $"Armor class {p.ArmorClass}\nSpeed {p.Speed}\n\n{LoadLabel}");
+            case Command.Journal:
+                return new("Recent messages", string.Join("\n\n",
+                    ((HeadlessHost)GlobalVars.nwrHost).Messages.TakeLast(12).Reverse()));
+            case Command.Menu:
+                options.Add(new("Save game", hasSave ? Command.ConfirmSave : Command.Save));
+                if (hasSave) options.Add(new("Load game", Command.ConfirmLoad));
+                options.Add(new("New game", Command.ConfirmRestart));
+                options.Add(new("Help", Command.Help));
+                return new("Game menu", $"Turn {Turn} · " + (hasSave ? "Manual save available" : "No manual save yet"), options.ToArray());
+            case Command.ConfirmRestart:
+                return new("Start a new game?", "Restart as the Viking in the village at turn 0. This replaces your autosave. Your manual save is kept.",
+                    new Choice("Start new game", Command.Restart));
+            case Command.ConfirmSave:
+                return new("Replace manual save?", $"Save turn {Turn} over your previous manual save.",
+                    new Choice("Replace save", Command.Save));
+            case Command.ConfirmLoad:
+                return new("Load manual save?", "This replaces the current autosave with your manual save.",
+                    new Choice("Load saved game", Command.Load));
+            case Command.Help:
+                return new("How to play", "Gold corners mark your character. Tap a direction to move or attack. Wait passes one turn.\n\nInventory lets you equip, remove or drop gear. Actions lets you pick up items underfoot. Browsing costs no turns.\n\nProgress saves automatically on this device. Use Save game to keep one separate checkpoint before restarting.");
+            default: throw new ArgumentOutOfRangeException(nameof(choice));
+        }
+    }
+
+    public bool Perform(Choice choice)
+    {
+        if (!Ready) return false;
+        MovementFeedback = "";
+        if (choice.Command == Command.Wait) { Act(4); return true; }
+        var item = Items(choice.Command == Command.PickUp).FirstOrDefault(i => i.UID == choice.Id);
+        if (item == null) return false;
+        var p = game.Player;
+        CreatureAction? action = choice.Command switch {
+            Command.PickUp when p.CanTake(item, false) => CreatureAction.caItemPickup,
+            Command.Use when item.Kind is ItemKind.ik_Food or ItemKind.ik_Potion => CreatureAction.caItemUse,
+            Command.Drop when !(item.Equipment && item.InUse) => CreatureAction.caItemDrop,
+            Command.Equip when p.CanBeUsed(item) => CreatureAction.caItemWear,
+            Command.Remove when item.Equipment && item.InUse => CreatureAction.caItemRemove,
+            _ => null
+        };
+        if (action == null) return false;
+        game.DoPlayerAction(action.Value, item.UID);
+        game.ProcessGameStep();
+        return true;
+    }
+}

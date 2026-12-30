@@ -4,7 +4,7 @@
 @inject IJSRuntime JS
 @implements IDisposable
 
-<main>
+<main inert="@(panel != null)">
     <header><span>ᛟ &nbsp; MIDGARD</span><small id="turn">Turn @(game?.Turn ?? 0)</small></header>
     @if (game != null)
     {
@@ -22,13 +22,36 @@
                             @onclick="() => Act(k)">@Midgard.Labels[k]</button>
                 }
             </div>
+            <nav>
+                @foreach (var choice in Midgard.Toolbar)
+                {
+                    <button disabled="@(busy || error != null)" @onclick="() => Select(choice)">@choice.Label</button>
+                }
+            </nav>
             <small id="status">@(busy ? "Saving…" : !game.Ready ? "No action available" : status)</small>
         </aside>
     }
     @if (error != null) { <p role="alert">@error</p> }
 </main>
 
+@if (panel != null)
+{
+    <div class="shade">
+        <article role="dialog" aria-modal="true" aria-labelledby="heading">
+            <h2 id="heading">@panel.Title</h2>
+            <div class="details">@panel.Text</div>
+            @foreach (var choice in panel.Choices)
+            {
+                <button @onclick="() => Select(choice)">@choice.Label</button>
+            }
+            <button class="close" @onclick="() => panel = null">@(panel.Title == "Game menu" ? "Resume" : "Close")</button>
+        </article>
+    </div>
+}
+
 @code {
+    Panel? panel;
+    bool hasSave;
     Midgard? game;
     string? error;
     bool busy;
@@ -37,6 +60,7 @@
     {
         try {
             var save = await JS.InvokeAsync<byte[]?>("village.load");
+            hasSave = await JS.InvokeAsync<bool>("village.hasManual");
             game = new Midgard("/midgard", save);
             if (save != null) status = "Resumed from this device";
         } catch (Exception e) { Fail(e); }
@@ -54,15 +78,46 @@
         }
     }
 
-    async Task Act(int index)
+    Task Act(int index) => Execute(index, null);
+
+    async Task Select(Choice choice)
     {
-        if (busy || error != null || game == null || !game.Ready) return;
+        if (game == null || busy || error != null) return;
+        if (choice.OpensPanel) {
+            panel = game.Open(choice, hasSave);
+            return;
+        }
+        panel = null;
+        await Execute(-1, choice);
+    }
+
+    async Task Execute(int index, Choice? choice)
+    {
+        if (busy || error != null || game == null) return;
+        if (!game.Ready && choice?.Command is not (Command.Restart or Command.Load)) return;
         busy = true;
         try {
-            game.Act(index);
+            if (choice == null) game.Act(index);
+            else if (choice.Command == Command.Restart) game.Restore(null);
+            else if (choice.Command == Command.Load)
+                game.Restore(await JS.InvokeAsync<byte[]?>("village.load", "manual")
+                    ?? throw new InvalidOperationException("Manual save missing"));
+            else if (choice.Command == Command.Save) {
+                await JS.InvokeVoidAsync("village.store", game.Checkpoint(), "manual");
+                hasSave = true;
+                status = $"Manual save · Turn {game.Turn}";
+                return;
+            } else if (!game.Perform(choice)) {
+                status = "Action unavailable";
+                return;
+            }
             await JS.InvokeVoidAsync("village.store", game.Checkpoint());
-            status = game.MovementFeedback == "" ? "Turn " + game.Turn + " saved on this device"
-                : game.MovementFeedback + " · Saved";
+            status = choice?.Command switch {
+                Command.Load => "Loaded manual save",
+                Command.Restart => "New game · Viking",
+                _ => game.MovementFeedback == "" ? "Turn " + game.Turn + " saved on this device"
+                    : game.MovementFeedback + " · Saved"
+            };
         } catch (Exception e) { Fail(e); }
         finally { busy = false; }
     }

@@ -12,10 +12,26 @@ and classic 32×30 sprites. The shared renderer reads the bundled TGA
 files directly and draws terrain, visible items and creatures in order.
 A missing creature sprite gets cyan corners. A missing barrier sprite
 gets coral corners. Rendering uses static frames. There is no audio,
-character creation, targeting, dialogue, shop or inventory interface yet.
+character creation, spellcasting, targeting, dialogue or shop interface yet.
 The temporary headless host
 cannot answer prompts. Forced turns and death can stop this experiment.
-Clearing app or site data discards the experimental checkpoint.
+Clearing app or site data discards both saves.
+
+## Touch controls
+
+- **Inventory** shows equipped gear, pack contents, carrying weight and
+  items underfoot. Select an item to equip, remove, drop, eat or drink.
+  Remove equipped gear before dropping it.
+- **Actions** offers pickup, waiting and recent messages. Choose a specific
+  item to pick up. The message history covers the current session.
+- **Character** shows health, magic, experience, attributes and load.
+- **Menu** offers help, a separate manual save and a confirmed restart.
+  New game returns to the starting Viking fixture. Load game appears
+  after a manual save. Both restart and load replace the autosave only.
+  Save game asks before overwriting a previous manual save.
+
+Browsing costs no turns. Item commands use the engine action loop.
+Manual and automatic saves stay on the current device and browser origin.
 
 ## Build and test
 
