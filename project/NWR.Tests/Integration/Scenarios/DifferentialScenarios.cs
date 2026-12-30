@@ -8,6 +8,7 @@ using System.Security.Cryptography;
 using System.Text;
 using BSLib;
 using NWR.Creatures;
+using NWR.Creatures.Brain;
 using NWR.Database;
 using NWR.Effects;
 using NWR.Game;
@@ -342,8 +343,48 @@ namespace NWR.Tests.Integration.Scenarios
             CompareCaveHoleUp(stdout, game, checks);
             CompareSwitchBodies(stdout, game, checks);
 
-            // This probe initializes the active player. Run it after the other probes.
+            // Gjall initializes the active player. Use that player for the last check.
             CompareGjallTimeStop(stdout, game, checks);
+            CompareInteriorStep(stdout, game, checks);
+        }
+
+        // #116 isolates the trader step from both the credit purchase and the
+        // inventory refresh. Stage two closed doors before each interior step.
+        private static void CompareInteriorStep(string stdout, NWGameSpace game, List<DiffCheck> checks)
+        {
+            int layer = GlobalVars.Layer_Midgard;
+            var field = game.GetField(layer, 2, 2);
+            field.FillBackground(PlaceID.pid_Floor);
+            field.FillForeground(PlaceID.pid_Undefined);
+            var hero = game.Player;
+            hero.LeaveField();
+            hero.SetGlobalPos(layer, 2, 2, true);
+            hero.SetPos(23, 12);
+            var seller = game.AddCreatureEx(layer, 2, 2, 22, 12, GlobalVars.cid_Merchant);
+            seller.IsTrader = true;
+            var shop = new Building(game, field) { Holder = seller };
+            shop.SetArea(20, 10, 24, 14);
+            field.Features.Add(shop);
+            var east = shop.AddDoor(24, 12, 4, DoorState.Opened);
+            var west = shop.AddDoor(20, 11, 3, DoorState.Opened);
+            field.GetTile(24, 12).Foreground = PlaceID.pid_DoorE;
+            field.GetTile(20, 11).Foreground = PlaceID.pid_DoorW;
+            hero.AddDebt(seller.Name, 300);
+            var trace = new List<string>();
+            foreach (int x in new[] { 21, 22 }) {
+                shop.SwitchDoors(DoorState.Closed);
+                ((TraderBrain)seller.Brain).StepTo(x, 12);
+                trace.Add(seller.PosX + "/" + hero.GetDebt(seller.Name) + "/" + (int)east.State + "/" + (int)west.State
+                    + "/" + hero.CanMove(field, 24, 12) + "/" + hero.CanMove(field, 20, 11));
+                if (x == 21) hero.SubDebt(seller.Name, 300);
+            }
+            const string key = "shop:interior";
+            const string paid = ">22/0/1/1/true/true";
+            string java = ParseStrKV(stdout, key);
+            string cs = string.Join(">", trace).ToLowerInvariant();
+            checks.Add(java == "21/300/1/1/true/true" + paid && cs == "21/300/0/0/false/false" + paid
+                ? DiffCheck.Pass(key, "KNOWN_DIFF #116 Only Java reopens both exits while owed. Java " + java + " vs C# " + cs)
+                : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs));
         }
 
         private static void CompareAlchemy(string stdout, NWGameSpace game, List<DiffCheck> checks, int skill)

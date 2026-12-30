@@ -36,6 +36,8 @@ import nwr.effects.EffectProcRec;
 import nwr.effects.IEffectProc;
 import nwr.effects.InvokeMode;
 import nwr.game.NWGameSpace;
+import nwr.universe.Building;
+import nwr.universe.Door;
 import nwr.universe.NWField;
 import jzrlib.core.Directions;
 import jzrlib.core.EntityList;
@@ -183,6 +185,7 @@ public class DumpJavaConstants {
         for (String scenario : new String[] { "erased", "cleared", "surviving" }) {
             System.out.println("grynr-last-pit:" + scenario + "=" + grynrLastPit(game, scenario));
         }
+        System.out.println("shop:interior=" + interiorStep(new NWGameSpace(null)));
         System.out.println("ragnarok:gjall-time-stop=" + gjallTimeStop(new NWGameSpace(null)));
         GlobalVars.Layer_Svartalfheim2 = GlobalVars.nwrBase.findEntryBySign("Layer_Caves2").GUID;
         GlobalVars.iid_LazlulRope = GlobalVars.nwrBase.findEntryBySign("LazlulRope").GUID;
@@ -192,6 +195,37 @@ public class DumpJavaConstants {
         for (String setup : new String[] { "alone", "rat", "pair", "confused", "rat-last", "rat-first" }) {
             System.out.println("switch-bodies:" + setup + "=" + switchBodies(new NWGameSpace(null), setup));
         }
+    }
+
+    private static String interiorStep(NWGameSpace game) {
+        int layer = GlobalVars.Layer_Midgard;
+        NWField field = game.getField(layer, 2, 2);
+        field.fillBackground(PlaceID.pid_Floor);
+        field.fillForeground(PlaceID.pid_Undefined);
+        Player hero = game.getPlayer();
+        hero.init(GlobalVars.nwrBase.findEntryBySign("Viking").GUID, true, false);
+        hero.setGlobalPos(layer, 2, 2, true);
+        hero.setPos(23, 12);
+        NWCreature seller = game.addCreatureEx(layer, 2, 2, 22, 12, GlobalVars.cid_Merchant);
+        seller.setIsTrader(true);
+        Building shop = new Building(game, field);
+        shop.setArea(20, 10, 24, 14);
+        shop.Holder = seller;
+        field.getFeatures().add(shop);
+        Door east = shop.addDoor(24, 12, 4, Door.STATE_OPENED);
+        Door west = shop.addDoor(20, 11, 3, Door.STATE_OPENED);
+        field.getTile(24, 12).Foreground = PlaceID.pid_DoorE;
+        field.getTile(20, 11).Foreground = PlaceID.pid_DoorW;
+        hero.addDebt(seller.getName(), 300);
+        java.util.StringJoiner trace = new java.util.StringJoiner(">");
+        for (int x : new int[] { 21, 22 }) {
+            shop.switchDoors(Door.STATE_CLOSED);
+            ((nwr.creatures.brain.TraderBrain)seller.getBrain()).stepTo(x, 12);
+            trace.add(seller.getPosX() + "/" + hero.getDebt(seller.getName()) + "/" + east.State + "/" + west.State
+                    + "/" + hero.canMove(field, 24, 12) + "/" + hero.canMove(field, 20, 11));
+            if (x == 21) hero.subDebt(seller.getName(), 300);
+        }
+        return trace.toString();
     }
 
     private static String switchBodies(NWGameSpace game, String setup) {
