@@ -137,6 +137,78 @@ namespace NWR.Tests.Serialization
             }
         }
 
+        // Corrupt one numeric field in memory without replacing the installed database.
+        private sealed class MalformedDatabase : ZRLib.Engine.ResourceManager, System.IDisposable
+        {
+            private readonly ZRLib.Engine.ResourceManager previous = Instance;
+            private readonly System.Xml.XmlDocument database = new System.Xml.XmlDocument();
+
+            public MalformedDatabase(string sign, string field)
+            {
+                using (var input = LoadStream("RDatabase.xml")) {
+                    database.Load(input);
+                }
+                database.SelectSingleNode("/RDB/Entries/Entry[@Sign='" + sign + "']/" + field).InnerText = "invalid";
+                fInstance = this;
+            }
+
+            protected override Stream LoadStreamInternal(string fileName)
+            {
+                if (fileName != "RDatabase.xml") return null;
+                var stream = new MemoryStream();
+                database.Save(stream);
+                stream.Position = 0;
+                return stream;
+            }
+
+            public void Dispose()
+            {
+                fInstance = previous;
+            }
+        }
+
+        [Test]
+        public void MalformedVikingStopsStartupBeforePreparingEntries()
+        {
+            CheckMalformedEntry("Viking", "Speed");
+        }
+
+        [Test]
+        public void MalformedRaiseMagicDoesNotStartAWorldWithoutThePotion()
+        {
+            CheckMalformedEntry("Potion_RaiseMagic", "Price");
+        }
+
+        private static void CheckMalformedEntry(string sign, string field)
+        {
+            using (TestHost.CreateGameSpace(null))
+            using (new MalformedDatabase(sign, field)) {
+                using (var optional = new NWDatabase()) {
+                    optional.LoadXML("RDatabase.xml");
+                    Assert.IsNull(optional.FindEntryBySign(sign));
+                    Assert.IsNotNull(optional.FindEntryBySign("Ring_Ashes"));
+                }
+
+                var error = Assert.Throws<InvalidDataException>(() => {
+                    using (var game = new NWGameSpace(null)) {
+                        System.Console.WriteLine("Started with {0} layers, {1} present: {2}",
+                            game.LayersCount, sign, game.FindDataEntry(sign) != null);
+                    }
+                });
+                StringAssert.Contains("RDatabase.xml", error.Message);
+                StringAssert.Contains(sign, error.Message);
+                Assert.IsInstanceOf<System.FormatException>(error.InnerException);
+                Assert.IsNull(GlobalVars.nwrGame);
+                Assert.IsNull(GlobalVars.nwrDB);
+                Assert.IsNull(GameSpace.Instance);
+            }
+
+            var retry = TestBootstrap.EnsureGame(null);
+            Assert.Greater(retry.LayersCount, 0);
+            Assert.AreEqual("viking", retry.FindDataEntry("Viking").Name);
+            Assert.IsNotNull(retry.FindDataEntry(sign));
+        }
+
         [Test]
         public void LockedDatabaseStopsStartupAndAllowsNextWorld()
         {
