@@ -166,14 +166,133 @@ namespace NWR.Tests.Guide
             Assert.AreEqual(satiety + nutrition - 1, hero.Satiety, action.ToString());
         }
 
+        // FOOD-03. The two meals kill on contact, without the gaze's persistent effect.
+        [Test]
+        public void PetrifyingMeals_CompareResistanceSecondLifeAndGazeAfterReload()
+        {
+            using (new SeededEngine(58)) {
+                foreach (string sign in new[] { "Basilisk", "Cockatrice" }) {
+                    foreach (int resistance in new[] { 0, 1 }) {
+                        CheckPetrifyingMeal(sign, resistance, false);
+                    }
+                    CheckPetrifyingMeal(sign, 0, true);
+                }
+                CheckGazeRescue();
+            }
+        }
+
+        private static void CheckPetrifyingMeal(string sign, int resistance, bool secondLife)
+        {
+            using (var game = Start()) {
+                var hero = game.Player;
+                if (secondLife) TakeFoodTestTurn(game, CreatureAction.caItemUse, Supply(hero, "Potion_SecondLife"));
+                Assert.AreEqual(0, hero.GetAbility(AbilityID.Resist_Petrification));
+                hero.Satiety = 1000;
+                if (resistance > 0) {
+                    int before = hero.Constitution;
+                    var dragon = SupplyMeal(game, "HelDragon");
+                    TakeFoodTestTurn(game, CreatureAction.caItemUse, dragon, 87);
+                    Assert.IsNull(hero.FindItem("DeadBody"));
+                    Assert.That(hero.Constitution - before, Is.InRange(1, 5));
+                    Assert.AreEqual(1, hero.GetAbility(AbilityID.Resist_Petrification));
+                }
+                SupplyMeal(game, sign);
+                Supply(hero, "ClayLump");
+                game.SaveGame(Slot);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+            int turn, satiety;
+            using (var game = Start(false)) {
+                var hero = game.Player;
+                var meal = hero.FindItem("DeadBody");
+                Assert.AreEqual(sign, ((NWCreature)meal.Contents[0]).Entry.Sign);
+                Assert.AreEqual(resistance, hero.GetAbility(AbilityID.Resist_Petrification));
+                Assert.AreEqual(secondLife, hero.Effects.FindEffectByID(EffectID.eid_Immortal) != null);
+                turn = hero.Turn;
+                Assert.AreEqual(sign == "Basilisk" ? 41 : 1, meal.Satiety);
+                satiety = hero.Satiety + meal.Satiety;
+                game.DoPlayerAction(CreatureAction.caItemUse, meal.UID);
+                Assert.AreEqual(satiety, hero.Satiety);
+                Assert.IsNull(hero.FindItem("DeadBody"));
+                Assert.IsFalse(hero.Stoning);
+                Console.WriteLine("{0} resistance {1} Second Life {2} state {3} satiety {4} floor {5}",
+                    sign, resistance, secondLife, hero.State, hero.Satiety, hero.CurrentField.Items.IndexOf(meal));
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                if (resistance == 0) {
+                    Assert.AreEqual(CreatureState.Dead, hero.State);
+                    Assert.AreSame(hero.CurrentField, meal.Owner);
+                    Assert.GreaterOrEqual(hero.CurrentField.Items.IndexOf(meal), 0);
+                    return;
+                }
+                Assert.AreEqual(-1, hero.CurrentField.Items.IndexOf(meal));
+                game.ProcessGameStep();
+                game.SaveGame(Slot);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+            using (var game = Start(false)) {
+                var hero = game.Player;
+                Assert.AreEqual(CreatureState.Alive, hero.State);
+                Assert.AreEqual(turn + 1, hero.Turn);
+                Assert.AreEqual(satiety - 1, hero.Satiety);
+                Assert.IsFalse(hero.Stoning);
+                Assert.AreEqual(resistance, hero.GetAbility(AbilityID.Resist_Petrification));
+                Assert.IsNull(hero.FindItem("DeadBody"));
+                Assert.IsNotNull(hero.FindItem("ClayLump"));
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        private static void CheckGazeRescue()
+        {
+            using (var game = Start()) {
+                var hero = game.Player;
+                Supply(hero, "ClayLump");
+                var bird = new NWCreature(game, null);
+                bird.InitEx(game.FindDataEntry("Cockatrice").GUID, true, false);
+                hero.SetAbility(AbilityID.Resist_Petrification, 100);
+                bird.AttackSpecialEffect(hero);
+                Assert.IsFalse(hero.Stoning);
+                hero.SetAbility(AbilityID.Resist_Petrification, 0);
+                bird.AttackSpecialEffect(hero);
+                Assert.IsTrue(hero.Stoning);
+                Assert.AreEqual(0, hero.Effects.FindEffectByID(EffectID.eid_Stoning).Duration);
+                Assert.IsFalse(hero.HasTurn());
+                game.SaveGame(Slot);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+            using (var game = Start(false)) {
+                var hero = game.Player;
+                Assert.IsTrue(hero.Stoning);
+                int turn = hero.Turn;
+                TestWorld.RunTurns(game, 12);
+                Assert.AreEqual(turn + 12, hero.Turn);
+                Assert.AreEqual(0, hero.Effects.FindEffectByID(EffectID.eid_Stoning).Duration);
+                Assert.IsFalse(hero.HasTurn());
+                var clay = hero.FindItem("ClayLump");
+                TakeFoodTestTurn(game, CreatureAction.caItemUse, clay, clay.Satiety);
+                Assert.IsFalse(hero.Stoning);
+                Assert.IsNull(hero.FindItem("ClayLump"));
+                Assert.IsTrue(hero.HasTurn());
+                Assert.AreEqual(CreatureState.Alive, hero.State);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        private static Item SupplyMeal(NWGameSpace game, string sign)
+        {
+            var meal = Supply(game.Player, "DeadBody");
+            var corpse = new NWCreature(game, null);
+            corpse.InitEx(game.FindDataEntry(sign).GUID, true, false);
+            corpse.State = CreatureState.Dead;
+            corpse.Turn = -10;
+            meal.Contents.Add(corpse);
+            return meal;
+        }
+
         private static void EatFireDragon(NWGameSpace game)
         {
             var hero = game.Player;
-            var meal = Supply(hero, "DeadBody");
-            var dragon = new NWCreature(game, null);
-            dragon.InitEx(game.FindDataEntry("FireDragon").GUID, true, false);
-            dragon.State = CreatureState.Dead;
-            meal.Contents.Add(dragon);
+            var meal = SupplyMeal(game, "FireDragon");
             Assert.AreEqual(85, meal.Satiety);
 
             int mealId = meal.UID;
