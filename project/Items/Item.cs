@@ -561,7 +561,7 @@ namespace NWR.Items
             }
         }
 
-        public void ApplyEffects(CreatureEntity target, InvokeMode invokeMode, EffectExt extData)
+        public void ApplyEffects(CreatureEntity target, InvokeMode invokeMode, EffectExt extData, bool projectileImpact = false)
         {
             try {
                 ItemEntry.EffectEntry[] effects = fEntry.Effects;
@@ -572,6 +572,15 @@ namespace NWR.Items
                 int num = effects.Length;
                 for (int i = 0; i < num; i++) {
                     ItemEntry.EffectEntry eff = fEntry.Effects[i];
+
+                    if (eff.EffID == EffectID.eid_BlackGemUse &&
+                        (projectileImpact || invokeMode != InvokeMode.im_Use)) {
+                        // Only directed use casts a ray. Player.UseEffect would
+                        // prompt here. NPCs rolled range first, so retain that
+                        // draw to keep breakage and subsequent rolls unchanged.
+                        if (!(target is Player)) Effect.GetMagnitude(eff.EffID);
+                        continue;
+                    }
 
                     EffectExt ext = extData;
                     // Skill potions specify the skill in the item entry, even

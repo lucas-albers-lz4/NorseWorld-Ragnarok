@@ -57,8 +57,154 @@ namespace NWR.Tests.Effects
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }
 
-        // ITEM-12, #122. Inventory use requests a direction. It is distinct from
-        // throwing a wielded gem, which currently fails in the impact callback.
+        private static Item PlaceSoulRing(Player hero, string position)
+        {
+            var ring = hero.FindItem("Ring_SoulTrapping");
+            Assert.AreEqual(0, ring.Bonus);
+            if (ring.InUse) hero.RemoveItem(ring);
+            if (position == "worn") hero.WearItem(ring);
+            if (position == "dropped") hero.DropItem(ring);
+            if (position == "bagged")
+                Assert.IsTrue(hero.PutInBag(TestWorld.SpawnItem(hero, "RedBag", 1, true), ring));
+            Assert.AreEqual(position == "worn", ring.InUse);
+            return ring;
+        }
+
+        private static void CheckSoulRing(Player hero, string position, int soul)
+        {
+            int id = GlobalVars.iid_SoulTrapping_Ring;
+            Item ring;
+            if (position == "bagged") ring = (Item)hero.FindItem("RedBag").Contents.FindByCLSID(id);
+            else if (position == "dropped") ring = (Item)hero.CurrentField.Items.FindByCLSID(id);
+            else ring = hero.FindItem("Ring_SoulTrapping");
+            Assert.AreEqual(position == "worn", ring.InUse);
+            Assert.AreEqual(soul, ring.Bonus);
+        }
+
+        // ITEM-13, #122. Characterize the physical throw separately from
+        // directed use while the life-transfer rule remains undecided.
+        [Test]
+        public void BlackGem_ThrowResolvesOnceWithoutCastingFromTheVictim()
+        {
+            CheckThrow("FlintKnife", "worn", 5);
+            CheckThrow("BlackGem", "worn", 5, breaks: true);
+            foreach (string position in new[] { "worn", "loose", "bagged", "dropped" })
+            foreach (int hp in new[] { 5, 500 })
+                CheckThrow("BlackGem", position, hp);
+        }
+
+        private static void CheckThrow(string sign, string position, int hp, bool breaks = false)
+        {
+            using (new SeededEngine(59))
+            using (var game = Start()) {
+                var hero = game.Player;
+                var ring = PlaceSoulRing(hero, position);
+                if (hero.PrimaryWeapon != null) hero.RemoveItem(hero.PrimaryWeapon);
+                hero.Strength = 34;
+                hero.Luck = 10;
+                hero.Level = 1;
+                var rat = Rat(hero, 3);
+                rat.HPCur = rat.HPMax = hp;
+                var impact = rat.Location;
+                var weapon = TestWorld.SpawnItem(hero, sign, 1, true);
+                weapon.Bonus = 0;
+                weapon.State = ItemState.is_Normal;
+                var host = (TestHost)GlobalVars.nwrHost;
+                hero.WearItem(weapon);
+                bool promptedOnWear = host.PendingTarget != null;
+                Assert.AreSame(weapon, hero.PrimaryWeapon);
+                hero.HPCur = 10;
+                int turn = hero.Turn, xp = hero.Experience, weaponId = weapon.CLSID;
+                bool killed = hp == 5;
+                int soul = killed && position == "worn" ? rat.CLSID : 0;
+                // Seed 2 breaks the gem only if the pre-breakage roll is preserved.
+                using (new SeededEngine(breaks ? 2 : 61)) {
+                    game.DoPlayerAction(CreatureAction.caAttackShoot, Directions.DtWest);
+                    Console.WriteLine("Thrown {0} {1} vs {2}, rat {3}/{4}, XP +{5}, ring {6}, breaks {7}",
+                        sign, position, hp, rat.State, rat.HPCur, hero.Experience - xp, ring.Bonus, breaks);
+                    Assert.AreSame(hero, rat.LastAttacker);
+                    Assert.AreEqual(killed ? CreatureState.Dead : CreatureState.Alive, rat.State);
+                    if (!killed) Assert.AreEqual(307, rat.HPCur);
+                    Assert.AreEqual(xp + (killed ? 2 : 0), hero.Experience);
+                    Assert.AreEqual(soul, ring.Bonus);
+                    Assert.AreEqual(10, hero.HPCur);
+                    Assert.AreEqual(30, hero.HPMax_Renamed);
+                    Assert.AreSame(breaks ? null : weapon, hero.CurrentField.Items.FindByCLSID(weaponId));
+                    if (!breaks) Assert.AreSame(hero.CurrentField, weapon.Owner);
+                    Assert.IsNull(hero.PrimaryWeapon);
+                    Assert.AreEqual(turn, hero.Turn);
+                    Assert.AreEqual(TurnState.Done, game.TurnState);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                    Assert.IsFalse(promptedOnWear);
+                    Assert.IsNull(host.PendingTarget);
+                    game.ProcessGameStep();
+                }
+                Assert.AreEqual(turn + 1, hero.Turn);
+                Assert.AreEqual(16, hero.HPCur);
+                game.SaveGame(SaveLoadScenarios.TestSlot);
+                game.LoadGame(SaveLoadScenarios.TestSlot);
+                hero = game.Player;
+                Assert.AreEqual(turn + 1, hero.Turn);
+                Assert.AreEqual(16, hero.HPCur);
+                Assert.AreEqual(30, hero.HPMax_Renamed);
+                Assert.AreEqual(xp + (killed ? 2 : 0), hero.Experience);
+                CheckSoulRing(hero, position, soul);
+                Assert.IsNull(hero.FindItem(sign));
+                var floor = (Item)hero.CurrentField.Items.FindByCLSID(weaponId);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                if (breaks) {
+                    Assert.IsNull(floor);
+                    return;
+                }
+                Assert.AreEqual(impact, floor.Location);
+                Assert.AreSame(hero.CurrentField, floor.Owner);
+                Assert.IsFalse(floor.InUse);
+                Assert.AreEqual(1, floor.Count);
+                Assert.IsNull(hero.CurrentField.FindCreature(impact.X, impact.Y));
+                hero.TransferTo(hero.LayerID, hero.CurrentField.Coords.X, hero.CurrentField.Coords.Y,
+                    impact.X, impact.Y, StaticData.MapArea, true, false);
+                game.DoPlayerAction(CreatureAction.caItemPickup, floor.UID);
+                game.ProcessGameStep();
+                Assert.AreSame(hero, floor.Owner);
+                Assert.AreSame(floor, hero.FindItem(sign));
+                Assert.AreEqual(1, floor.Count);
+                Assert.IsNull(hero.CurrentField.Items.FindByCLSID(floor.CLSID));
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
+        public void BlackGem_PlayerHitDoesNotPromptForDirectionOrRerollBreakage()
+        {
+            foreach (int seed in new[] { 4, 61 })
+            using (new SeededEngine(76))
+            using (var game = Start()) {
+                var hero = game.Player;
+                var guard = hero.CurrentField.AddCreature(hero.PosX - 3, hero.PosY, GlobalVars.cid_Guardsman);
+                hero.HPMax = hero.HPCur = 500;
+                hero.ArmorClass = seed == 4 ? 300 : 0;
+                guard.Strength = 34;
+                guard.Luck = 10;
+                guard.Level = 1;
+                if (guard.PrimaryWeapon != null) guard.RemoveItem(guard.PrimaryWeapon);
+                int id = game.FindDataEntry("BlackGem").GUID;
+                var gem = Item.CreateItem(guard, id, true);
+                gem.State = ItemState.is_Normal;
+                gem.Bonus = 0;
+                gem.Count = 1;
+                guard.WearItem(gem);
+                Assert.AreSame(gem, guard.PrimaryWeapon);
+                int turn = hero.Turn;
+                using (new SeededEngine(seed)) guard.ShootTo(hero, gem);
+                Assert.IsNull(((TestHost)GlobalVars.nwrHost).PendingTarget);
+                Assert.AreEqual(turn, hero.Turn);
+                Assert.AreEqual(seed == 4 ? 500 : 289, hero.HPCur);
+                Assert.AreSame(seed == 4 ? null : gem, hero.CurrentField.Items.FindByCLSID(id));
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        // ITEM-12. Directed inventory use still requests a direction.
         [Test]
         public void BlackGem_DirectedUseChecksLooseRingAndCanExceedMaxHP()
         {
@@ -67,14 +213,7 @@ namespace NWR.Tests.Effects
             using (new SeededEngine(59))
             using (var game = Start()) {
                 var hero = game.Player;
-                var ring = hero.FindItem("Ring_SoulTrapping");
-                Assert.AreEqual(0, ring.Bonus);
-                if (ring.InUse) hero.RemoveItem(ring);
-                if (position == "worn") hero.WearItem(ring);
-                if (position == "dropped") hero.DropItem(ring);
-                if (position == "bagged")
-                    Assert.IsTrue(hero.PutInBag(TestWorld.SpawnItem(hero, "RedBag", 1, true), ring));
-                Assert.AreEqual(position == "worn", ring.InUse);
+                var ring = PlaceSoulRing(hero, position);
                 bool carried = position == "worn" || position == "loose";
                 Assert.AreEqual(carried, hero.FindItem("Ring_SoulTrapping") != null);
                 var rat = Rat(hero, 3);
@@ -104,12 +243,7 @@ namespace NWR.Tests.Effects
                 Assert.AreEqual(after, hero.HPCur);
                 Assert.AreEqual(max, hero.HPMax_Renamed);
                 Assert.AreEqual(1, hero.FindItem("BlackGem").Count);
-                int id = GlobalVars.iid_SoulTrapping_Ring;
-                if (carried) ring = hero.FindItem("Ring_SoulTrapping");
-                else if (position == "bagged") ring = (Item)hero.FindItem("RedBag").Contents.FindByCLSID(id);
-                else ring = (Item)hero.CurrentField.Items.FindByCLSID(id);
-                Assert.AreEqual(position == "worn", ring.InUse);
-                Assert.AreEqual(0, ring.Bonus);
+                CheckSoulRing(hero, position, 0);
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
         }

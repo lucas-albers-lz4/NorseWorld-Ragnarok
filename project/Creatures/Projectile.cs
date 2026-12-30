@@ -135,7 +135,7 @@ namespace NWR.Creatures
                         ProjectileItem.SetPos(x, y);
                         Hit = HIT_BODY;
 
-                        ProjectileItem.ApplyEffects(target, InvokeMode.im_Use, null);
+                        ProjectileItem.ApplyEffects(target, InvokeMode.im_Use, null, projectileImpact: true);
 
                         refContinue = false;
                     }
