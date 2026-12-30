@@ -9,6 +9,7 @@ using NWR.Game.Types;
 using NWR.Items;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
+using NWR.Tests.Quests;
 using ZRLib.Core;
 
 namespace NWR.Tests.Guide
@@ -326,6 +327,116 @@ namespace NWR.Tests.Guide
             Assert.AreEqual(expectMovement, jumps > 0);
             Assert.AreEqual(turn + 40, hero.Turn);
             Assert.AreEqual(satiety - 40, hero.Satiety);
+        }
+
+        // FOOD-07. Walk into a real phase trap and let equipment ticks choose
+        // the destination. Remove the ring before testing ordinary movement.
+        [Test]
+        public void Relocation_LeavesPhaseTrapBehindWhileDelusionStaysCaught()
+        {
+            foreach (string sign in new[] { "Ring_Delusion", "Ring_Relocation" }) {
+                using (new SeededEngine(39)) {
+                    bool escape = sign == "Ring_Relocation";
+                    var origin = new ExtPoint(11, 10);
+                    ExtPoint landing;
+                    int turn;
+                    using (var game = Start()) {
+                        var hero = game.Player;
+                        PrepareRelocationField(hero);
+                        var field = hero.CurrentField;
+                        field.GetTile(11, 10).Foreground = PlaceID.pid_PhaseTrap;
+                        QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtEast);
+                        Assert.AreEqual(origin, hero.Location);
+                        var trap = hero.Effects.FindEffectByID(EffectID.eid_PhaseTrap);
+                        Assert.IsNotNull(trap);
+                        int duration = trap.Duration, before = hero.Turn;
+                        var ring = Supply(hero, sign);
+                        TakeFoodTestTurn(game, CreatureAction.caItemWear, ring);
+                        Assert.IsTrue(ring.InUse);
+                        for (int i = 0; i < 40 && hero.Location.Equals(origin); i++)
+                            TestWorld.RunTurns(game, 1);
+                        landing = hero.Location;
+                        Assert.AreEqual(escape, !origin.Equals(landing));
+                        Assert.AreEqual(escape ? 9 : 41, hero.Turn - before);
+                        TakeFoodTestTurn(game, CreatureAction.caItemRemove, ring);
+                        Assert.IsFalse(ring.InUse);
+                        Assert.AreEqual(landing, hero.Location);
+                        Assert.AreSame(hero, field.FindCreature(landing.X, landing.Y));
+                        if (escape) Assert.IsNull(field.FindCreature(11, 10));
+                        else Assert.AreEqual(duration - (hero.Turn - before), trap.Duration);
+                        turn = hero.Turn;
+                        game.SaveGame(Slot);
+                        CheckStepAfterRing(game, landing, escape);
+                    }
+                    using (var game = Start(false)) {
+                        Assert.AreEqual(turn, game.Player.Turn);
+                        Assert.IsFalse(game.Player.FindItem(sign).InUse);
+                        CheckStepAfterRing(game, landing, escape);
+                    }
+                }
+            }
+        }
+
+        private static void CheckStepAfterRing(NWGameSpace game, ExtPoint landing, bool escape)
+        {
+            var hero = game.Player;
+            var field = hero.CurrentField;
+            Assert.AreEqual(landing, hero.Location);
+            Assert.AreEqual(PlaceID.pid_PhaseTrap, field.GetTile(11, 10).ForeBase);
+            Assert.IsTrue(hero.CanMove(field, landing.X - 1, landing.Y));
+            QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtWest);
+            Assert.AreEqual(escape ? landing.X - 1 : landing.X, hero.PosX);
+            Assert.AreEqual(landing.Y, hero.PosY);
+            Assert.AreSame(hero, field.FindCreature(hero.PosX, hero.PosY));
+            Assert.AreEqual(escape, hero.Effects.FindEffectByID(EffectID.eid_PhaseTrap) == null);
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
+        [Test]
+        public void LocusMastery_OnlyASuccessfulRingJumpReleasesTheOriginalTrap()
+        {
+            using (new SeededEngine(39))
+            using (var game = Start()) {
+                var hero = game.Player;
+                PrepareRelocationField(hero);
+                var field = hero.CurrentField;
+                var host = (TestHost)GlobalVars.nwrHost;
+                field.GetTile(11, 10).Foreground = PlaceID.pid_PhaseTrap;
+                QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtEast);
+                var trap = hero.Effects.FindEffectByID(EffectID.eid_PhaseTrap);
+                Assert.IsNotNull(trap);
+                TakeFoodTestTurn(game, CreatureAction.caItemWear, Supply(hero, "Ring_LocusMastery"));
+                TakeFoodTestTurn(game, CreatureAction.caItemWear, Supply(hero, "Ring_Relocation"));
+                var origin = hero.Location;
+                var destination = new ExtPoint(12, 10);
+                AwaitLanding(game, host);
+                int remaining = trap.Duration;
+                host.AnswerPlace(origin);
+                Assert.AreEqual(origin, hero.Location);
+                Assert.AreSame(trap, hero.Effects.FindEffectByID(EffectID.eid_PhaseTrap));
+                Assert.AreEqual(remaining, trap.Duration);
+
+                AwaitLanding(game, host);
+                field.FillBackground(PlaceID.pid_Rock);
+                field.GetTile(11, 10).Background = PlaceID.pid_Floor;
+                host.AnswerPlace(destination);
+                Assert.AreEqual(origin, hero.Location);
+                Assert.AreSame(trap, hero.Effects.FindEffectByID(EffectID.eid_PhaseTrap));
+
+                field.FillBackground(PlaceID.pid_Floor);
+                field.GetTile(12, 10).Foreground = PlaceID.pid_PhaseTrap;
+                AwaitLanding(game, host);
+                host.AnswerPlace(destination);
+                Assert.AreEqual(destination, hero.Location);
+                var next = hero.Effects.FindEffectByID(EffectID.eid_PhaseTrap);
+                Assert.IsNotNull(next);
+                Assert.AreNotSame(trap, next, "Landing in another hole must trigger a fresh trap");
+                AwaitLanding(game, host);
+                host.AnswerPlace(new ExtPoint(13, 10));
+                Assert.AreEqual(13, hero.PosX);
+                Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_PhaseTrap));
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
         }
 
         private static void CheckLocusChoice(NWGameSpace game, bool corner)

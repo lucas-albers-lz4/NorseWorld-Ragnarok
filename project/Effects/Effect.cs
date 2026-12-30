@@ -135,7 +135,7 @@ namespace NWR.Effects
                         if (LocusValid) {
                             EffectExt ext = new EffectExt();
                             ext.ReqParams = new EffectParams(EffectParams.ep_Place);
-                            GlobalVars.nwrHost.InitTarget(EffectID.eid_Relocation, null, mode, ext);
+                            GlobalVars.nwrHost.InitTarget(EffectID.eid_Relocation, Source, mode, ext);
                         } else {
                             InvokeMode useMode = mode;
                             if (eid == EffectID.eid_Relocation && mode == InvokeMode.im_ItSelf) {

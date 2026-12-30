@@ -3452,6 +3452,14 @@ namespace NWR.Effects
 
                             creature.CheckTile(false);
                             creature.SetPos(pt.X, pt.Y);
+                            // The worn ring lets its wearer escape a phase hole.
+                            // Release old traps before the destination can trigger a new one.
+                            if (source is Item ring && ring.Owner == creature && ring.InUse && ring.Entry.Sign == "Ring_Relocation") {
+                                for (int i = creature.Effects.Count - 1; i >= 0; --i) {
+                                    if (creature.Effects[i].CLSID == (int)EffectID.eid_PhaseTrap)
+                                        creature.Effects.Delete(i);
+                                }
+                            }
                             creature.CheckTile(true);
 
                             if (creature.IsPlayer) {
