@@ -636,8 +636,11 @@ namespace NWR.Tests.Integration
             Assert.IsTrue(game.Player.HasTurn(), "Player cannot act on turn " + game.Player.Turn);
         }
 
+        internal static Action<Player> AfterAction;
+
         public static void RequireSurvival(Player hero, int turn)
         {
+            AfterAction?.Invoke(hero);
             // Death replaces the turn counter with a negative corpse timer.
             if (hero.State == CreatureState.Alive && hero.HPCur > 0) return;
             var messages = ((TestHost)GlobalVars.nwrHost).Messages;

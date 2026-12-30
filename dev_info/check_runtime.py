@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Compare independent Mono and .NET 11 save continuations in private games."""
 import argparse
+import json
 import os
 from pathlib import Path
 import shutil
@@ -64,12 +65,42 @@ def compare(a, b):
         raise ValueError(f"{a} and {b} first differ at byte {offset}")
 
 
+def check_trace(path):
+    lines = path.read_text().splitlines()
+    turns = [json.loads(line[7:])["turn"] for line in lines if line.startswith("action ")]
+    draws = sum(line.startswith("draw ") for line in lines)
+    if not turns or not draws or turns != list(range(1, turns[-1] + 1)):
+        raise ValueError(f"Incomplete turn or random draw trace in {path}")
+    print(f"Compared {len(turns)} turns and {draws} random draws")
+
+
+def route(game, command, directory):
+    directory.mkdir()
+    with (directory / "route.log").open("w") as out:
+        subprocess.run([*command, "runtime-save", "route", "capture"], cwd=game,
+                       stdout=out, stderr=subprocess.STDOUT, check=True, timeout=120)
+    (game / "save").rename(directory / "save")
+
+
+def check_harness(directory):
+    # Only stage the standalone project's output, never the desktop bundle.
+    game = directory / "harness"
+    shutil.copytree(directory / "artifacts/bin/NWR.Harness/release", game)
+    for name in ("NWR.dll", "NVorbis.dll", "Jint.dll"):
+        if (game / name).exists():
+            raise RuntimeError(f"Desktop dependency in standalone output: {name}")
+    for name in ("resources", "languages", "dev_info/fixtures"):
+        shutil.copytree(DEV.parent / name, game / name)
+    subprocess.run(["dotnet", "NWR.Harness.dll", "--all"], cwd=game, check=True, timeout=120)
+
+
 def main():
     directory = Path(tempfile.mkdtemp(prefix="nwr-parity-")).resolve()
     print("Evidence", directory, flush=True)
     os.environ["TMPDIR"] = tempfile.tempdir = str(directory)
     mono = build(directory, False)
     modern = build(directory, True)
+    check_harness(directory)
     for case in ("pack", "credit", "roof"):
         print("Checking", case, flush=True)
         control = directory / (case + "-mono")
@@ -87,6 +118,16 @@ def main():
                     name = f"save/rgame_{slot}.{ext}"
                     compare(control / name, other / name)
         print("OK", case, flush=True)
+    control, candidate = directory / "route-mono", directory / "route-net11"
+    route(*mono, control)
+    route(*modern, candidate)
+    compare(control / "route.log", candidate / "route.log")
+    check_trace(control / "route.log")
+    for slot in (10, 11, 12):
+        for ext in PARTS:
+            name = f"save/rgame_{slot}.{ext}"
+            compare(control / name, candidate / name)
+    print("OK shop and forest route")
 
 
 if __name__ == "__main__":

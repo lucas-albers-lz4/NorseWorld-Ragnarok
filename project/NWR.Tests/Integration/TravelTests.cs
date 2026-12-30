@@ -1101,15 +1101,17 @@ namespace NWR.Tests.Integration
 
         // The SDL replay supplies only the turn-zero save. Keep its checkpoints
         // separate from both the launcher slots and any earlier replay.
-        internal static int ForestRoute(string hero, int startSlot, bool requireXP = true, bool shop = false)
+        internal static int ForestRoute(string hero, int startSlot, bool requireXP = true, bool shop = false,
+            Random random = null, Action prepareNames = null)
         {
             int first = FreeSlots(shop ? 3 : 2);
             int meeting = shop ? first + 1 : first;
-            using (new SeededEngine(69)) {
+            using (new SeededEngine(random ?? new Random(69))) {
                 bool fightFume = false;
                 Action<NWGameSpace> checkPurchase = null;
                 if (shop) {
                     using (var game = Load(startSlot)) {
+                        prepareNames?.Invoke();
                         CheckStart(game, hero);
                         fightFume = VillageShop.NeedsBow(game);
                         checkPurchase = VillageShop.BuyArmor(game, fightFume);

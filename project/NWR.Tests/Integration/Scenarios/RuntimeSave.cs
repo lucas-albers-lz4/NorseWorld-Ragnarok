@@ -33,12 +33,43 @@ namespace NWR.Tests.Integration.Scenarios
             SetPrefixes(GlobalVars.dbScrolls, RS.rs_ScrollPrefixes_First);
         }
 
+        // The pinned BSLib generator uses Next(range). Delegate each actual
+        // draw once, without consuming extra values for the trace.
+        private sealed class RouteRandom : Random
+        {
+            private readonly Random source = new Random(69);
+
+            public override int Next(int range)
+            {
+                int value = source.Next(range);
+                Console.WriteLine("draw {0} {1}", range, value);
+                return value;
+            }
+        }
+
+        private static void Route(string root)
+        {
+            SaveLoadScenarios.CopyFixtureToSlot(root, "slot8", 8);
+            FieldPlay.AfterAction = hero => Console.WriteLine("action " + PlayerSnapshot.Describe(hero));
+            try {
+                int last = TravelTests.ForestRoute("Viking", 8, shop: true,
+                    random: new RouteRandom(), prepareNames: PrepareNames);
+                Assert.AreEqual(12, last);
+            } finally {
+                FieldPlay.AfterAction = null;
+            }
+        }
+
         public static void Run(string root, string scenario, string step)
         {
             bool capture = step == "capture", resume = step == "resume";
             if (!capture && !resume && step != "reopen") throw new ArgumentException(step);
             string saves = Path.Combine(root, "save");
             if (capture && Directory.Exists(saves)) throw new IOException("Capture requires a fresh session");
+            if (capture && scenario == "route") {
+                Route(root);
+                return;
+            }
             if (resume && Directory.GetFiles(saves, "rgame_9.*").Length != 0)
                 throw new IOException("Continuation slot in use");
 

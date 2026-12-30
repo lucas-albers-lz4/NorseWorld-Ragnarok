@@ -24,13 +24,15 @@ namespace NWR.Tests.Integration.Scenarios
             BindingFlags.NonPublic | BindingFlags.Static);
         private readonly Random previous;
 
-        public SeededEngine(int seed)
+        public SeededEngine(int seed) : this(new Random(seed)) { }
+
+        internal SeededEngine(Random random)
         {
             if (Engine == null || Engine.FieldType != typeof(Random)) {
                 throw new InvalidOperationException("Cannot seed BSLib. Check the pinned RandomHelper revision.");
             }
             previous = (Random)Engine.GetValue(null);
-            Engine.SetValue(null, new Random(seed));
+            Engine.SetValue(null, random);
         }
 
         public void Dispose()
