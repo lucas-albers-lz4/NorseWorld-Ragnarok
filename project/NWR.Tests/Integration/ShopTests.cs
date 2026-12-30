@@ -509,7 +509,31 @@ namespace NWR.Tests.Integration
             }
         }
 
-        private static void CheckSmithyExit(string tool, bool phase)
+        // SHOP-08. Use the same credit, exit and pursuit as the loose shield.
+        [Test]
+        public void UnpaidShield_RedBagKeepsOneDebtAcrossExitAndReload()
+        {
+            using (new SeededEngine(69)) CheckSmithyExit("PickAxe", false, packed: true);
+        }
+
+        private static Item PackedShield(Player hero, NWCreature seller, int till)
+        {
+            var bag = hero.FindItem("RedBag");
+            Assert.AreSame(hero, bag.Owner);
+            Assert.AreEqual(1, bag.Contents.Count);
+            var item = (Item)bag.Contents[0];
+            Assert.AreSame(bag, item.Owner);
+            Assert.AreEqual("IronShield", item.Entry.Sign);
+            Assert.AreEqual(1, item.Count);
+            Assert.IsTrue(item.Identified);
+            Assert.IsNull(hero.FindItem("IronShield"));
+            Assert.AreEqual(1000, hero.Money);
+            Assert.AreEqual(till, seller.Money);
+            Assert.AreEqual(300, hero.GetDebt(seller.Name));
+            return item;
+        }
+
+        private static void CheckSmithyExit(string tool, bool phase, bool packed = false)
         {
             const string shield = "IronShield";
             const int price = 300, purse = 1000;
@@ -543,6 +567,12 @@ namespace NWR.Tests.Integration
                 Assert.AreEqual(-1, field.Items.IndexOf(stock));
                 Assert.AreSame(stock, hero.FindItem(shield));
                 CheckShieldBalance(hero, seller, purse, till, price);
+                if (packed) {
+                    Item bag;
+                    using (new SeededEngine(43)) bag = TestWorld.SpawnItem(hero, "RedBag", 1, true);
+                    Assert.IsTrue(hero.PutInBag(bag, stock));
+                    Assert.AreSame(stock, PackedShield(hero, seller, till));
+                }
                 Assert.AreEqual(buyTurn, hero.Turn);
 
                 // The SDL trade refresh closes doors on credit. Stage that UI side effect for Tier B.
@@ -582,7 +612,8 @@ namespace NWR.Tests.Integration
                     QuestAcquisitionTests.Act(game, CreatureAction.caWait, 0);
                 }
                 Assert.AreEqual(phase ? null : seller, host.InventoryCollocutor);
-                CheckShieldBalance(hero, seller, purse, till, price);
+                if (packed) Assert.AreSame(stock, PackedShield(hero, seller, till));
+                else CheckShieldBalance(hero, seller, purse, till, price);
                 exitTurn = hero.Turn;
                 duration = hero.Effects.FindEffectByID(EffectID.eid_Phase)?.Duration ?? 0;
                 Assert.AreEqual(phase, duration > 0);
@@ -605,6 +636,14 @@ namespace NWR.Tests.Integration
                 Assert.AreEqual(exit, hero.Location);
                 Assert.AreEqual(duration, hero.Effects.FindEffectByID(EffectID.eid_Phase)?.Duration ?? 0);
                 Assert.AreEqual(vials, QuestAcquisitionTests.CountItems(hero, "Vial"));
+                if (packed) {
+                    var item = PackedShield(hero, seller, till);
+                    var bag = hero.FindItem("RedBag");
+                    Assert.IsTrue(hero.TakeFromBag(bag, item));
+                    Assert.AreEqual(0, bag.Contents.Count);
+                    Assert.AreSame(item, hero.FindItem(shield));
+                    Assert.AreEqual(exitTurn, hero.Turn);
+                }
                 CheckShieldBalance(hero, seller, purse, till, price);
 
                 var host = (TestHost)GlobalVars.nwrHost;
@@ -665,6 +704,7 @@ namespace NWR.Tests.Integration
                 Assert.AreEqual(sellerName, seller.Name);
                 Assert.AreEqual(street, hero.Location);
                 CheckShieldBalance(hero, seller, purse - price, paidTill, 0);
+                if (packed) Assert.AreEqual(0, hero.FindItem("RedBag").Contents.Count);
                 Assert.AreEqual(PlaceID.pid_Undefined, hero.CurrentField.GetTile(door.X, door.Y).ForeBase);
                 Assert.AreEqual(PlaceID.pid_DoorW, hero.CurrentField.GetTile(20, 11).ForeBase);
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
