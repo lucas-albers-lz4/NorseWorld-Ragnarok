@@ -542,7 +542,7 @@ are needed, the writer uses the earlier revision for the current world.
 Older readers cannot load 1.24. An older save cannot recover a past
 delivery if the item has already changed hands.
 
-RGT 1.25 is used when a field contains a generated ghost. After each
+A generated field ghost requires at least RGT 1.25. After each
 creature's 1.23 Prowling data comes a byte, 0 for an ordinary actor or
 1 followed by 16 bytes (Guid.ToByteArray) for a ghost. The event and
 delivery bytes remain present. A zero delivery mask is valid in 1.25.
@@ -551,7 +551,7 @@ load 1.25. Older terrain files remain readable, but they never recorded
 ghost identity, so a lost ghost cannot be recovered from them. No RGP
 or journal change.
 
-Unfinished vertical pick work selects RGT 1.26. It uses the 1.25
+Unfinished vertical pick work requires at least RGT 1.26. It uses the 1.25
 layout and appends a positive Int32 job count after the delivery byte.
 Each 13-byte job stores the layer ID (Int32), then nine bytes for field
 X/Y, tile X/Y, direction (1 up, 0 down), exit X/Y, total turns and
@@ -559,6 +559,20 @@ completed turns. Only partial jobs with a valid mapped exit reload.
 Reload leaves saved work paused and clears the tool selection.
 Saves without unfinished work use the earliest applicable revision.
 Older readers cannot load 1.26. RGP and journal layouts are unchanged.
+
+Worlds with dungeon rooms use RGT 1.27 (#126). After each field's
+Visited flag and after each layer's fields comes the owning map's
+room table. A UInt16 count precedes the ordered rectangles. Each has
+a UInt16 door count, then Int32 X and Y, byte direction and byte state
+per door. A generated passage can have a door just outside its rectangle.
+The map bounds still apply. A UInt16 timer count follows each table.
+Each pending roof stores a zero-based UInt16 room index on that map
+and the remaining Int32 turns. Overlapping uses keep their order.
+
+The 1.26 job count can be zero in 1.27. Earlier terrain versions load
+without inventing rooms or timers. They never recorded this information.
+Older readers cannot load 1.27. Active Flood effects remain unsaved.
+Neither player nor journal format changes.
 
 A populated Ragnarok.Ghosts.rgl now uses RGL 1.1. The original records
 are followed by one 16-byte ID per entry in list order. Empty lists

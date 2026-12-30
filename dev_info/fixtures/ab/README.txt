@@ -214,6 +214,11 @@ the prompt opens. The first answer gives one Eye. Mjollnir gives one
 BlackSword. The unknown name grants nothing. Another activation removes
 the zero-charge wand without opening a prompt.
 
+With separate one-charge wands, request `paper funnel` and `scroll of
+switch bodies`. Both engines give one PaperFunnel and one Lodestone
+respectively. ITEM-22 checks tool use and FORM-18 checks rewriting
+separately in C#. Neither comparison attempts a body switch.
+
 Use a fresh four-charge wand for two red bags, Music and Second Life.
 Both engines grant each request for one charge. The separate C# test
 in GuideWishTests packs the second bag and both potions into the first,
@@ -523,7 +528,7 @@ compared. ITEM-17 to ITEM-19 check player turns and saves separately in C#.
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 136 checks. The 21 known differences
+fresh private report with all 138 checks. The 21 known differences
 cover two language files, two worn ring cases, invalid Wishing quantity
 input, Hastening decay on two targets, two starter wand kits, Confusion
 expiry, automatic movement into space, last-pit recovery, both

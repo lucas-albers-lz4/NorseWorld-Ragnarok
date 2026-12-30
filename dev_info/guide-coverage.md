@@ -27,7 +27,7 @@ The source is Boyd and Vawter’s *Ragnarok Strategy Guide*. Use printed pages t
 
 ## Test groups
 
-Continue with G16 unless a more urgent case fits the current route. G01–G24 correspond to the issue checklist. The last column points to related cases or tickets to inspect first. Those references may cover only the control. Add new groups as the chapter review uncovers them.
+Continue with G17 unless a more urgent case fits the current route. G01–G24 correspond to the issue checklist. The last column points to related cases or tickets to inspect first. Those references may cover only the control. Add new groups as the chapter review uncovers them.
 
 ### Progression and irreversible outcomes
 
@@ -52,14 +52,14 @@ Continue with G16 unless a more urgent case fits the current route. G01–G24 co
 | G12 | 22, 41, 45 | **Black gem and soul ring.** Compare lethal and nonlethal throws, with and without the ring. Check max HP, soul contents and projectile recovery. | Defect | [ITEM-12 and ITEM-13](strategy-guide-tests.md) distinguish directed use from throwing. Throws captured a soul only on a kill with the ring worn, and thrown impacts now avoid the targeting error. Life transfer remains open. See [#122](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/122). |
 | G13 | 41, 49 | **Famine and Draining.** Measure hunger and maximum HP at equal turns before wear, during wear, after removal and after reload. Compare a neutral ring. | Defect | [ITEM-14](strategy-guide-tests.md) confirms extra hunger from Famine. Draining reduces current HP while maximum HP stays fixed. ITEM-20 and ITEM-21 cover lethal hits, Second Life and dropped rings. See [#125](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/125). |
 | G14 | 42–43, 50–52 | **Merchant goods in bags.** Pack unpaid goods, unpack, leave the shop and pay. Compare ordinary purchases. Track debt, gold and duplicate charges across a save. | Verified | [SHOP-08](strategy-guide-tests.md) compares loose and packed shields across escape, reload and repayment. See also SHOP-02 and SHOP-04. |
-| G15 | 43 | **Disruption horn.** Compare an underground chamber, doorway, outdoors and Bazaar. Check elapsed turns, trapped actors, loose items and remaining exits. | Defect | [ITEM-17 to ITEM-19](strategy-guide-tests.md) cover both room positions, two exclusions and reuse. A fresh reload cancels the collapse and loses the room. See [#126](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/126) for persistence and the open timing, object damage and wear decisions. |
-| G16 | 44, 47 | **Origami.** Compare dropping and throwing the same folded figure. Verify scroll cost, creature creation, allegiance and no duplicate after reload. Check feature availability first. | Planned | ITEM-22 |
+| G15 | 43 | **Disruption horn.** Compare an underground chamber, doorway, outdoors and Bazaar. Check elapsed turns, trapped actors, loose items and remaining exits. | Decision needed | [ITEM-17 to ITEM-19](strategy-guide-tests.md) cover both room positions, two exclusions and reuse. ITEM-23 to ITEM-26 verify room ownership and timers across reloads ([#126](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/126)). Timing, object damage and wear still need a rule. |
+| G16 | 44, 47 | **Origami.** Compare dropping and throwing the same folded figure. Verify scroll cost, creature creation, allegiance and no duplicate after reload. Check feature availability first. | Unsupported | [ITEM-22](strategy-guide-tests.md) found a wishable paper funnel. There is no folding action or eligible projectile. Scroll cost and creature allegiance cannot be tested. |
 
 ### Spells, powers and world state
 
 | ID | Pages | Comparison | Status | Starting points |
 |---|---|---|---|---|
-| G17 | 2–3, 34–39 | **Ray defenses.** Send identical rays at normal, resistant, reflecting and absorbing targets. Check the caster, target, next creature, blocking terrain and charge consumption. Start with a Death ray bounce. | Planned | WAND-01, FOE-03 |
+| G17 | 2–3, 34–39 | **Ray defenses.** Send identical rays at normal, resistant, reflecting and absorbing targets. Check the caster, target, next creature, blocking terrain and charge consumption. Start with a Death ray bounce. | Planned | WAND-08. Use WAND-01, WAND-02, FOE-03 and SPELL-05 as controls. |
 | G18 | 34–35, 47 | **Cancellation.** Compare self and enemy targets. Track innate powers, silver mantle bonuses and special attacks after removal and reload. | Planned | — |
 | G19 | 33, 47–48 | **Spell outcomes.** Test Infravision through darkness, Reflect across consecutive rays, Entomb against blocked tiles and Draw Life with weapon or glove controls. Check the actual effect separately from MP spending. | Decision needed | [SPELL-04 to SPELL-08](strategy-guide-tests.md) cover all four costs and outcomes. Effects still need a rule under [#91](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/91) |
 | G20 | 27–29 | **Extinction.** Choose an ordinary species, a protected one and the hero’s own species in throwaway worlds. Check existing creatures and later generation after reload. | Planned | — |
@@ -77,12 +77,12 @@ The initial inventory covers named lists. Review prose, numerical tables, footno
 | 2–17 | Reconcile creature categories and stat tables with actual attacks, immunity, allegiance and special triggers. Check exceptions in table notes. | G08, G11, G17, G18, FOE-01 to FOE-12 | Unreviewed |
 | 18–26 | Check melee and throwing calculations at boundaries, equipment slots, food, corpse effects and survival. | G09–G13, FOOD-01 to FOOD-05, ITEM-11 to ITEM-14 | Unreviewed |
 | 27–41 | Track blessing, curses, confusion, use costs, targeting, self-hits, cancellation and combinations across magic items. Include the cancellation targets on p. 35 and wish exceptions on p. 37. | G07, G17–G21, WISH-01 to WISH-04. Page 35 lists Ruxicon corrosion as a Cancellation target. See G11. | Unreviewed |
-| 42–45 | Check tools, ownership, crafted figures, containers, quest exceptions and breakage. | GOD-18, G03, G06, G12, G14–G16 | Unreviewed |
+| 42–45 | Check tools, ownership, crafted figures, containers, quest exceptions and breakage. | GOD-18, G03, G06, G12, G14–G16, ITEM-22 to ITEM-26 | Unreviewed |
 | 46–52 | Compare profession progression, innate vs learned powers, ability sources, training, XP and shop tactics. | G12 (p. 48 lists black gems for HP growth), G14, G19, G22, CLASS-02, CLASS-03, BUILD-04, SHOP-06 and SHOP-07 | Unreviewed |
 | 53–56 | Test travel restrictions, demons, bridge collapse, protections and return routes. | LAND-02 to LAND-08, LAND-13, G05 and #115 | Unreviewed |
 | 57–59 | Trace all six deliveries from acquisition to hand-in. Check refusal, alternative paths, order, ally deaths, journal persistence, victory and defeat. | G01–G05, GOD-01 to GOD-23 | Unreviewed |
 | 60–61 | Check artifact selection, duplicates, access, extraction and safe return across world seeds. | G23 | Unreviewed |
-| 62–64 | Compare cures, timing, transformations, fatal transitions, ghost levels and recovery from traps. | G06, G09, G10, G24, CURE-01 to CURE-09, TRAP-04 to TRAP-32 | Unreviewed |
+| 62–64 | Compare cures, timing, transformations, fatal transitions, ghost levels and recovery from traps. | G06, G09, G10, G24, CURE-01 to CURE-09, TRAP-04 to TRAP-33 | Unreviewed |
 
 ### Spell outcomes
 
@@ -494,7 +494,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 27 | Dispel hex | `Scroll_DispelHex` | Unreviewed | — |
 | 27 | Twelve gates | `Scroll_TwelveGates` | Unreviewed | — |
 | 27 | Flame | `Scroll_Flame` | Unreviewed | — |
-| 27 | Switch bodies | `Scroll_BodiesSwitch` | Decision needed | G07, FORM-12 to FORM-17 and #119. FORM-18 tracks the untested wish and writing claims. |
+| 27 | Switch bodies | `Scroll_BodiesSwitch` | Decision needed | G07, FORM-12 to FORM-17 and #119. FORM-18 gives a lodestone for the wish but permits rewriting at Spellcasting 75. |
 | 28 | Extinction | `Scroll_Extinction` | Planned | G20 |
 | 28 | Identification | `Scroll_Identification` | Unreviewed | — |
 | 28 | Knowledge | `Scroll_Knowledge` | Unreviewed | SKILL-04 |
@@ -572,7 +572,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 36 | Polymorph | `Wand_Polymorph` | Unreviewed | FORM-01 to FORM-03, FORM-09 |
 | 36 | Wands | `Wand_Wands` | Unreviewed | — |
 | 36 | Annihilation | `Wand_Annihilation` | Unreviewed | — |
-| 36 | Wishing | `Wand_Wishing` | Unreviewed | WISH-01 to WISH-04 |
+| 36 | Wishing | `Wand_Wishing` | Unreviewed | WISH-01 to WISH-04, ITEM-22 and FORM-18 |
 | 38 | Healing | `Wand_Healing` | Unreviewed | — |
 | 38 | Transmutation | `Wand_Transmutation` | Unreviewed | — |
 | 38 | Stoning | `Wand_Stoning` | Unreviewed | — |
@@ -594,8 +594,8 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 |---:|---|---|---|---|
 | 39 | Protection | `Ring_Protection` | Unreviewed | — |
 | 39 | Agility | `Ring_Agility` | Unreviewed | — |
-| 39 | Relocation | `Ring_Relocation` | Unreviewed | G10 verifies random jumps, removal and persistence. FOOD-07 tracks escape and Delusion. |
-| 40 | Locus mastery | `Ring_LocusMastery` | Unreviewed | FOOD-04 and FOOD-05 cover clear, occupied and blocked cave tiles. FOOD-06 tracks the exceptions. |
+| 39 | Relocation | `Ring_Relocation` | Unreviewed | G10 verifies random jumps, removal and persistence. FOOD-07 and FOOD-08 check phase holes. FOOD-09 leaves rock escape open. |
+| 40 | Locus mastery | `Ring_LocusMastery` | Unreviewed | FOOD-04 and FOOD-05 cover clear, occupied and blocked cave tiles. FOOD-08 covers a second phase hole. FOOD-06 tracks regional exceptions. |
 | 40 | Ashes | `Ring_Ashes` | Unreviewed | LAND-05, LAND-06 |
 | 40 | Immunity | `Ring_Immunity` | Unreviewed | — |
 | 40 | Insulation | `Ring_Insulation` | Unreviewed | LAND-04 |
@@ -608,7 +608,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 41 | Famine | `Ring_Famine` | Verified | G13, ITEM-14. Five worn turns cost 50 extra satiety across reload. |
 | 41 | Draining | `Ring_Draining` | Defect | G13, ITEM-14, [#125](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/125) |
 | 41 | Purity and luck | `Ring_Luck` | Unreviewed | — |
-| 41 | Delusion | `Ring_Delusion` | Unreviewed | — |
+| 41 | Delusion | `Ring_Delusion` | Unreviewed | FOOD-07. Forty waits in a phase hole gave no escape. |
 
 </details>
 
@@ -625,7 +625,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 42 | Anvil | `Anvil` | Planned | GOD-06, GOD-19, ITEM-05 |
 | 43 | Green stone | `GreenStone` | Unreviewed | — |
 | 43 | Pick axe | `PickAxe` | Planned | TRAP-08 and TRAP-10 remove entrances. TRAP-22 to TRAP-32 cover vertical work and SHOP-07 breaches a door. Check tree felling separately. |
-| 43 | Disruption horn | `DisruptionHorn` | Defect | G15, ITEM-17 to ITEM-19. See [#126](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/126). |
+| 43 | Disruption horn | `DisruptionHorn` | Decision needed | G15, ITEM-17 to ITEM-19 and ITEM-23 to ITEM-26. The delay, loose items and horn wear differ from the guide. |
 | 43 | Statues, boulders, blue rocks | `Boulder`, `BlueRock` | Unreviewed | — |
 | 43 | Dwarven arm | `DwarvenArm` | Planned | GOD-06, GOD-18, GOD-19, G03, G04 |
 | 43 | Skidbladnir | `Skidbladnir` | Unreviewed | — |
@@ -635,7 +635,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 44 | Diamond needle | `DiamondNeedle` | Unreviewed | — |
 | 44 | Gjall | `Gjall` | Planned | GOD-08 to GOD-10, GOD-18 and GOD-21 to GOD-23. Heimdall also starts the fight immediately. See G05 and #115 for Valhalla. |
 | 44 | Stylus | `Stylus` | Unreviewed | SHOP-03, BUILD-03 |
-| 44 | Origami figures | Check name | Planned | G16 |
+| 44 | Origami figures | `PaperFunnel` | Unsupported | G16, ITEM-22 and SHOP-05. The inert tool can be wished for and dropped. |
 | 44 | Cubes | `BlueCube`, `GreyCube`, `OrangeCube` | Unreviewed | — |
 | 44 | Lazlul's rope | `LazlulRope` | Verified | G06, TRAP-09 and GOD-04. Pick up in the Temple and carry loose to climb |
 | 45 | Black gem | `BlackGem` | Defect | G12, ITEM-12 and ITEM-13, [#122](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/122) |
@@ -667,7 +667,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 47 | Master of weaponry | Check name | Unreviewed | — |
 | 47 | Mind control | `Sk_MindControl` | Unreviewed | — |
 | 47 | Musical acuity | `Ab_MusicalAcuity` | Unreviewed | SKILL-03 |
-| 47 | Origami | Check name | Planned | G16 |
+| 47 | Origami | No skill | Unsupported | G16. No entry in Knowledge or the swordsman’s skills. Writing and Animation have different targets. |
 | 47 | Precognition | `Sk_Precognition` | Unreviewed | — |
 | 47 | Psionics | `Sk_PsiBlast` | Unreviewed | — |
 | 47 | Relocation | `Sk_Relocation` | Unreviewed | — |
@@ -698,7 +698,8 @@ These entries have no candidate in the initial heading lists. Search prose, alte
 | 57, 59 | `Agnar`, `Haddingr`, `Ketill`, `Norseman`, `Odin` | The guide describes three captive adventurers. GOD-04, GOD-05, GOD-14 and GOD-15 connect their C# identities to sacrifices, recruitment and the spear hand-in. Recruitment after release is distinct from long-term escort survival. |
 | 39, 43, 51, 63–64 | `Wand_Tunneling`, `PickAxe` | Vertical wand use and reciprocal exits are covered by TRAP-12 to TRAP-17. TRAP-22 to TRAP-32 cover pick timing, interruptions and persistence. SHOP-07 separates tool effects on closed shop doors from a moving trader. Check the water trap and planar digging separately. |
 | 24–26, 63 | `DeadBody` | The food entries use the creature’s name. FOOD-01 to FOOD-04 check the stored species, meal effects and persistence. CURE-09 verifies SDL access to clay and a self-directed Polymorph wand while stoned. |
-| 27, 37, 50 | `Scroll_BodiesSwitch` | FORM-12 to FORM-17 cover targeting, Confusion, identity and inventories. FORM-18 tracks the wish restriction and rewriting exception separately. |
+| 6, 9, 12, 37, 44, 47, 49, 56 | `PaperFunnel`, `Funnel`, `Roc`, `Halcyon`, `Whale` | The guide groups four figures under Origami and suggests throwing two of them on Bifrost. G16 distinguishes the one tool from four creature entries. No figure creation path was found. Luck, attacks and survival in water remain separate checks. |
+| 27, 37, 50 | `Scroll_BodiesSwitch` | FORM-12 to FORM-17 cover targeting, Confusion, identity and inventories. FORM-18 compares the restricted wish with writing in both directions. |
 | 57 | `Amulet_Infravision` | The guide places this amulet beside the rope at the Temple entrance. SPELL-06 picks it up and compares Guardian visibility with the spell. Both leave the observed range unchanged. See #91. |
 | 43, 57–59 | `Freyr`, `Heimdall`, `Thor`, `Tyr` | GOD-10 and GOD-18 compare Mimming, Gjall, Mjollnir and the arm in loose inventory and a red bag. GOD-21 to GOD-23 record survivors after the horn. Check individual combat skills and travel separately. |
 | 30, 42–43, 58 | `PlatinumAnvil` | The enchanted anvil in the guide corresponds to this item. ITEM-05 checks the weight change. GOD-06 and GOD-19 trace a purchased anvil through enchantment and Eitri’s exchange. |
@@ -706,11 +707,11 @@ These entries have no candidate in the initial heading lists. Search prose, alte
 
 ### Items
 
-`Clover`, `Coin`, `DemonBane`, `DragonSlay`, `Gem_Diamond`, `Gem_Emerald`, `Gem_Ruby`, `Gem_Sapphire`, `GlassOcarina`, `Gypsum`, `Mint`, `Mummy`, `PaperFunnel`, `Phosphor`, `RingMail_1`, `RingMail_2`, `Salt`, `Scroll_Diary`, `SerpentSword`, `Sulphur`, `Sword_1`, `Sword_2`, `Sword_3`, `Sword_4`, `Torch`, `WayBread`
+`Clover`, `Coin`, `DemonBane`, `DragonSlay`, `Gem_Diamond`, `Gem_Emerald`, `Gem_Ruby`, `Gem_Sapphire`, `GlassOcarina`, `Gypsum`, `Mint`, `Mummy`, `Phosphor`, `RingMail_1`, `RingMail_2`, `Salt`, `Scroll_Diary`, `SerpentSword`, `Sulphur`, `Sword_1`, `Sword_2`, `Sword_3`, `Sword_4`, `Torch`, `WayBread`
 
 ### Creatures
 
-`Alchemist`, `Blacksmith`, `Conjurer`, `Denizen`, `Fenrir`, `Funnel`, `Garm`, `Guardsman`, `Hobjoi`, `Jarl`, `Jormungand`, `LavaFlow`, `LiveRock`, `Loki`, `Merchant`, `MudFlow`, `Oldman`, `Sage`, `SandForm`, `ShopKeeper`, `Slywert`, `Snake`, `Surtr`, `Thorgrim`, `Viking`, `WateryForm`, `Woodsman`
+`Alchemist`, `Blacksmith`, `Conjurer`, `Denizen`, `Fenrir`, `Garm`, `Guardsman`, `Hobjoi`, `Jarl`, `Jormungand`, `LavaFlow`, `LiveRock`, `Loki`, `Merchant`, `MudFlow`, `Oldman`, `Sage`, `SandForm`, `ShopKeeper`, `Slywert`, `Snake`, `Surtr`, `Thorgrim`, `Viking`, `WateryForm`, `Woodsman`
 
 ### Linked effects
 
@@ -721,9 +722,10 @@ These comparisons cover particular uses of each [effect](fixtures/catalogs/effec
 | 3 | `eid_Invulnerable` | FOE-09 and FOE-10 cover direct and adjacent Crush, expiry and Second Life. LAND-08 compares one tick with two. |
 | 32 | `eid_Immortal` | ITEM-20 checks a single rescue with one or two worn rings before and after reload. |
 | 35 | `eid_Draining` | ITEM-14, ITEM-20 and ITEM-21 compare a normal wait, a protected lethal hit and death dropping worn gear. |
-| 36 | `eid_Relocation` | FOOD-04 compares a ring with two meals. Resistance stops the jumps while the effect remains. |
+| 36 | `eid_Relocation` | FOOD-04 compares a ring with two meals. Resistance stops the jumps while the effect remains. FOOD-07 and FOOD-08 test successful and failed escapes. |
 | 37 | `eid_Famine` | ITEM-14 records the extra hunger. ITEM-21 checks that removing the ring during the turn prevents its pending tick. |
 | 49 | `eid_Speedup` | ITEM-04 and ITEM-08 separate the saved equipment roll from potion duration, including conversion into an Eye. |
+| 60 | `eid_PhaseTrap` | FOOD-07 and FOOD-08 check the first move after a ring jump and a second trap. TRAP-02 uses Phasing instead. |
 | 65 | `eid_LocusMastery` | FOOD-04 and FOOD-05 exercise destination choice and a blocked landing. |
 | 72 | `eid_Enchantment` | ITEM-01, ITEM-05 and ITEM-11 compare shield defense, identification, anvil conversion and torso bonuses. |
 | 80 | `eid_TimeStop` | GOD-22 and GOD-23 check consumption, crossing, persistence and expiry. Vigrid keeps fighting from Valhalla and the village. See G05. |
@@ -737,12 +739,14 @@ These comparisons cover particular uses of each [effect](fixtures/catalogs/effec
 | 125 | `eid_DrawLife` | SPELL-04 checks current and maximum HP at targeting and after a hit. See #91. |
 | 126 | `eid_Infravision` | SPELL-06 checks three Guardians against the spell and amulet with the same field of view. See #91. |
 | 149 | `eid_Hillgiant_Crush` | SKILL-05 checks the hero’s borrowed attack. FOE-09 and FOE-10 check the [protection rule](gameplay-rules.md) for an enemy attack. |
+| 185 | `eid_Writing` | FORM-18 contrasts rewriting Switch Bodies with the wish substitution. SHOP-05 checks the paper funnel and missing stylus. |
 | 187 | `eid_PickAxeUse` | TRAP-08, TRAP-10 and SHOP-07 use the pick on the same level. TRAP-22 to TRAP-32 cover vertical work and saved progress. |
 | 198 | `eid_FoodEat` | FOOD-03 checks fatal meals and Hel dragon protection. FOOD-04 checks knilb and nymph meat. Compare clay and a green lump in CURE-06. |
 | 199 | `eid_DisruptionHornUse` | ITEM-17 and ITEM-18 isolate room detection from the turn cost. |
 | 201 | `eid_GjallUse` | GOD-09 and GOD-21 distinguish using the horn personally from completing the quest. Both trigger the battle. |
 | 202 | `eid_BlackGemUse` | ITEM-12 uses a direction and retains the gem. ITEM-13 tracks a thrown impact that lacks targeting data. |
-| 206 | `eid_CrushRoof` | ITEM-19 follows the same countdown with and without a fresh load. The separate ceiling trap has no horn delay. |
+| 206 | `eid_CrushRoof` | ITEM-19 follows the same countdown with and without a fresh load. ITEM-23 to ITEM-26 cover pending timers, regeneration and slot changes. The separate ceiling trap has no horn delay. |
+| 207 | `eid_Flood` | TRAP-28 covers a single occupied tile. TRAP-33 tracks a caught exception on empty tiles ([#127](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/127)). |
 
 ### Remaining effect review
 
