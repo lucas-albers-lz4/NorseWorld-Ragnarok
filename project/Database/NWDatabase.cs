@@ -171,6 +171,9 @@ namespace NWR.Database
                         try {
                             sbyte kind = DataEntry.ParseEntryKind(el.Attributes["Kind"].InnerText);
                             int id = Convert.ToInt32(el.Attributes["GUID"].InnerText);
+                            if (required && fEntries[id] != null) {
+                                throw new InvalidDataException("Duplicate GUID " + id + " already used by " + fEntries[id].Sign);
+                            }
 
                             DataEntry entry = null;
                             if (kind != DataEntry.ek_Unknown) {
@@ -183,7 +186,7 @@ namespace NWR.Database
                             if (required) {
                                 // Continuing can leave a missing hero or silently drop an item.
                                 string sign = el.Attributes["Sign"]?.Value ?? ("#" + i);
-                                throw new InvalidDataException("Invalid entry " + sign + " in " + fileName, ex);
+                                throw new InvalidDataException("Invalid entry " + sign + " in " + fileName + ": " + ex.Message, ex);
                             }
                             Logger.Write("LoadXML.1(" + val + "): " + ex.Message);
                         }

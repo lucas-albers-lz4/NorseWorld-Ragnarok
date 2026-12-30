@@ -137,18 +137,18 @@ namespace NWR.Tests.Serialization
             }
         }
 
-        // Corrupt one numeric field in memory without replacing the installed database.
+        // Change one field in memory without replacing the installed database.
         private sealed class MalformedDatabase : ZRLib.Engine.ResourceManager, System.IDisposable
         {
             private readonly ZRLib.Engine.ResourceManager previous = Instance;
             private readonly System.Xml.XmlDocument database = new System.Xml.XmlDocument();
 
-            public MalformedDatabase(string sign, string field)
+            public MalformedDatabase(string sign, string field, string value = "invalid")
             {
                 using (var input = LoadStream("RDatabase.xml")) {
                     database.Load(input);
                 }
-                database.SelectSingleNode("/RDB/Entries/Entry[@Sign='" + sign + "']/" + field).InnerText = "invalid";
+                database.SelectSingleNode("/RDB/Entries/Entry[@Sign='" + sign + "']/" + field).InnerText = value;
                 fInstance = this;
             }
 
@@ -189,24 +189,66 @@ namespace NWR.Tests.Serialization
                     Assert.IsNotNull(optional.FindEntryBySign("Ring_Ashes"));
                 }
 
-                var error = Assert.Throws<InvalidDataException>(() => {
-                    using (var game = new NWGameSpace(null)) {
-                        System.Console.WriteLine("Started with {0} layers, {1} present: {2}",
-                            game.LayersCount, sign, game.FindDataEntry(sign) != null);
-                    }
-                });
-                StringAssert.Contains("RDatabase.xml", error.Message);
-                StringAssert.Contains(sign, error.Message);
+                var error = CheckInvalidDatabase(sign);
                 Assert.IsInstanceOf<System.FormatException>(error.InnerException);
-                Assert.IsNull(GlobalVars.nwrGame);
-                Assert.IsNull(GlobalVars.nwrDB);
-                Assert.IsNull(GameSpace.Instance);
             }
 
             var retry = TestBootstrap.EnsureGame(null);
             Assert.Greater(retry.LayersCount, 0);
             Assert.AreEqual("viking", retry.FindDataEntry("Viking").Name);
             Assert.IsNotNull(retry.FindDataEntry(sign));
+        }
+
+        [Test]
+        public void DuplicateGuidDoesNotReplaceVikingBeforePreparingEntries()
+        {
+            CheckDuplicateGuid("Viking", "Alchemist");
+        }
+
+        [Test]
+        public void DuplicateGuidDoesNotSilentlyReplaceRaiseMagic()
+        {
+            CheckDuplicateGuid("Potion_RaiseMagic", "Potion_SecondLife");
+        }
+
+        private static void CheckDuplicateGuid(string original, string replacement)
+        {
+            int id;
+            using (var game = TestHost.CreateGameSpace(null)) {
+                id = game.FindDataEntry(original).GUID;
+            }
+
+            using (new MalformedDatabase(replacement, "@GUID", id.ToString())) {
+                using (var optional = new NWDatabase()) {
+                    optional.LoadXML("RDatabase.xml");
+                    Assert.IsNull(optional.FindEntryBySign(original));
+                    Assert.AreEqual(replacement, optional.GetEntry(id).Sign);
+                }
+
+                var error = CheckInvalidDatabase(original);
+                StringAssert.Contains("GUID " + id, error.Message);
+                StringAssert.Contains(replacement, error.Message);
+            }
+
+            var retry = TestBootstrap.EnsureGame(null);
+            Assert.AreEqual(id, retry.FindDataEntry(original).GUID);
+            Assert.AreNotEqual(id, retry.FindDataEntry(replacement).GUID);
+        }
+
+        private static InvalidDataException CheckInvalidDatabase(string sign)
+        {
+            var error = Assert.Throws<InvalidDataException>(() => {
+                using (var game = new NWGameSpace(null)) {
+                    System.Console.WriteLine("Started with {0} layers, {1} present: {2}",
+                        game.LayersCount, sign, game.FindDataEntry(sign) != null);
+                }
+            });
+            StringAssert.Contains("RDatabase.xml", error.Message);
+            StringAssert.Contains(sign, error.Message);
+            Assert.IsNull(GlobalVars.nwrGame);
+            Assert.IsNull(GlobalVars.nwrDB);
+            Assert.IsNull(GameSpace.Instance);
+            return error;
         }
 
         [Test]
