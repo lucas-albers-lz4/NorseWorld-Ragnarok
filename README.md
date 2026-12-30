@@ -54,6 +54,8 @@ It leaves existing checkouts untouched. See [the pinned revisions](dev_info/net1
 
 **Vertical travel.** Press **Page Down** to descend or dive and **Page Up** to climb or surface. Period waits and comma picks up items. When aiming a pick or Wand of Tunneling, use the keys shown in the prompt. If you already use the Page keys for other actions, [set free keys for Go up and Go down](dev_info/test-harness.txt) in Options → Keyboard.
 
+The [Midgard touch prototypes](project/net11/Mobile/README.md) use a separate test save for Android and offline browser experiments.
+
 ### Automated gameplay
 
 ```bash

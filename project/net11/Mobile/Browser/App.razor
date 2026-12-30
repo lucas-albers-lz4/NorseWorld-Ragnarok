@@ -1,0 +1,70 @@
+@using Microsoft.AspNetCore.Components.Web
+@using Microsoft.JSInterop
+@using NWR.Mobile
+@inject IJSRuntime JS
+@implements IDisposable
+
+<main>
+    <header><span>ᛟ &nbsp; MIDGARD</span><small id="turn">Turn @(game?.Turn ?? 0)</small></header>
+    @if (game != null)
+    {
+        <section>
+            <div class="stats"><b>@game.Health</b> <span id="position">@game.Position</span></div>
+            <canvas id="field" width="660" height="540" aria-label="Village map. Gold marks your Viking."></canvas>
+            <p role="status">@game.Message</p>
+        </section>
+        <aside>
+            <div class="keys">
+                @for (int i = 0; i < Midgard.Actions.Length; i++)
+                {
+                    int k = i;
+                    <button aria-label="@Midgard.Actions[k]" disabled="@(busy || !game.Ready || error != null)"
+                            @onclick="() => Act(k)">@Midgard.Labels[k]</button>
+                }
+            </div>
+            <small id="status">@(busy ? "Saving…" : !game.Ready ? "No action available" : status)</small>
+        </aside>
+    }
+    @if (error != null) { <p role="alert">@error</p> }
+</main>
+
+@code {
+    Midgard? game;
+    string? error;
+    bool busy;
+    string status = "Viking · Village";
+    protected override async Task OnInitializedAsync()
+    {
+        try {
+            var save = await JS.InvokeAsync<byte[]?>("village.load");
+            game = new Midgard("/midgard", save);
+            if (save != null) status = "Resumed from this device";
+        } catch (Exception e) { Fail(e); }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (game != null) await JS.InvokeVoidAsync("village.draw", (object)game.Map());
+    }
+
+    async Task Act(int index)
+    {
+        if (busy || error != null || game == null || !game.Ready) return;
+        busy = true;
+        try {
+            game.Act(index);
+            await JS.InvokeVoidAsync("village.store", game.Checkpoint());
+            status = "Turn " + game.Turn + " saved on this device";
+        } catch (Exception e) { Fail(e); }
+        finally { busy = false; }
+    }
+
+    void Fail(Exception e)
+    {
+        error = "Session stopped. " + e.GetBaseException().Message;
+        status = "Save unconfirmed";
+        Console.Error.WriteLine(e);
+    }
+
+    public void Dispose() => game?.Dispose();
+}

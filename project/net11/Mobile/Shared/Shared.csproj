@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>NWR.Mobile</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../NWR.Engine/NWR.Engine.csproj" />
+    <Compile Include="$(Repo)/project/NWR.Harness/HeadlessHost.cs;$(Repo)/project/NWR.Harness/HarnessBootstrap.cs" />
+    <EmbeddedResource Include="$(Repo)/resources/RDatabase.xml;$(Repo)/resources/Names.txt" LogicalName="data/resources/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(Repo)/resources/fields/*" LogicalName="data/resources/fields/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(Repo)/resources/nameslib/*" LogicalName="data/resources/nameslib/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(Repo)/languages/*.xml" LogicalName="data/languages/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(Repo)/dev_info/fixtures/save/slot8/rgame_8.*" LogicalName="data/save/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

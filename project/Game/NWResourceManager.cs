@@ -38,6 +38,9 @@ namespace NWR.Game
 
         public static string GetAppPath()
         {
+            // A packaged host may have no assembly path or a read-only install directory.
+            if (AppContext.GetData("NWR.DataRoot") is string root)
+                return Path.GetFullPath(root) + Path.DirectorySeparatorChar;
             Module[] mods = Assembly.GetExecutingAssembly().GetModules();
             string fn = mods[0].FullyQualifiedName;
             return Path.GetDirectoryName(fn) + Path.DirectorySeparatorChar;

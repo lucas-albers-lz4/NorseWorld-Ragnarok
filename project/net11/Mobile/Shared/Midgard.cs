@@ -1,0 +1,106 @@
+using System.IO.Compression;
+using NWR.Creatures;
+using NWR.Game;
+using NWR.Game.Types;
+using NWR.Harness;
+using ZRLib.Core;
+using ZRLib.Map;
+
+namespace NWR.Mobile;
+
+// One active engine per process. Both front ends call the same action loop.
+public sealed class Midgard : IDisposable
+{
+    public static readonly string[] Labels = ["↖", "↑", "↗", "←", "Wait", "→", "↙", "↓", "↘"];
+    public static readonly string[] Actions = ["Northwest", "North", "Northeast", "West", "Wait", "East", "Southwest", "South", "Southeast"];
+    static readonly int[] Moves = [Directions.DtNorthWest, Directions.DtNorth, Directions.DtNorthEast,
+        Directions.DtWest, Directions.DtPlace, Directions.DtEast, Directions.DtSouthWest, Directions.DtSouth, Directions.DtSouthEast];
+    static readonly string[] Parts = ["rgp", "rgt", "rgj"];
+    readonly NWGameSpace game;
+    readonly string root;
+
+    public Midgard(string directory, byte[]? checkpoint = null)
+    {
+        root = directory;
+        AppContext.SetData("NWR.DataRoot", root);
+        var data = typeof(Midgard).Assembly;
+        foreach (string key in data.GetManifestResourceNames().Where(k => k.StartsWith("data/"))) {
+            string path = Path.Combine(root, key[5..]);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            using var input = data.GetManifestResourceStream(key)!;
+            using var output = File.Create(path);
+            input.CopyTo(output);
+        }
+        game = HarnessBootstrap.Init(root);
+        if (checkpoint != null) {
+            using var archive = new ZipArchive(new MemoryStream(checkpoint));
+            foreach (var part in Parts) {
+                using var input = archive.GetEntry("rgame_9." + part)!.Open();
+                using var output = File.Create(FileName(part));
+                input.CopyTo(output);
+            }
+        }
+        game.LoadGame(checkpoint == null ? 8 : 9);
+    }
+
+    string FileName(string part) => Path.Combine(root, "save", "rgame_9." + part);
+    public int Turn => game.Player.Turn;
+    public string Health => $"HP {game.Player.HPCur}/{game.Player.HPMax_Renamed}   MP {game.Player.MPCur}/{game.Player.MPMax}";
+    public string Position => $"{game.Player.PosX}, {game.Player.PosY}";
+    public string Message => ((HeadlessHost)GlobalVars.nwrHost).Messages.LastOrDefault() ?? "Explore the village.";
+    public bool Ready => game.TurnState == TurnState.Wait && game.Player.State == CreatureState.Alive;
+
+    public void Act(int index)
+    {
+        if (!Ready || (uint)index >= Moves.Length) return;
+        if (index == 4) game.DoPlayerAction(CreatureAction.caWait, 0);
+        else game.DoPlayerAction(CreatureAction.caMove, Moves[index]);
+        game.ProcessGameStep();
+    }
+
+    public string[] Map()
+    {
+        var p = game.Player;
+        var field = p.CurrentField;
+        var rows = new string[9];
+        for (int row = 0; row < 9; row++) {
+            var line = new char[11];
+            for (int col = 0; col < 11; col++) {
+                int x = p.PosX + col - 5, y = p.PosY + row - 4;
+                line[col] = ' ';
+                if (!field.IsValid(x, y)) continue;
+                var tile = field.GetTile(x, y);
+                if (x == p.PosX && y == p.PosY) line[col] = '@';
+                else if (field.FindCreature(x, y) is NWCreature c && game.IsCreatureVisible(c, tile)) line[col] = 'N';
+                else if (tile.HasState(BaseTile.TS_VISITED)) {
+                    line[col] = (tile.ForeBase == 0 ? tile.BackBase : tile.ForeBase) switch {
+                        PlaceID.pid_Tree or PlaceID.pid_DeadTree => '♠',
+                        PlaceID.pid_Water => '≈',
+                        >= PlaceID.pid_DoorN and <= PlaceID.pid_DoorE => '/',
+                        >= PlaceID.pid_DoorN_Closed and <= PlaceID.pid_DoorE_Closed => '+',
+                        >= PlaceID.pid_WallN and <= PlaceID.pid_WallSE => '#',
+                        PlaceID.pid_Floor => '·',
+                        _ => '.'
+                    };
+                }
+            }
+            rows[row] = new string(line);
+        }
+        return rows;
+    }
+
+    public byte[] Checkpoint()
+    {
+        game.SaveGame(9);
+        using var buffer = new MemoryStream();
+        using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create)) {
+            foreach (var part in Parts) {
+                var file = FileName(part);
+                zip.CreateEntryFromFile(file, Path.GetFileName(file), CompressionLevel.Fastest);
+            }
+        }
+        return buffer.ToArray();
+    }
+
+    public void Dispose() => game.Dispose();
+}

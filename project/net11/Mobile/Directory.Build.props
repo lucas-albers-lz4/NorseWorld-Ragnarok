@@ -1,0 +1,9 @@
+<Project>
+  <!-- These hosts use standard SDK source discovery, unlike the imported desktop projects. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Repo>$(MSBuildThisFileDirectory)../../..</Repo>
+  </PropertyGroup>
+</Project>

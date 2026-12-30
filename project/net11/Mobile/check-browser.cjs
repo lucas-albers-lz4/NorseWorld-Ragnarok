@@ -1,0 +1,40 @@
+// Run against the published site in a disposable Chrome profile.
+const { chromium } = require('playwright-core');
+const assert = require('node:assert/strict');
+
+async function run() {
+    const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome' });
+    try {
+        const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+        const page = await context.newPage();
+        page.on('pageerror', console.error);
+        await page.goto(process.argv[2] || 'http://127.0.0.1:48761/', { waitUntil: 'domcontentloaded' });
+        const state = async (turn, x) => {
+            await page.waitForSelector('button');
+            assert.equal(await page.locator('#turn').innerText(), 'Turn ' + turn);
+            assert.equal(await page.locator('#position').innerText(), x + ', 11');
+            assert.match(await page.locator('.stats').innerText(), /HP 30\/30\s+MP 0\/0/);
+        };
+        await state(0, 33);
+        await page.waitForFunction(() => navigator.serviceWorker.controller != null);
+        await page.screenshot({path: 'midgard-portrait.png'});
+        for (let turn = 1; turn <= 30; turn++) {
+            const name = turn === 2 ? 'West' : 'Wait';
+            await page.getByRole('button', {name, exact: true}).tap();
+            await page.waitForFunction(n => document.querySelector('#status')?.innerText ===
+                'Turn ' + n + ' saved on this device', turn, {timeout: 10000});
+            await state(turn, turn === 1 ? 33 : 32);
+            if (turn === 2 || turn === 30) {
+                await context.setOffline(true);
+                await page.setViewportSize({width:844, height:390});
+                await page.reload({waitUntil:'domcontentloaded'});
+                await state(turn, 32);
+                console.log('OK offline reload at turn', turn);
+            }
+        }
+        await page.screenshot({path: 'midgard-landscape.png'});
+    } finally {
+        await browser.close();
+    }
+}
+run().catch(e => { console.error(e); process.exitCode = 1; });
