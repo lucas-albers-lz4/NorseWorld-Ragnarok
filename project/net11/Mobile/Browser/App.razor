@@ -10,7 +10,7 @@
     {
         <section>
             <div class="stats"><b>@game.Health</b> <span id="position">@game.Position</span></div>
-            <canvas id="field" width="660" height="540" aria-label="Village map. Gold marks your Viking."></canvas>
+            <canvas id="field" width="@Midgard.Width" height="@Midgard.Height" aria-label="Village map. Gold marks your Viking."></canvas>
             <p role="status">@game.Message</p>
         </section>
         <aside>
@@ -44,7 +44,14 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (game != null) await JS.InvokeVoidAsync("village.draw", (object)game.Map());
+        if (game == null || error != null) return;
+        try {
+            var pixels = System.Runtime.InteropServices.MemoryMarshal.AsBytes(game.Render().AsSpan()).ToArray();
+            await JS.InvokeVoidAsync("village.draw", pixels);
+        } catch (Exception e) {
+            Fail(e);
+            StateHasChanged();
+        }
     }
 
     async Task Act(int index)

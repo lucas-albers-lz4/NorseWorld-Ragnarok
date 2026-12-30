@@ -121,7 +121,7 @@ public class MainActivity : Activity
         stats.Text = game.Health + "     " + game.Position;
         message.Text = game.Message;
         status.Text = note;
-        village.Rows = game.Map();
+        village.SetFrame(game.Render());
         village.Invalidate();
         foreach (var button in buttons) button.Enabled = !stopped && game.Ready;
     }
@@ -134,40 +134,20 @@ public class MainActivity : Activity
 
     sealed class Village(Context context) : View(context)
     {
-        public string[] Rows = [];
-        readonly Paint paint = new() { TextAlign = Paint.Align.Center, AntiAlias = true };
+        readonly Bitmap bitmap = Bitmap.CreateBitmap(Midgard.Width, Midgard.Height, Bitmap.Config.Argb8888!);
+        readonly Paint paint = new() { FilterBitmap = false, AntiAlias = false };
+        readonly Rect target = new();
+
+        public void SetFrame(int[] pixels) =>
+            bitmap.SetPixels(pixels, 0, Midgard.Width, 0, 0, Midgard.Width, Midgard.Height);
+
         protected override void OnDraw(Canvas canvas)
         {
-            float unit = Math.Min(Width / 11f, Height / 9f);
-            paint.TextSize = unit * .76f;
-            for (int y = 0; y < Rows.Length; y++)
-                for (int x = 0; x < Rows[y].Length; x++) {
-                    var cell = Rows[y][x];
-                    float a = (Width - unit * 11) / 2 + x * unit;
-                    float b = (Height - unit * 9) / 2 + y * unit;
-                    paint.Color = cell switch {
-                        ' ' => Color.Rgb(12, 23, 26), '#' => Color.Rgb(85, 100, 102),
-                        '▲' => Color.Rgb(67, 76, 92),
-                        '×' => Color.Rgb(94, 65, 58),
-                        '≈' => Color.Rgb(45, 105, 135), '+' or '/' => Color.Rgb(132, 104, 66),
-                        _ => Color.Rgb(38, 76, 65)
-                    };
-                    canvas.DrawRect(a + 1, b + 1, a + unit - 1, b + unit - 1, paint);
-                    if (cell == '=') {
-                        paint.Color = Color.Rgb(215, 166, 106);
-                        foreach (float offset in new[] { .2f, .65f }) {
-                            canvas.DrawRect(a + unit * offset, b + unit * .1f, a + unit * (offset + .15f), b + unit * .9f, paint);
-                            canvas.DrawRect(a, b + unit * offset, a + unit, b + unit * (offset + .15f), paint);
-                        }
-                        continue;
-                    }
-                    paint.Color = cell switch {
-                        '@' => Amber,
-                        '▲' or '×' => Color.White,
-                        _ => Color.Rgb(172, 212, 217)
-                    };
-                    if (cell != '#') canvas.DrawText(cell.ToString(), a + unit / 2, b + .78f * unit, paint);
-                }
+            float scale = Math.Min(Width / (float)Midgard.Width, Height / (float)Midgard.Height);
+            int w = (int)(Midgard.Width * scale), h = (int)(Midgard.Height * scale);
+            int left = (Width - w) / 2, top = (Height - h) / 2;
+            target.Set(left, top, left + w, top + h);
+            canvas.DrawBitmap(bitmap, null, target, paint);
         }
     }
 }

@@ -6,10 +6,14 @@ with one host override for locating data. The desktop default is unchanged.
 Each app unpacks its own copy of the Viking slot 8 fixture and static game
 data into a writable sandbox. Nothing reads or replaces desktop saves.
 
-Use the eight directions and Wait. The gold figure or @ is the player.
-The light figure or N represents another visible creature. The initial
-map is a schematic. There is no audio, character creation, targeting,
-dialogue, shop or inventory interface yet. The temporary headless host
+Use the eight directions and Wait. Gold corners mark the player. Dim
+terrain is explored but out of sight. Both clients use the same 11×9 map
+and classic 32×30 sprites. The shared renderer reads the bundled TGA
+files directly and draws terrain, visible items and creatures in order.
+A missing creature sprite gets cyan corners. A missing barrier sprite
+gets coral corners. Rendering uses static frames. There is no audio,
+character creation, targeting, dialogue, shop or inventory interface yet.
+The temporary headless host
 cannot answer prompts. Forced turns and death can stop this experiment.
 Clearing app or site data discards the experimental checkpoint.
 
@@ -24,7 +28,8 @@ dotnet run --project Smoke --disable-build-servers
 ```
 
 Both clients use `Shared/Midgard.cs` for data loading, actions, visibility,
-and checkpoint creation. The smoke test waits, steps west, restores the
+and checkpoint creation. The smoke test decodes every bundled sprite and checks the Viking and
+guard placement. It also waits, steps west, restores the
 checkpoint in a new directory and waits through turn 30. A restored
 Viking should have 30 HP at (32, 11). These commands test only a starting
 village route. They cannot establish combat or full quest parity.

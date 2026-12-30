@@ -11,6 +11,11 @@ async function run() {
         await page.goto(process.argv[2] || 'http://127.0.0.1:48761/', { waitUntil: 'domcontentloaded' });
         const state = async (turn, x) => {
             await page.waitForSelector('button');
+            // The top left corner of the centered player's tile is gold.
+            await page.waitForFunction(() => {
+                const canvas = document.querySelector('#field');
+                return canvas?.getContext('2d').getImageData(160,120,1,1).data.join() === '255,209,106,255';
+            }, null, {timeout:10000});
             assert.equal(await page.locator('#turn').innerText(), 'Turn ' + turn);
             assert.equal(await page.locator('#position').innerText(), x + ', 11');
             assert.match(await page.locator('.stats').innerText(), /HP 30\/30\s+MP 0\/0/);

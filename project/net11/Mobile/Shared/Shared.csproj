@@ -4,6 +4,10 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../NWR.Engine/NWR.Engine.csproj" />
+    <InternalsVisibleTo Include="Smoke" />
+    <EmbeddedResource Include="$(Repo)/resources/tileset/*.tga" LogicalName="art/tileset/%(Filename)" />
+    <EmbeddedResource Include="$(Repo)/resources/items/*.tga" LogicalName="art/items/%(Filename)" />
+    <EmbeddedResource Include="$(Repo)/resources/creatures/*.tga" LogicalName="art/creatures/%(Filename)" />
     <Compile Include="$(Repo)/project/NWR.Harness/HeadlessHost.cs;$(Repo)/project/NWR.Harness/HarnessBootstrap.cs" />
     <EmbeddedResource Include="$(Repo)/resources/RDatabase.xml;$(Repo)/resources/Names.txt" LogicalName="data/resources/%(Filename)%(Extension)" />
     <EmbeddedResource Include="$(Repo)/resources/fields/*" LogicalName="data/resources/fields/%(Filename)%(Extension)" />

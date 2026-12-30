@@ -9,7 +9,7 @@ using ZRLib.Map;
 namespace NWR.Mobile;
 
 // One active engine per process. Both front ends call the same action loop.
-public sealed class Midgard : IDisposable
+public sealed partial class Midgard : IDisposable
 {
     public static readonly string[] Labels = ["↖", "↑", "↗", "←", "Wait", "→", "↙", "↓", "↘"];
     public static readonly string[] Actions = ["Northwest", "North", "Northeast", "West", "Wait", "East", "Southwest", "South", "Southeast"];

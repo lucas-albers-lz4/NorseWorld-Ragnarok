@@ -1,10 +1,21 @@
 using NWR.Mobile;
 
+var art = typeof(Midgard).Assembly.GetManifestResourceNames().Where(k => k.StartsWith("art/")).ToArray();
+foreach (var name in art) {
+    var sprite = Sprites.Get(name[4..]);
+    if (sprite?.Length != 32 * 30) throw new InvalidDataException(name);
+}
+Console.WriteLine($"OK  Decoded {art.Length} classic sprites");
+
 var folder = Directory.CreateTempSubdirectory("midgard-");
 try {
     byte[] checkpoint;
     using (var game = new Midgard(folder.FullName)) {
         Require(game, 0, "33, 11");
+        var first = game.Render().ToArray();
+        if (!first.SequenceEqual(game.Render())) throw new InvalidOperationException("Unstable redraw");
+        CheckSprite(first, "creatures/Viking", 5, 4);
+        CheckSprite(first, "creatures/Guardsman", 6, 4);
         game.Act(4);
         Require(game, 1, "33, 11");
         game.Act(3);
@@ -38,7 +49,24 @@ try {
 
 static void Require(Midgard game, int turn, string position)
 {
+    if (game.Render().Any(pixel => (pixel >>> 24) != 255))
+        throw new InvalidOperationException("Unexpected transparent output");
     if (!game.Ready || game.Turn != turn || game.Position != position ||
         game.Health != "HP 30/30   MP 0/0" || game.Map()[4][5] != '@')
         throw new InvalidOperationException($"Turn {game.Turn} at {game.Position}, {game.Health}");
+}
+
+static void CheckSprite(int[] frame, string name, int col, int row)
+{
+    var sprite = Sprites.Get(name) ?? throw new InvalidDataException(name);
+    int count = 0;
+    for (int y = 2; y < 28; y++)
+        for (int x = 2; x < 30; x++) {
+            int pixel = sprite[y * 32 + x];
+            if (pixel == 0) continue;
+            if (frame[(row * 30 + y) * Midgard.Width + col * 32 + x] != pixel)
+                throw new InvalidOperationException($"Unexpected artwork for {name}");
+            count++;
+        }
+    if (count == 0) throw new InvalidDataException(name);
 }
