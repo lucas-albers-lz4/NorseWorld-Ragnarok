@@ -166,6 +166,58 @@ namespace NWR.Tests.Guide
             Assert.AreEqual(satiety + nutrition - 1, hero.Satiety, action.ToString());
         }
 
+        // ITEM-14. At Strength 8 natural recovery cannot hide an individual drain.
+        [Test]
+        public void FamineAndDraining_CompareWornTurnsWithAshesAcrossReload()
+        {
+            foreach (var sign in new[] { "Ring_Ashes", "Ring_Famine", "Ring_Draining" }) {
+                using (new SeededEngine(69))
+                using (var game = Start()) {
+                    var hero = game.Player;
+                    PrepareRelocationField(hero);
+                    hero.Strength = 8;
+                    hero.Satiety = 1000;
+                    hero.HPCur = hero.HPMax = 30;
+                    Supply(hero, sign);
+                    int start = hero.Turn;
+                    for (int step = 1; step <= 10; step++) {
+                        var ring = hero.FindItem(sign);
+                        int hp = hero.HPCur;
+                        bool worn = step >= 3 && step < 8;
+                        if (step == 3 || step == 8) VillageShop.Equip(game, ring, worn);
+                        else TestWorld.RunTurns(game, 1);
+
+                        int loss = hp - hero.HPCur;
+                        if (worn && sign == "Ring_Draining") Assert.That(loss, Is.InRange(1, 3));
+                        else Assert.AreEqual(0, loss, sign);
+                        int penalty = sign == "Ring_Famine" ? 10 * Math.Min(5, Math.Max(0, step - 2)) : 0;
+                        Assert.AreEqual(1000 - step - penalty, hero.Satiety, sign);
+                        Assert.AreEqual(start + step, hero.Turn);
+                        Assert.AreEqual(30, hero.HPMax_Renamed, sign);
+                        Assert.AreEqual(worn, ring.InUse, sign);
+                        if (step != 5 && step != 9) continue;
+
+                        int savedHP = hero.HPCur, savedFood = hero.Satiety;
+                        game.SaveGame(Slot);
+                        game.LoadGame(Slot);
+                        hero = game.Player;
+                        Assert.AreEqual(1, Count(hero, sign));
+                        ring = hero.FindItem(sign);
+                        Assert.AreSame(hero, ring.Owner);
+                        Assert.AreEqual(worn, ring.InUse);
+                        Assert.AreEqual(8, hero.Strength);
+                        Assert.AreEqual(start + step, hero.Turn);
+                        Assert.AreEqual(savedFood, hero.Satiety);
+                        Assert.AreEqual(savedHP, hero.HPCur);
+                        Assert.AreEqual(30, hero.HPMax_Renamed);
+                    }
+                    Console.WriteLine("{0} after ten turns: satiety {1}, HP {2}/{3}",
+                        sign, hero.Satiety, hero.HPCur, hero.HPMax_Renamed);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
         // FOOD-04. The ring and the meal can both trigger on a wait.
         // Count sources independently, without assuming an exact jump rate.
         [Test]
