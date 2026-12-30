@@ -447,11 +447,14 @@ namespace NWR.Tests.Integration
                 }
                 if (fightFume && targets[0].Entry.Sign == "WeirdFume") {
                     if (hero.FindItem("LongBow") == null) {
-                        FireAtFume(game, targets);
+                        AimAtFume(game, targets, hero.FindItem("Wand_Fire"), EffectID.eid_Fire);
                         continue;
                     }
                     if (hero.FindItem("Arrow") == null) {
-                        RecoverArrows(game);
+                        var ice = hero.FindItem("Wand_Ice");
+                        if (ice != null && ice.Bonus > 0)
+                            AimAtFume(game, targets, ice, EffectID.eid_Ice);
+                        else RecoverArrows(game);
                         continue;
                     }
                 }
@@ -472,13 +475,12 @@ namespace NWR.Tests.Integration
             }
         }
 
-        // A fire ray always covers the first two tiles. Approach an unobstructed
-        // line of fire and keep Oldman clear of the ray, including any overshoot.
-        private static void FireAtFume(NWGameSpace game, List<NWCreature> targets)
+        // Both rays cover the first two tiles. Keep Oldman clear of their full reach.
+        private static void AimAtFume(NWGameSpace game, List<NWCreature> targets, Item wand, EffectID effect)
         {
             var hero = game.Player;
             var field = hero.CurrentField;
-            var wand = hero.FindItem("Wand_Fire");
+            int reach = 1 + EffectsData.dbEffects[(int)effect].Magnitude.Max;
             Assert.IsNotNull(wand);
             Assert.Greater(wand.Bonus, 0);
             int turn = hero.Turn, index;
@@ -491,9 +493,8 @@ namespace NWR.Tests.Integration
                     dx /= distance;
                     dy /= distance;
                     if (field.IsBarrier(foe.PosX, foe.PosY) || field.IsBarrier(x + dx, y + dy)) continue;
-                    // Fire starts one tile out and rolls a magnitude of 1 to 3.
                     bool safe = true;
-                    for (int d = 1; d <= 4; d++) {
+                    for (int d = 1; d <= reach; d++) {
                         int tx = x + dx * d, ty = y + dy * d;
                         if (!field.IsValid(tx, ty) || field.IsBarrier(tx, ty)) break;
                         var other = field.FindCreature(tx, ty) as NWCreature;
@@ -511,13 +512,21 @@ namespace NWR.Tests.Integration
                 game.DoPlayerAction(CreatureAction.caItemUse, wand.UID);
                 Assert.IsNotNull(host.PendingTarget);
                 Assert.AreSame(wand, host.PendingTarget.Source);
-                Assert.AreEqual(EffectID.eid_Fire, host.PendingTarget.EffID);
+                Assert.AreEqual(effect, host.PendingTarget.EffID);
                 host.AnswerDirection(Directions.GetDirByCoords(hero.PosX, hero.PosY, foe.PosX, foe.PosY));
                 Assert.IsNull(host.PendingTarget);
                 Assert.AreEqual(charges - 1, wand.Bonus);
-                Assert.IsTrue(foe.State == CreatureState.Dead || foe.HPCur < hp);
-                Console.WriteLine("Fire on turn {0}, WeirdFume {1}, HP {2} to {3}, charges {4}",
-                    turn, foe.State, hp, foe.HPCur, wand.Bonus);
+                if (effect == EffectID.eid_Ice) {
+                    var freeze = foe.Effects.FindEffectByID(effect);
+                    Assert.IsNotNull(freeze);
+                    Assert.AreEqual(freeze.Magnitude >= 30, foe.State == CreatureState.Dead);
+                    Console.WriteLine("Ice on turn {0}, WeirdFume {1}, magnitude {2}, charges {3}",
+                        turn, foe.State, freeze.Magnitude, wand.Bonus);
+                } else {
+                    Assert.IsTrue(foe.State == CreatureState.Dead || foe.HPCur < hp);
+                    Console.WriteLine("Fire on turn {0}, WeirdFume {1}, HP {2} to {3}, charges {4}",
+                        turn, foe.State, hp, foe.HPCur, wand.Bonus);
+                }
             } else game.DoPlayerAction(dir == Directions.DtNone ? CreatureAction.caWait : CreatureAction.caMove, dir);
             game.ProcessGameStep();
             RequireSurvival(hero, turn);

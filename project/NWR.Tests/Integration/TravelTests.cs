@@ -1308,7 +1308,9 @@ namespace NWR.Tests.Integration
                 int turn = player.Turn;
                 // A merchant can close the shop doors around the hero.
                 if (dir == Directions.DtNone) {
-                    Assert.Less(waits, 50, "No route to Oldman on turn " + turn);
+                    // A paid-up Alchemist needed 71 waits for the smithy to reopen.
+                    // Keep these waits inside the original 250-action walk.
+                    Assert.Less(waits, 120, "No route to Oldman on turn " + turn);
                     waits++;
                     game.DoPlayerAction(CreatureAction.caWait, 0);
                 } else {

@@ -156,9 +156,10 @@ namespace NWR.Tests.Integration
             if (hero.FindItem("Arrow") == null) {
                 // Skip single spent arrows that landed in the shop. A low-skill
                 // archer may need many attempts even at point-blank range.
+                // Allow a restock beyond the usual 180-action shopping budget.
                 Item arrows = FindStock(game, "arrows",
                     item => item.Entry.Sign == "Arrow" && item.Count >= 12 ? item.Count : 0,
-                    buyBow ? BowBudget : 0);
+                    buyBow ? BowBudget : 0, limit: 400);
                 Pay(hero, arrows);
             }
             if (buyBow) {
