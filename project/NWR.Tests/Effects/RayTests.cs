@@ -57,6 +57,63 @@ namespace NWR.Tests.Effects
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }
 
+        // ITEM-12, #122. Inventory use requests a direction. It is distinct from
+        // throwing a wielded gem, which currently fails in the impact callback.
+        [Test]
+        public void BlackGem_DirectedUseChecksLooseRingAndCanExceedMaxHP()
+        {
+            foreach (string position in new[] { "worn", "loose", "bagged", "dropped" })
+            foreach (int hp in new[] { 5, 500 })
+            using (new SeededEngine(59))
+            using (var game = Start()) {
+                var hero = game.Player;
+                var ring = hero.FindItem("Ring_SoulTrapping");
+                Assert.AreEqual(0, ring.Bonus);
+                if (ring.InUse) hero.RemoveItem(ring);
+                if (position == "worn") hero.WearItem(ring);
+                if (position == "dropped") hero.DropItem(ring);
+                if (position == "bagged")
+                    Assert.IsTrue(hero.PutInBag(TestWorld.SpawnItem(hero, "RedBag", 1, true), ring));
+                Assert.AreEqual(position == "worn", ring.InUse);
+                bool carried = position == "worn" || position == "loose";
+                Assert.AreEqual(carried, hero.FindItem("Ring_SoulTrapping") != null);
+                var rat = Rat(hero, 3);
+                rat.HPCur = rat.HPMax = hp;
+                hero.HPCur = 10;
+                int max = hero.HPMax_Renamed, xp = hero.Experience;
+                int turn = hero.Turn;
+                using (new SeededEngine(61)) AimWest(game, "BlackGem");
+                bool killed = hp == 5;
+                Assert.AreEqual(killed ? CreatureState.Dead : CreatureState.Alive, rat.State);
+                int drained = killed ? hp : hp - rat.HPCur;
+                if (!killed) Assert.That(drained, Is.InRange(25, 40));
+                Assert.AreEqual(10 + (carried ? 0 : drained), hero.HPCur);
+                Assert.AreEqual(max, hero.HPMax_Renamed);
+                Assert.AreEqual(xp, hero.Experience);
+                Assert.AreEqual(0, ring.Bonus);
+                Assert.IsNotNull(hero.FindItem("BlackGem"));
+                Console.WriteLine("Directed gem {0} vs {1}, drained {2}, hero {3}/{4}",
+                    position, hp, drained, hero.HPCur, max);
+                game.ProcessGameStep();
+                Assert.AreEqual(turn + 1, hero.Turn);
+                int after = hero.HPCur;
+                if (!killed && !carried) Assert.Greater(after, max);
+                game.SaveGame(SaveLoadScenarios.TestSlot);
+                game.LoadGame(SaveLoadScenarios.TestSlot);
+                hero = game.Player;
+                Assert.AreEqual(after, hero.HPCur);
+                Assert.AreEqual(max, hero.HPMax_Renamed);
+                Assert.AreEqual(1, hero.FindItem("BlackGem").Count);
+                int id = GlobalVars.iid_SoulTrapping_Ring;
+                if (carried) ring = hero.FindItem("Ring_SoulTrapping");
+                else if (position == "bagged") ring = (Item)hero.FindItem("RedBag").Contents.FindByCLSID(id);
+                else ring = (Item)hero.CurrentField.Items.FindByCLSID(id);
+                Assert.AreEqual(position == "worn", ring.InUse);
+                Assert.AreEqual(0, ring.Bonus);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
         // WAND-06. The same village guard can be an escort or an enemy.
         // Keep a susceptible hostile control to isolate resistance from loyalty.
         [Test]
