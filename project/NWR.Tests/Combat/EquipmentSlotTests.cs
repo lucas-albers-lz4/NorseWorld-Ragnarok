@@ -45,6 +45,162 @@ namespace NWR.Tests.Combat
             return game;
         }
 
+        // FOE-11. Compare the described wooden club with an explicit wood tag.
+        // No stock weapon has mk_Wood. Only the private test catalog is changed.
+        [Test]
+        public void Ruxicon_ContactLeavesWornAndBaggedKitsIntactAcrossSwapAndReload()
+        {
+            foreach (var material in new[] { MaterialKind.mk_None, MaterialKind.mk_Wood })
+            using (new SeededEngine(11))
+            using (var game = Start()) {
+                var hero = game.Player;
+                var foe = PlaceRuxicon(game, 1);
+                var mace = hero.PrimaryWeapon.Entry;
+                Assert.AreEqual("Mace", mace.Sign);
+                Assert.AreEqual(MaterialKind.mk_None, mace.Material);
+                try {
+                    mace.Material = material;
+                    var bag = Supply(hero, "RedBag");
+                    Supply(hero, "Shield_1");
+                    foreach (string sign in ContactKit) {
+                        var worn = hero.FindItem(sign);
+                        hero.RemoveItem(worn);
+                        worn.State = ItemState.is_Normal;
+                        worn.Bonus = 1;
+                        hero.WearItem(worn);
+                        var spare = Supply(hero, sign);
+                        spare.Bonus = 3;
+                        Assert.IsTrue(hero.PutInBag(bag, spare));
+                    }
+                    int armor = hero.ArmorClass, min = hero.DBMin, max = hero.DBMax;
+                    foreach (int bonus in new[] { 1, 3 }) {
+                        if (bonus == 3) {
+                            bag = hero.FindItem("RedBag");
+                            foreach (string sign in ContactKit) {
+                                var used = hero.FindItem(sign);
+                                var spare = (Item)bag.Contents.FindByCLSID(used.CLSID);
+                                Assert.IsTrue(hero.TakeFromBag(bag, spare));
+                                Assert.IsTrue(hero.PutInBag(bag, used));
+                                hero.WearItem(spare);
+                            }
+                            armor += 2; // Only the shield currently applies its increased bonus.
+                        }
+                        CheckContactKit(hero, material, bonus, armor, min, max);
+                        int hp = hero.HPCur, enemyHP = foe.HPCur;
+                        QuestAcquisitionTests.Act(game, CreatureAction.caWait, 0);
+                        Assert.AreSame(foe, hero.LastAttacker);
+                        Assert.Less(hero.HPCur, hp);
+                        CheckContactKit(hero, material, bonus, armor, min, max);
+                        Assert.IsTrue(hero.AttackTo(AttackKind.Melee, foe, null, null));
+                        Assert.Less(foe.HPCur, enemyHP);
+                        Console.WriteLine("Ruxicon {0} +{1} AC {2} damage {3}-{4}, net HP loss hero {5}, foe {6}",
+                            material, bonus, armor, min, max, hp - hero.HPCur, enemyHP - foe.HPCur);
+                        CheckContactKit(hero, material, bonus, armor, min, max);
+                        game.SaveGame(Slot);
+                        game.LoadGame(Slot);
+                        hero = game.Player;
+                        foe = (NWCreature)hero.CurrentField.FindCreature(11, 10);
+                        Assert.AreEqual("Ruxicon", foe.Entry.Sign);
+                        CheckContactKit(hero, material, bonus, armor, min, max);
+                    }
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                } finally {
+                    mace.Material = MaterialKind.mk_None;
+                }
+            }
+        }
+
+        private static readonly string[] ContactKit = { "LeatherArmor", "Shield_1", "Mace" };
+
+        private static void CheckContactKit(Player hero, MaterialKind material, int bonus, int armor, int min, int max)
+        {
+            var bag = hero.FindItem("RedBag");
+            Assert.AreSame(hero, bag.Owner);
+            Assert.AreEqual(3, bag.Contents.Count);
+            Assert.AreEqual(MaterialKind.mk_Steel, hero.FindItem("Shield_1").Material);
+            Assert.AreEqual(MaterialKind.mk_Leather, hero.FindItem("LeatherArmor").Material);
+            Assert.AreEqual(material, hero.PrimaryWeapon.Material);
+            foreach (string sign in ContactKit) {
+                Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, sign));
+                var worn = hero.FindItem(sign);
+                var spare = (Item)bag.Contents.FindByCLSID(worn.CLSID);
+                Assert.AreSame(hero, worn.Owner);
+                Assert.AreSame(bag, spare.Owner);
+                Assert.IsTrue(worn.InUse);
+                Assert.IsNotNull(hero.Body.GetOccupiedPart(worn));
+                Assert.IsFalse(spare.InUse);
+                Assert.AreEqual(1, spare.Count);
+                Assert.AreEqual(ItemState.is_Normal, worn.State);
+                Assert.AreEqual(ItemState.is_Normal, spare.State);
+                Assert.AreEqual(bonus, worn.Bonus, sign);
+                Assert.AreEqual(4 - bonus, spare.Bonus, sign);
+            }
+            Assert.AreEqual(armor, hero.ArmorClass);
+            Assert.AreEqual(min, hero.DBMin);
+            Assert.AreEqual(max, hero.DBMax);
+        }
+
+        private static NWCreature PlaceRuxicon(NWGameSpace game, int distance)
+        {
+            var hero = game.Player;
+            var field = game.GetField(GlobalVars.Layer_Svartalfheim3, 1, 2);
+            field.Creatures.Clear();
+            field.Items.Clear();
+            field.FillBackground(PlaceID.pid_Floor);
+            field.FillForeground(PlaceID.pid_Undefined);
+            hero.TransferTo(field.Layer.EntryID, 1, 2, 10, 10, StaticData.MapArea, true, false);
+            var foe = field.AddCreature(10 + distance, 10, game.FindDataEntry("Ruxicon").GUID);
+            Assert.IsTrue(foe.IsEnemy(hero));
+            // Encourage a real attack instead of flight and keep both actors alive.
+            foe.HPCur = foe.HPMax = 600;
+            foe.ToHit = hero.ToHit = 150;
+            foe.DBMin = foe.DBMax = 8;
+            return foe;
+        }
+
+        [Test]
+        public void Ruxicon_LongbowHitSpendsOneArrowWithoutContactOrEquipmentLoss()
+        {
+            using (new SeededEngine(11))
+            using (var game = Start()) {
+                var hero = game.Player;
+                var foe = PlaceRuxicon(game, 5);
+                hero.RemoveItem(hero.PrimaryWeapon);
+                var bow = Supply(hero, "LongBow");
+                bow.Bonus = 2;
+                hero.WearItem(bow);
+                var arrows = Supply(hero, "Arrow");
+                arrows.Count = 3;
+                hero.WearItem(arrows);
+                int hp = hero.HPCur, enemyHP = foe.HPCur, armor = hero.ArmorClass;
+                int min = hero.DBMin, max = hero.DBMax;
+                int turn = hero.Turn;
+                using (new SeededEngine(1)) {
+                    game.DoPlayerAction(CreatureAction.caAttackShoot, Directions.DtEast);
+                }
+                // The next enemy turn clears LastAttacker. Check it at impact.
+                Assert.AreSame(hero, foe.LastAttacker);
+                Assert.Less(foe.HPCur, enemyHP);
+                game.ProcessGameStep();
+                Assert.AreEqual(turn + 1, hero.Turn);
+                Assert.IsFalse(hero.IsNear(foe.Location));
+                Console.WriteLine("Ruxicon from five tiles, damage {0}", enemyHP - foe.HPCur);
+                game.SaveGame(Slot);
+                game.LoadGame(Slot);
+                hero = game.Player;
+                Assert.AreEqual(hp, hero.HPCur);
+                Assert.AreEqual(armor, hero.ArmorClass);
+                Assert.AreEqual(min, hero.DBMin);
+                Assert.AreEqual(max, hero.DBMax);
+                Assert.AreEqual("LongBow", hero.PrimaryWeapon.Entry.Sign);
+                Assert.AreEqual(2, hero.PrimaryWeapon.Bonus);
+                Assert.AreEqual(2, hero.FindItem("Arrow").Count);
+                Assert.IsTrue(hero.FindItem("Arrow").InUse);
+                Assert.IsTrue(hero.FindItem("LeatherArmor").InUse);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
         // ITEM-06. Exercise actual hostile turns across a save boundary. The
         // guide's charm, theft and escape currently have no Nymph handler.
         [Test]
@@ -474,6 +630,47 @@ namespace NWR.Tests.Combat
                 Assert.AreEqual(bonus, fired.Bonus);
                 Assert.AreEqual(ItemState.is_Blessed, fired.State);
                 Assert.Greater(100 - rat.HPCur, bonus);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        // ITEM-11. Isolate the armor change seen during the Ruxicon kit swap.
+        // A stored bonus and an applied defense bonus are separate observations.
+        [Test]
+        public void Enchantment_WornMailKeepsBonusButOnlyBracersGainDefense()
+        {
+            foreach (string sign in new[] { "LeatherArmor", "ChainMail", "PlateMail", "Bracers" })
+            using (new SeededEngine(23))
+            using (var game = Start()) {
+                var hero = game.Player;
+                var leather = hero.FindItem("LeatherArmor");
+                hero.RemoveItem(leather);
+                int baseline = hero.ArmorClass;
+                var armor = sign == "LeatherArmor" ? leather : Supply(hero, sign);
+                armor.Bonus = 0;
+                hero.WearItem(armor);
+                Assert.IsTrue(armor.InUse, sign);
+                int before = hero.ArmorClass;
+                Assert.Greater(before, baseline);
+                armor.Identified = false;
+                FieldPlay.UseScrollOn(game, Supply(hero, "Scroll_Enchantment"), EffectID.eid_Enchantment, armor);
+                int bonus = armor.Bonus;
+                Assert.Greater(bonus, 0);
+                Assert.IsTrue(armor.Identified);
+                Console.WriteLine("{0} +{1}, AC {2} to {3}", sign, bonus, before, hero.ArmorClass);
+                int expected = sign == "Bracers" ? before + bonus : before;
+                Assert.AreEqual(expected, hero.ArmorClass, sign);
+                game.SaveGame(Slot);
+                game.LoadGame(Slot);
+                hero = game.Player;
+                armor = hero.FindItem(sign);
+                Assert.IsTrue(armor.InUse);
+                Assert.AreEqual(bonus, armor.Bonus);
+                Assert.AreEqual(expected, hero.ArmorClass);
+                hero.RemoveItem(armor);
+                Assert.AreEqual(baseline, hero.ArmorClass);
+                hero.WearItem(armor);
+                Assert.AreEqual(expected, hero.ArmorClass);
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
         }
