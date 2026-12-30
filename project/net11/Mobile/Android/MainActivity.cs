@@ -108,7 +108,7 @@ public class MainActivity : Activity
                 file.Flush(true);
             }
             File.Move(checkpoint + ".tmp", checkpoint, true);
-            Refresh("Saved on this device");
+            Refresh(game.MovementFeedback == "" ? "Saved on this device" : game.MovementFeedback + " · Saved");
         } catch (Exception e) {
             stopped = true;
             Refresh("Stopped · " + e.GetBaseException().Message);
@@ -151,6 +151,14 @@ public class MainActivity : Activity
                         _ => Color.Rgb(38, 76, 65)
                     };
                     canvas.DrawRect(a + 1, b + 1, a + unit - 1, b + unit - 1, paint);
+                    if (cell == '=') {
+                        paint.Color = Color.Rgb(215, 166, 106);
+                        foreach (float offset in new[] { .2f, .65f }) {
+                            canvas.DrawRect(a + unit * offset, b + unit * .1f, a + unit * (offset + .15f), b + unit * .9f, paint);
+                            canvas.DrawRect(a, b + unit * offset, a + unit, b + unit * (offset + .15f), paint);
+                        }
+                        continue;
+                    }
                     paint.Color = cell == '@' ? Amber : Color.Rgb(172, 212, 217);
                     if (cell != '#') canvas.DrawText(cell.ToString(), a + unit / 2, b + .78f * unit, paint);
                 }

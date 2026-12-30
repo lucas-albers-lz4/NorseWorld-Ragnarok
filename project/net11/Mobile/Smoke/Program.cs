@@ -11,6 +11,20 @@ try {
         Require(game, 2, "32, 11");
         checkpoint = game.Checkpoint();
     }
+    using (var route = new Midgard(Path.Combine(folder.FullName, "barriers"))) {
+        for (int i = 0; i < 9; i++) route.Act(3);
+        Require(route, 9, "25, 11");
+        if (route.MovementFeedback != "West · blocked by wall")
+            throw new InvalidOperationException("Missing wall feedback");
+        for (int i = 0; i < 3; i++) route.Act(7);
+        route.Act(3);
+        route.Act(3);
+        Require(route, 14, "23, 14");
+        if (route.Map()[4][0] != '=' || route.MovementFeedback != "")
+            throw new InvalidOperationException("Fence missing or stale movement feedback");
+        route.Act(5);
+        Require(route, 15, "24, 14");
+    }
     using var resumed = new Midgard(Path.Combine(folder.FullName, "second"), checkpoint);
     Require(resumed, 2, "32, 11");
     for (int turn = 3; turn <= 30; turn++) {

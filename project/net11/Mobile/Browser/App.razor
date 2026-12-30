@@ -54,7 +54,8 @@
         try {
             game.Act(index);
             await JS.InvokeVoidAsync("village.store", game.Checkpoint());
-            status = "Turn " + game.Turn + " saved on this device";
+            status = game.MovementFeedback == "" ? "Turn " + game.Turn + " saved on this device"
+                : game.MovementFeedback + " · Saved";
         } catch (Exception e) { Fail(e); }
         finally { busy = false; }
     }

@@ -50,12 +50,32 @@ public sealed class Midgard : IDisposable
     public string Message => ((HeadlessHost)GlobalVars.nwrHost).Messages.LastOrDefault() ?? "Explore the village.";
     public bool Ready => game.TurnState == TurnState.Wait && game.Player.State == CreatureState.Alive;
 
+    public string MovementFeedback { get; private set; } = "";
+
     public void Act(int index)
     {
+        MovementFeedback = "";
         if (!Ready || (uint)index >= Moves.Length) return;
+        var player = game.Player;
+        var before = (player.CurrentField, player.PosX, player.PosY);
         if (index == 4) game.DoPlayerAction(CreatureAction.caWait, 0);
         else game.DoPlayerAction(CreatureAction.caMove, Moves[index]);
         game.ProcessGameStep();
+        if (index == 4 || before != (player.CurrentField, player.PosX, player.PosY)) return;
+
+        // Only describe terrain the player can already see on the map.
+        var direction = Directions.Data[Moves[index]];
+        int x = player.PosX + direction.DX, y = player.PosY + direction.DY;
+        var field = player.CurrentField;
+        var cell = field.IsValid(x, y) && !player.CanMove(field, x, y)
+            ? Map()[4 + direction.DY][5 + direction.DX] : ' ';
+        var reason = cell switch {
+            '=' => "blocked by fence",
+            '#' => "blocked by wall",
+            '+' => "closed door",
+            _ => "no movement"
+        };
+        MovementFeedback = $"{Actions[index]} · {reason}";
     }
 
     public string[] Map()
@@ -79,6 +99,8 @@ public sealed class Midgard : IDisposable
                         >= PlaceID.pid_DoorN and <= PlaceID.pid_DoorE => '/',
                         >= PlaceID.pid_DoorN_Closed and <= PlaceID.pid_DoorE_Closed => '+',
                         >= PlaceID.pid_WallN and <= PlaceID.pid_WallSE => '#',
+                        >= PlaceID.pid_FenceN and <= PlaceID.pid_FenceSW => '=',
+                        >= PlaceID.pid_FenceGateN and <= PlaceID.pid_FenceGateE => '|',
                         PlaceID.pid_Floor => '·',
                         _ => '.'
                     };

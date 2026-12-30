@@ -32,6 +32,11 @@ window.village = {
       box(palette[ch] || "#264c41",1,1,58,58);
       if (ch === "#") {
         box("#87908c",1,1,58,7);box("#313f42",1,29,58,4);box("#313f42",28,31,4,28);
+      } else if (ch === "=") {
+        for (const offset of [12,39]) {
+          box("#d7a66a",offset,6,9,48);
+          box("#d7a66a",0,offset,60,9);
+        }
       } else if (ch === "@" || ch === "N") {
         const gold = ch === "@" ? "#ffd084" : "#acd4d9";
         box("#0e252a",10,45,40,8);box(gold,16,23,28,23);box(gold,21,9,18,14);
