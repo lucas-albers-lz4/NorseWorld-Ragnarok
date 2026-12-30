@@ -67,6 +67,7 @@
     <Compile Include="Effects\TransformationTests.cs" />
     <Compile Include="Effects\SwitchBodiesTests.cs" />
     <Compile Include="Effects\TimeStopTests.cs" />
+    <Compile Include="Effects\QuickeningTests.cs" />
     <Compile Include="Effects\RemedyTests.cs" />
     <Compile Include="Effects\ProwlingEffectsTests.cs" />
     <Compile Include="Effects\LycanthropyEffectsTests.cs" />

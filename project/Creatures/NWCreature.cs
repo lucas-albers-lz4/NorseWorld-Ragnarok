@@ -3833,8 +3833,9 @@ namespace NWR.Creatures
                 }
 
                 using (var memStream = new MemoryStream())
-                using (var writer = new BinaryWriter(memStream)) {
+                using (var writer = new Item.SaveWriter(memStream)) {
                     SaveToStream(writer, NWGameSpace.RGF_Version);
+                    writer.WriteWear(null);
                     ProwlImage = memStream.ToArray();
                 }
 
@@ -3892,11 +3893,18 @@ namespace NWR.Creatures
                 ExtPoint field = fField;
                 ExtPoint p = Location;
 
+                var neck = IsPlayer ? GetItemByEquipmentKind(BodypartType.bp_Neck) : null;
+                int effect = neck == null ? -1 : Effects.EffectBySource(neck);
+                int magnitude = effect < 0 ? 0 : Effects[effect].Magnitude;
                 using (var memStream = new MemoryStream(ProwlImage))
-                using (var reader = new BinaryReader(memStream)) {
+                using (var reader = new Item.SaveReader(memStream)) {
                     fRestoringProwlImage = true;
                     try {
                         LoadFromStream(reader, NWGameSpace.RGF_Version);
+                        reader.ReadWear(null);
+                        if (neck != null) {
+                            GetItemByEquipmentKind(BodypartType.bp_Neck)?.ResumeQuickening((Player)this, neck, magnitude);
+                        }
                     } finally {
                         fRestoringProwlImage = false;
                         LayerID = lid;

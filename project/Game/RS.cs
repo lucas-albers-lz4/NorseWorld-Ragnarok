@@ -1219,6 +1219,9 @@ namespace NWR.Game
             rs_GiveMeTheMoney = 1285,
             rs_GrynrTrapGlow = 1286,
             rs_DescendWithoutRope = 1287,
+            rs_QuickeningFades = 1288,
+            rs_QuickeningWatches = 1289,
+            rs_QuickeningEye = 1290,
 
             //
             // Bounds

@@ -20,6 +20,7 @@
 
 using System;
 using System.IO;
+using System.Collections.Generic;
 using BSLib;
 using NWR.Creatures;
 using NWR.Database;
@@ -39,6 +40,8 @@ namespace NWR.Items
         private bool fIdentified;
         private bool fInUse;
         private float fWeight;
+        private const int QuickeningLifetime = 300;
+        private int fWornTurns;
 
         public int Bonus;
         public ushort Count;
@@ -98,6 +101,48 @@ namespace NWR.Items
             if (!fInUse) return;
             fInUse = false;
             ApplyEffects(wearer, InvokeMode.im_UseEnd, null);
+        }
+
+        internal void TickQuickening(Player wearer)
+        {
+            if (Entry.Sign != "Amulet_Quickening") return;
+            int message;
+            switch (++fWornTurns) {
+                case 225: message = RS.rs_QuickeningFades; break;
+                case 285: message = RS.rs_QuickeningWatches; break;
+                case QuickeningLifetime:
+                    RevealEye(wearer);
+                    message = RS.rs_QuickeningEye;
+                    break;
+                default: return;
+            }
+            GlobalVars.nwrHost.ShowText(wearer, BaseLocale.GetStr(message));
+        }
+
+        private void RevealEye(Player wearer)
+        {
+            // Same slot, weight and equipment attributes. Leave the item and
+            // its curse in place and end only this source's speed effect.
+            wearer.DoneEffect(EffectID.eid_Speedup, this);
+            int bonus = Bonus;
+            CLSID = GlobalVars.iid_Amulet_SertrudEye;
+            Bonus = bonus;
+            if (Identified) wearer.KnowIt(CLSID);
+            else Identified = true;
+        }
+
+        // Insanity restores an earlier inventory, but the amulet was worn
+        // throughout. Keep its roll, including a conversion already announced.
+        internal void ResumeQuickening(Player wearer, Item live, int magnitude)
+        {
+            if (Entry.Sign != "Amulet_Quickening") return;
+            if (live.CLSID == GlobalVars.iid_Amulet_SertrudEye) {
+                RevealEye(wearer);
+            } else if (live.Entry.Sign == "Amulet_Quickening") {
+                fWornTurns = live.fWornTurns;
+                int index = wearer.Effects.EffectBySource(this);
+                if (index >= 0 && magnitude > 0) wearer.Effects[index].Magnitude = magnitude;
+            }
         }
 
         public bool InUse
@@ -459,6 +504,7 @@ namespace NWR.Items
         {
             set {
                 base.CLSID = value;
+                fWornTurns = 0;
                 fEntry = ((ItemEntry)GlobalVars.nwrDB.GetEntry(value));
     
                 fWeight = fEntry.Weight;
@@ -912,6 +958,54 @@ namespace NWR.Items
             }
         }
 
+        // UIDs are process-local. Collect amulets in stream order, including
+        // nested inventories, using a fresh list for each player or terrain file.
+        // Release 2 adds a wear table without changing the item records or
+        // the revision-specific potion form and digging trailers.
+        internal sealed class SaveWriter : BinaryWriter
+        {
+            internal readonly List<int> Wear = new List<int>();
+
+            internal SaveWriter(Stream stream) : base(stream) { }
+
+            internal void WriteWear(FileHeader header)
+            {
+                if (!Wear.Exists(turns => turns != 0)) return;
+                if (header != null) {
+                    long position = BaseStream.Position;
+                    BaseStream.Position = 0;
+                    header.Version.Release = 2;
+                    header.Write(this);
+                    BaseStream.Position = position;
+                }
+                Write(Wear.Count);
+                foreach (int turns in Wear) Write(checked((ushort)turns));
+            }
+        }
+
+        internal sealed class SaveReader : BinaryReader
+        {
+            internal readonly List<Item> Amulets = new List<Item>();
+
+            internal SaveReader(Stream stream) : base(stream) { }
+
+            internal void ReadWear(FileHeader header)
+            {
+                // Prowling images have no header and end immediately after
+                // the actor in legacy saves.
+                if (header == null ? BaseStream.Position == BaseStream.Length : header.Version.Release != 2) return;
+                if (ReadInt32() != Amulets.Count) throw new InvalidDataException("Invalid Quickening count");
+                bool worn = false;
+                foreach (Item amulet in Amulets) {
+                    int turns = ReadUInt16();
+                    if (turns >= QuickeningLifetime) throw new InvalidDataException("Invalid Quickening wear");
+                    amulet.fWornTurns = turns;
+                    worn |= turns != 0;
+                }
+                if (!worn) throw new InvalidDataException("Empty Quickening wear table");
+            }
+        }
+
         public override void LoadFromStream(BinaryReader  stream, FileVersion version)
         {
             base.LoadFromStream(stream, version);
@@ -933,6 +1027,7 @@ namespace NWR.Items
                 ApplyEffects(creature, InvokeMode.im_UseBegin, null);
             }
             fWeight = StreamUtils.ReadFloat(stream);
+            if (Entry.Sign == "Amulet_Quickening" && stream is SaveReader reader) reader.Amulets.Add(this);
         }
 
         public override void SaveToStream(BinaryWriter stream, FileVersion version)
@@ -949,6 +1044,7 @@ namespace NWR.Items
                 StreamUtils.WriteByte(stream, (byte)State);
                 StreamUtils.WriteBoolean(stream, fInUse);
                 StreamUtils.WriteFloat(stream, fWeight);
+                if (Entry.Sign == "Amulet_Quickening" && stream is SaveWriter writer) writer.Wear.Add(fWornTurns);
             } catch (Exception ex) {
                 Logger.Write("Item.saveToStream(): " + ex.Message);
                 throw;

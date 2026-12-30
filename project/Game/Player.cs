@@ -301,6 +301,7 @@ namespace NWR.Game
         {
             try {
                 base.DoTurn();
+                GetItemByEquipmentKind(BodypartType.bp_Neck)?.TickQuickening(this);
 
                 fSatiety -= 1;
 

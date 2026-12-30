@@ -1121,7 +1121,7 @@ namespace NWR.Game
             try {
                 string fName = GetSaveFile(SAVEFILE_PLAYER, index);
                 FileStream aStream = new FileStream(fName, FileMode.Open);
-                using (var dis = new BinaryReader(aStream)) {
+                using (var dis = new Item.SaveReader(aStream)) {
                     FileHeader header = new FileHeader();
                     header.Read(dis);
                     
@@ -1140,6 +1140,7 @@ namespace NWR.Game
                         quickening.Magnitude = magnitude;
                     }
                     
+                    dis.ReadWear(header);
                     player.LoadPotionForm(header.Version.Revision >= PotionFormRevision ? dis : null);
                     if (dis.BaseStream.Length - dis.BaseStream.Position == 0) {
                         Logger.Write("playerLoad(): ok");
@@ -1180,7 +1181,7 @@ namespace NWR.Game
 
                 try {
                     FileStream fileStream = new FileStream(GetSaveFile(SAVEFILE_TERRAINS, index), FileMode.Open);
-                    using (var dis = new BinaryReader(fileStream)) {
+                    using (var dis = new Item.SaveReader(fileStream)) {
                         FileHeader header = new FileHeader();
                         header.Read(dis);
                         
@@ -1233,6 +1234,7 @@ namespace NWR.Game
                                 throw new InvalidDataException("Invalid quest deliveries in terrain save");
                             }
                         }
+                        dis.ReadWear(header);
                         if (header.Version.Revision >= DiggingRevision) LoadDigging(dis);
                         if (dis.BaseStream.Length - dis.BaseStream.Position == 0) {
                             IsRagnarok = (events & RagnarokStarted) != 0;
@@ -1329,7 +1331,7 @@ namespace NWR.Game
                 try {
                     FileHeader header = new FileHeader();
                     FileStream fileStream = new FileStream(GetSaveFile(SAVEFILE_PLAYER, index), FileMode.Create);
-                    using (var dos = new BinaryWriter(fileStream)) {
+                    using (var dos = new Item.SaveWriter(fileStream)) {
                         Array.Copy(RGP_Sign, 0, header.Sign, 0, 3);
                         header.Version = RGF_Version.Clone();
                         Effect quickening = WornQuickening(fPlayer);
@@ -1340,6 +1342,7 @@ namespace NWR.Game
                         if (quickening != null) {
                             dos.Write(checked((byte)quickening.Magnitude));
                         }
+                        dos.WriteWear(header);
                         if (fPlayer.HasPotionForm) fPlayer.SavePotionForm(dos);
                     }
 
@@ -1352,7 +1355,7 @@ namespace NWR.Game
                     GlobalVars.nwrHost.ProgressInit(total);
 
                     fileStream = new FileStream(GetSaveFile(SAVEFILE_TERRAINS, index), FileMode.Create);
-                    using (var dos = new BinaryWriter(fileStream)) {
+                    using (var dos = new Item.SaveWriter(fileStream)) {
                         Array.Copy(RGT_Sign, 0, header.Sign, 0, 3);
                         header.Version = RGF_Version.Clone();
                         byte events = 0;
@@ -1385,6 +1388,7 @@ namespace NWR.Game
                         if (header.Version.Revision >= DeliveryRevision) {
                             dos.Write(deliveries);
                         }
+                        dos.WriteWear(header);
                         if (header.Version.Revision >= DiggingRevision) SaveDigging(dos);
                     }
 

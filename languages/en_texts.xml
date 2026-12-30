@@ -3868,6 +3868,15 @@ You are struck down by an unseen force.</Text>
   <RS ID="1287">
     <Text>You cannot climb back up. Descend anyway? (Y/N)</Text>
   </RS>
+  <RS ID="1288">
+    <Text>The glow of your amulet begins to fade.</Text>
+  </RS>
+  <RS ID="1289">
+    <Text>A faint, watchful eye appears within your amulet.</Text>
+  </RS>
+  <RS ID="1290">
+    <Text>The light fades from your amulet, revealing an Eye of Sertrud.</Text>
+  </RS>
   <RS ID="1301">
     <Text>willow</Text>
   </RS>
