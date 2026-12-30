@@ -51,6 +51,12 @@ namespace NWR.Tests.Integration.Scenarios
                         LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
                     }
                 }
+                foreach (bool cave in new[] { true, false }) {
+                    using (var game = HarnessBootstrap.Init(repoRoot)) {
+                        CompareDisruption(javaReference, game, checks, cave);
+                        LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                    }
+                }
             }
 
             string reportDir = Path.Combine(repoRoot, "dev_info", "fixtures", "ab");
@@ -1903,6 +1909,40 @@ namespace NWR.Tests.Integration.Scenarios
                     viking.LeaveField();
                 }
             }
+        }
+
+        // Tick only the field effects. The Tier B cases cover player turn costs.
+        private static void CompareDisruption(string stdout, NWGameSpace game, List<DiffCheck> checks, bool cave)
+        {
+            int layer = cave ? GlobalVars.Layer_Svartalfheim1 : GlobalVars.Layer_Midgard;
+            var field = game.GetField(layer, 1, 2);
+            field.FillBackground(PlaceID.pid_Floor);
+            field.FillForeground(PlaceID.pid_Undefined);
+            var room = new DungeonRoom(game, field);
+            room.SetArea(6, 6, 10, 10);
+            room.AddDoor(8, 10, Directions.DtSouth, DoorState.Opened);
+            field.Features.Add(room);
+            var hero = game.Player;
+            hero.Init(game.FindDataEntry("Viking").GUID, true, false);
+            hero.SetGlobalPos(layer, 1, 2, true);
+            hero.SetPos(8, 10);
+            hero.UseItem(Give(hero, "DisruptionHorn", 0), null);
+            var roof = field.Effects.FindEffectByID(EffectID.eid_CrushRoof);
+            int ticks = roof == null ? 0 : roof.Duration;
+            for (int i = 1; i < Math.Min(ticks, 8); i++) field.Effects.Execute();
+            bool clear = field.GetTile(8, 9).ForeBase == PlaceID.pid_Undefined;
+            field.Effects.Execute();
+            string key = "disruption:" + cave.ToString().ToLowerInvariant();
+            string java = ParseStrKV(stdout, key);
+            string cs = (ticks >= 3 && ticks <= 7 ? "3-7" : ticks.ToString(CultureInfo.InvariantCulture))
+                + "/" + clear.ToString().ToLowerInvariant()
+                + "/" + (field.GetTile(8, 9).ForeBase == PlaceID.pid_Rubble).ToString().ToLowerInvariant()
+                + "/" + (field.GetTile(8, 10).ForeBase == PlaceID.pid_Undefined).ToString().ToLowerInvariant()
+                + "/" + field.Effects.Count + "/" + CarriedCount(hero, "DisruptionHorn");
+            string expected = cave ? "3-7/true/true/true/0/1" : "0/true/false/true/0/1";
+            checks.Add(java == expected && cs == expected
+                ? DiffCheck.Pass(key, "Java+C# ticks/clear before expiry/rubble/open door/effects/horns " + cs)
+                : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs + ", expected " + expected));
         }
 
         private static void CompareRingWaits(string stdout, NWGameSpace game, List<DiffCheck> checks, string sign)

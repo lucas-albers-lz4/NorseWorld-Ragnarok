@@ -38,6 +38,7 @@ import nwr.effects.InvokeMode;
 import nwr.game.NWGameSpace;
 import nwr.universe.Building;
 import nwr.universe.Door;
+import nwr.universe.DungeonRoom;
 import nwr.universe.NWField;
 import jzrlib.core.Directions;
 import jzrlib.core.EntityList;
@@ -202,6 +203,35 @@ public class DumpJavaConstants {
         for (String sign : new String[] { "Ring_Ashes", "Ring_Famine", "Ring_Draining" }) {
             System.out.println("ring-waits:" + sign + "=" + ringWaits(new NWGameSpace(null), sign));
         }
+        for (boolean cave : new boolean[] { true, false }) {
+            System.out.println("disruption:" + cave + "=" + disruption(new NWGameSpace(null), cave));
+        }
+    }
+
+    // Keep the same room geometry in Midgard to isolate the layer check.
+    private static String disruption(NWGameSpace game, boolean cave) {
+        int layer = cave ? GlobalVars.Layer_Svartalfheim1 : GlobalVars.Layer_Midgard;
+        NWField field = game.getField(layer, 1, 2);
+        field.fillBackground(PlaceID.pid_Floor);
+        field.fillForeground(PlaceID.pid_Undefined);
+        DungeonRoom room = new DungeonRoom(game, field);
+        room.setArea(6, 6, 10, 10);
+        room.addDoor(8, 10, Directions.dtSouth, Door.STATE_OPENED);
+        field.getFeatures().add(room);
+        Player hero = game.getPlayer();
+        hero.init(GlobalVars.nwrBase.findEntryBySign("Viking").GUID, true, false);
+        hero.setGlobalPos(layer, 1, 2, true);
+        hero.setPos(8, 10);
+        hero.useItem(give(hero, "DisruptionHorn", 0), null);
+        Effect roof = field.getEffects().findEffectByID(EffectID.eid_CrushRoof);
+        int ticks = roof == null ? 0 : roof.Duration;
+        for (int i = 1; i < Math.min(ticks, 8); i++) field.getEffects().execute();
+        boolean clear = field.getTile(8, 9).getForeBase() == PlaceID.pid_Undefined;
+        field.getEffects().execute();
+        return (ticks >= 3 && ticks <= 7 ? "3-7" : Integer.toString(ticks)) + "/" + clear
+                + "/" + (field.getTile(8, 9).getForeBase() == PlaceID.pid_Rubble)
+                + "/" + (field.getTile(8, 10).getForeBase() == PlaceID.pid_Undefined)
+                + "/" + field.getEffects().getCount() + "/" + carriedCount(hero, "DisruptionHorn");
     }
 
     private static String ringWaits(NWGameSpace game, String sign) {
