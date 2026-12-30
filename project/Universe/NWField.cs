@@ -1115,7 +1115,7 @@ namespace NWR.Universe
 
                 Visited = StreamUtils.ReadBoolean(stream);
                 if (version.Revision >= NWGameSpace.DungeonRevision)
-                    DungeonRoom.LoadRooms(stream, this, fSpace);
+                    DungeonRoom.LoadRooms(stream, this, fSpace, version);
             } catch (Exception ex) {
                 Logger.Write("NWField.loadFromStream(): " + ex.Message, ex);
                 throw;
@@ -1138,7 +1138,7 @@ namespace NWR.Universe
 
                 StreamUtils.WriteBoolean(stream, Visited);
                 if (version.Revision >= NWGameSpace.DungeonRevision)
-                    DungeonRoom.SaveRooms(stream, this, fEffects);
+                    DungeonRoom.SaveRooms(stream, this, fEffects, version);
             } catch (Exception ex) {
                 Logger.Write("NWField.saveToStream(): " + ex.Message, ex);
                 throw;

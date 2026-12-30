@@ -255,15 +255,14 @@ namespace NWR.Tests.Guide
                 var first = Sound(game);
                 Sound(game);
                 var turns = new[] { first.Duration, field.Effects[1].Duration };
-                // Stage a different map effect without executing it. Flood has
-                // no save record and must not turn into a third roof timer.
+                // Stage Flood before its first tick alongside two active roof timers.
                 EffectsFactory.e_WaterTrap(EffectID.eid_WaterTrap, game.Player, null, ItemState.is_Normal, InvokeMode.im_Use, null);
                 game.SaveGame(Slot);
                 Assert.AreEqual(3, field.Effects.Count);
                 Assert.IsNotNull(field.Effects.FindEffectByID(EffectID.eid_Flood));
 
                 game.LoadGame(Slot);
-                Assert.AreEqual(2, field.Effects.Count);
+                Assert.AreEqual(3, field.Effects.Count);
                 var room = game.Player.FindDungeonRoom();
                 Assert.IsNotNull(room);
                 for (int i = 0; i < 2; i++) {
@@ -272,12 +271,90 @@ namespace NWR.Tests.Guide
                     Assert.AreSame(room, effect.Ext.GetParam(EffectParams.ep_DunRoom));
                     Assert.AreEqual(turns[i], effect.Duration);
                 }
+                CheckFlood(field.Effects[2], room, 20);
                 QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtSouth);
-                TestWorld.RunTurns(game, Math.Max(turns[0], turns[1]) - 1);
+                int elapsed = Math.Max(turns[0], turns[1]);
+                TestWorld.RunTurns(game, elapsed - 1);
                 Assert.AreEqual(CreatureState.Alive, game.Player.State);
+                Assert.AreEqual(1, field.Effects.Count);
+                CheckFlood(field.Effects[0], room, 20 - elapsed);
+                TestWorld.RunTurns(game, 20 - elapsed);
+                Assert.AreEqual(0, field.Effects.Count);
+                game.SaveGame(Slot);
+                game.LoadGame(Slot);
                 Assert.AreEqual(0, field.Effects.Count);
                 CheckDoor(field);
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        private static void CheckFlood(Effect effect, DungeonRoom room, int remaining)
+        {
+            Assert.AreEqual((int)EffectID.eid_Flood, effect.CLSID);
+            Assert.AreSame(room.Owner, effect.Owner);
+            Assert.AreSame(room, ((MapEffect)effect).Ext.GetParam(EffectParams.ep_DunRoom));
+            Assert.AreEqual(EffectAction.ea_EachTurn, effect.Action);
+            Assert.AreEqual(remaining, effect.Duration);
+        }
+
+        [Test]
+        public void WaterTrap_FreshLoadContinuesFloodOnItsOriginalMap()
+        {
+            foreach (bool layerOwned in new[] { false, true }) {
+                using (new SeededEngine(69)) {
+                    int turn;
+                    using (var game = Start()) {
+                        var field = Chamber(game);
+                        if (layerOwned) {
+                            field.Features.Clear();
+                            int x = field.Coords.X * StaticData.FieldWidth;
+                            int y = field.Coords.Y * StaticData.FieldHeight;
+                            var room = new DungeonRoom(game, field.Layer);
+                            room.SetArea(x + 6, y + 6, x + 10, y + 10);
+                            field.Layer.Features.Add(room);
+                        }
+                        field.GetTile(8, 8).Foreground = PlaceID.pid_WaterTrap;
+                        game.SaveGame(9);
+                        QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtNorth);
+                        turn = game.Player.Turn;
+                        var effects = layerOwned ? field.Layer.Effects : field.Effects;
+                        Assert.AreEqual(1, effects.Count);
+                        CheckFlood(effects[0], game.Player.FindDungeonRoom(), 19);
+                        game.SaveGame(Slot);
+                    }
+                    using (var game = TravelTests.Load()) {
+                        var field = game.Player.CurrentField;
+                        var effects = layerOwned ? field.Layer.Effects : field.Effects;
+                        var other = layerOwned ? field.Effects : field.Layer.Effects;
+                        Assert.AreEqual(1, effects.Count);
+                        CheckFlood(effects[0], game.Player.FindDungeonRoom(), 19);
+                        game.LoadGame(9);
+                        Assert.AreEqual(0, effects.Count);
+                        Assert.AreEqual(PlaceID.pid_Floor, field.GetTile(7, 7).BackBase);
+                        game.LoadGame(Slot);
+                        Assert.AreEqual(1, effects.Count);
+                        Assert.AreEqual(0, other.Count);
+                        CheckFlood(effects[0], game.Player.FindDungeonRoom(), 19);
+                        Assert.AreEqual(turn, game.Player.Turn);
+                        Assert.AreEqual(PlaceID.pid_Water, field.GetTile(7, 7).BackBase);
+                        Assert.AreEqual(PlaceID.pid_Floor, field.GetTile(8, 8).BackBase);
+                        Assert.AreEqual(CreatureState.Alive, game.Player.State);
+                        // Waiting checks the non-disposable trap again. Reloading must not.
+                        int hunger = game.Player.Satiety;
+                        var room = game.Player.FindDungeonRoom();
+                        var original = effects[0];
+                        game.DoPlayerAction(CreatureAction.caWait, 0);
+                        game.ProcessGameStep();
+                        Assert.AreEqual(2, effects.Count);
+                        Assert.AreSame(original, effects[0]);
+                        CheckFlood(effects[0], room, 18);
+                        CheckFlood(effects[1], room, 19);
+                        Assert.AreEqual(hunger - 1, game.Player.Satiety);
+                        Assert.AreEqual(PlaceID.pid_Water, field.GetTile(8, 8).BackBase);
+                        Assert.AreEqual(CreatureState.Dead, game.Player.State);
+                        LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                    }
+                }
             }
         }
 

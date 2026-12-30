@@ -331,6 +331,15 @@ namespace NWR.Universe
             }
         }
 
+        internal bool HasFlood()
+        {
+            if (fEffects.FindEffectByID(EffectID.eid_Flood) != null) return true;
+            foreach (var field in fFields) {
+                if (field.Effects.FindEffectByID(EffectID.eid_Flood) != null) return true;
+            }
+            return false;
+        }
+
         internal bool HasDungeonRooms()
         {
             if (DungeonRoom.HasRooms(this)) return true;
@@ -357,7 +366,7 @@ namespace NWR.Universe
                     }
                 }
                 if (version.Revision >= NWGameSpace.DungeonRevision)
-                    DungeonRoom.LoadRooms(stream, this, fSpace);
+                    DungeonRoom.LoadRooms(stream, this, fSpace, version);
 
                 for (int y = 0; y < fH; y++) {
                     for (int x = 0; x < fW; x++) {
@@ -383,7 +392,7 @@ namespace NWR.Universe
                     }
                 }
                 if (version.Revision >= NWGameSpace.DungeonRevision)
-                    DungeonRoom.SaveRooms(stream, this, fEffects);
+                    DungeonRoom.SaveRooms(stream, this, fEffects, version);
             } catch (Exception ex) {
                 Logger.Write("NWLayer.saveToStream(): " + ex.Message);
                 throw;

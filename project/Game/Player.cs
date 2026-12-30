@@ -876,14 +876,18 @@ namespace NWR.Game
             }
         }
 
+        internal NWTile RestoringTile { get; private set; }
+
         internal void RestorePosition()
         {
             if (LastDir >= Directions.DtFlatFirst && LastDir <= Directions.DtFlatLast) {
                 fSavedFacing = LastDir;
             }
             try {
+                RestoringTile = (NWTile)CurrentField.GetTile(PosX, PosY);
                 TransferTo(LayerID, Field.X, Field.Y, PosX, PosY, StaticData.MapArea, true, false);
             } finally {
+                RestoringTile = null;
                 fSavedFacing = null;
             }
         }

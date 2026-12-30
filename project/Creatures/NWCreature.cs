@@ -3719,6 +3719,9 @@ namespace NWR.Creatures
         private void EnterTrap(NWField field, NWTile tile, int pFore)
         {
             try {
+                // Restoring the saved position must not start another Flood.
+                if (pFore == PlaceID.pid_WaterTrap && this is Player player && player.RestoringTile == tile) return;
+
                 int idx = GetTrapListIndex(pFore);
                 bool entrapped = idx >= 0 && (!Movements.HasIntersect(StaticData.dbTraps[idx].EscMovements));
                 if (entrapped) {

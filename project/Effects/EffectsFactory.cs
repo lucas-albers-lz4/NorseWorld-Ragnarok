@@ -4420,21 +4420,7 @@ namespace NWR.Effects
             if (dunRoom != null) {
                 GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_FloorBeneathYouSinks));
 
-                EffectExt newExt = new EffectExt();
-                newExt.SetParam(EffectParams.ep_DunRoom, dunRoom);
-
-                AbstractMap map = (AbstractMap)dunRoom.Owner;
-
-                MapEffect eff = new MapEffect(creature.Space, map, EffectID.eid_Flood, null, EffectAction.ea_EachTurn, 20, 0);
-                eff.Ext = newExt;
-
-                if (map is NWField) {
-                    ((NWField)map).Effects.Add(eff);
-                } else {
-                    if (map is NWLayer) {
-                        ((NWLayer)map).Effects.Add(eff);
-                    }
-                }
+                dunRoom.ScheduleFlood(20);
             }
         }
 

@@ -21,6 +21,7 @@
 using System.Collections.Generic;
 using System.IO;
 using NWR.Effects;
+using NWR.Game;
 using ZRLib.Core;
 using ZRLib.Map;
 
@@ -35,7 +36,17 @@ namespace NWR.Universe
 
         internal void ScheduleCollapse(int turns)
         {
-            var effect = new MapEffect(Space, Map, EffectID.eid_CrushRoof, null, EffectAction.ea_LastTurn, turns, 0);
+            Schedule(EffectID.eid_CrushRoof, EffectAction.ea_LastTurn, turns);
+        }
+
+        internal void ScheduleFlood(int turns)
+        {
+            Schedule(EffectID.eid_Flood, EffectAction.ea_EachTurn, turns);
+        }
+
+        private void Schedule(EffectID id, EffectAction action, int turns)
+        {
+            var effect = new MapEffect(Space, Map, id, null, action, turns, 0);
             effect.Ext = new EffectExt();
             effect.Ext.SetParam(EffectParams.ep_DunRoom, this);
             var effects = Map is NWField ? ((NWField)Map).Effects : ((NWLayer)Map).Effects;
@@ -52,7 +63,7 @@ namespace NWR.Universe
 
         // Dungeon rooms have no legacy feature kind. Keep one table per owner
         // so a layer room crossing a field boundary is saved exactly once.
-        internal static void SaveRooms(BinaryWriter writer, AbstractMap map, EffectsList effects)
+        internal static void SaveRooms(BinaryWriter writer, AbstractMap map, EffectsList effects, FileVersion version)
         {
             var rooms = new List<DungeonRoom>();
             for (int i = 0; i < map.Features.Count; i++) {
@@ -70,22 +81,25 @@ namespace NWR.Universe
                 }
             }
 
-            // Preserve the order and multiplicity of horn uses, independent of
-            // other map effects. Room indices refer only to this map's table.
-            var roofs = new List<MapEffect>();
+            // Effects execute in reverse order. Keep interleaved timers in
+            // their original list order, with room indices local to this map.
+            var timers = new List<MapEffect>();
             for (int i = 0; i < effects.Count; i++) {
-                if (effects[i] is MapEffect effect && effect.CLSID == (int)EffectID.eid_CrushRoof)
-                    roofs.Add(effect);
+                if (effects[i] is MapEffect effect && (effect.CLSID == (int)EffectID.eid_CrushRoof ||
+                        effect.CLSID == (int)EffectID.eid_Flood))
+                    timers.Add(effect);
             }
-            writer.Write(checked((ushort)roofs.Count));
-            foreach (var roof in roofs) {
-                var room = (DungeonRoom)roof.Ext.GetParam(EffectParams.ep_DunRoom);
+            writer.Write(checked((ushort)timers.Count));
+            foreach (var timer in timers) {
+                var room = (DungeonRoom)timer.Ext.GetParam(EffectParams.ep_DunRoom);
+                if (version.Revision >= NWGameSpace.FloodRevision)
+                    writer.Write(checked((byte)timer.CLSID));
                 writer.Write(checked((ushort)rooms.IndexOf(room)));
-                writer.Write(roof.Duration);
+                writer.Write(timer.Duration);
             }
         }
 
-        internal static void LoadRooms(BinaryReader reader, AbstractMap map, GameSpace space)
+        internal static void LoadRooms(BinaryReader reader, AbstractMap map, GameSpace space, FileVersion version)
         {
             int count = reader.ReadUInt16();
             var rooms = new List<DungeonRoom>();
@@ -109,12 +123,15 @@ namespace NWR.Universe
                 map.Features.Add(room);
                 rooms.Add(room);
             }
-            int roofs = reader.ReadUInt16();
-            for (int i = 0; i < roofs; i++) {
+            int timers = reader.ReadUInt16();
+            for (int i = 0; i < timers; i++) {
+                var id = version.Revision >= NWGameSpace.FloodRevision
+                    ? (EffectID)reader.ReadByte() : EffectID.eid_CrushRoof;
                 int index = reader.ReadUInt16(), turns = reader.ReadInt32();
-                if (index >= count || turns <= 0)
-                    throw new InvalidDataException("Invalid roof collapse");
-                rooms[index].ScheduleCollapse(turns);
+                if (index >= count || turns <= 0 || (id != EffectID.eid_CrushRoof && id != EffectID.eid_Flood))
+                    throw new InvalidDataException("Invalid dungeon room timer");
+                if (id == EffectID.eid_Flood) rooms[index].ScheduleFlood(turns);
+                else rooms[index].ScheduleCollapse(turns);
             }
         }
     }

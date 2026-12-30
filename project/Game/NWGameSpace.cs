@@ -65,6 +65,7 @@ namespace NWR.Game
         private const ushort DeliveryRevision = 24;
         internal const ushort GhostRevision = 25;
         internal const ushort DungeonRevision = 27;
+        internal const ushort FloodRevision = 28;
         private const byte KnownDeliveries = 0x3f;
         private const byte RagnarokStarted = 1;
         private const byte BridgeCollapsed = 2;
@@ -1372,7 +1373,8 @@ namespace NWR.Game
                             header.Version.Revision = WorldEventsRevision;
                         }
                         if (fDigJobs.Count > 0) header.Version.Revision = DiggingRevision;
-                        if (fLayers.Exists(layer => layer.HasDungeonRooms())) header.Version.Revision = DungeonRevision;
+                        if (fLayers.Exists(layer => layer.HasFlood())) header.Version.Revision = FloodRevision;
+                        else if (fLayers.Exists(layer => layer.HasDungeonRooms())) header.Version.Revision = DungeonRevision;
                         header.Write(dos);
 
                         fTime.SaveToStream(dos, header.Version);
