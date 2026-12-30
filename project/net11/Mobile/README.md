@@ -1,6 +1,6 @@
 # Midgard touch experiment
 
-First slice of [#128](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/128).
+Browser and native prototypes for [#128](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/128).
 Both clients use the C# engine at `7074f83d839841fa57267913ed8b91b376a6cb39`
 with one host override for locating data. The desktop default is unchanged.
 Each app unpacks its own copy of the Viking slot 8 fixture and static game
@@ -11,22 +11,37 @@ terrain is explored but out of sight. Both clients use the same 11×9 map
 and classic 32×30 sprites. The shared renderer reads the bundled TGA
 files directly and draws terrain, visible items and creatures in order.
 A missing creature sprite gets cyan corners. A missing barrier sprite
-gets coral corners. Rendering uses static frames. There is no audio,
-character creation, spellcasting, targeting, dialogue or shop interface yet.
-The temporary headless host
-cannot answer prompts. Forced turns and death can stop this experiment.
+gets coral corners. Rendering uses static frames. Audio, shopping, recruitment, training
+and general item targeting are still pending. Forced turns, death and
+unimplemented prompts can stop this experiment.
 Clearing app or site data discards both saves.
+
+## First session
+
+Open the link in an up-to-date browser. The .NET 11 runtime needs WebAssembly
+exception references. Chrome 133 lacks this feature. A first download and
+new world generation can take time. Keep the tab open.
+
+Select **Quick start · Viking** for the repeatable village route. Use
+**Actions → Talk** to greet the guard beside you. Try **Menu → Save game**
+before **Menu → New game**. Pick **Conjurer** and enter a name to generate
+a world. Use **Spells → Set recall → Cast** and check the MP counter.
+An existing save resumes automatically.
 
 ## Touch controls
 
 - **Inventory** shows equipped gear, pack contents, carrying weight and
   items underfoot. Select an item to equip, remove, drop, eat or drink.
   Remove equipped gear before dropping it.
-- **Actions** offers pickup, waiting and recent messages. Choose a specific
-  item to pick up. The message history covers the current session.
+- **Actions** offers pickup, shooting, conversation, waiting and recent
+  messages. Stand adjacent to a visible speaker, select Talk and choose
+  a topic. Replies can change quest state and are saved automatically.
+  Four English village dialogues follow the existing Russian trees.
+- **Spells** lists spells allowed by skill and mana. Pick a direction,
+  target or Cast. Close before confirming to spend no mana or turns.
 - **Character** shows health, magic, experience, attributes and load.
 - **Menu** offers help, a separate manual save and a confirmed restart.
-  New game returns to the starting Viking fixture. Load game appears
+  New game offers six classes and an optional name. Load game appears
   after a manual save. Both restart and load replace the autosave only.
   Save game asks before overwriting a previous manual save.
 
@@ -43,12 +58,39 @@ cd project/net11/Mobile
 dotnet run --project Smoke --disable-build-servers
 ```
 
-Both clients use `Shared/Midgard.cs` for data loading, actions, visibility,
-and checkpoint creation. The smoke test decodes every bundled sprite and checks the Viking and
-guard placement. It also waits, steps west, restores the
-checkpoint in a new directory and waits through turn 30. A restored
-Viking should have 30 HP at (32, 11). These commands test only a starting
-village route. They cannot establish combat or full quest parity.
+### Test strategy for #128, #131 and #132
+
+Keep rule and quest permutations in NWR.Tests and the existing #111 matrix.
+The shared mobile checks reuse HarnessBootstrap, HeadlessHost, TestWorld
+and DialogScript. They exercise presentation choices and engine commands,
+including invalid targets, guard dialogue, the elder quest, equipment,
+magic costs and new game recovery. Use `--all-heroes` for all six classes.
+The first section of the browser and Android routes uses the same starting
+save, so no randomized world navigation is needed.
+
+The optional environment variable below writes a staged checkpoint for
+the browser in the evidence directory. It contains a nearby elder and
+a trained spellcaster. This fixture never ships with the site.
+
+```sh
+evidence=$(mktemp -d)
+export MIDGARD_TEST_FIXTURE="$evidence/elder.zip"
+dotnet run --project Smoke --disable-build-servers -- --all-heroes
+```
+
+Run one browser and one native test per candidate. These check the actual
+touch controls and storage behavior. The browser also tests offline reloads
+and landscape. The native test uses Android accessibility labels and a
+force-stop. Install a fresh x64 APK on a disposable emulator before running
+the following command with its serial. The test refuses existing saves.
+
+```sh
+python3 check-android.py emulator-5556 "$evidence/android"
+```
+
+For #131, also check startup time, legibility, interruption and recovery
+on a physical phone. For #132, keep upgrade tests, save corruption handling,
+long play and the full #111 review separate from the short preview checks.
 
 ## Offline browser
 
@@ -133,7 +175,7 @@ avdmanager create avd --name Midgard36 --device pixel_7 --package "$image"
 
 After the phone boots, use `adb -e install -r /path/to/Midgard-x64.apk`
 from another terminal with platform-tools on PATH and one emulator running.
-Open the app, wait once, step west and rotate. Force stop the app in
+Select Quick start, wait once, step west and rotate. Force stop the app in
 Android settings, then reopen it and check turn 2 and position (32, 11).
 
 ## First results and next checks

@@ -27,6 +27,8 @@ async function run() {
             for (const name of names)
                 await page.getByRole('button', {name, exact:true}).tap({timeout:7000});
         };
+        await page.waitForFunction(() => [...document.querySelectorAll('.heroes canvas')].filter(c => c.getContext('2d').getImageData(0,0,32,30).data.some(n => n)).length === 6);
+        await page.screenshot({path:'welcome.png'});
         await tap('Quick start · Viking');
         await tap('Actions','Talk');
         await page.getByRole('button',{name:/34, 11/}).tap({timeout:6000});
@@ -99,7 +101,7 @@ async function run() {
             await tap('Spells', 'Entomb · 13 MP', 'Close');
             assert.match(await page.locator('.stats').innerText(), /MP 30\/30/);
             await tap('Spells', 'Entomb · 13 MP');
-            await page.getByRole('button',{name:/Northwest/}).tap();
+            await page.getByRole('dialog').getByRole('button',{name:/Northwest/}).tap();
             await page.getByText('Turn 2 saved on this device').waitFor({timeout:10000});
             assert.match(await page.locator('.stats').innerText(), /MP 17\/30/);
             console.log('OK staged quest, canceled targets and directional spell');

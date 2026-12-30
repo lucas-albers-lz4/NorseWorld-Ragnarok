@@ -13,6 +13,12 @@ public sealed partial class Midgard
     public const int Width = 11 * W, Height = 9 * H;
     readonly int[] frame = new int[Width * Height];
 
+    public static byte[] Portrait(int id)
+    {
+        var sprite = Sprites.Get("creatures/" + StaticData.dbSysCreatures[id].Sign);
+        return System.Runtime.InteropServices.MemoryMarshal.AsBytes(sprite.AsSpan()).ToArray();
+    }
+
     // A single opaque ARGB frame shared by Canvas and Android Bitmap.
     public int[] Render()
     {

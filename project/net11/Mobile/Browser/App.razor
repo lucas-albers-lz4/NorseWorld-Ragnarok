@@ -10,7 +10,7 @@
     {
         <section>
             <div class="stats"><b>@game.Health</b> <span id="position">@game.Position</span></div>
-            <canvas id="field" width="@Midgard.Width" height="@Midgard.Height" aria-label="Village map. Gold marks your Viking."></canvas>
+            <canvas id="field" width="@Midgard.Width" height="@Midgard.Height" aria-label="World map. Gold corners mark your hero."></canvas>
             <p role="status">@game.Message</p>
         </section>
         <aside>
@@ -38,23 +38,37 @@
 @if (panel != null)
 {
     <div class="shade">
-        <article role="dialog" aria-modal="true" aria-labelledby="heading">
+        <article @key="panel" class="@(ChoosingHero ? "heroes" : "")" role="dialog" aria-modal="true" aria-labelledby="heading">
+            @if (ChoosingHero) { <div class="brand">ᛟ &nbsp; MIDGARD</div> }
             <h2 id="heading">@panel.Title</h2>
             <div class="details">@panel.Text</div>
             @if (panel.Choices.FirstOrDefault()?.Command == Command.Create)
             {
                 <input placeholder="Hero name" aria-label="Hero name" autocomplete="off" maxlength="20" @bind="heroName" @bind:event="oninput" />
             }
-            @foreach (var choice in panel.Choices)
-            {
-                <button @onclick="() => Select(choice)">@choice.Label</button>
-            }
+            <div class="options">
+                @foreach (var choice in panel.Choices)
+                {
+                    <button aria-label="@choice.Label" disabled="@busy" @onclick="() => Select(choice)">
+                        @if (ChoosingHero)
+                        {
+                            <canvas id="hero-@choice.Id" width="32" height="30" aria-hidden="true"></canvas>
+                            <strong>@choice.Label</strong>
+                            <small>@Gear[choice.Id]</small>
+                        }
+                        else { @choice.Label }
+                    </button>
+                }
+            </div>
             <button class="close" @onclick="Close">@(quick ? "Quick start · Viking" : panel.Title == "Game menu" ? "Resume" : "Close")</button>
         </article>
     </div>
 }
 
 @code {
+    static readonly string[] Gear = ["Mace & leather", "Longbow & arrows", "Stylus & scrolls",
+        "Potions & sai", "Sword & scale mail", "Magic & wand"];
+    bool ChoosingHero => panel?.Choices.FirstOrDefault()?.Command == Command.ConfirmRestart;
     Panel? panel;
     bool hasSave, quick, generating;
     string heroName = "";
@@ -81,6 +95,12 @@
     {
         if (game == null || error != null) return;
         try {
+            if (ChoosingHero) {
+                foreach (var hero in panel!.Choices) {
+                    var portrait = Midgard.Portrait(hero.Id);
+                    await JS.InvokeVoidAsync("village.draw", portrait, "hero-" + hero.Id);
+                }
+            }
             var pixels = System.Runtime.InteropServices.MemoryMarshal.AsBytes(game.Render().AsSpan()).ToArray();
             await JS.InvokeVoidAsync("village.draw", pixels);
         } catch (Exception e) {
