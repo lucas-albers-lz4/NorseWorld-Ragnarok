@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare independent Mono and .NET 11 save continuations in private games."""
+"""Check .NET 11 save continuations and optionally compare a retained reference."""
 import argparse
 import json
 import os
@@ -14,14 +14,10 @@ import net11
 from play_session import DEV, PARTS, prepare
 
 
-def build(directory, modern):
-    os.environ.pop("_NWR_NET11_BIN", None)
-    if modern:
-        net11.enable(directory)
+def build(directory):
+    net11.enable(directory)
     game = prepare(argparse.Namespace(fixture=None, checkpoint=None))
     shutil.copytree(DEV / "fixtures/save/slot8", game / "dev_info/fixtures/save/slot8")
-    shutil.copy2(DEV / "run-tests.sh", game / "dev_info")
-    subprocess.run(["./dev_info/run-tests.sh", "--build-only"], cwd=game, check=True)
     return game, net11.test_command()
 
 
@@ -95,22 +91,24 @@ def check_harness(directory):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--reference", type=Path, help="retained validation directory for exact comparison")
+    args = parser.parse_args()
     directory = Path(tempfile.mkdtemp(prefix="nwr-parity-")).resolve()
     print("Evidence", directory, flush=True)
     os.environ["TMPDIR"] = tempfile.tempdir = str(directory)
-    mono = build(directory, False)
-    modern = build(directory, True)
+    runtime = build(directory)
     check_harness(directory)
     for case in ("pack", "credit", "roof"):
         print("Checking", case, flush=True)
-        control = directory / (case + "-mono")
         candidate = directory / (case + "-net11")
-        upgrade = directory / (case + "-sample")
-        trial(*mono, control, case)
-        trial(*modern, candidate, case)
-        trial(*modern, upgrade, case, source=control / "input")
-        compare(control / "capture.log", candidate / "capture.log")
-        for other in (candidate, upgrade):
+        trial(*runtime, candidate, case)
+        control = args.reference / (case + "-net11") if args.reference else candidate
+        replay = directory / (case + "-sample")
+        trial(*runtime, replay, case, source=control / "input")
+        if args.reference:
+            compare(control / "capture.log", candidate / "capture.log")
+        for other in ([candidate, replay] if args.reference else [replay]):
             for step in ("resume", "reopen"):
                 compare(control / (step + ".log"), other / (step + ".log"))
             for slot in (8, 9):
@@ -118,15 +116,16 @@ def main():
                     name = f"save/rgame_{slot}.{ext}"
                     compare(control / name, other / name)
         print("OK", case, flush=True)
-    control, candidate = directory / "route-mono", directory / "route-net11"
-    route(*mono, control)
-    route(*modern, candidate)
-    compare(control / "route.log", candidate / "route.log")
-    check_trace(control / "route.log")
-    for slot in (10, 11, 12):
-        for ext in PARTS:
-            name = f"save/rgame_{slot}.{ext}"
-            compare(control / name, candidate / name)
+    candidate = directory / "route-net11"
+    route(*runtime, candidate)
+    check_trace(candidate / "route.log")
+    if args.reference:
+        control = args.reference / "route-net11"
+        compare(control / "route.log", candidate / "route.log")
+        for slot in (10, 11, 12):
+            for ext in PARTS:
+                name = f"save/rgame_{slot}.{ext}"
+                compare(control / name, candidate / name)
     print("OK shop and forest route")
 
 

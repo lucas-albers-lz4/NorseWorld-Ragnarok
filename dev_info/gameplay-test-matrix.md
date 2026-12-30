@@ -1,6 +1,6 @@
 # Gameplay test matrix
 
-The immediate goal is to catch broken mechanics before the UI changes. See [gameplay rules](gameplay-rules.md) for decisions that affect play. Use the [guide coverage register](guide-coverage.md) for chapter review, the [guide case register](guide-cases.md) for executable checks by topic and the [encounter notes](strategy-guide-tests.md) for route details. [Profession training](class-progression.md) covers the difference between starting a new class and changing one during play. Run from the repository root on Linux with Mono 6.8, the pinned libraries, a JDK and the [virtual display dependencies](test-harness.txt).
+The immediate goal is to catch broken mechanics before the UI changes. See [gameplay rules](gameplay-rules.md) for decisions that affect play. Use the [guide coverage register](guide-coverage.md) for chapter review, the [guide case register](guide-cases.md) for executable checks by topic and the [encounter notes](strategy-guide-tests.md) for route details. [Profession training](class-progression.md) covers the difference between starting a new class and changing one during play. Run from the repository root on Linux with the .NET 11 SDK, the pinned libraries, a JDK and the [virtual display dependencies](test-harness.txt).
 
 ```sh
 python3 dev_info/validate_gameplay.py --compact --fixtures QuestValidationTests WorldStateTests

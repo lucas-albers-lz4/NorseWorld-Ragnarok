@@ -19,31 +19,33 @@ ROOT = DEV.parent
 PARTS = ("rgp", "rgt", "rgj")
 
 
-def launcher():
-    return "./project/net11/play.sh" if net11.active() else "./play-cs.sh"
+LAUNCHER = "./play-cs.sh"
 
 
 def prepare(args):
-    subprocess.run([DEV / "ensure-sibling-libs.sh"], check=True)
     session = Path(tempfile.mkdtemp(prefix="nwr-play-"))
     game = session / "game"
-    if getattr(args, "net11", False):
+    if not os.environ.get("_NWR_NET11_BIN"):
         net11.enable(session)
-    print(f"Session: {session}\nRelaunch on desktop: {game / launcher()} --normal-play", flush=True)
-    # The launcher builds beside the sources. Give this session its own outputs.
-    exclude = shutil.ignore_patterns(".git", "bin", "obj", "__pycache__")
-    for name in ("BSLib", "ZRLib"):
-        shutil.copytree(ROOT.parent / name, session / name, ignore=exclude)
-    for name in ("project", "resources", "languages"):
-        shutil.copytree(ROOT / name, game / name, ignore=exclude)
-    for name in ("play-cs.sh", "ZRLib.dll.config", "dev_info/ensure-sibling-libs.sh",
+    print(f"Session: {session}\nRelaunch on desktop: {game / LAUNCHER} --normal-play", flush=True)
+    # The effects generator discovers UI sounds (including pack.ogg) in C#.
+    # Retain its inputs so a saved session can rebuild the pack independently.
+    for source in (ROOT / "project").rglob("*.cs"):
+        relative = source.relative_to(ROOT)
+        if "bin" in relative.parts or "obj" in relative.parts:
+            continue
+        target = game / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+    for name in ("resources", "languages"):
+        shutil.copytree(ROOT / name, game / name)
+    for name in ("play-cs.sh", "dev_info/dotnet-env.sh",
                  "dev_info/verify-save.sh", "dev_info/generate-sfx-pack.sh",
                  "dev_info/sfx_pack.py", "dev_info/sfx-manifest.json"):
         (game / name).parent.mkdir(exist_ok=True)
         shutil.copy2(ROOT / name, game / name)
     shutil.copytree(DEV / "sfx-src", game / "dev_info/sfx-src")
-    if net11.active():
-        net11.stage(game)
+    net11.stage(game)
     if args.fixture or args.checkpoint:
         src = args.checkpoint or DEV / "fixtures/save" / args.fixture / "rgame_8.rgp"
         (game / "save").mkdir()
@@ -87,7 +89,7 @@ class Driver:
     def start(self):
         offset = len(self.read_log())
         with (self.folder / "console.log").open("a") as output:
-            self.process = subprocess.Popen([launcher(), "--normal-play"], stdin=subprocess.DEVNULL,
+            self.process = subprocess.Popen([LAUNCHER, "--normal-play"], stdin=subprocess.DEVNULL,
                                             stdout=output, stderr=subprocess.STDOUT)
 
         # SDL can destroy the first visible window during initialization. Only
@@ -320,9 +322,6 @@ def drive(mode, hero):
         driver.shot()
         if mode in ("new-game", "oldman", "temple", "shops"):
             import new_game
-            if not net11.active():
-                for name in ("NWR.Tests.exe", "nunit.framework.dll"):
-                    shutil.copy2(Path("project/NWR.Tests/bin/Release") / name, name)
             if mode == "shops":
                 new_game.shops(driver, DEV)
             elif mode == "temple":
@@ -357,7 +356,6 @@ def drive(mode, hero):
 def main():
     from new_game import HEROES
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--net11", action="store_true", help="use the experimental .NET 11 build")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--virtual", action="store_true", help="read commands on stdin in a private X display")
     mode.add_argument("--smoke", action="store_true", help="load fixture, save, restart, reload and open inventory")
@@ -388,7 +386,7 @@ def main():
     game = prepare(args)
     os.chdir(game)
     if not virtual:
-        os.execl(launcher(), launcher(), "--normal-play")
+        os.execl(LAUNCHER, LAUNCHER, "--normal-play")
     # Only the virtual display receives synthetic input. Keep the real desktop untouched.
     os.environ["SDL_AUDIODRIVER"] = "dummy"
     os.environ["SDL_VIDEODRIVER"] = "x11"

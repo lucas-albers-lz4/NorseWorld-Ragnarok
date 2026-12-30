@@ -34,7 +34,7 @@ The original Ragnarok (1992) manual was retrieved from Abandonware DOS and saved
 **Priority:** P0 — Blocking
 **Depends on:** Nothing
 
-Set up Mono + SDL2 dev environment. Run `./play-cs.sh` which clones sibling repos (BSLib, ZRLib) and builds with xbuild/msbuild. Verify `NWR.exe` exists and launches.
+Install the .NET 11 SDK and SDL2. Run `./play-cs.sh` to fetch missing sibling libraries, build the desktop host and launch `NWR.dll`.
 
 ### Issue [#4](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/4) — Run Existing Test Suite
 **Priority:** P0 — Blocking
@@ -179,7 +179,7 @@ The Jint scripting engine from Java doesn't work. Replace or remove, or document
 **Priority:** P2 — Medium
 **Depends on:** #3
 
-Get SDL2 window rendering on Linux/Mono. Full stack: NWMainWindow -> ZRLib -> SDL2-CS -> SDL2 -> X11/Wayland.
+Get SDL2 window rendering on Linux/.NET 11. Full stack: NWMainWindow -> ZRLib -> SDL2-CS -> SDL2 -> X11/Wayland.
 
 ### Issue [#24](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/24) — Sound System
 **Priority:** P3 — Low

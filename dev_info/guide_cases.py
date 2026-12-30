@@ -6,7 +6,6 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-from xml.etree import ElementTree
 
 DEV = Path(__file__).resolve().parent
 TESTS = DEV.parent / "project/NWR.Tests"
@@ -26,12 +25,11 @@ class Case:
 
 
 def registered():
-    project = ElementTree.parse(TESTS / "NWR.Tests.csproj")
     names = set()
     guide = set()
-    for node in project.iterfind(".//{*}Compile"):
-        path = TESTS / node.attrib["Include"].replace("\\", "/")
-        if not path.is_file():
+    # Match the SDK project's recursive source glob and output exclusions.
+    for path in TESTS.rglob("*.cs"):
+        if path.relative_to(TESTS).parts[0] in ("bin", "obj"):
             continue
         code = path.read_text(encoding="utf-8-sig")
         # Tier B fixtures are public. Ignore private helper classes inside them.

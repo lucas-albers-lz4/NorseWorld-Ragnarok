@@ -39,8 +39,7 @@ review. Follow dev_info/remake-policy.txt for every DEFER. Do not require
 missing ExStub content to pass a test. A crash or blocked acceptance path
 still warrants a separate failure report. A skipped comparison provides
 no parity evidence. Both the unit runner and --all can skip Java when the
-JAR is missing. The explicit CI command mono NWR.Tests.exe ab-diff fails
-if the reference is unavailable.
+JAR is missing. CI requires the successful ab-diff marker in the private headless log.
 
 What ab-diff checks
 -------------------
@@ -121,7 +120,7 @@ How to add a known difference
 2. The author updates the comparison code in the same change. Match only
    the accepted difference, keep unrelated mismatches failing and include
    a reason in the KNOWN_DIFF detail. The generated report is output only.
-3. Run mono NWR.Tests.exe ab-diff. The reviewer checks the evidence and
+3. Run dotnet NWR.Tests.dll ab-diff. The reviewer checks the evidence and
    dev_info/fixtures/ab/differential-report.json, including a case where an
    unexpected difference still fails. Remove obsolete exceptions.
 

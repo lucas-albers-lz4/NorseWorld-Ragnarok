@@ -1,5 +1,5 @@
 # Code scanning + satisfies CI hygiene (active fork).
-# build-mode: none avoids Mono/BSLib sibling build for analysis.
+# build-mode: none avoids building sibling libraries for analysis.
 name: CodeQL
 
 on:

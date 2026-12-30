@@ -1,4 +1,4 @@
-You are drafting a NorseWorld: Ragnarok headless integration scenario (C# / Mono).
+You are drafting a NorseWorld: Ragnarok headless integration scenario (C# / .NET 11).
 
 Constraints:
 - Add a static method to NWR.Tests/Integration/Scenarios/*.cs

@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="BSLib/BSLib.csproj" />
+  <Project Path="ZRLib/ZRLib.csproj" />
+  <Project Path="NWR.Engine/NWR.Engine.csproj" />
+  <Project Path="NWR/NWR.csproj" />
+  <Project Path="NWR.Harness/NWR.Harness.csproj" />
+  <Project Path="NWR.Tests/NWR.Tests.csproj" />
+</Solution>

@@ -1,57 +1,70 @@
-# Phase 2 — .NET 11 desktop and test build
+# .NET 11 build and validation
 
-[Migration issue #129](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/129)
-tracks acceptance. Mono remains the default. Both builds use the same gameplay
-sources, resources and test inputs. Keep changes to game rules out of this work.
-
-## Approved cutover
-
-After behavioral parity and desktop review, support only .NET 11. Replace
-the default launcher and validation commands, retire the Framework 4.5.2
-solution and Mono-specific staging, and keep the same-build regression tests.
-Preserve the historical control through the pinned revision and instructions.
-Run the clean build and full suite again before starting #128.
+The desktop game, shared engine and test tools use .NET 11. This is the
+only supported runtime. [Issue #129](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/129)
+tracks migration evidence and desktop review.
 
 ## Linux quick start
 
-Install the .NET 11 SDK and put its directory on PATH. The tested version is
-11.0.101. The SDK selection in `project/net11/global.json` permits later stable
-patches in the same feature band. Run these commands from the game checkout.
-See [test-harness.txt](test-harness.txt) for the existing Java and SDL test
-prerequisites. An interactive game needs a desktop display.
+Install the .NET 11 SDK, Python 3.8+, Git and the SDL2 runtime libraries
+(core, image, mixer and ttf). The tested SDK is 11.0.101. The SDK selection
+in `project/net11/global.json` permits later stable patches in the same feature
+band. Put `dotnet` on PATH. If absent, the launchers check DOTNET_ROOT and
+then `~/.local/share/nwr-dotnet/11.0.101`. For direct commands with a private
+installation, add its directory to PATH first.
+
+From the game checkout, launch the desktop game with existing local saves.
 
 ```sh
-(cd project/net11 && dotnet --version)
-python3 dev_info/validate_gameplay.py --net11 --fixtures WorldStateTests
-python3 dev_info/play_session.py --net11
+./play-cs.sh --normal-play
 ```
 
-Each invocation builds Release into a fresh temporary directory. The launcher
-prints a private session path and a command for reopening that session with
-its saves. Keep that directory if you want to resume. Use a writable, executable
-temporary filesystem with room for the game copies. For the comparison suite
-fetch the Java reference once, then run the following commands.
+The launcher fetches missing sibling libraries, builds Release incrementally
+and stages the runtime next to the resources. Use `NWR_FORCE_BUILD=1` for
+a full rebuild. To build all six projects without launching the game, use
+the SDK solution.
 
 ```sh
+./dev_info/ensure-sibling-libs.sh
+(cd project/net11 && dotnet build NWR.slnx -c Release --disable-build-servers)
+```
+
+## Private sessions and tests
+
+See [test-harness.txt](test-harness.txt) for the Java and SDL test
+prerequisites. Each command below uses a fresh private directory. The
+play launcher prints a relaunch command. Keep that directory to resume.
+The audio pack generator discovers UI sounds from staged C# sources.
+
+```sh
+python3 dev_info/play_session.py
+python3 dev_info/validate_gameplay.py --fixtures WorldStateTests
+python3 dev_info/check_runtime.py
 ./dev_info/fetch-java-dist.sh
-python3 dev_info/validate_gameplay.py --net11 --all-heroes --extra-fuzz-seed 10045
-python3 dev_info/guide_cases.py --report "$RESULTS/headless.log"
+python3 dev_info/validate_gameplay.py --all-heroes --extra-fuzz-seed 10045
 ```
 
-Set `RESULTS` to the printed validation directory before the guide report.
-Leave off `--net11` for the Mono control. Retain both logs and the unmodified
-inputs. To compare the same six turn-zero saves across processes, use one
-uncompacted all-heroes run as input for both commands.
+Set `RESULTS` to the validation directory printed by the last command
+for the guide report and replay of the six turn-zero saves.
 
 ```sh
+python3 dev_info/guide_cases.py --report "$RESULTS/headless.log"
 python3 dev_info/validate_gameplay.py --replay-starts "$RESULTS"
-python3 dev_info/validate_gameplay.py --net11 --replay-starts "$RESULTS"
 ```
 
-Compare each pair of `start-*/source.txt` paths and hero logs. A matching pass
-count alone cannot establish identical state. When output differs, compare
-the starting state and the first affected turn before updating expectations.
-Use disposable copies for fixture generation. The harness can overwrite saves.
+Use `python3 dev_info/check_runtime.py --reference "$REFERENCE"` for an
+exact comparison to an earlier retained runtime check directory. Keep the
+input captures, hero logs and snapshots together. A matching pass count
+alone cannot establish identical state. Compare the first affected turn
+before updating expectations. Never run fixture generation on local saves.
+
+## Historical control
+
+Reproduce the [Phase 1 Mono control](phase1-reference.md) at
+`4bf34c738143dd862de838ade9b91b42879e3158` in a separate checkout.
+The last dual-runtime revision is `0b12def`. Its `check_runtime.py`
+produces the reference directory for the pre-cutover comparison. Use
+the instructions at that revision for historical runs.
 
 ## What changed
 
@@ -105,10 +118,10 @@ of the 17 vertical control and world state checks.
 
 ## Save continuation trial
 
-Run `python3 -B dev_info/check_runtime.py` with both toolchains available.
-Each case captures slot 8 independently on each runtime. Fresh processes
-reload it, play forward, save to slot 9 and reopen. A third trial gives
-.NET 11 a copy of the Mono capture. The driver keeps the original inputs,
+Run `python3 -B dev_info/check_runtime.py` to capture slot 8 for each case.
+Fresh processes reload it, play forward, save to slot 9 and reopen.
+A second trial uses a copy of the captured input or the retained reference
+when supplied. The driver keeps the original inputs,
 logs and output files in the printed directory. It compares the state traces,
 a post-action RNG sample and all three files for both slots byte for byte.
 
@@ -118,7 +131,7 @@ prefix at byte 899 of the nested inventory capture. Set the four prefix
 groups in database order **only when staging the old fixture**. Reopening
 uses the persisted mapping. No production random generator changes.
 
-The first trial passed on Linux. Two nested Red Bags retained the torch
+The Linux comparison passed on both runtimes and on .NET 11 using the Mono captures. Two nested Red Bags retained the torch
 and both ownership links while a three-turn protection effect expired.
 The smithy retained 300 in debt and both closed doors through equipping.
 Payment and a simulated inventory refresh restored the doors and balances.
@@ -173,6 +186,20 @@ Jint. ZRLib itself still contains native bindings.
 The Mono desktop smoke run passed the save and relaunch display checks
 and the equipment interaction. All 26 selected Mono shop, disruption horn
 and vertical control tests passed.
+
+## Cutover validation on 2026-12-30
+
+The .NET 11 default passed all 11 Linux jobs after removing the Framework
+projects and compatibility assemblies. The same 386 engine methods, 197
+guide checks, 19 integration scenarios, 138 Java comparisons and 1,100
+fuzz sequences passed. The reference run retained the same 21 known Java
+differences. Save continuations and the 315-turn route matched the retained
+dual-runtime evidence. All 14 standalone harness checks passed.
+
+The first private desktop run missed inventory audio because the effects
+generator scans C# files for sound names. Restoring those inputs fixed
+the missing pack. The full rerun verified silence at volume 0 and signal
+at 255. The tooling suite now includes a check for the inventory effect.
 
 ## Remaining acceptance work
 

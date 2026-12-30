@@ -4,11 +4,11 @@ NorseWorld Ragnarok — Test Harness Platform
 Overview
 --------
 Read dev_info/test-oracle-policy.txt before choosing expected results.
-See dev_info/net11.md for the opt-in .NET 11 build and comparison procedure.
+See dev_info/net11.md for the .NET 11 build and comparison procedure.
 See dev_info/remake-policy.txt for deferred behavior and
 dev_info/playability-acceptance.txt for the human Midgard run.
 
-Preferred isolated runs (Linux, Python 3.8+, Mono 6.8, xbuild, JDK)
+Preferred isolated runs (Linux, Python 3.8+, .NET 11 SDK, JDK)
 ----------------------------------------------------------------
   python3 dev_info/validate_gameplay.py --fixtures WorldStateTests QuestValidationTests
   ./dev_info/fetch-java-dist.sh      # once for Tier C
@@ -60,15 +60,15 @@ Run everything from repo root:
 
   ./dev_info/run-tests.sh
 
-Or manually after building:
+Or stage with ./dev_info/run-tests.sh --build-only and run individual checks.
 
-  mono NWR.Tests.exe              # unit tests only
-  mono NWR.Tests.exe --all        # integration scenarios
-  mono NWR.Tests.exe save-load-roundtrip
+  dotnet NWR.Tests.dll              # unit tests only
+  dotnet NWR.Tests.dll --all        # integration scenarios
+  dotnet NWR.Tests.dll save-load-roundtrip
 
 Desktop and automated play on Linux
 -----------------------------------
-Use Python 3.8+ and the normal Mono and SDL2 launcher dependencies.
+Use Python 3.8+ and the normal .NET 11 and SDL2 launcher dependencies.
 Virtual sessions also require xvfb, xauth, xdotool and ffmpeg.
 
   python3 dev_info/play_session.py
@@ -217,7 +217,7 @@ Repeat with --new-game --hero Conjurer to include the supplied potion.
 To repeat with the current checkout, pass one or more directories printed
 by validate_gameplay.py or play_session.py --new-game. This builds once,
 copies each turn-zero player, terrain and journal into a private game,
-and runs a new Mono process for each. No display or Java required.
+and runs a new .NET process for each. No display or Java required.
 
   python3 dev_info/validate_gameplay.py --replay-starts "$validation_dir"
 
@@ -457,9 +457,9 @@ the actual death before attributing a kill.
 Inside a private game directory, these commands run a single action for
 the class in slot 0 or inspect a player save.
 
-  mono NWR.Tests.exe starter-action Alchemist
+  dotnet NWR.Tests.dll starter-action Alchemist
 
-  mono NWR.Tests.exe inspect-player 8
+  dotnet NWR.Tests.dll inspect-player 8
 
 Architecture
 ------------
@@ -476,7 +476,7 @@ Bootstrap order (critical):
   4. new NWGameSpace(null)
   5. locale.SetLang("English") after the game creates the database
 
-NWR.exe must live beside resources/ and languages/ at repo root (same as play-cs.sh).
+NWR.dll must live beside resources/ and languages/ at repo root (same as play-cs.sh).
 
 Fixtures (dev_info/fixtures/save/)
 ----------------------------------
@@ -616,9 +616,9 @@ Capture from manual play
 
 Or regenerate headlessly (non-deterministic world gen):
 
-  mono NWR.Tests.exe build-fixture
-  mono NWR.Tests.exe build-container-fixture
-  mono NWR.Tests.exe build-effects-fixture
+  dotnet NWR.Tests.dll build-fixture
+  dotnet NWR.Tests.dll build-container-fixture
+  dotnet NWR.Tests.dll build-effects-fixture
 
 Scenarios
 ---------
@@ -642,7 +642,7 @@ Scenarios
 Java vs C# A/B
 --------------
   ./dev_info/fetch-java-dist.sh   # official v0.11 zip → nwr-dist-v0.11.0-win/
-  mono NWR.Tests.exe ab-diff
+  dotnet NWR.Tests.dll ab-diff
   Protocol + results: dev_info/ab-test-java-vs-cs.txt
   Report: dev_info/fixtures/ab/differential-report.json
 

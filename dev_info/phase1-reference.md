@@ -4,6 +4,8 @@ Use [`4bf34c738143dd862de838ade9b91b42879e3158`](https://github.com/lucas-albers
 
 ## Reproduce the checks
 
+Use the pinned revision above in a separate checkout. The active branch supports .NET 11 only.
+
 Use Mono 6.8.0.105, xbuild 14.0, OpenJDK 21.0.13.1 and Java v0.11 locally. Pin sibling BSLib to `30a4d1f241de0bf2d5192c67d2afcf09d443c87d` and ZRLib to `ea2d16d88a9312a9f9b14c9ea723017643ef8002`. Follow the [harness setup](test-harness.txt) for SDL, Xvfb and Java. Keep `ldconfig` on PATH. Run from the game root. Substitute the printed validation directory in the last command.
 
 ```sh

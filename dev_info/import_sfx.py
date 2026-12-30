@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Preview local Ogg Vorbis effects. Use --apply to install them beside NWR.exe."""
+"""Preview local Ogg Vorbis effects. Use --apply to install them beside NWR.dll."""
 
 import argparse
 from collections import Counter, defaultdict

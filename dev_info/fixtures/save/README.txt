@@ -7,6 +7,6 @@ Keep these legacy saves for compatibility tests. A current build writes
 newer player records. To prepare a new baseline, use a disposable game
 copy and review all three files before adding a separate fixture.
 The following generators can overwrite the existing fixtures:
-  mono NWR.Tests.exe build-fixture
-  mono NWR.Tests.exe build-container-fixture
-  mono NWR.Tests.exe build-effects-fixture
+  dotnet NWR.Tests.dll build-fixture
+  dotnet NWR.Tests.dll build-container-fixture
+  dotnet NWR.Tests.dll build-effects-fixture

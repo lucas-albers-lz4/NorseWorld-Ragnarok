@@ -94,7 +94,7 @@ namespace NWR.Tests
             if (args.Length > 0 && (args[0] == "inspect-player" || args[0] == "inspect-start")) {
                 int slot;
                 if (args.Length != 2 || !int.TryParse(args[1], out slot) || slot < 0 || slot > 9) {
-                    Console.Error.WriteLine("Usage: mono NWR.Tests.exe inspect-player|inspect-start SLOT");
+                    Console.Error.WriteLine("Usage: dotnet NWR.Tests.dll inspect-player|inspect-start SLOT");
                     return 1;
                 }
                 var game = HarnessBootstrap.Init(repoRoot);

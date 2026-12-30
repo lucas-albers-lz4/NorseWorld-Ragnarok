@@ -47,7 +47,7 @@ Use the desktop for this run. Automated play uses dummy or disk audio. Keep any
 needed save files and logs before the temporary session directory expires.
 
 Date, tester and game revision:
-Machine, OS, Mono, display and SDL audio setup:
+Machine, OS, .NET runtime, display and SDL audio setup:
 Class, language and slot:
 Equipped item, shop/NPC and combat outcome:
 Location, HP and equipment before save / after load:

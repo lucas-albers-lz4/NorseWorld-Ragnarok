@@ -1,4 +1,4 @@
-NorseWorld Ragnarok — Save/Load test protocol (C# Mono / Linux)
+NorseWorld Ragnarok — Save/Load test protocol (C# .NET 11 / Linux)
 ==============================================================
 
 Goal
@@ -7,9 +7,9 @@ Verify save/load works reliably so later crash reproduction can use stable saves
 
 Prerequisites
 -------------
-- ./play-cs.sh from repo root (Mono + xbuild)
+- ./play-cs.sh from repo root (.NET 11 SDK)
 - Dedicated test slots **8** and **9** (avoid overwriting real games)
-- save/ is gitignored; files appear beside NWR.exe at repo root
+- save/ is gitignored; files appear beside NWR.dll at repo root
 
 Save format (slot N = 0..9)
 ----------------------------

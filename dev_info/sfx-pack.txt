@@ -1,7 +1,7 @@
 Local sound effects on Linux
 ============================
 
-The game looks in sfx/ beside NWR.exe. Run commands from the repository
+The game looks in sfx/ beside NWR.dll. Run commands from the repository
 root, with the game closed. Keep this directory out of commits and releases.
 The default launcher needs no external pack. When sfx/ is absent, play-cs.sh
 runs the generator unless NWR_SKIP_SFX_GENERATE=1 is set.

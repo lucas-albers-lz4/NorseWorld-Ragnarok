@@ -44,12 +44,12 @@ Use focused fixtures and saved-start replays during development. The lead runs o
 ## Baseline and isolation
 
 - Baseline fork revision at planning: `b0d64c2`. Record the actual fork and dependency revisions on every run.
-- The local baseline uses Mono 6.8 and xbuild, consistent with the Ubuntu 22.04 CI environment. Earlier notes mention Mono 6.12; compare it if a compatibility issue arises. Do not upgrade the target as a prerequisite for the mechanics work.
-- Tested dependency revisions: BSLib `30a4d1f241de0bf2d5192c67d2afcf09d443c87d`; ZRLib `ea2d16d88a9312a9f9b14c9ea723017643ef8002`. Current upstream heads have moved forward and do not build with the existing Mono/C# baseline. The CI workflow pins these revisions.
-- Give each headless worker a separate git worktree **and separate sibling BSLib and ZRLib checkouts and build outputs**. The solution resolves these libraries relative to the game checkout. Tests share slot 8, binaries, logs and generated reports. Wait for Mono to exit before rebuilding or restaging binaries. Replacing a running test executable coincided with a native Mono crash during validation.
-- `run-tests.sh` creates a private TMPDIR for fixed journal and ghost filenames. For direct `mono` invocations, set a separate TMPDIR per worker. The play session tool creates its own game and library copies.
+- Use the [.NET 11 build](dev_info/net11.md). The [Mono baseline](dev_info/phase1-reference.md) is historical.
+- Tested dependency revisions: BSLib `30a4d1f241de0bf2d5192c67d2afcf09d443c87d`; ZRLib `ea2d16d88a9312a9f9b14c9ea723017643ef8002`. The CI workflow pins these revisions.
+- Give each headless worker a separate git worktree **and separate sibling BSLib and ZRLib checkouts and build outputs**. The solution resolves these libraries relative to the game checkout. Tests share slot 8, binaries, logs and generated reports. Wait for the game to exit before rebuilding or restaging binaries. Replacing a running test executable coincided with a native Mono crash during validation.
+- `run-tests.sh` creates a private TMPDIR for fixed journal and ghost filenames. For direct `dotnet` invocations, set a separate TMPDIR per worker. The play session tool creates its own game and library copies.
 - Share only immutable reference inputs, or copy them per worker. Do not alter existing player saves. Check generated fixture diffs and do not commit regenerated timestamps or logs unless a task explicitly calls for updated fixtures.
-- Build and run `./dev_info/run-tests.sh` in the isolated workspace. Record Mono, Java, dependency revisions, test exits, skipped checks, fuzz seed, and report locations. Run targeted tests while developing, then Tier B and Tier C for integration.
+- Build and run `./dev_info/run-tests.sh` in the isolated workspace. Record .NET SDK, Java, dependency revisions, test exits, skipped checks, fuzz seed, and report locations. Run targeted tests while developing, then Tier B and Tier C for integration.
 
 ### Baseline recorded 2026-12-28
 
@@ -76,7 +76,7 @@ Keep the six commits through `upstream/master` at `186de5a` separate from this b
 
 ## Java comparison: enabled baseline and limits
 
-The Java v0.11 distribution is installed locally under the gitignored `nwr-dist-v0.11.0-win/`; `./dev_info/fetch-java-dist.sh` prepares it in another checkout. The local JDK supports `./dev_info/ab-java-constants.sh`. CI fetches the Java reference, verifies the game and library JAR hashes, and explicitly runs `mono NWR.Tests.exe ab-diff` so a missing reference cannot silently skip the comparison.
+The Java v0.11 distribution is installed locally under the gitignored `nwr-dist-v0.11.0-win/`; `./dev_info/fetch-java-dist.sh` prepares it in another checkout. The local JDK supports `./dev_info/ab-java-constants.sh`. CI fetches the Java reference, verifies the game and library JAR hashes, and requires the `OK  ab-diff` marker in the headless log so a missing reference cannot silently skip the comparison.
 
 The automated `ab-diff` now runs seven creature turn-eligibility cases in both runtimes and compares language files and save headers. Four other checks exercise C# alone. Two text files allow `KNOWN_DIFF` results. Review their actual changes because the allowance covers each entire file. `--all` otherwise skips `ab-diff` if the JAR is absent.
 
