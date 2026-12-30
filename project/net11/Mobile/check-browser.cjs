@@ -11,6 +11,8 @@ async function run() {
         await page.goto(process.argv[2] || 'http://127.0.0.1:48761/', { waitUntil: 'domcontentloaded' });
         const state = async (turn, x) => {
             await page.waitForSelector('button');
+            await page.waitForFunction(n => document.querySelector('#turn')?.innerText === 'Turn ' + n &&
+                document.querySelector('#status')?.innerText !== 'Saving…', turn, {timeout:10000});
             // The top left corner of the centered player's tile is gold.
             await page.waitForFunction(() => {
                 const canvas = document.querySelector('#field');
@@ -47,6 +49,7 @@ async function run() {
         await tap('Menu', 'New game', 'Close');
         await state(30, 32);
         await tap('Menu', 'New game', 'Start new game');
+        await page.getByText('New game · Viking', {exact:true}).waitFor({timeout:10000});
         await state(0, 33);
         await page.setViewportSize({width:390, height:844});
         await tap('Inventory');
@@ -57,6 +60,7 @@ async function run() {
         await page.reload({waitUntil:'domcontentloaded'});
         await state(4, 33);
         await tap('Character','Close','Menu','Load game','Load saved game');
+        await page.getByText('Loaded manual save', {exact:true}).waitFor({timeout:10000});
         await state(30, 32);
         console.log('OK offline inventory, equipment, restart, manual save and restore');
     } finally {
