@@ -1,0 +1,37 @@
+const openSave = new Promise((resolve,reject) => {
+  const request = indexedDB.open("nwr-midgard-v1",1);
+  request.onupgradeneeded = () => request.result.createObjectStore("slots");
+  request.onerror = () => reject(request.error);
+  request.onsuccess = () => resolve(request.result);
+});
+window.village = {
+  async hasManual() { return !!(await window.village.load("manual")); },
+  async load(slot = "current") {
+    const db = await openSave;
+    return new Promise((resolve,reject) => {
+      const get = db.transaction("slots").objectStore("slots").get(slot);
+      get.onsuccess = () => resolve(get.result ?? null);
+      get.onerror = () => reject(get.error);
+    });
+  },
+  async store(bytes, slot = "current") {
+    const db = await openSave;
+    return new Promise((resolve,reject) => {
+      const tx = db.transaction("slots","readwrite");
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+      tx.objectStore("slots").put(bytes,slot);
+    });
+  },
+  draw(bytes) {
+    const canvas = document.getElementById("field");
+    // WebAssembly stores the shared ARGB integers in little-endian order.
+    const rgba = new Uint8ClampedArray(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    for (let i = 0; i < rgba.length; i += 4) {
+      const blue = rgba[i];
+      rgba[i] = rgba[i+2];
+      rgba[i+2] = blue;
+    }
+    canvas.getContext("2d").putImageData(new ImageData(rgba, canvas.width, canvas.height), 0, 0);
+  }
+};
