@@ -39,9 +39,18 @@ namespace NWR.Tests.Integration.Scenarios
 
             var checks = new List<DiffCheck>();
             CompareLanguageFiles(repoRoot, javaDir, checks);
+            string javaReference;
             using (var game = HarnessBootstrap.Init(repoRoot)) {
-                CompareJavaReference(repoRoot, game, checks);
+                javaReference = CompareJavaReference(repoRoot, game, checks);
                 RunCsharpOps(repoRoot, game, checks);
+            }
+            if (javaReference != null) {
+                foreach (string sign in new[] { "Ring_Ashes", "Ring_Famine", "Ring_Draining" }) {
+                    using (var game = HarnessBootstrap.Init(repoRoot)) {
+                        CompareRingWaits(javaReference, game, checks, sign);
+                        LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                    }
+                }
             }
 
             string reportDir = Path.Combine(repoRoot, "dev_info", "fixtures", "ab");
@@ -104,12 +113,12 @@ namespace NWR.Tests.Integration.Scenarios
             }
         }
 
-        private static void CompareJavaReference(string repoRoot, NWGameSpace game, List<DiffCheck> checks)
+        private static string CompareJavaReference(string repoRoot, NWGameSpace game, List<DiffCheck> checks)
         {
             string script = Path.Combine(repoRoot, "dev_info", "ab-java-constants.sh");
             if (!File.Exists(script)) {
                 checks.Add(DiffCheck.Fail("java-constants", "missing " + script));
-                return;
+                return null;
             }
 
             string[] turnCases = { "none", "Speedup", "Paralysis", "Sleep", "Stoning", "CaughtInNet", "Speedup,Sleep" };
@@ -132,7 +141,7 @@ namespace NWR.Tests.Integration.Scenarios
             }
             if (exit != 0) {
                 checks.Add(DiffCheck.Fail("java-constants", "exit " + exit + " " + stderr.Trim()));
-                return;
+                return null;
             }
 
             int release = ParseIntKV(stdout, "Release");
@@ -360,6 +369,7 @@ namespace NWR.Tests.Integration.Scenarios
             // Gjall initializes the active player. Use that player for the last check.
             CompareGjallTimeStop(stdout, game, checks);
             CompareInteriorStep(stdout, game, checks);
+            return stdout;
         }
 
         // #116 isolates the trader step from both the credit purchase and the
@@ -1893,6 +1903,62 @@ namespace NWR.Tests.Integration.Scenarios
                     viking.LeaveField();
                 }
             }
+        }
+
+        private static void CompareRingWaits(string stdout, NWGameSpace game, List<DiffCheck> checks, string sign)
+        {
+            string key = "ring-waits:" + sign;
+            string java = ParseStrKV(stdout, key);
+            bool previousDivinity = GlobalVars.Debug_Divinity;
+            string cs;
+            try {
+                GlobalVars.Debug_Divinity = false;
+                var hero = game.Player;
+                hero.Init(game.FindDataEntry("Viking").GUID, true, false);
+                var field = game.GetField(GlobalVars.Layer_Midgard, 3, 1);
+                field.FillBackground(PlaceID.pid_Floor);
+                field.FillForeground(PlaceID.pid_Undefined);
+                hero.SetGlobalPos(GlobalVars.Layer_Midgard, 3, 1, true);
+                hero.SetPos(8, 8);
+                // Keep passive recovery from masking current-HP damage.
+                hero.Strength = 8;
+                hero.HPCur = hero.HPMax = 60;
+                hero.Satiety = 1000;
+                hero.ApplyDamage(5, DamageKind.Physical, null, "ring comparison control");
+                Item ring = Give(hero, sign, 0);
+                var trace = new List<string> { RingWaitStart(hero, ring) };
+                hero.WearItem(ring);
+                trace.Add(RingWaitStart(hero, ring));
+                for (int turn = 0; turn < 7; turn++) {
+                    if (turn == 5) hero.RemoveItem(ring);
+                    int hp = hero.HPCur;
+                    int maxHp = hero.HPMax_Renamed;
+                    int satiety = hero.Satiety;
+                    TestWorld.RunTurns(game, 1);
+                    int damage = hp - hero.HPCur;
+                    trace.Add(hero.Turn + "/" + (satiety - hero.Satiety) + "/"
+                        + (damage >= 1 && damage <= 3 ? "1-3" : damage.ToString(CultureInfo.InvariantCulture))
+                        + "/" + (maxHp - hero.HPMax_Renamed) + "/" + ring.InUse.ToString().ToLowerInvariant());
+                }
+                cs = string.Join(">", trace);
+            } finally {
+                GlobalVars.Debug_Divinity = previousDivinity;
+            }
+            string expected = "0/1000/55/60/false>0/1000/55/60/true";
+            string satietyLoss = sign == "Ring_Famine" ? "11" : "1";
+            string damageLoss = sign == "Ring_Draining" ? "1-3" : "0";
+            for (int turn = 1; turn <= 5; turn++)
+                expected += ">" + turn + "/" + satietyLoss + "/" + damageLoss + "/0/true";
+            expected += ">6/1/0/0/false>7/1/0/0/false";
+            checks.Add(java == expected && cs == expected
+                ? DiffCheck.Pass(key, "Java+C# turn/satiety/current HP/max HP/worn (per-turn losses after wear) " + cs)
+                : DiffCheck.Fail(key, "Java " + java + " vs C# " + cs + ", expected " + expected));
+        }
+
+        private static string RingWaitStart(Player hero, Item ring)
+        {
+            return hero.Turn + "/" + hero.Satiety + "/" + hero.HPCur + "/" + hero.HPMax_Renamed
+                + "/" + ring.InUse.ToString().ToLowerInvariant();
         }
 
         // #94. Match the actual player turns, not just the effect countdown.

@@ -199,6 +199,51 @@ public class DumpJavaConstants {
         for (String setup : new String[] { "alone", "rat", "pair", "confused", "rat-last", "rat-first" }) {
             System.out.println("switch-bodies:" + setup + "=" + switchBodies(new NWGameSpace(null), setup));
         }
+        for (String sign : new String[] { "Ring_Ashes", "Ring_Famine", "Ring_Draining" }) {
+            System.out.println("ring-waits:" + sign + "=" + ringWaits(new NWGameSpace(null), sign));
+        }
+    }
+
+    private static String ringWaits(NWGameSpace game, String sign) {
+        boolean previousDivinity = GlobalVars.Debug_Divinity;
+        try {
+            GlobalVars.Debug_Divinity = false;
+            Player hero = game.getPlayer();
+            hero.init(GlobalVars.nwrBase.findEntryBySign("Viking").GUID, true, false);
+            NWField field = game.getField(GlobalVars.Layer_Midgard, 3, 1);
+            field.fillBackground(PlaceID.pid_Floor);
+            field.fillForeground(PlaceID.pid_Undefined);
+            hero.setGlobalPos(GlobalVars.Layer_Midgard, 3, 1, true);
+            hero.setPos(8, 8);
+            // Keep passive recovery from masking current-HP damage.
+            hero.Strength = 8;
+            hero.HPCur = hero.HPMax = 60;
+            hero.setSatiety((short)1000);
+            hero.applyDamage(5, DamageKind.dkPhysical, null, "ring comparison control");
+            Item ring = give(hero, sign, 0);
+            java.util.StringJoiner trace = new java.util.StringJoiner(">");
+            trace.add(hero.Turn + "/" + hero.getSatiety() + "/" + hero.HPCur + "/" + hero.HPMax
+                    + "/" + ring.getInUse());
+            hero.wearItem(ring);
+            trace.add(hero.Turn + "/" + hero.getSatiety() + "/" + hero.HPCur + "/" + hero.HPMax
+                    + "/" + ring.getInUse());
+            for (int turn = 0; turn < 7; turn++) {
+                if (turn == 5) hero.removeItem(ring);
+                int hp = hero.HPCur;
+                int maxHp = hero.HPMax;
+                int satiety = hero.getSatiety();
+                waitOneTurn(game);
+                trace.add(hero.Turn + "/" + (satiety - hero.getSatiety()) + "/"
+                        + ringWaitDamage(hp - hero.HPCur) + "/" + (maxHp - hero.HPMax) + "/" + ring.getInUse());
+            }
+            return trace.toString();
+        } finally {
+            GlobalVars.Debug_Divinity = previousDivinity;
+        }
+    }
+
+    private static String ringWaitDamage(int damage) {
+        return damage >= 1 && damage <= 3 ? "1-3" : Integer.toString(damage);
     }
 
     private static String interiorStep(NWGameSpace game) {
