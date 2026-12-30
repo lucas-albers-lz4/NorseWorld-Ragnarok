@@ -88,7 +88,7 @@ namespace NWR.GUI
                 UserActionRec uAct = StaticData.dbUserActions[(int)ua];
 
                 LBItem item = fKeyList.Items.Add(BaseLocale.GetStr(uAct.NameRes), null);
-                string s = BaseMainWindow.HotKeyToText(uAct.HotKey);
+                string s = BaseMainWindow.HotKeyToText(NWMainWindow.GetDisplayedUserHotKey(ua));
                 item.SubItems.Add(s, null);
             }
         }

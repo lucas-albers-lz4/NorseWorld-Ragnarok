@@ -94,6 +94,7 @@
     <Compile Include="Integration\MimerWellTests.cs" />
     <Compile Include="Integration\FortressPathTests.cs" />
     <Compile Include="Integration\TravelTests.cs" />
+    <Compile Include="Integration\VerticalTravelControlsTests.cs" />
     <Compile Include="Integration\StairRecoveryTests.cs" />
     <Compile Include="Integration\CaveScout.cs" />
     <Compile Include="Integration\OdinRoute.cs" />

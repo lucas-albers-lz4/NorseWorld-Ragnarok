@@ -936,39 +936,89 @@ namespace NWR.GUI
             return BaseLocale.GetStr(control.NameRes) + " [" + HotKeyToText(control.HotKey) + "]";
         }
 
+        private static EventID FindConfiguredUserAction(Keys key, ShiftStates shift, bool pendingToolUse)
+        {
+            var first = pendingToolUse ? UserAction.uaMoveUp : UserAction.uaFirst;
+            var last = pendingToolUse ? UserAction.uaMoveDown : UserAction.uaLast;
+            for (var action = first; action <= last; action++) {
+                var control = StaticData.dbUserActions[(int)action];
+                var binding = control.HotKey;
+                if (binding.Key != key) continue;
+                bool matchesShift = !pendingToolUse && control.WithoutShift
+                    ? binding.Shift.Empty : binding.Shift.Equals(shift);
+                if (matchesShift) return control.Event;
+            }
+            return EventID.event_Nothing;
+        }
+
+        private static bool UsesUnmodifiedKey(UserAction action, Keys key)
+        {
+            var binding = StaticData.dbUserActions[(int)action].HotKey;
+            return binding.Key == key && binding.Shift.Empty;
+        }
+
+        private static Keys GetVerticalTravelAliasKey(UserAction action)
+        {
+            // Options from older builds can also contain these shipped pairs.
+            switch (action) {
+                case UserAction.uaMoveUp:
+                    if (UsesUnmodifiedKey(action, Keys.GK_PERIOD) && UsesUnmodifiedKey(UserAction.uaWait, Keys.GK_PERIOD)) {
+                        return Keys.GK_PRIOR;
+                    }
+                    break;
+                case UserAction.uaMoveDown:
+                    if (UsesUnmodifiedKey(action, Keys.GK_COMMA) && UsesUnmodifiedKey(UserAction.uaPickupAll, Keys.GK_COMMA)) {
+                        return Keys.GK_NEXT;
+                    }
+                    break;
+            }
+            return Keys.GK_UNK;
+        }
+
+        internal static EventID ResolveUserActionEvent(Keys key, ShiftStates shift, bool pendingToolUse)
+        {
+            EventID actionEvent = FindConfiguredUserAction(key, shift, pendingToolUse);
+            if (actionEvent != EventID.event_Nothing || pendingToolUse || !shift.Empty || key == Keys.GK_UNK) {
+                return actionEvent;
+            }
+
+            for (var action = UserAction.uaMoveUp; action <= UserAction.uaMoveDown; action++) {
+                if (GetVerticalTravelAliasKey(action) == key) {
+                    return StaticData.dbUserActions[(int)action].Event;
+                }
+            }
+            return EventID.event_Nothing;
+        }
+
+        internal static HotKey GetDisplayedUserHotKey(UserAction action)
+        {
+            Keys alias = GetVerticalTravelAliasKey(action);
+            if (alias != Keys.GK_UNK) {
+                var unmodified = new ShiftStates();
+                if (FindConfiguredUserAction(alias, unmodified, false) == EventID.event_Nothing) {
+                    return new HotKey(alias, unmodified);
+                }
+            }
+            return StaticData.dbUserActions[(int)action].HotKey;
+        }
+
         private void DoUserAction(Keys key, ShiftStates shift)
         {
             try {
-                // The default vertical keys also bind Wait and Pickup All.
-                // While aiming, accept only the configured vertical keys or a map click.
-                if (fTargetData != null && fTargetData.Ext.PendingToolUse) {
-                    for (var action = UserAction.uaMoveUp; action <= UserAction.uaMoveDown; action++) {
-                        var binding = StaticData.dbUserActions[(int)action].HotKey;
-                        if (binding.Key != key || !binding.Shift.Equals(shift)) continue;
-                        int direction = action == UserAction.uaMoveUp ? Directions.DtZenith : Directions.DtNadir;
+                bool pendingToolUse = fTargetData != null && fTargetData.Ext.PendingToolUse;
+                EventID actionEvent = ResolveUserActionEvent(key, shift, pendingToolUse);
+                if (pendingToolUse) {
+                    if (actionEvent != EventID.event_Nothing) {
+                        int direction = actionEvent == EventID.event_PlayerMoveUp ? Directions.DtZenith : Directions.DtNadir;
                         fTargetData.Ext.SetParam(EffectParams.ep_Direction, direction);
                         UseTarget();
-                        break;
                     }
                     return;
                 }
 
-                for (var ua = UserAction.uaFirst; ua <= UserAction.uaLast; ua++) {
-                    UserActionRec uAct = StaticData.dbUserActions[(int)ua];
-
-                    ShiftStates hkShift;
-                    if (uAct.WithoutShift) {
-                        hkShift = new ShiftStates();
-                    } else {
-                        hkShift = shift;
-                    }
-
-                    HotKey hkAct = uAct.HotKey;
-
-                    if (hkAct.Key == key && hkAct.Shift.Equals(hkShift)) {
-                        DoEvent(uAct.Event, null, null, shift);
-                        return;
-                    }
+                if (actionEvent != EventID.event_Nothing) {
+                    DoEvent(actionEvent, null, null, shift);
+                    return;
                 }
 
                 if (GlobalVars.Debug_DevMode) {
