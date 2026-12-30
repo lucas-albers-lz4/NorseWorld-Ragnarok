@@ -174,10 +174,11 @@ namespace NWR.Game
             }
         }
 
-        private void LoadDigging(BinaryReader reader)
+        private void LoadDigging(BinaryReader reader, ushort revision)
         {
             int count = reader.ReadInt32();
-            if (count <= 0 || reader.BaseStream.Length - reader.BaseStream.Position != count * 13L)
+            if (count < 0 || (revision == DiggingRevision && count == 0) ||
+                    reader.BaseStream.Length - reader.BaseStream.Position != count * 13L)
                 throw new InvalidDataException("Invalid excavation count");
             for (int i = 0; i < count; i++) {
                 var field = GetField(reader.ReadInt32(), reader.ReadByte(), reader.ReadByte());

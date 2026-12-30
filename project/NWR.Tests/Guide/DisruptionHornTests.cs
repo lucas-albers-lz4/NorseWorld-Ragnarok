@@ -126,6 +126,8 @@ namespace NWR.Tests.Guide
                 using (var game = TravelTests.Load()) {
                     var field = game.Player.CurrentField;
                     Assert.AreEqual(11, game.Player.PosY);
+                    Assert.IsNull(field.Effects.FindEffectByID(EffectID.eid_CrushRoof));
+                    Assert.IsNotNull(field.FindDungeonRoom(8, 9));
                     CheckDoor(field);
                     Assert.AreEqual(PlaceID.pid_Rubble, field.GetTile(8, 9).ForeBase);
                     Assert.AreEqual(1, QuestAcquisitionTests.CountItems(game.Player, Horn));
@@ -136,14 +138,14 @@ namespace NWR.Tests.Guide
 
         // Generate the room on the layer, then open the save in a fresh engine.
         [Test]
-        public void GeneratedCave_ReloadLosesBothRoomAndPendingRoof()
+        public void GeneratedCave_ReloadPreservesRoomAndFatalCountdown()
         {
             using (new SeededEngine(69)) {
-                int remaining, turn, x, y;
+                int remaining, turn, x, y, roomCount;
                 using (var game = Start()) {
                     var layer = game.GetLayerByID(GlobalVars.Layer_Svartalfheim2);
                     using (new SeededEngine(238)) layer.InitLayer();
-                    int roomCount = layer.Features.Count;
+                    roomCount = layer.Features.Count;
                     Assert.Greater(roomCount, 0);
                     var room = (DungeonRoom)layer.Features[0];
                     x = room.Area.Left + 1;
@@ -175,17 +177,191 @@ namespace NWR.Tests.Guide
                     Assert.AreEqual(GlobalVars.Layer_Svartalfheim2, hero.LayerID);
                     Assert.AreEqual(x, field.Coords.X * StaticData.FieldWidth + hero.PosX);
                     Assert.AreEqual(y, field.Coords.Y * StaticData.FieldHeight + hero.PosY);
-                    Assert.IsNull(hero.FindDungeonRoom());
-                    Assert.AreEqual(0, field.Layer.Features.Count);
-                    Assert.IsNull(field.Layer.Effects.FindEffectByID(EffectID.eid_CrushRoof));
-                    TestWorld.RunTurns(game, remaining);
-                    Assert.AreEqual(turn + remaining, hero.Turn);
+                    Assert.AreEqual(roomCount, field.Layer.Features.Count);
+                    Assert.AreSame(field.Layer.Features[0], hero.FindDungeonRoom());
+                    Assert.IsNull(field.Effects.FindEffectByID(EffectID.eid_CrushRoof));
+                    CheckRoof(field.Layer.Effects, hero.FindDungeonRoom(), remaining);
+                    TestWorld.RunTurns(game, remaining - 1);
                     Assert.AreEqual(CreatureState.Alive, hero.State);
-                    Assert.AreNotEqual(PlaceID.pid_Rubble, field.Layer.GetTile(x, y).ForeBase);
-                    Assert.IsNull(Sound(game));
+                    Assert.AreEqual(turn + remaining - 1, hero.Turn);
+                    TestWorld.RunTurns(game, 1);
+                    Assert.AreEqual(CreatureState.Dead, hero.State);
+                    Assert.AreEqual(PlaceID.pid_Rubble, field.Layer.GetTile(x, y).ForeBase);
                     Assert.IsNull(field.Layer.Effects.FindEffectByID(EffectID.eid_CrushRoof));
                     LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
                 }
+            }
+        }
+
+        private static void CheckRoof(EffectsList effects, DungeonRoom room, int remaining)
+        {
+            Assert.AreEqual(1, effects.Count);
+            var roof = (MapEffect)effects.FindEffectByID(EffectID.eid_CrushRoof);
+            Assert.IsNotNull(roof);
+            Assert.AreSame(room.Owner, roof.Owner);
+            Assert.AreSame(room, roof.Ext.GetParam(EffectParams.ep_DunRoom));
+            Assert.AreEqual(remaining, roof.Duration);
+            Assert.AreEqual(EffectAction.ea_LastTurn, roof.Action);
+        }
+
+        [Test]
+        public void Chamber_SaveBeforeUseThenReloadOneTurnBeforeCollapse()
+        {
+            using (new SeededEngine(69)) {
+                using (var game = Start()) {
+                    Chamber(game);
+                    game.SaveGame(Slot);
+                }
+                using (var game = TravelTests.Load()) {
+                    var field = game.Player.CurrentField;
+                    var room = game.Player.FindDungeonRoom();
+                    Assert.IsNotNull(room);
+                    Assert.AreSame(field, room.Owner);
+                    Assert.AreEqual(1, room.Doors.Count);
+                    var door = room.Doors[0];
+                    Assert.AreEqual(8, door.X);
+                    Assert.AreEqual(10, door.Y);
+                    Assert.AreEqual(Directions.DtSouth, door.Dir);
+                    Assert.AreEqual(DoorState.Opened, door.State);
+                    CheckDoor(field);
+                    Assert.AreEqual(0, field.Effects.Count);
+                    var roof = Sound(game);
+                    QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtSouth);
+                    TestWorld.RunTurns(game, roof.Duration - 1);
+                    Assert.AreEqual(1, roof.Duration);
+                    game.SaveGame(Slot);
+                }
+                using (var game = TravelTests.Load()) {
+                    var field = game.Player.CurrentField;
+                    CheckRoof(field.Effects, game.Player.FindDungeonRoom(), 1);
+                    Assert.AreEqual(0, field.Layer.Effects.Count);
+                    Assert.AreEqual(PlaceID.pid_Undefined, field.GetTile(8, 9).ForeBase);
+                    TestWorld.RunTurns(game, 1);
+                    Assert.AreEqual(CreatureState.Alive, game.Player.State);
+                    Assert.AreEqual(PlaceID.pid_Rubble, field.GetTile(8, 9).ForeBase);
+                    Assert.AreEqual(0, field.Effects.Count);
+                    CheckDoor(field);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
+        [Test]
+        public void Chamber_OverlappingUsesKeepBothTimersSeparateFromFlood()
+        {
+            using (new SeededEngine(69))
+            using (var game = Start()) {
+                var field = Chamber(game);
+                var first = Sound(game);
+                Sound(game);
+                var turns = new[] { first.Duration, field.Effects[1].Duration };
+                // Stage a different map effect without executing it. Flood has
+                // no save record and must not turn into a third roof timer.
+                EffectsFactory.e_WaterTrap(EffectID.eid_WaterTrap, game.Player, null, ItemState.is_Normal, InvokeMode.im_Use, null);
+                game.SaveGame(Slot);
+                Assert.AreEqual(3, field.Effects.Count);
+                Assert.IsNotNull(field.Effects.FindEffectByID(EffectID.eid_Flood));
+
+                game.LoadGame(Slot);
+                Assert.AreEqual(2, field.Effects.Count);
+                var room = game.Player.FindDungeonRoom();
+                Assert.IsNotNull(room);
+                for (int i = 0; i < 2; i++) {
+                    var effect = (MapEffect)field.Effects[i];
+                    Assert.AreEqual((int)EffectID.eid_CrushRoof, effect.CLSID);
+                    Assert.AreSame(room, effect.Ext.GetParam(EffectParams.ep_DunRoom));
+                    Assert.AreEqual(turns[i], effect.Duration);
+                }
+                QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtSouth);
+                TestWorld.RunTurns(game, Math.Max(turns[0], turns[1]) - 1);
+                Assert.AreEqual(CreatureState.Alive, game.Player.State);
+                Assert.AreEqual(0, field.Effects.Count);
+                CheckDoor(field);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
+        public void RegeneratingLayer_DiscardsPreviousRoomsAndPendingRoof()
+        {
+            using (new SeededEngine(69))
+            using (var game = Start()) {
+                var layer = game.GetLayerByID(GlobalVars.Layer_Svartalfheim3);
+                var field = layer.GetField(0, 0);
+                field.Creatures.Clear();
+                field.FillBackground(PlaceID.pid_Floor);
+                field.FillForeground(PlaceID.pid_Undefined);
+                var old = new DungeonRoom(game, layer);
+                old.SetArea(6, 6, 10, 10);
+                layer.Features.Add(old);
+                var home = game.Player.CurrentField;
+                var start = game.Player.Location;
+                game.Player.TransferTo(layer.EntryID, 0, 0, 8, 8, StaticData.MapArea, true, false);
+                Assert.IsNull(Sound(game));
+                Assert.AreEqual(1, layer.Effects.Count);
+                game.Player.TransferTo(home.Layer.EntryID, home.Coords.X, home.Coords.Y,
+                    start.X, start.Y, StaticData.MapArea, true, false);
+
+                using (new SeededEngine(238)) layer.InitLayer();
+                Assert.Greater(layer.Features.Count, 0);
+                Assert.IsNull(game.FindEntity(old.UID));
+                Assert.AreEqual(0, layer.Effects.Count);
+                game.SaveGame(Slot);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
+        public void CrossFieldRoom_SwitchSlotsWithoutInheritingFutureOrLegacyTimers()
+        {
+            using (new SeededEngine(69))
+            using (var game = Start()) {
+                int edge = StaticData.FieldWidth;
+                var layer = game.GetLayerByID(GlobalVars.Layer_Svartalfheim2);
+                for (int x = 0; x < 2; x++) {
+                    var field = layer.GetField(x, 0);
+                    field.Creatures.Clear();
+                    field.FillBackground(PlaceID.pid_Floor);
+                    field.FillForeground(PlaceID.pid_Undefined);
+                }
+                var other = new DungeonRoom(game, layer);
+                other.SetArea(5, 6, 9, 10);
+                layer.Features.Add(other);
+                var room = new DungeonRoom(game, layer);
+                room.SetArea(edge - 2, 6, edge + 2, 10);
+                layer.Features.Add(room);
+                game.Player.TransferTo(layer.EntryID, 0, 0, edge - 1, 8, StaticData.MapArea, true, false);
+                game.SaveGame(9);
+                Assert.IsNull(Sound(game));
+                var remaining = layer.Effects.FindEffectByID(EffectID.eid_CrushRoof).Duration;
+                game.SaveGame(Slot);
+
+                game.LoadGame(9);
+                Assert.AreEqual(0, layer.Effects.Count);
+                Assert.AreNotSame(room, game.Player.FindDungeonRoom());
+                Assert.IsNull(game.FindEntity(room.UID));
+                TestWorld.RunTurns(game, remaining);
+                Assert.AreEqual(CreatureState.Alive, game.Player.State);
+                Assert.IsNull(Sound(game));
+                Assert.AreEqual(1, layer.Effects.Count);
+
+                game.LoadGame(Slot);
+                game.LoadGame(Slot);
+                var loaded = game.Player.FindDungeonRoom();
+                Assert.AreSame(layer.FindDungeonRoom(edge + 1, 8), loaded);
+                CheckRoof(layer.Effects, loaded, remaining);
+                TestWorld.RunTurns(game, remaining);
+                Assert.AreEqual(PlaceID.pid_Rubble, layer.GetTile(edge - 1, 8).ForeBase);
+                Assert.AreEqual(PlaceID.pid_Rubble, layer.GetTile(edge + 1, 8).ForeBase);
+                Assert.AreEqual(PlaceID.pid_Undefined, layer.GetTile(7, 8).ForeBase);
+                Assert.AreEqual(0, layer.Effects.Count);
+
+                game.LoadGame(Slot);
+                SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", 9);
+                game.LoadGame(9);
+                Assert.AreEqual(0, layer.Features.Count);
+                Assert.AreEqual(0, layer.Effects.Count);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
         }
 

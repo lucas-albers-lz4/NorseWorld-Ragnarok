@@ -4393,7 +4393,6 @@ namespace NWR.Effects
 
         public static void e_DisruptionHornUse(EffectID effectID, NWCreature creature, object source, ItemState state, InvokeMode invokeMode, EffectExt ext)
         {
-            NWField fld = creature.CurrentField;
             AuxUtils.ExStub("Great thunder rumbles.");
             AuxUtils.ExStub("Your horn explodes! ");
             AuxUtils.ExStub("Your horn is nearly split.");
@@ -4404,19 +4403,7 @@ namespace NWR.Effects
             if (dunRoom != null) {
                 GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_CeilingCracks));
                 int turns = Effect.GetDuration(EffectID.eid_CrushRoof, ItemState.is_Normal, false);
-                EffectExt newExt = new EffectExt();
-                newExt.SetParam(EffectParams.ep_DunRoom, dunRoom);
-                MapEffect eff = new MapEffect(creature.Space, fld, EffectID.eid_CrushRoof, null, EffectAction.ea_LastTurn, turns, 0);
-                eff.Ext = newExt;
-
-                AbstractMap map = (AbstractMap)dunRoom.Owner;
-                if (map is NWField) {
-                    ((NWField)map).Effects.Add(eff);
-                } else {
-                    if (map is NWLayer) {
-                        ((NWLayer)map).Effects.Add(eff);
-                    }
-                }
+                dunRoom.ScheduleCollapse(turns);
             }
         }
 

@@ -250,6 +250,8 @@ namespace NWR.Universe
             string entry_sign = layer_entry.Sign;
 
             try {
+                fEffects.Clear();
+                Features.Clear();
                 for (int y = 0; y < fH; y++) {
                     for (int x = 0; x < fW; x++) {
                         fFields[y, x].Clear();
@@ -329,9 +331,21 @@ namespace NWR.Universe
             }
         }
 
-        public void LoadFromStream(BinaryReader  stream, FileVersion version)
+        internal bool HasDungeonRooms()
+        {
+            if (DungeonRoom.HasRooms(this)) return true;
+            foreach (var field in fFields) {
+                if (DungeonRoom.HasRooms(field)) return true;
+            }
+            return false;
+        }
+
+        public void LoadFromStream(BinaryReader stream, FileVersion version)
         {
             try {
+                // Layers are reused when switching slots, even for pre-room saves.
+                fEffects.Clear();
+                Features.Clear();
                 for (int y = 0; y < fH; y++) {
                     for (int x = 0; x < fW; x++) {
                         NWField fld = fFields[y, x];
@@ -342,6 +356,8 @@ namespace NWR.Universe
                         GlobalVars.nwrHost.ProgressStep();
                     }
                 }
+                if (version.Revision >= NWGameSpace.DungeonRevision)
+                    DungeonRoom.LoadRooms(stream, this, fSpace);
 
                 for (int y = 0; y < fH; y++) {
                     for (int x = 0; x < fW; x++) {
@@ -366,6 +382,8 @@ namespace NWR.Universe
                         GlobalVars.nwrHost.ProgressStep();
                     }
                 }
+                if (version.Revision >= NWGameSpace.DungeonRevision)
+                    DungeonRoom.SaveRooms(stream, this, fEffects);
             } catch (Exception ex) {
                 Logger.Write("NWLayer.saveToStream(): " + ex.Message);
                 throw;

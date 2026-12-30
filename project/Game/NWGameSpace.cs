@@ -64,6 +64,7 @@ namespace NWR.Game
         internal const ushort ProwlingRevision = 23;
         private const ushort DeliveryRevision = 24;
         internal const ushort GhostRevision = 25;
+        internal const ushort DungeonRevision = 27;
         private const byte KnownDeliveries = 0x3f;
         private const byte RagnarokStarted = 1;
         private const byte BridgeCollapsed = 2;
@@ -1235,7 +1236,7 @@ namespace NWR.Game
                             }
                         }
                         dis.ReadWear(header);
-                        if (header.Version.Revision >= DiggingRevision) LoadDigging(dis);
+                        if (header.Version.Revision >= DiggingRevision) LoadDigging(dis, header.Version.Revision);
                         if (dis.BaseStream.Length - dis.BaseStream.Position == 0) {
                             IsRagnarok = (events & RagnarokStarted) != 0;
                             fOutcomeReported = (events & OutcomeReported) != 0;
@@ -1371,6 +1372,7 @@ namespace NWR.Game
                             header.Version.Revision = WorldEventsRevision;
                         }
                         if (fDigJobs.Count > 0) header.Version.Revision = DiggingRevision;
+                        if (fLayers.Exists(layer => layer.HasDungeonRooms())) header.Version.Revision = DungeonRevision;
                         header.Write(dos);
 
                         fTime.SaveToStream(dos, header.Version);

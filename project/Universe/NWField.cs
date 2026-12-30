@@ -1081,6 +1081,7 @@ namespace NWR.Universe
         public void Clear()
         {
             try {
+                fEffects.Clear();
                 Features.Clear();
                 fCreatures.Clear();
                 fItems.Clear();
@@ -1113,6 +1114,8 @@ namespace NWR.Universe
                 Features.LoadFromStream(stream, version);
 
                 Visited = StreamUtils.ReadBoolean(stream);
+                if (version.Revision >= NWGameSpace.DungeonRevision)
+                    DungeonRoom.LoadRooms(stream, this, fSpace);
             } catch (Exception ex) {
                 Logger.Write("NWField.loadFromStream(): " + ex.Message, ex);
                 throw;
@@ -1134,6 +1137,8 @@ namespace NWR.Universe
                 Features.SaveToStream(stream, version);
 
                 StreamUtils.WriteBoolean(stream, Visited);
+                if (version.Revision >= NWGameSpace.DungeonRevision)
+                    DungeonRoom.SaveRooms(stream, this, fEffects);
             } catch (Exception ex) {
                 Logger.Write("NWField.saveToStream(): " + ex.Message, ex);
                 throw;

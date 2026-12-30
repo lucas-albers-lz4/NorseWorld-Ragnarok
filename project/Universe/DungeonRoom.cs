@@ -18,7 +18,11 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+using System.Collections.Generic;
+using System.IO;
+using NWR.Effects;
 using ZRLib.Core;
+using ZRLib.Map;
 
 namespace NWR.Universe
 {
@@ -27,6 +31,90 @@ namespace NWR.Universe
         public DungeonRoom(GameSpace space, object owner)
             : base(space, owner)
         {
+        }
+
+        internal void ScheduleCollapse(int turns)
+        {
+            var effect = new MapEffect(Space, Map, EffectID.eid_CrushRoof, null, EffectAction.ea_LastTurn, turns, 0);
+            effect.Ext = new EffectExt();
+            effect.Ext.SetParam(EffectParams.ep_DunRoom, this);
+            var effects = Map is NWField ? ((NWField)Map).Effects : ((NWLayer)Map).Effects;
+            effects.Add(effect);
+        }
+
+        internal static bool HasRooms(AbstractMap map)
+        {
+            for (int i = 0; i < map.Features.Count; i++) {
+                if (map.Features[i] is DungeonRoom) return true;
+            }
+            return false;
+        }
+
+        // Dungeon rooms have no legacy feature kind. Keep one table per owner
+        // so a layer room crossing a field boundary is saved exactly once.
+        internal static void SaveRooms(BinaryWriter writer, AbstractMap map, EffectsList effects)
+        {
+            var rooms = new List<DungeonRoom>();
+            for (int i = 0; i < map.Features.Count; i++) {
+                if (map.Features[i] is DungeonRoom room) rooms.Add(room);
+            }
+            writer.Write(checked((ushort)rooms.Count));
+            foreach (var room in rooms) {
+                StreamUtils.WriteRect(writer, room.Area);
+                writer.Write(checked((ushort)room.Doors.Count));
+                foreach (var door in room.Doors) {
+                    writer.Write(door.X);
+                    writer.Write(door.Y);
+                    writer.Write((byte)door.Dir);
+                    writer.Write((byte)door.State);
+                }
+            }
+
+            // Preserve the order and multiplicity of horn uses, independent of
+            // other map effects. Room indices refer only to this map's table.
+            var roofs = new List<MapEffect>();
+            for (int i = 0; i < effects.Count; i++) {
+                if (effects[i] is MapEffect effect && effect.CLSID == (int)EffectID.eid_CrushRoof)
+                    roofs.Add(effect);
+            }
+            writer.Write(checked((ushort)roofs.Count));
+            foreach (var roof in roofs) {
+                var room = (DungeonRoom)roof.Ext.GetParam(EffectParams.ep_DunRoom);
+                writer.Write(checked((ushort)rooms.IndexOf(room)));
+                writer.Write(roof.Duration);
+            }
+        }
+
+        internal static void LoadRooms(BinaryReader reader, AbstractMap map, GameSpace space)
+        {
+            int count = reader.ReadUInt16();
+            var rooms = new List<DungeonRoom>();
+            for (int i = 0; i < count; i++) {
+                var area = StreamUtils.ReadRect(reader);
+                if (!map.IsValid(area.Left, area.Top) || !map.IsValid(area.Right, area.Bottom) ||
+                        area.Width < 3 || area.Height < 3)
+                    throw new InvalidDataException("Invalid dungeon room");
+                var room = new DungeonRoom(space, map) { Area = area };
+                int doors = reader.ReadUInt16();
+                for (int j = 0; j < doors; j++) {
+                    int x = reader.ReadInt32(), y = reader.ReadInt32();
+                    int direction = reader.ReadByte();
+                    var state = (DoorState)reader.ReadByte();
+                    if (!room.InArea(x, y) || direction < Directions.DtNorth || direction > Directions.DtEast ||
+                            state > DoorState.Opened)
+                        throw new InvalidDataException("Invalid dungeon door");
+                    room.AddDoor(x, y, direction, state);
+                }
+                map.Features.Add(room);
+                rooms.Add(room);
+            }
+            int roofs = reader.ReadUInt16();
+            for (int i = 0; i < roofs; i++) {
+                int index = reader.ReadUInt16(), turns = reader.ReadInt32();
+                if (index >= count || turns <= 0)
+                    throw new InvalidDataException("Invalid roof collapse");
+                rooms[index].ScheduleCollapse(turns);
+            }
         }
     }
 }
