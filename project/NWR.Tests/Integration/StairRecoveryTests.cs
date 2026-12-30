@@ -280,6 +280,88 @@ namespace NWR.Tests.Integration
             Assert.AreEqual(end, gate.TargetPos);
         }
 
+        // TRAP-23. Select each real starter kit in the same saved world.
+        // Supply a pick and stage a clear site to isolate the effort roll.
+        [Test]
+        public void Pick_AllStartingProfessionsKeepTheFullBaseRoll()
+        {
+            foreach (var role in new[] { "Viking", "Woodsman", "Sage", "Alchemist", "Blacksmith", "Conjurer" }) {
+                using (new SeededEngine(58)) {
+                    SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                    using (var game = TravelTests.Load()) {
+                        game.SelectHero(role, "Prospector");
+                        var hero = game.Player;
+                        Assert.AreEqual(role, hero.Entry.Sign);
+                        Assert.Less(hero.Strength, 20);
+                        var from = game.GetField(GlobalVars.Layer_Midgard, 4, 4);
+                        var to = game.GetField(GlobalVars.Layer_Svartalfheim1, 1, 0);
+                        var square = Stand(hero, from, to);
+                        to.GetTile(square.X, square.Y).Background = PlaceID.pid_CaveFloor;
+                        to.GetTile(square.X, square.Y).Foreground = PlaceID.pid_Undefined;
+                        CalmField(hero);
+                        var pick = TestWorld.SpawnItem(hero, "PickAxe", 1, true);
+                        int start = hero.Turn;
+                        StartPickWithRoll(game, pick, 20);
+                        Assert.AreEqual(19, game.DiggingTurnsLeft, role);
+                        FinishPick(game, 19);
+                        CheckLink(from, square, to, square, PlaceID.pid_HoleDown);
+                        Assert.AreEqual(start + 20, hero.Turn);
+                        Console.WriteLine("{0} Strength {1}, pick turns {2}", role, hero.Strength, hero.Turn - start);
+                    }
+                }
+            }
+        }
+
+        private static void StartPickWithRoll(NWGameSpace game, Item pick, int roll)
+        {
+            // Select a seed for the first inclusive 10..20 draw, without
+            // replacing the production RNG or consuming a game draw here.
+            int seed = 0;
+            while (new Random(seed).Next(10, 21) != roll) seed++;
+            using (new SeededEngine(seed)) Aim(game, pick, Directions.DtNadir);
+        }
+
+        [Test]
+        public void Pick_StrengthThresholdsFloorAndChangedStrengthAfterReload()
+        {
+            // Strength, base roll, total turns. Use a new job for each roll.
+            foreach (var test in new[] {
+                new[] { 19, 20, 20 }, new[] { 20, 20, 19 }, new[] { 29, 20, 19 },
+                new[] { 30, 20, 18 }, new[] { 67, 20, 18 }, new[] { 20, 10, 10 },
+                new[] { 30, 11, 10 }, new[] { 67, 10, 10 }
+            }) {
+                using (new SeededEngine(58)) {
+                    SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                    using (var game = TravelTests.Load()) {
+                        RemoveStair(game);
+                        PrepareLanding(game);
+                        var hero = game.Player;
+                        CalmField(hero);
+                        hero.Strength = test[0];
+                        int turn = hero.Turn, hunger = hero.Satiety;
+                        StartPickWithRoll(game, hero.FindItem("PickAxe"), test[1]);
+                        Assert.AreEqual(test[2] - 1, game.DiggingTurnsLeft, "Strength " + test[0]);
+                        if (test[0] == 30 && test[1] == 20) {
+                            game.PauseDigging();
+                            hero.Strength = 19;
+                            game.SaveGame(Slot);
+                            game.LoadGame(Slot);
+                            hero = game.Player;
+                            Assert.AreEqual(19, hero.Strength);
+                            Assert.IsFalse(game.IsDigging);
+                            StartPickWithRoll(game, hero.FindItem("PickAxe"), 10);
+                            Assert.AreEqual(16, game.DiggingTurnsLeft);
+                        }
+                        FinishPick(game, test[2] - (hero.Turn - turn));
+                        Assert.AreEqual(turn + test[2], hero.Turn);
+                        Assert.AreEqual(hunger - test[2], hero.Satiety);
+                        CheckEnd(hero, hero.Location, true);
+                        Console.WriteLine("Strength {0}, roll {1}, charged {2}", test[0], test[1], test[2]);
+                    }
+                }
+            }
+        }
+
         // Keep the timing fixtures independent of the separate threat case.
         private static void CalmField(Player hero)
         {

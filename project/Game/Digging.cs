@@ -140,7 +140,10 @@ namespace NWR.Game
                 return false;
             }
             if (job.Worked == 0) {
-                job.Total = RandomHelper.GetBoundedRnd(10, 20);
+                // Snapshot the effort once, when the first swing costs a turn.
+                int strength = fPlayer.Strength;
+                int bonus = strength >= 30 ? 2 : strength >= 20 ? 1 : 0;
+                job.Total = Math.Max(10, RandomHelper.GetBoundedRnd(10, 20) - bonus);
                 fDigJobs.Add(job);
             }
             if (++job.Worked == job.Total) {
