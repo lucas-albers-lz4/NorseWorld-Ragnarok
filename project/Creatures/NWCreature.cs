@@ -3377,7 +3377,7 @@ namespace NWR.Creatures
             return ((AbstractMap)map).IsValidMove(aX, aY, ms);
         }
 
-        private bool CanLand(NWField field, int x, int y)
+        internal bool CanLand(NWField field, int x, int y)
         {
             if (field.FindCreature(x, y) != null) return false;
             if (field.LandID == GlobalVars.Land_Crossroads) {

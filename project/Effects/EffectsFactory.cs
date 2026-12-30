@@ -3435,19 +3435,19 @@ namespace NWR.Effects
                                 GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_YouSetOffTeleportationTrap));
                             }
 
-                            ExtPoint pt = ExtPoint.Empty;
-                            if (ext != null) {
-                                object placeParam = ext.GetParam(EffectParams.ep_Place);
-                                if (placeParam != null) {
-                                    pt = (ExtPoint)placeParam;
+                            ExtPoint pt;
+                            if (ext?.GetParam(EffectParams.ep_Place) is ExtPoint chosen) {
+                                // Locus Mastery can target an occupied or impassable tile.
+                                // Check it before clearing the actor's original position.
+                                if (chosen.Equals(creature.Location)) break;
+                                pt = chosen;
+                                if (!fld.IsValid(pt.X, pt.Y) || !creature.CanLand(fld, pt.X, pt.Y)) {
+                                    if (!creature.TryRandomLanding(fld, fld.AreaRect, true, out int x, out int y)) break;
+                                    pt = new ExtPoint(x, y);
                                 }
-                            }
-                            if (pt.IsEmpty) {
+                            } else {
                                 pt = creature.SearchRndLocation(fld, fld.AreaRect);
-                            }
-
-                            if (pt.IsEmpty) {
-                                break;
+                                if (pt.IsEmpty) break;
                             }
 
                             creature.CheckTile(false);

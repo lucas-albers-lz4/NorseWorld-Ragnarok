@@ -176,16 +176,21 @@ namespace NWR.Tests.Guide
             }
         }
 
+        private static void PrepareRelocationField(Player hero)
+        {
+            var field = hero.Space.GetField(GlobalVars.Layer_Svartalfheim3, 1, 2);
+            field.FillBackground(PlaceID.pid_Floor);
+            field.FillForeground(PlaceID.pid_Undefined);
+            field.Creatures.Clear();
+            hero.TransferTo(GlobalVars.Layer_Svartalfheim3, 1, 2, 10, 10, StaticData.MapArea, true, false);
+        }
+
         private static void CheckRelocation(string sign)
         {
             bool fed = sign != null;
             using (var game = Start()) {
                 var hero = game.Player;
-                var field = game.GetField(GlobalVars.Layer_Svartalfheim3, 1, 2);
-                field.FillBackground(PlaceID.pid_Floor);
-                field.FillForeground(PlaceID.pid_Undefined);
-                field.Creatures.Clear();
-                hero.TransferTo(GlobalVars.Layer_Svartalfheim3, 1, 2, 10, 10, StaticData.MapArea, true, false);
+                PrepareRelocationField(hero);
                 hero.Satiety = 1000;
                 var ring = Supply(hero, "Ring_Relocation");
                 if (fed) {
@@ -222,7 +227,7 @@ namespace NWR.Tests.Guide
                     hero.SetAbility(AbilityID.Resist_Teleport, 0);
                 }
                 WaitForJumps(game, fed);
-                if (fed) CheckLocusChoice(game);
+                if (fed) CheckLocusChoice(game, sign == "Nymph");
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
         }
@@ -271,23 +276,91 @@ namespace NWR.Tests.Guide
             Assert.AreEqual(satiety - 40, hero.Satiety);
         }
 
-        private static void CheckLocusChoice(NWGameSpace game)
+        private static void CheckLocusChoice(NWGameSpace game, bool corner)
         {
             var hero = game.Player;
             var host = (TestHost)GlobalVars.nwrHost;
             var ring = Supply(hero, "Ring_LocusMastery");
             TakeFoodTestTurn(game, CreatureAction.caItemWear, ring);
             var from = hero.Location;
-            for (int i = 0; i < 40 && host.PendingTarget == null; i++) TestWorld.RunTurns(game, 1);
+            AwaitLanding(game, host);
             Assert.AreEqual(from, hero.Location);
-            Assert.IsNotNull(host.PendingTarget);
-            Assert.AreEqual(EffectID.eid_Relocation, host.PendingTarget.EffID);
-            var landing = new ExtPoint(from.X == 10 ? 11 : 10, 10);
+            var landing = corner ? new ExtPoint(0, 0) : new ExtPoint(from.X == 10 ? 11 : 10, 10);
             int turn = hero.Turn;
             host.AnswerPlace(landing);
             Assert.AreEqual(landing, hero.Location);
             Assert.AreSame(hero, hero.CurrentField.FindCreature(landing.X, landing.Y));
             Assert.AreEqual(turn, hero.Turn);
+
+            AwaitLanding(game, host);
+            host.AnswerPlace(landing);
+            Assert.AreEqual(landing, hero.Location, "Choosing the current tile must not trigger a random jump");
+            Assert.AreSame(hero, hero.CurrentField.FindCreature(landing.X, landing.Y));
+        }
+
+        private static void AwaitLanding(NWGameSpace game, TestHost host)
+        {
+            for (int i = 0; i < 40 && host.PendingTarget == null; i++) TestWorld.RunTurns(game, 1);
+            Assert.IsNotNull(host.PendingTarget);
+            Assert.AreEqual(EffectID.eid_Relocation, host.PendingTarget.EffID);
+        }
+
+        // FOOD-05. Change the requested tile while a real Locus Mastery
+        // prompt is open. A failed landing must not clear either occupant.
+        [Test]
+        public void LocusMastery_RetriesBlockedLandingsWithoutDisplacingActors()
+        {
+            foreach (string target in new[] { "occupied", "rock", "sealed" }) {
+                using (new SeededEngine(39)) CheckBlockedLanding(target);
+            }
+        }
+
+        private static void CheckBlockedLanding(string target)
+        {
+            var origin = new ExtPoint(10, 10);
+            var requested = new ExtPoint(11, 10);
+            ExtPoint final;
+            using (var game = Start()) {
+                var hero = game.Player;
+                PrepareRelocationField(hero);
+                var field = hero.CurrentField;
+                var host = (TestHost)GlobalVars.nwrHost;
+                TakeFoodTestTurn(game, CreatureAction.caItemWear, Supply(hero, "Ring_LocusMastery"));
+                TakeFoodTestTurn(game, CreatureAction.caItemWear, Supply(hero, "Ring_Relocation"));
+                AwaitLanding(game, host);
+                Assert.AreEqual(origin, hero.Location);
+                int turn = hero.Turn;
+                if (target == "sealed") {
+                    field.FillBackground(PlaceID.pid_Rock);
+                    field.GetTile(10, 10).Background = PlaceID.pid_Floor;
+                    field.GetTile(11, 10).Background = PlaceID.pid_Floor;
+                }
+                if (target == "rock") {
+                    field.GetTile(11, 10).Background = PlaceID.pid_Rock;
+                } else {
+                    var rat = field.AddCreature(11, 10, game.FindDataEntry("Rat").GUID);
+                    Assert.AreSame(rat, field.FindCreature(11, 10));
+                }
+
+                host.AnswerPlace(requested);
+                final = hero.Location;
+                Assert.AreEqual(turn, hero.Turn);
+                Assert.AreNotEqual(requested, final, target);
+                Assert.AreEqual(target == "sealed", final.Equals(origin), target);
+                Assert.AreSame(hero, field.FindCreature(final.X, final.Y));
+                Assert.IsTrue(hero.CanMove(field, final.X, final.Y));
+                if (target != "sealed") Assert.IsNull(field.FindCreature(origin.X, origin.Y));
+                game.SaveGame(Slot);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+            using (var game = Start(false)) {
+                var field = game.Player.CurrentField;
+                Assert.AreEqual(final, game.Player.Location);
+                Assert.AreSame(game.Player, field.FindCreature(final.X, final.Y));
+                if (target == "rock") Assert.IsNull(field.FindCreature(11, 10));
+                else Assert.AreEqual(game.FindDataEntry("Rat").GUID, field.FindCreature(11, 10).CLSID);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
         }
 
         // FOOD-03. The two meals kill on contact, without the gaze's persistent effect.
