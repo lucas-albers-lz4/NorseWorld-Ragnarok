@@ -62,6 +62,7 @@ Recipe inputs come from `Craft.dbRecipes`. The guide motivates the outcome. Supp
 | FOOD-01 | 24-26,30 | food scrolls | Eat the slain brown bat and reload. The kobold’s Traveling scroll reaches Asgard while confused. Curing first costs a turn and keeps the Viking in the forest. Check satiety, corpse count and the empty vial. | QuestAcquisitionTests.EatBrownBat_CuringBeforeTravelingKeepsTheVikingInTheForest |
 | FOOD-02 | 24-26,46-47 | food powers | Eat two supplied FireDragon corpses, the second while wearing Ashes. Each adds 85 satiety before the turn cost and one heat resistance. Remove the ring after reload. Two points remain through ten waits, Flame and a second reload. | GuideInteractionTests.FireDragonMeals_StackWithAshesAndOutlastRingRemoval |
 | FOOD-03 | 4-5,24-25,46,63 | food combat remedies | Eat basilisk and cockatrice remains after Hel dragon meat, Second Life or neither. Check consumption, resistance, the gaze, clay and reload. | GuideInteractionTests.PetrifyingMeals_CompareResistanceSecondLifeAndGazeAfterReload |
+| FOOD-04 | 25-26,39-40,63 | food equipment travel | Eat a Knilb or Nymph, then wear and remove Relocation. Compare a ring alone. Track spontaneous moves, costs and remaining effects after reload. | Next |
 | CURE-01 | 32,62-63 | remedies | Normal curing removes fever and withering while leaving contamination and lycanthropy. | RemedyTests.NormalCuring_RemovesFeverAndWithering_ButLeavesContaminationAndLycanthropy |
 | CURE-02 | 32,62-63 | remedies polymorph | Blessed curing removes lycanthropy, contamination and vertigo but leaves stoning. | RemedyTests.BlessedCuring_RemovesContaminationLycanthropyAndVertigo_ButLeavesStoning |
 | CURE-03 | 32,62 | remedies | Compare the last fever tick with and without curing. | RemedyTests.Fever_LastTickIsFatalUnlessCured |
@@ -70,6 +71,7 @@ Recipe inputs come from `Craft.dbRecipes`. The guide motivates the outcome. Supp
 | CURE-06 | 24,63 | remedies food | Clay restores turn eligibility during petrification. A green lump fails. | RemedyTests.ClayLump_StopsPetrificationAndRestoresTurn_GreenLumpDoesNot |
 | CURE-07 | 62-63 | remedies anatomy | Regeneration restores HP as paralysis expires. Normal Curing restores sight despite EyesMissing. After reload only the blessed dose clears both missing-part effects and lets the hero walk. | RemedyTests.RegenerationAndCuring_SeparateSightFromWalkingAfterReload |
 | CURE-08 | 62-63 | remedies polymorph | Drink Curing before transformation or walk back for the dropped potion after control returns. Check the vial, XP, equipment and quests through reload. Only a blessed dose prevents relapse on the next selected roll. | ProwlingEffectsTests.CuringBeforeAndAfterTransformation_OnlyBlessedPreventsRelapseAfterReload |
+| CURE-09 | 5,63 | remedies polymorph | After a cockatrice gaze, compare actual SDL access to clay and a polymorph item with the direct actions in FOOD-03 and CURE-06. Check costs, control and persistence after reload. | Compare |
 
 ## Anatomy, forms and combat
 

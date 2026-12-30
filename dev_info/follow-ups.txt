@@ -43,22 +43,14 @@ Deferred mechanics
   original intermittent trigger is unknown. Shared locale readers now
   work. A cold read failure previously left the Bifrost death format
   null, interrupting the turn before death. See LocaleLoadsAndDisposesTests.
-- #117. Vertical wand and party travel now have TRAP-08 to TRAP-21.
-  Add persistent pick work, interruptions and SDL in TRAP-22. Validate
-  ordinary turn costs before attempting the conditional Strength bonus.
 - #121. Default Wait and PickupAll bindings mask ordinary vertical travel.
-  Aiming the wand accepts both defaults. Remapping U/D permits travel.
+  Both vertical tools accept the defaults. Remapping U/D permits travel.
 - #120. Decide on Nymph theft, armor, relocation and recovery. ITEM-06
   covers ordinary attacks and ownership on both sides of a reload.
 - #119. Decide whether Switch Bodies exchanges actors or replaces one.
   Define XP, skills, eligible targets and Restoration after overlapping
   changes. FORM-12 to FORM-17 cover the one-way transfer and the save
   safeguard. A refused overlap takes a turn and retains the item.
-- #116. After buying the IronShield on credit in SDL, a trader step
-  can reopen both doors on the equip turn. SHOP-06 covers seeds 0 and
-  7. Keep the doors closed during ordinary interior steps while
-  credit is outstanding. Test deliberate escape, pursuit, repayment
-  and the F3 route with a moving trader. See SHOP-07.
 - #112. A dummy SDL window crashed during final surface disposal after
   a reload probe. Desktop shutdown is unverified. Keep dependency
   work separate from the gameplay checks.

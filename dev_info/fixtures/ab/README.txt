@@ -474,14 +474,23 @@ in either order. Java leaves the spent scroll on the floor for its
 three successful switches. C# consumes it. SwitchBodiesTests covers
 actual turns, equipment, party, mixed forms and reload separately.
 
+Interior trader movement (#116)
+--------------------------------
+Stage two closed doors in a flat Midgard field with the buyer and
+seller inside. Add 300 debt, step west, close both doors, clear the
+debt directly and step east. Compare seller X, outstanding balance,
+both open flags and both walkability results. Java opens the doors
+on both steps. The C# remake opens them only after the debt clears.
+SHOP-04, SHOP-06 and SHOP-07 cover purchases, pursuit and breaches.
+
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 128 checks. The 19 known differences
+fresh private report with all 129 checks. The 20 known differences
 cover two language files, two worn ring cases, invalid Wishing quantity
 input, Hastening decay on two targets, two starter wand kits, Confusion
 expiry, automatic movement into space, last-pit recovery, both
-protected Crush comparisons, four Switch Bodies traces and the Valhalla
-wait during Ragnarök.
+protected Crush comparisons, four Switch Bodies traces, the Valhalla
+wait during Ragnarök and the unpaid trader step.
 
 See also: ../../ab-test-java-vs-cs.txt

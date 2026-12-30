@@ -569,7 +569,7 @@ The driver used no wishes, supplied items or checkpoint restarts. It still knew 
 
 **Ghosts and escorts.** [TRAP-06 and TRAP-07](strategy-guide-tests.md) verify identity through reload, list changes, death and malformed lists. [RGT 1.25 and RGL 1.1](test-harness.txt) apply to ghost worlds and populated lists. An independent probe retained the ghost through lycanthropy, a delivery after Odin’s death and Bifrost collapse. The first southeast wedge order now sends the guard to (33,9), as does the repeated order. The test checks all eight wedge directions, a chain after reload and no free movement. A separate four-member probe checked all 32 formation and direction combinations.
 
-**Smithy credit [#116](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/116).** The first SDL shops run saved both doors open on turn 39 with the IronShield equipped and 300 coins outstanding. The smith had stepped west. In a separate test, reloading the same unpaid pack purchase and equipping the shield with seed 0 kept the smith still and both doors closed. Seed 7 moved him east and opened both. The debt stayed at 300. A direct trader step west also reopened both doors. Payment with the shield in the pack cleared the debt and opened both doors. The test and trading rules are unchanged.
+**Smithy credit [#116](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/116).** The first SDL shops run saved both doors open on turn 39 with the IronShield equipped and 300 coins outstanding. The smith had stepped west. In a separate test, reloading the same unpaid pack purchase and equipping the shield with seed 0 kept the smith still and both doors closed. Seed 7 moved him east and opened both. The debt stayed at 300. A direct trader step west also reopened both doors. Payment with the shield in the pack cleared the debt and opened both doors. Wave 38 revisits these same steps after the credit rule changed.
 
 **Integration.** The tested build replayed the river route with an identical log and 108 of 108 matching save components. All 301 engine tests, 19 scenarios, 127 linked guide methods and 117 Java v0.11 comparisons passed, including 14 known differences. Fuzz passed 1,000 sequences at seed 15 and 100 at seed 10034. Nine of ten SDL routes passed initially. The same build passed all ten on a GUI-only rerun. The intermittent smithy check remains open.
 
@@ -581,7 +581,7 @@ Blessed Time Stop granted 111 turns on 2,918. Svein killed Aspenth on 2,971 and 
 
 **Assistance.** Both branches started at turn zero without wishes, supplied items or checkpoint restarts. The driver still knows item identities, rooms, search waypoints, shop timing, the ship area, terrain, hazards and occupants. It scripts targets, dialogue, sacrifices, travel and combat. The winning delay was selected after observing defeat. An earlier market experiment on `adab870` returned to two merchants three times each but found no affordable Grey Cloak within 240 actions. The winning run kept the scheduled purchases.
 
-**Recovery and trading.** [TRAP-08 to TRAP-11](strategy-guide-tests.md) cover a replacement hole that previously sent the hero to the destroyed staircase’s destination. In an older save with both exits, the party now reaches the new cave field beside the occupied reverse link. [SHOP-06](strategy-guide-tests.md) separates stationary and moving traders. Only the SDL equipment purchase holds the smith in place. The pack and repayment branch keeps ordinary movement. The [approved rule](gameplay-rules.md) for interior movement awaits implementation under [#116](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/116).
+**Recovery and trading.** [TRAP-08 to TRAP-11](strategy-guide-tests.md) cover a replacement hole that previously sent the hero to the destroyed staircase’s destination. In an older save with both exits, the party now reaches the new cave field beside the occupied reverse link. [SHOP-06](strategy-guide-tests.md) separates stationary and moving traders. This run held the smith in place for the SDL equipment purchase and allowed ordinary movement for repayment. Wave 38 removes that restriction.
 
 **Startup.** With a second reader holding the English text file, a cold start could leave the Bifrost message missing. The formatting exception interrupted the turn before the unprotected hero died. Opening the locale files read-only restored the expected death. An exclusive text lock now fails English initialization in the test host. This does not establish the original cause of [#92](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/92).
 
@@ -609,9 +609,23 @@ The forest herb came into view on 797 and the Temple hole on 1,955. Carrying Gun
 
 **Assistance.** Each run started from the selected turn-zero Viking save with seed 69. No wishes, supplied goods or checkpoint restarts. The local search used visible creatures and ground descriptions. The rest still uses known waypoints, terrain, hazards, occupants, item identities and targets, plus scripted trade, sacrifices, dialogue, navigation and combat. No unassisted win.
 
-**Mechanics.** [GOD-23, TRAP-12 to TRAP-21 and ITEM-06](strategy-guide-tests.md) cover the Valhalla battle fix, Tunneling and party travel, and six staged Nymph encounters. Time Stop pauses the battle only on Vigrid. Vertical wand use works in both directions. Multi-turn pick work remains open under [#117](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/117). [SDL checks](test-harness.txt) found a conflict in the default travel bindings. Nymphs attacked without stealing anything.
+**Mechanics.** [GOD-23, TRAP-12 to TRAP-21 and ITEM-06](strategy-guide-tests.md) cover the Valhalla battle fix, Tunneling and party travel, and six staged Nymph encounters. Time Stop pauses the battle only on Vigrid. Vertical wand use works in both directions. Wave 38 adds multi-turn pick work under [#117](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/117). [SDL checks](test-harness.txt) found a conflict in the default travel bindings. Nymphs attacked without stealing anything.
 
 **Integration.** At `7c3cb67`, all 327 engine tests, 19 scenarios, ten SDL routes and 150 linked guide methods passed. The 128 Java v0.11 checks include 19 known differences. Both engines require unpacking a bagged rope to climb. Seed 15 passed 1,000 sequences and seed 10037 passed 100.
+
+### Two deliveries and a victory without wishes in Wave 38
+
+**Svein won on turn 3,503.** The seed 69 Viking found Skidbladnir on 2,440 and gave Odin Gungnir on 2,771. In Gods Fortress he collected three Phasing potions, two Time Stop scrolls, two Recalls and 16 Traveling scrolls. He blessed both Time Stops and raised Strength to 40. He spent one Phasing to reach the village Alchemist through a wall and bought Mead for 60 coins on 3,008.
+
+**Getting back to Freyr.** Svein used Phasing, Time Stop and DemonBane against Aspenth and Gymir. He took Gjall afloat on 3,304 and Mimming on 3,397. With Bifrost gone, he drank Mead and read Traveling while confused. Stop at the seventh read on this route. It landed in Gods Fortress on 3,405. An earlier attempt kept reading and froze in Niflheim. Svein descended to Valhalla on 3,424 and waited out Time Stop so Freyr could act. Freyr took Mimming on 3,470. A separate reload confirmed both deliveries and a single copy of each weapon.
+
+**The battle.** Recall returned Svein to the village on 3,471. He sounded Gjall on the next turn. All five gods survived and all five attackers died. Svein kept the horn, 78 HP, 2,095 satiety and 3,720 coins. A fresh replay at `a1620c8` matched all 120 save components from `c35ea64`.
+
+**Assistance.** The winning run started from a selected turn-zero save with no wishes, injected supplies, forced transfers or checkpoint restarts. Earlier probes revealed shop access and stock. The script used known terrain, traps, occupants and destinations, called trading directly and chose targets, dialogue and actions. An unassisted victory remains open.
+
+**Mechanics.** [TRAP-22 to TRAP-32, SHOP-04, SHOP-06, SHOP-07 and FOOD-03](strategy-guide-tests.md) cover interrupted pick work, credit and petrification. [SDL](test-harness.txt) resumed both dig directions after Escape and F3. The unpaid smithy stayed shut with normal movement enabled. Headless tests forced the stationary and moving cases. Java reopens both doors on an unpaid step.
+
+**Integration.** At `a1620c8`, 340 engine tests, 19 scenarios, ten SDL routes and 163 linked guide methods passed. The 129 Java v0.11 checks include 20 known differences. Seed 15 passed 1,000 sequences and seed 10038 passed 100.
 
 ### Immediate Traveling on six more starts
 
@@ -903,8 +917,8 @@ The four unfinished handlers and passive mana recovery are tracked in [#91](http
 
 ## Next milestones
 
-1. Keep the observed shopping and shoreline search. Try delivering Mimming as well as Gungnir before sounding Gjall. Find a spare Phasing potion or enter the castle on foot. Broaden the herb search beyond the supplied river field.
+1. Repeat the two deliveries with less foreknowledge. Find the Alchemist and choose a wall from observed terrain. Recognize a safe Traveling landing by sight and adapt to a different scroll count. Broaden the herb search beyond the supplied river field.
 2. Compare longbow and crossbow tactics against archers. On the two failed arrow searches record stack sizes, prices, seller location and eligibility before varying the minimum purchase of 12. Check the Ellegiant's boulder and Slinn's luck penalty on monster ray paths.
-3. Compare petrifying corpses with gaze attacks for [G09](guide-coverage.md). Check resistance, countdown, rescue and reload. For the Armory route, earn the access gear and reach the Great Caves scroll on foot.
+3. Check [Quickening](gameplay-rules.md) over 300 turns of wear. Compare knilb and nymph meals with a Relocation ring for [G10](guide-coverage.md). For the Armory route, earn the access gear and reach the Great Caves scroll on foot.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
