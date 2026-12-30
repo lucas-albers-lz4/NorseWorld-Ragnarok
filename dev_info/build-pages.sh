@@ -16,6 +16,16 @@ trap 'rm -rf -- "$build"' EXIT
 )
 # Pages serves the original URLs. Keep the complete offline manifest intact.
 rsync -a --exclude='*.br' --exclude='*.gz' "$build/wwwroot/" "$destination/"
+# Older clients cache importScripts independently. Ship the matching asset
+# list with the worker so an upgrade cannot reinstall a stale manifest.
+worker="$destination/service-worker.js"
+grep -Fxq 'importScripts("./service-worker-assets.js");' "$worker"
+{
+    cat "$destination/service-worker-assets.js"
+    printf '\n'
+    grep -Fxv 'importScripts("./service-worker-assets.js");' "$worker"
+} > "$build/worker.js"
+mv "$build/worker.js" "$worker"
 touch "$destination/.nojekyll"
 cp LICENSE "$destination/"
 printf 'NorseWorld Midgard prototype\nSource and build instructions: https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/tree/%s/project/net11/Mobile\n' "$revision" > "$destination/SOURCE.txt"
