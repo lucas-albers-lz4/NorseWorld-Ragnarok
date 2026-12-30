@@ -1,0 +1,13 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <!-- The original accessors use field as a local identifier. -->
+    <LangVersion>13.0</LangVersion>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <UseAppHost>false</UseAppHost>
+    <GameProject>$(MSBuildThisFileDirectory)..</GameProject>
+    <SiblingRoot>$(GameProject)/../..</SiblingRoot>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(GameProject)/$(MSBuildProjectName)/**/*.cs" Exclude="$(GameProject)/$(MSBuildProjectName)/obj/**;$(GameProject)/$(MSBuildProjectName)/bin/**" />
+    <Compile Include="$(GameProject)/ScenarioDsl/**/*.cs" />
+    <ProjectReference Include="../NWR/NWR.csproj" />
+  </ItemGroup>
+</Project>

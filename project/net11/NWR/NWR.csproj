@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <StartupObject>NWR.GUI.NWMainWindow</StartupObject>
+    <RootNamespace>NWR</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(GameProject)/AssemblyInfo.cs;$(GameProject)/Creatures/**/*.cs;$(GameProject)/Database/**/*.cs;$(GameProject)/Effects/**/*.cs;$(GameProject)/GUI/**/*.cs;$(GameProject)/Game/**/*.cs;$(GameProject)/Items/**/*.cs;$(GameProject)/Universe/**/*.cs" />
+    <Compile Include="Platform.cs" />
+    <ProjectReference Include="../ZRLib/ZRLib.csproj" />
+    <Reference Include="Jint" HintPath="$(GameProject)/libs/Jint.dll" />
+    <Reference Include="NVorbis" HintPath="$(GameProject)/libs/NVorbis.dll" />
+  </ItemGroup>
+</Project>

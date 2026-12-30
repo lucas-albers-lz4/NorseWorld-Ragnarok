@@ -11,6 +11,7 @@ import sys
 import tempfile
 
 sys.dont_write_bytecode = True
+import net11
 from new_game import HEROES
 from play_session import DEV, PARTS, ROOT, prepare
 
@@ -57,7 +58,7 @@ def headless(directory, fixtures, extra_seed=None):
     label = f"fuzz-{extra_seed}"
     try:
         return run(label, ["env", f"NWR_FUZZ_SEED={extra_seed}", "NWR_FUZZ_N=100",
-                           "mono", "NWR.Tests.exe", "sequence-fuzz"], directory, game)
+                           *net11.test_command(), "sequence-fuzz"], directory, game)
     finally:
         if report.exists():
             report.rename(directory / (label + ".json"))
@@ -101,7 +102,7 @@ def replay_starts(directory, sources, scenario):
             try:
                 for ext in PARTS:
                     shutil.copyfile(metadata.parent / "game/save" / f"rgame_0.{ext}", saves / f"rgame_0.{ext}")
-                passed += run(hero, ["mono", "NWR.Tests.exe", scenario, hero], case, game)
+                passed += run(hero, [*net11.test_command(), scenario, hero], case, game)
             except (OSError, ValueError, KeyError) as exc:
                 print(f"FAIL {metadata}: {exc}", file=sys.stderr)
             finally:
@@ -132,11 +133,17 @@ def compact_sessions(directory):
             (session / "mix.raw").unlink(missing_ok=True)
         except OSError as exc:
             print(f"Warning: could not finish compacting {session}: {exc}", file=sys.stderr)
+    if net11.active():
+        for name in ("artifacts", "net11"):
+            path = directory / name
+            if path.is_dir() and not path.is_symlink():
+                shutil.rmtree(path)
     print("Passing sessions may no longer be relaunched in place. Saves and logs retained.")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--net11", action="store_true", help="use the experimental .NET 11 build")
     parser.add_argument("--compact", action="store_true",
                         help="discard private builds, assets and raw audio only if every job passes")
     parser.add_argument("--all-heroes", action="store_true", help="play each of the six classes instead of Viking alone")
@@ -190,6 +197,8 @@ def main():
     print(f"Validation directory: {directory}", flush=True)
     os.environ["TMPDIR"] = str(directory)
     tempfile.tempdir = str(directory)
+    if args.net11:
+        net11.enable(directory)
     if sources:
         scenario = "forest-route" if args.forest_starts else "starter-action"
         if args.shop_forest_starts:

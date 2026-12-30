@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(GameProject)/$(MSBuildProjectName)/**/*.cs" Exclude="$(GameProject)/$(MSBuildProjectName)/obj/**;$(GameProject)/$(MSBuildProjectName)/bin/**" />
+    <Compile Include="$(GameProject)/ScenarioDsl/**/*.cs" />
+    <Reference Include="nunit.framework" HintPath="$(GameProject)/NWR.Tests/nunit.framework.dll" />
+    <Reference Include="Jint" HintPath="$(GameProject)/libs/Jint.dll" />
+    <ProjectReference Include="../NWR/NWR.csproj" />
+  </ItemGroup>
+</Project>

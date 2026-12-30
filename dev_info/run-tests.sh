@@ -24,19 +24,25 @@ stage_runtime() {
 }
 
 main() {
-    require_cmd mono
-    require_cmd xbuild
-    "$ROOT/dev_info/ensure-sibling-libs.sh"
-
     # Journal and ghost tests use fixed filenames in Path.GetTempPath().
     nwr_test_tmp="$(mktemp -d)"
     trap 'rm -rf -- "$nwr_test_tmp"' EXIT
     export TMPDIR="$nwr_test_tmp"
 
-    echo "Building Release ..."
-    (cd "$PROJECT" && xbuild NWR.sln /p:Configuration=Release /verbosity:quiet)
+    local -a runner
+    if [[ -n "${_NWR_NET11_BIN:-}" ]]; then
+        runner=(dotnet NWR.Tests.dll)
+    else
+        runner=(mono NWR.Tests.exe)
+        require_cmd mono
+        require_cmd xbuild
+        "$ROOT/dev_info/ensure-sibling-libs.sh"
 
-    stage_runtime
+        echo "Building Release ..."
+        (cd "$PROJECT" && xbuild NWR.sln /p:Configuration=Release /verbosity:quiet)
+
+        stage_runtime
+    fi
     cd "$ROOT"
     if [[ "${1:-}" == "--build-only" ]]; then
         return
@@ -44,14 +50,14 @@ main() {
 
     echo "Tier B: NWR.Tests (engine and serialization tests) ..."
     if [[ "${1:-}" == "--fixtures" ]]; then
-        mono NWR.Tests.exe "$@"
+        "${runner[@]}" "$@"
         return
     fi
-    mono NWR.Tests.exe
+    "${runner[@]}"
     echo
 
     echo "Tier C: integration scenarios (--all) ..."
-    mono NWR.Tests.exe --all
+    "${runner[@]}" --all
 
     echo
     echo "All tests passed."

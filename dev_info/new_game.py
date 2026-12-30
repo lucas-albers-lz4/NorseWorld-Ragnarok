@@ -4,6 +4,8 @@ import re
 import json
 import subprocess
 
+from net11 import test_command
+
 
 def portrait(frame):
     # The Viking portrait replaces this piece of the static title artwork.
@@ -27,9 +29,9 @@ HEROES = {
 
 
 def read_player(slot, include_map=False):
-    # Read with the game's own deserializer in a separate Mono process.
+    # Read with the game's own deserializer in a separate process.
     mode = "inspect-start" if include_map else "inspect-player"
-    data = subprocess.check_output(["mono", "NWR.Tests.exe", mode, str(slot)],
+    data = subprocess.check_output([*test_command(), mode, str(slot)],
                                    timeout=20, text=True)
     state = json.loads(data)
     Path(f"../player-{slot}.json").write_text(data)
@@ -150,7 +152,7 @@ def restore_mana(command, before, spell_row, pixels):
     # Branch from the exhausted SDL save. The random Conjurer kit has no potions
     # other than Curing, so supply one normal Restore Magic for this branch.
     slot = free_slot("Conjurer")
-    subprocess.run(["mono", "NWR.Tests.exe", "prepare-mana", str(slot)], check=True, timeout=30)
+    subprocess.run([*test_command(), "prepare-mana", str(slot)], check=True, timeout=30)
     staged = player(slot, "Conjurer")
     row = next(i for i, item in enumerate(pack_items(staged)) if item["sign"] == "Potion_RestoreMagic")
     command("relaunch")
@@ -264,7 +266,7 @@ def run(driver, hero, pixels):
     print("OK  Reload preserved position, turn, name, combat stats and inventory")
     if hero == "Conjurer":
         print("OK  Empty spell menu at zero MP. Attempted selection and Escape preserved the marker and turn")
-    subprocess.run(["mono", "NWR.Tests.exe", "starter-action", hero], check=True, timeout=30)
+    subprocess.run([*test_command(), "starter-action", hero], check=True, timeout=30)
     if hero == "Alchemist":
         use_speed_potion(command, moved)
     elif hero == "Sage":
@@ -276,7 +278,7 @@ def run(driver, hero, pixels):
 def oldman(driver, dev, pixels):
     import shutil
     shutil.copytree(dev / "fixtures/save/slot8", Path("dev_info/fixtures/save/slot8"))
-    result = subprocess.run(["mono", "NWR.Tests.exe", "prepare-oldman"], check=True,
+    result = subprocess.run([*test_command(), "prepare-oldman"], check=True,
                             stdout=subprocess.PIPE, text=True, timeout=30)
     print(result.stdout, end="")
     offset = next(line for line in result.stdout.splitlines() if line.startswith("Oldman offset "))
@@ -324,7 +326,7 @@ def oldman(driver, dev, pixels):
 def temple(driver, dev, pixels):
     import shutil
     shutil.copytree(dev / "fixtures/save/slot8", Path("dev_info/fixtures/save/slot8"))
-    subprocess.run(["mono", "NWR.Tests.exe", "prepare-temple"], check=True, timeout=30)
+    subprocess.run([*test_command(), "prepare-temple"], check=True, timeout=30)
     shutil.copytree("save", driver.folder / "seed")
 
     def step(line):
@@ -348,14 +350,14 @@ def temple(driver, dev, pixels):
             raise RuntimeError("Agnar's conversation remained selectable")
         step("click 556 444")
         step(f"save {slot}")
-    subprocess.run(["mono", "NWR.Tests.exe", "verify-temple"], check=True, timeout=30)
+    subprocess.run([*test_command(), "verify-temple"], check=True, timeout=30)
     print("OK  Releasing Agnar summoned Vidur. Sacrificing him instead dropped Gungnir.")
 
 
 def shops(driver, dev):
     import shutil
     shutil.copytree(dev / "fixtures/save/slot8", Path("dev_info/fixtures/save/slot8"))
-    subprocess.run(["mono", "NWR.Tests.exe", "prepare-shops"], check=True, timeout=45)
+    subprocess.run([*test_command(), "prepare-shops"], check=True, timeout=45)
     shutil.copytree("save", driver.folder / "seed")
 
     def step(line):
@@ -416,5 +418,5 @@ def shops(driver, dev):
     if (after["armor"] != before["armor"] + 4 or after["turn"] != before["turn"] + 1 or
             not any(i["sign"] == "IronShield" and i["equipped"] for i in after["items"])):
         raise RuntimeError("Expected one turn to equip the paid shield for four armor")
-    subprocess.run(["mono", "NWR.Tests.exe", "verify-shops"], check=True, timeout=45)
+    subprocess.run([*test_command(), "verify-shops"], check=True, timeout=45)
     print("OK  Bazaar bag purchase and smithy equipment after F3, debt on reload, both purses and smithy exits")

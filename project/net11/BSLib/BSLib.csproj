@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <Compile Include="$(SiblingRoot)/BSLib/BSLib/**/*.cs" Exclude="$(SiblingRoot)/BSLib/BSLib/obj/**;$(SiblingRoot)/BSLib/BSLib/bin/**" />
+  </ItemGroup>
+</Project>

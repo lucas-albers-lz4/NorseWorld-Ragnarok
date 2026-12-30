@@ -4,6 +4,7 @@ NorseWorld Ragnarok — Test Harness Platform
 Overview
 --------
 Read dev_info/test-oracle-policy.txt before choosing expected results.
+See dev_info/net11.md for the opt-in .NET 11 build and comparison procedure.
 See dev_info/remake-policy.txt for deferred behavior and
 dev_info/playability-acceptance.txt for the human Midgard run.
 

@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <Compile Include="$(SiblingRoot)/ZRLib/ZRLib/**/*.cs" Exclude="$(SiblingRoot)/ZRLib/ZRLib/obj/**;$(SiblingRoot)/ZRLib/ZRLib/bin/**" />
+    <ProjectReference Include="../BSLib/BSLib.csproj" />
+  </ItemGroup>
+</Project>
