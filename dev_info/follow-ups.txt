@@ -42,12 +42,19 @@ Deferred mechanics
   work. A cold read failure previously left the Bifrost death format
   null, interrupting the turn before death. Required entry parse errors
   now identify the database and entry before world setup (7765b56).
-  See LocaleLoadsAndDisposesTests. This does not check for omitted records.
+  Required loading also rejects duplicate IDs before one hero or potion
+  replaces another (16e8ca4). See LocaleLoadsAndDisposesTests. Omitted
+  records are a separate case.
+- #126. A fresh reload loses generated rooms and cancels a fatal roof
+  collapse. An in-place load can carry a later collapse back into an
+  earlier slot. Check both map owners and old saves. See G15 and the
+  Wave 42 slot-switch probe in gameplay-test-matrix.md.
 - #122. Thrown gems no longer trigger targeting. Decide which hits
   grant life, how much, current vs maximum HP and the soul ring exception.
   Inventory use can leave 46/30 HP after reload. See ITEM-12 and ITEM-13.
 - #125. Draining costs current HP in both engines. Decide whether the
-  guide’s maximum HP loss should apply. See G13 and ITEM-14.
+  guide’s maximum HP loss should apply. The repeated hit after spending
+  Second Life was separate and is fixed in dff4b04. See G13 and ITEM-20.
 - #123. Ruxicon contact did not damage worn or bagged gear. Decide
   whether corrosion belongs in the remake and how to recover from it.
 - #124. Enchantment stores a bonus on light, medium and heavy armor

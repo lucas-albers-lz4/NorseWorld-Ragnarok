@@ -510,10 +510,20 @@ while wearing each ring with two after removal. Famine costs ten extra
 satiety per worn wait. Draining takes 1–3 current HP. Maximum HP stays
 at 60. Ashes provides a neutral control. ITEM-14 tests C# reloads.
 
+Disruption horn (G15)
+---------------------
+Supply a normal horn to a Viking at the south doorway of the same
+five-by-five room in Caves 1 and Midgard. Use it directly, then tick
+the field effects alone. Both engines leave the inside clear until
+the last of 3–7 cave ticks, then put rubble inside while leaving the
+exit open and retaining one horn. Midgard schedules nothing even with
+the room present. The draws are independent. Only the allowed range is
+compared. ITEM-17 to ITEM-19 check player turns and saves separately in C#.
+
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 134 checks. The 21 known differences
+fresh private report with all 136 checks. The 21 known differences
 cover two language files, two worn ring cases, invalid Wishing quantity
 input, Hastening decay on two targets, two starter wand kits, Confusion
 expiry, automatic movement into space, last-pit recovery, both

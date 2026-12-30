@@ -667,6 +667,18 @@ From the Insulation purchase in slot 70, Svein drank Mead and read Traveling whi
 
 **Integration at `db9584c`.** The first run stopped during the quota pause with SDL startup errors. A fresh private run on the same source passed 359 engine tests, 19 scenarios, ten SDL routes and 180 linked guide methods. The 134 Java comparisons include 21 known differences. Fuzz seeds 15 and 10041 passed 1,000 and 100 sequences respectively. The successful rerun leaves the earlier startup errors unexplained.
 
+### Wave 42 • flying to the Crossroads and surviving Niflheim
+
+From the fortress stairs on turn 3,716, Svein picked up and read five sighted Knowledge scrolls. The fifth taught Levitation on 3,742. He stepped into open space on 3,752 with the paid Insulation ring still equipped. He found Blessing, used it on a carried Traveling scroll and read that scroll on 3,762. At the Crossroads he walked the disks and stepped onto the exposed cold color. He landed in Niflheim at (22,14) in field (2,1) on 3,779. Three waits, a fresh load and three more waits left him at 69 HP on 3,785. Levitation, cold resistance and the Gungnir delivery persisted. Time Stop was inactive.
+
+**Assists and limits.** The route used the selected Viking world, Wave 41 slot 78, a selected random restart at seed 72, scripted actions, known waypoints and signs of visible items. Ten timing variants at seed 69 and restarts at 70 and 71 failed to teach Levitation. A separate restart from the flying checkpoint reached Gioll instead, where Harbard blocked the stairs. The successful branch used no wishes, supplied items, forced lessons, direct transfers or debug protection. It ends before a return journey or victory.
+
+**Engine checks.** A lethal hit from Draining used to trigger the same ring twice when consuming Second Life. [ITEM-20 and ITEM-21](strategy-guide-tests.md) check the rescue, a second real ring and a separate timer on death. [G15](guide-coverage.md) found a fresh reload can prevent a fatal cave collapse and disable the Disruption horn ([#126](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/126)). Required database loading rejects duplicate hero and potion IDs. These in-memory collisions reproduce a startup failure and a silent item loss. The original intermittent [#92](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/92) remains unexplained.
+
+**Slot-switch probe.** Save slot 9 immediately before using the horn and slot 8 after it. Loading slot 9 in the same engine retained the later three-tick countdown and killed the Viking. Opening slot 9 in a fresh engine left him alive after three waits. This separate reproduction of #126 failed the same survival assertion on both `743bee4` and `e8ce87f`.
+
+**Integration at `e8ce87f`.** The candidate matched both route logs and all 21 saved components. All 366 engine tests, 19 scenarios and 185 guide methods passed. The 136 Java comparisons included 21 known differences. Fuzz passed 1,000 sequences on seed 15 and 100 on 10042. All ten SDL jobs initially failed during screen creation. An isolated Xvfb probe could not bind local sockets in the sandbox. The same probe and all ten SDL routes passed outside it on the same source, including both volume checks.
+
 ### Immediate Traveling on six more starts
 
 A separate private probe used one fresh SDL start per class from the preceding integration run. All six met Oldman. Five earned DemonBane. The Sage died to a bandit before the reward and the Alchemist died to a ranger afterward. The Woodsman found no affordable Traveling within 600 village actions.
@@ -957,8 +969,8 @@ The four unfinished handlers and passive mana recovery are tracked in [#91](http
 
 ## Next milestones
 
-1. Find a source of flight before the next confused Traveling read. Try keeping enough Phasing for the castle after the Conjurer visit. Repeat the Insulation route without a checkpoint or a building lookup, then vary the start.
+1. Find a safe route back from Niflheim with earned gear. Compare the Gioll approach and preserve enough Phasing for the castle. Repeat the fortress route without selecting a restart seed.
 2. Compare longbow and crossbow tactics against archers. Compare arrow recovery with a second purchased stack and the Ice fallback. Check the Ellegiant's boulder and Slinn's luck penalty on monster ray paths.
-3. Compare the Disruption horn at doors, underground, outdoors and in the Bazaar in [G15](guide-coverage.md). For the Armory route, earn the access gear and reach the Great Caves scroll on foot.
+3. Check Origami availability in [G16](guide-coverage.md) and preserve generated rooms and pending collapses across reloads in #126. For the Armory route, earn the access gear and reach the Great Caves scroll on foot.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.

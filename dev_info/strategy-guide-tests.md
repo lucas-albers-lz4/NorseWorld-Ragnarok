@@ -28,9 +28,19 @@ The shield is steel and the armor leather. The English description calls the mac
 
 **G13, ITEM-14 (pp. 41, 49).** [GuideInteractionTests](../project/NWR.Tests/Guide/GuideInteractionTests.cs) stages Strength 8 to suppress natural healing. Wear a ring on turn three, reload after five, remove it on eight, reload after nine and finish ten turns. Ashes and Famine kept 30/30 HP. Famine cost 50 extra satiety. Draining ended at 22/30, losing 1–3 current HP per worn turn. The [Java comparison](fixtures/ab/README.txt) agrees. The guide describes loss of maximum HP. See [#125](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/125).
 
+**ITEM-20 and ITEM-21.** [EquipmentSlotTests](../project/NWR.Tests/Combat/EquipmentSlotTests.cs) gives the Viking 1 HP and Strength 20. A single Draining ring used to strike twice when consuming an earlier Second Life effect, including after reload. Now either order of drinking and equipping leaves the hero alive at 4/30 after one player turn. Two separate rings still kill. In a separate effects-only check, death drops Draining and Famine. Confusion falls from four ticks to three and Famine never takes its pending turn.
+
 **ITEM-15.** [TransformationTests](../project/NWR.Tests/Effects/TransformationTests.cs) enchants cursed loose armor and bracers. Both curses clear. Only the bracer bonus affects defense. After Scaling, the Ice Dragon drops both items and keeps AC 21 through reload. Restoration leaves AC 1. Recovering and equipping leather, chain or plate with the bracers gives AC 14, 18 or 20 respectively. Removing both and reloading restores AC 1. The torso bonus remains unresolved under #124.
 
 **G14, SHOP-08.** [ShopTests](../project/NWR.Tests/Integration/ShopTests.cs) stages the credit door refresh and supplies a red bag. Compare carrying the unpaid shield loose and packing it before escaping through a pick breach. On reloading outside, unpacking preserves one shield and the 300-coin debt. Repayment moves 300 coins once, clears the debt and survives another reload.
+
+## Disruption horn (G15, p. 43)
+
+[ITEM-17 and ITEM-18](../project/NWR.Tests/Guide/DisruptionHornTests.cs) supply a normal horn. In a staged cave chamber on seed 69, the roof fell on turn four counting use. Walking out to the doorway and sounding from the doorway both worked. A paralyzed rat died, all nine interior tiles became rubble and the loose pick stayed in place. The hero could sound the horn again and walk outside. Two collapses and a fresh load left one horn, one pick and a usable opening. Forest and Bazaar uses cost a turn without scheduling a collapse.
+
+**ITEM-19.** In Deep Caves generated with seed 238, save after sounding the horn at layer tile (107,21). Staying put kills the Viking on the third wait. Reloading that save in a fresh game loses all 205 layer features and the countdown. The same waits are safe and sounding the horn again has no effect. [#126](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/126) tracks the lost rooms and timer.
+
+The [Java comparison](fixtures/ab/README.txt) checks a rolled delay of 3–7 field ticks. In C# activation spends the first tick, leaving 2–6 turns. The guide describes 2–4 turns, damage to objects and eventual breakage. The handler has no wear or item damage step. Those rules remain open.
 
 ## Automated encounters
 

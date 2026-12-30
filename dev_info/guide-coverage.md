@@ -27,7 +27,7 @@ The source is Boyd and Vawter’s *Ragnarok Strategy Guide*. Use printed pages t
 
 ## Test groups
 
-Continue with G15 unless a more urgent case fits the current route. G01–G24 correspond to the issue checklist. The last column points to related cases or tickets to inspect first. Those references may cover only the control. Add new groups as the chapter review uncovers them.
+Continue with G16 unless a more urgent case fits the current route. G01–G24 correspond to the issue checklist. The last column points to related cases or tickets to inspect first. Those references may cover only the control. Add new groups as the chapter review uncovers them.
 
 ### Progression and irreversible outcomes
 
@@ -50,10 +50,10 @@ Continue with G15 unless a more urgent case fits the current route. G01–G24 co
 | G10 | 25–26, 39–40, 63 | **Random teleportation.** Compare knilb and nymph meals with a Relocation ring. Remove the ring, reload and check which source remains. | Verified | [FOOD-04 and FOOD-05](strategy-guide-tests.md) separate both meals and the ring across removal, Curing, resistance, Locus Mastery and reload. |
 | G11 | 10, 21–23 | **Ruxicon corrosion.** Compare equipped metal, leather and wooden gear with packed controls. Measure attack and armor changes after swapping and reloading. | Unsupported | [FOE-11 and FOE-12](strategy-guide-tests.md) compare real hits and a longbow shot. Gear stayed intact. No corrosion handler was found. See [#123](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/123) and the separate armor comparison in ITEM-11. |
 | G12 | 22, 41, 45 | **Black gem and soul ring.** Compare lethal and nonlethal throws, with and without the ring. Check max HP, soul contents and projectile recovery. | Defect | [ITEM-12 and ITEM-13](strategy-guide-tests.md) distinguish directed use from throwing. Throws captured a soul only on a kill with the ring worn, and thrown impacts now avoid the targeting error. Life transfer remains open. See [#122](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/122). |
-| G13 | 41, 49 | **Famine and Draining.** Measure hunger and maximum HP at equal turns before wear, during wear, after removal and after reload. Compare a neutral ring. | Defect | [ITEM-14](strategy-guide-tests.md) confirms extra hunger from Famine. Draining reduces current HP while maximum HP stays fixed. See [#125](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/125). |
+| G13 | 41, 49 | **Famine and Draining.** Measure hunger and maximum HP at equal turns before wear, during wear, after removal and after reload. Compare a neutral ring. | Defect | [ITEM-14](strategy-guide-tests.md) confirms extra hunger from Famine. Draining reduces current HP while maximum HP stays fixed. ITEM-20 and ITEM-21 cover lethal hits, Second Life and dropped rings. See [#125](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/125). |
 | G14 | 42–43, 50–52 | **Merchant goods in bags.** Pack unpaid goods, unpack, leave the shop and pay. Compare ordinary purchases. Track debt, gold and duplicate charges across a save. | Verified | [SHOP-08](strategy-guide-tests.md) compares loose and packed shields across escape, reload and repayment. See also SHOP-02 and SHOP-04. |
-| G15 | 43 | **Disruption horn.** Compare an underground chamber, doorway, outdoors and Bazaar. Check elapsed turns, trapped actors, loose items and remaining exits. | Planned | — |
-| G16 | 44, 47 | **Origami.** Compare dropping and throwing the same folded figure. Verify scroll cost, creature creation, allegiance and no duplicate after reload. Check feature availability first. | Planned | — |
+| G15 | 43 | **Disruption horn.** Compare an underground chamber, doorway, outdoors and Bazaar. Check elapsed turns, trapped actors, loose items and remaining exits. | Defect | [ITEM-17 to ITEM-19](strategy-guide-tests.md) cover both room positions, two exclusions and reuse. A fresh reload cancels the collapse and loses the room. See [#126](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/126) for persistence and the open timing, object damage and wear decisions. |
+| G16 | 44, 47 | **Origami.** Compare dropping and throwing the same folded figure. Verify scroll cost, creature creation, allegiance and no duplicate after reload. Check feature availability first. | Planned | ITEM-22 |
 
 ### Spells, powers and world state
 
@@ -625,7 +625,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 42 | Anvil | `Anvil` | Planned | GOD-06, GOD-19, ITEM-05 |
 | 43 | Green stone | `GreenStone` | Unreviewed | — |
 | 43 | Pick axe | `PickAxe` | Planned | TRAP-08 and TRAP-10 remove entrances. TRAP-22 to TRAP-32 cover vertical work and SHOP-07 breaches a door. Check tree felling separately. |
-| 43 | Disruption horn | `DisruptionHorn` | Planned | G15 |
+| 43 | Disruption horn | `DisruptionHorn` | Defect | G15, ITEM-17 to ITEM-19. See [#126](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/126). |
 | 43 | Statues, boulders, blue rocks | `Boulder`, `BlueRock` | Unreviewed | — |
 | 43 | Dwarven arm | `DwarvenArm` | Planned | GOD-06, GOD-18, GOD-19, G03, G04 |
 | 43 | Skidbladnir | `Skidbladnir` | Unreviewed | — |
@@ -719,7 +719,10 @@ These comparisons cover particular uses of each [effect](fixtures/catalogs/effec
 | ID | Effect | Observed comparison |
 |---|---|---|
 | 3 | `eid_Invulnerable` | FOE-09 and FOE-10 cover direct and adjacent Crush, expiry and Second Life. LAND-08 compares one tick with two. |
+| 32 | `eid_Immortal` | ITEM-20 checks a single rescue with one or two worn rings before and after reload. |
+| 35 | `eid_Draining` | ITEM-14, ITEM-20 and ITEM-21 compare a normal wait, a protected lethal hit and death dropping worn gear. |
 | 36 | `eid_Relocation` | FOOD-04 compares a ring with two meals. Resistance stops the jumps while the effect remains. |
+| 37 | `eid_Famine` | ITEM-14 records the extra hunger. ITEM-21 checks that removing the ring during the turn prevents its pending tick. |
 | 49 | `eid_Speedup` | ITEM-04 and ITEM-08 separate the saved equipment roll from potion duration, including conversion into an Eye. |
 | 65 | `eid_LocusMastery` | FOOD-04 and FOOD-05 exercise destination choice and a blocked landing. |
 | 72 | `eid_Enchantment` | ITEM-01, ITEM-05 and ITEM-11 compare shield defense, identification, anvil conversion and torso bonuses. |
@@ -736,8 +739,10 @@ These comparisons cover particular uses of each [effect](fixtures/catalogs/effec
 | 149 | `eid_Hillgiant_Crush` | SKILL-05 checks the hero’s borrowed attack. FOE-09 and FOE-10 check the [protection rule](gameplay-rules.md) for an enemy attack. |
 | 187 | `eid_PickAxeUse` | TRAP-08, TRAP-10 and SHOP-07 use the pick on the same level. TRAP-22 to TRAP-32 cover vertical work and saved progress. |
 | 198 | `eid_FoodEat` | FOOD-03 checks fatal meals and Hel dragon protection. FOOD-04 checks knilb and nymph meat. Compare clay and a green lump in CURE-06. |
+| 199 | `eid_DisruptionHornUse` | ITEM-17 and ITEM-18 isolate room detection from the turn cost. |
 | 201 | `eid_GjallUse` | GOD-09 and GOD-21 distinguish using the horn personally from completing the quest. Both trigger the battle. |
 | 202 | `eid_BlackGemUse` | ITEM-12 uses a direction and retains the gem. ITEM-13 tracks a thrown impact that lacks targeting data. |
+| 206 | `eid_CrushRoof` | ITEM-19 follows the same countdown with and without a fresh load. The separate ceiling trap has no horn delay. |
 
 ### Remaining effect review
 
