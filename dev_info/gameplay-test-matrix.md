@@ -13,7 +13,7 @@ python3 dev_info/validate_gameplay.py --compact --all-heroes
 
 Use `--fixtures` with exact class names to run only the specified engine tests without Java or SDL. Omit `--all-heroes` for faster feedback with Viking as the fresh start. Use `--headless-only` for the engine and Java checks or `--gui-only --all-heroes` for the ten SDL routes. Two private displays and one headless worker can run concurrently. Each has its own game, build outputs and saves. The printed directory holds per-route logs and temporary sessions. Preserve failed saves, screenshots, commands and logs before temporary storage expires.
 
-For the current [Phase 1 desktop reference](phase1-reference.md), see the pinned build, flood and reload checks, assisted victory and outstanding default travel issue. Resolve default vertical input before resuming the wider milestones.
+The [Phase 1 desktop reference](phase1-reference.md) pins the tested build and records the default travel controls, flood and reload checks, assisted victory and remaining risks.
 
 ## Starting characters
 

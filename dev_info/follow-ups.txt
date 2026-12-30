@@ -58,10 +58,6 @@ Deferred mechanics
   whether corrosion belongs in the remake and how to recover from it.
 - #124. Enchantment stores a bonus on light, medium and heavy armor
   without raising defense. Resolve eligibility and old saves together.
-- #121. Default Wait and PickupAll bindings mask ordinary vertical travel.
-  Both vertical tools accept the defaults. Shifted punctuation also
-  failed to travel. MoveDown=D and MoveUp=U worked on stairs and holes
-  across F3. See phase1-reference.md for the remaining input checks.
 - #120. Decide on Nymph theft, armor, relocation and recovery. ITEM-06
   covers ordinary attacks and ownership on both sides of a reload.
 - #119. Decide whether Switch Bodies exchanges actors or replaces one.

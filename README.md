@@ -52,6 +52,8 @@ NWR_FORCE_BUILD=1 ./play-cs.sh --normal-play   # disable developer mode, divinit
 Requires `mono-complete`, SDL2 / SDL2_image / SDL2_mixer, and sibling repos `../BSLib` and `../ZRLib` (auto-cloned by `play-cs.sh` if missing).
 The launcher fetches compatible library revisions for Mono 6.8; it leaves existing sibling checkouts untouched. The tested revisions are recorded in [swarm.md](swarm.md).
 
+**Vertical travel.** Press **Page Down** to descend or dive and **Page Up** to climb or surface. Period waits and comma picks up items. When aiming a pick or Wand of Tunneling, use the keys shown in the prompt. If you already use the Page keys for other actions, [set free keys for Go up and Go down](dev_info/test-harness.txt) in Options → Keyboard.
+
 ### Automated gameplay
 
 ```bash

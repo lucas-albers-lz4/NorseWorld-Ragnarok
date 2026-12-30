@@ -118,14 +118,28 @@ From the world, relaunch uses Q and Exit. Restart terminates the process
 and starts it again. Other commands include right X Y, move X Y, log,
 wait SECONDS and key KEY [KEY ...] with X names like KP_6 or ctrl+KP_6.
 
-For the vertical Tunneling check, start with a charged wand on a staged
-forest tile where the stairs were destroyed. Right-click the wand in
-inventory. Escape cancels. At the prompt, comma opens a hole down and
-period opens one up from the caves. The hero stays put. Outside the prompt
-the default keys trigger Pickup All and Wait first (#121). The private SDL
-check bound MoveDown to D and MoveUp to U. Without a loose rope or flight,
-press D and dismiss the warning with Escape or N, then try again with Y.
-U costs a turn on a failed climb. With loose rope the return succeeds.
+Ordinary vertical travel (#121)
+------------------------------
+In the world press Page Down to descend or dive and Page Up to climb
+or surface. In play_session these are key Next and key Prior. Use
+period to wait and comma to pick up. On a stair, descend, save with F2,
+reload with F3 and climb back. On a hole without loose rope or flight,
+decline the descent with N or Escape, then try again with Y. Trying
+to climb without a way back costs a turn.
+
+Options > Keyboard shows PgUp or PgDn when the original vertical key
+also triggers Wait or Pickup All. Saved bindings stay intact. A custom
+assignment to a Page key takes priority. If the list then shows duplicate
+punctuation, select Go up or Go down, press Enter and choose a free key.
+Changing Wait or Pickup All frees its punctuation for ordinary travel.
+
+At a pick or Tunneling prompt follow the displayed direction keys.
+They default to period for Up and comma for Down. An explicit Go up
+or Go down binding changes both aiming and travel. The Page shortcuts
+alone do not aim tools. Test a charged wand on a staged tile where
+the stairs were destroyed. Right-click the wand in inventory. Escape
+cancels. Comma opens a hole down and period opens one up from the
+caves. The hero stays put.
 
 For the pick use the same prompt and keys. On a staged forest and cave
 pair, Escape before choosing a direction left turn 1 unchanged. After
