@@ -13,6 +13,8 @@ python3 dev_info/validate_gameplay.py --compact --all-heroes
 
 Use `--fixtures` with exact class names to run only the specified engine tests without Java or SDL. Omit `--all-heroes` for faster feedback with Viking as the fresh start. Use `--headless-only` for the engine and Java checks or `--gui-only --all-heroes` for the ten SDL routes. Two private displays and one headless worker can run concurrently. Each has its own game, build outputs and saves. The printed directory holds per-route logs and temporary sessions. Preserve failed saves, screenshots, commands and logs before temporary storage expires.
 
+For the current [Phase 1 desktop reference](phase1-reference.md), see the pinned build, flood and reload checks, assisted victory and outstanding default travel issue. Resolve default vertical input before resuming the wider milestones.
+
 ## Starting characters
 
 **2026-12-28 local run** on Mono 6.8.0.105. Each row used a newly generated world, the real 800×600 SDL menu, an F1 name and the indicated portrait. One successful world per class is a sample. Terrain, spawn positions and additional items vary.
@@ -685,7 +687,7 @@ Svein spent his earned Recall on turn 3,786. At seed 69 he arrived inside the Me
 
 **Route limits.** The selected Viking checkpoint, scripted actions and exact item names remain assists. The seeded runs restart the random stream. No wishes, forced destinations or supplied gear were needed for the return. A separate walk using map and actor knowledge reached Gioll River on 4,017 with 69 HP. Harbard still guarded the stairs. No fight, descent or victory was attempted there.
 
-**Save and equipment checks.** [ITEM-19 and ITEM-23 to ITEM-26](strategy-guide-tests.md) verify the Disruption countdown, chamber ownership and slot switching in [RGT 1.27](test-harness.txt). A generated Sage world exposed a passage door one tile outside its room. Door coordinates now use the owning map’s bounds. FOOD-07 and FOOD-08 verify movement after a Relocation ring frees a trapped hero. A separate [water trap bug](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/127) interrupts the first flood tick at an empty tile.
+**Save and equipment checks.** [ITEM-19 and ITEM-23 to ITEM-26](strategy-guide-tests.md) verify the Disruption countdown, chamber ownership and slot switching in [RGT 1.27](test-harness.txt). A generated Sage world exposed a passage door one tile outside its room. Door coordinates now use the owning map’s bounds. FOOD-07 and FOOD-08 verify movement after a Relocation ring frees a trapped hero. At that revision a separate [water trap bug](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/127) interrupts the first flood tick at an empty tile.
 
 **Integration at `9e3a83c`.** The first run at `4f02ae7` rejected the Sage’s off-room door and expected the older terrain revision for a generated ghost world. After the corrections, the same Sage save loaded without a byte changing. Three return replays matched their logs and all 24 saved components. All 374 engine tests, 19 scenarios, 193 guide methods and ten SDL routes passed. The 138 Java comparisons included 21 known differences. Fuzz passed 1,000 sequences at seed 15 and 100 at seed 10043.
 
@@ -981,6 +983,6 @@ The four unfinished handlers and passive mana recovery are tracked in [#91](http
 
 1. Continue from the outdoor return with the remaining Phasing potion. Scout the castle route and compare the guarded Gioll stairs. Join the fortress flight and return without selecting a restart seed.
 2. Compare longbow and crossbow tactics against archers. Compare arrow recovery with a second purchased stack and the Ice fallback. Check the Ellegiant's boulder and Slinn's luck penalty on monster ray paths.
-3. Reproduce the water trap failure in TRAP-33 (#127) and compare Death ray defenses in [G17](guide-coverage.md). For the Armory route, earn the access gear and reach the Great Caves scroll on foot.
+3. Compare Death ray defenses in [G17](guide-coverage.md). For the Armory route, earn the access gear and reach the Great Caves scroll on foot.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.

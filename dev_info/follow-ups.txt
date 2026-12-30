@@ -45,10 +45,6 @@ Deferred mechanics
   Required loading also rejects duplicate IDs before one hero or potion
   replaces another (16e8ca4). See LocaleLoadsAndDisposesTests. Omitted
   records are a separate case.
-- #127. A room flood hits a null creature on the first empty tile and
-  leaves the rest dry. See TRAP-33 and the one-tile control in TRAP-28.
-  Decide active flood persistence separately. RGT 1.27 preserves rooms
-  and pending horn collapses (#126), leaving Flood unsaved.
 - G15. Decide the horn delay, damage to loose items and eventual wear.
 - G16. Decide whether to support Origami or retire the paper figure
   hint. Wishing gives a paper funnel that cannot be thrown (ITEM-22).
@@ -63,7 +59,9 @@ Deferred mechanics
 - #124. Enchantment stores a bonus on light, medium and heavy armor
   without raising defense. Resolve eligibility and old saves together.
 - #121. Default Wait and PickupAll bindings mask ordinary vertical travel.
-  Both vertical tools accept the defaults. Remapping U/D permits travel.
+  Both vertical tools accept the defaults. Shifted punctuation also
+  failed to travel. MoveDown=D and MoveUp=U worked on stairs and holes
+  across F3. See phase1-reference.md for the remaining input checks.
 - #120. Decide on Nymph theft, armor, relocation and recovery. ITEM-06
   covers ordinary attacks and ownership on both sides of a reload.
 - #119. Decide whether Switch Bodies exchanges actors or replaces one.
@@ -73,8 +71,9 @@ Deferred mechanics
   FORM-18 also found that a Sage with staged Spellcasting 75 could write
   Switch Bodies despite its exclusion from Wishing.
 - #112. A dummy SDL window crashed during final surface disposal after
-  a reload probe. Desktop shutdown is unverified. Keep dependency
-  work separate from the gameplay checks.
+  a reload probe that skipped the event loop. Normal Q and Exit under
+  Xvfb passed after fresh starts and loads. Native resource lifetime
+  and physical desktop shutdown remain unverified. See phase1-reference.md.
 
 Use audit/*-checklist.md for current status, remake-policy.txt (#66) for
 the full list of deferred findings and test-oracle-policy.txt (#67) to

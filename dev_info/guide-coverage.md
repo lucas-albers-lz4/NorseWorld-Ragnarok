@@ -82,7 +82,7 @@ The initial inventory covers named lists. Review prose, numerical tables, footno
 | 53–56 | Test travel restrictions, demons, bridge collapse, protections and return routes. | LAND-02 to LAND-08, LAND-13, G05 and #115 | Unreviewed |
 | 57–59 | Trace all six deliveries from acquisition to hand-in. Check refusal, alternative paths, order, ally deaths, journal persistence, victory and defeat. | G01–G05, GOD-01 to GOD-23 | Unreviewed |
 | 60–61 | Check artifact selection, duplicates, access, extraction and safe return across world seeds. | G23 | Unreviewed |
-| 62–64 | Compare cures, timing, transformations, fatal transitions, ghost levels and recovery from traps. | G06, G09, G10, G24, CURE-01 to CURE-09, TRAP-04 to TRAP-33 | Unreviewed |
+| 62–64 | Compare cures, timing, transformations, fatal transitions, ghost levels and recovery from traps. | G06, G09, G10, G24, CURE-01 to CURE-09, TRAP-04 to TRAP-36 | Unreviewed |
 
 ### Spell outcomes
 
@@ -696,7 +696,7 @@ These entries have no candidate in the initial heading lists. Search prose, alte
 |---|---|---|
 | 41, 57 | `Balder` | GOD-01 and GOD-16 check his presence in Asgard after an offer to Hela. His role in the final battle needs a separate check. |
 | 57, 59 | `Agnar`, `Haddingr`, `Ketill`, `Norseman`, `Odin` | The guide describes three captive adventurers. GOD-04, GOD-05, GOD-14 and GOD-15 connect their C# identities to sacrifices, recruitment and the spear hand-in. Recruitment after release is distinct from long-term escort survival. |
-| 39, 43, 51, 63–64 | `Wand_Tunneling`, `PickAxe` | Vertical wand use and reciprocal exits are covered by TRAP-12 to TRAP-17. TRAP-22 to TRAP-32 cover pick timing, interruptions and persistence. SHOP-07 separates tool effects on closed shop doors from a moving trader. Check the water trap and planar digging separately. |
+| 39, 43, 51, 63–64 | `Wand_Tunneling`, `PickAxe` | Vertical wand use and reciprocal exits are covered by TRAP-12 to TRAP-17. TRAP-22 to TRAP-32 cover pick timing, interruptions and persistence. SHOP-07 separates tool effects on closed shop doors from a moving trader. TRAP-28 compares a flood during vertical work with waiting. Check planar digging separately. |
 | 24–26, 63 | `DeadBody` | The food entries use the creature’s name. FOOD-01 to FOOD-04 check the stored species, meal effects and persistence. CURE-09 verifies SDL access to clay and a self-directed Polymorph wand while stoned. |
 | 6, 9, 12, 37, 44, 47, 49, 56 | `PaperFunnel`, `Funnel`, `Roc`, `Halcyon`, `Whale` | The guide groups four figures under Origami and suggests throwing two of them on Bifrost. G16 distinguishes the one tool from four creature entries. No figure creation path was found. Luck, attacks and survival in water remain separate checks. |
 | 27, 37, 50 | `Scroll_BodiesSwitch` | FORM-12 to FORM-17 cover targeting, Confusion, identity and inventories. FORM-18 compares the restricted wish with writing in both directions. |
@@ -725,6 +725,7 @@ These comparisons cover particular uses of each [effect](fixtures/catalogs/effec
 | 36 | `eid_Relocation` | FOOD-04 compares a ring with two meals. Resistance stops the jumps while the effect remains. FOOD-07 and FOOD-08 test successful and failed escapes. |
 | 37 | `eid_Famine` | ITEM-14 records the extra hunger. ITEM-21 checks that removing the ring during the turn prevents its pending tick. |
 | 49 | `eid_Speedup` | ITEM-04 and ITEM-08 separate the saved equipment roll from potion duration, including conversion into an Eye. |
+| 52 | `eid_WaterTrap` | TRAP-33 and TRAP-36 compare stepping onto the trap with loading on it and waiting there. |
 | 60 | `eid_PhaseTrap` | FOOD-07 and FOOD-08 check the first move after a ring jump and a second trap. TRAP-02 uses Phasing instead. |
 | 65 | `eid_LocusMastery` | FOOD-04 and FOOD-05 exercise destination choice and a blocked landing. |
 | 72 | `eid_Enchantment` | ITEM-01, ITEM-05 and ITEM-11 compare shield defense, identification, anvil conversion and torso bonuses. |
@@ -746,7 +747,7 @@ These comparisons cover particular uses of each [effect](fixtures/catalogs/effec
 | 201 | `eid_GjallUse` | GOD-09 and GOD-21 distinguish using the horn personally from completing the quest. Both trigger the battle. |
 | 202 | `eid_BlackGemUse` | ITEM-12 uses a direction and retains the gem. ITEM-13 tracks a thrown impact that lacks targeting data. |
 | 206 | `eid_CrushRoof` | ITEM-19 follows the same countdown with and without a fresh load. ITEM-23 to ITEM-26 cover pending timers, regeneration and slot changes. The separate ceiling trap has no horn delay. |
-| 207 | `eid_Flood` | TRAP-28 covers a single occupied tile. TRAP-33 tracks a caught exception on empty tiles ([#127](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/127)). |
+| 207 | `eid_Flood` | TRAP-28 covers a single occupied tile. [TRAP-33 to TRAP-36](strategy-guide-tests.md) cover empty tiles, drowning across fields, the last border and saved timers. ITEM-24 includes two concurrent roof collapses. |
 
 ### Remaining effect review
 

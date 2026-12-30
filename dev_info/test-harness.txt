@@ -560,19 +560,24 @@ Reload leaves saved work paused and clears the tool selection.
 Saves without unfinished work use the earliest applicable revision.
 Older readers cannot load 1.26. RGP and journal layouts are unchanged.
 
-Worlds with dungeon rooms use RGT 1.27 (#126). After each field's
-Visited flag and after each layer's fields comes the owning map's
-room table. A UInt16 count precedes the ordered rectangles. Each has
+Worlds with dungeon rooms use RGT 1.27 (#126) or 1.28 with an active
+Flood. Each map's room table follows the field's Visited flag or
+the layer's fields. A UInt16 count precedes the ordered rectangles. Each has
 a UInt16 door count, then Int32 X and Y, byte direction and byte state
 per door. A generated passage can have a door just outside its rectangle.
 The map bounds still apply. A UInt16 timer count follows each table.
 Each pending roof stores a zero-based UInt16 room index on that map
 and the remaining Int32 turns. Overlapping uses keep their order.
 
-The 1.26 job count can be zero in 1.27. Earlier terrain versions load
-without inventing rooms or timers. They never recorded this information.
-Older readers cannot load 1.27. Active Flood effects remain unsaved.
-Neither player nor journal format changes.
+In RGT 1.28 each timer starts with a byte identifying the effect
+(206 for roof, 207 for Flood), followed by the same index and turns.
+Keep the original list order because effects run in reverse. Loading on
+a water trap does not trigger it again. Waiting on it still does.
+
+The 1.26 job count can be zero from 1.27 onward. Files before 1.27
+lack dungeon rooms and roof timers. Files before 1.28 lack active
+Flood timers. Loading cannot recover missing records. Older readers
+cannot read the new layout. Player and journal layouts are unchanged.
 
 A populated Ragnarok.Ghosts.rgl now uses RGL 1.1. The original records
 are followed by one 16-byte ID per entry in list order. Empty lists
