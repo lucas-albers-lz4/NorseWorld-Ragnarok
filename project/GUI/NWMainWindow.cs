@@ -61,6 +61,7 @@ namespace NWR.GUI
         private bool fExtremeMode;
         private NWGameSpace fGameSpace;
         private GameState fGameState;
+        private int fLastDigTick;
         private Locale fLocale;
         private string fLanguage;
         private GameScreen fMainScreen;
@@ -1461,6 +1462,7 @@ namespace NWR.GUI
                     case GameScreen.gsMain:
                         switch (eventArgs.Key) {
                             case Keys.GK_ESCAPE:
+                                fGameSpace.PauseDigging();
                                 if (fTargetData != null) {
                                     fTargetData.Dispose();
                                     fTargetData = null;
@@ -1611,7 +1613,12 @@ namespace NWR.GUI
 
                     screen.SetTextColor(Colors.Gold, true);
                     Painter.DrawProperty(screen, IP_Left, IP_Top + 8, IP_Right, player.LocationName, "");
-                    Painter.DrawProperty(screen, IP_Left, IP_Top + 24, IP_Right, fGameSpace.DayTimeInfo, "");
+                    if (fGameSpace.IsDigging) {
+                        Painter.DrawProperty(screen, IP_Left, IP_Top + 24, IP_Right,
+                            BaseLocale.GetStr(RS.rs_Dig) + " [Esc]", fGameSpace.DiggingTurnsLeft.ToString());
+                    } else {
+                        Painter.DrawProperty(screen, IP_Left, IP_Top + 24, IP_Right, fGameSpace.DayTimeInfo, "");
+                    }
                     Painter.DrawProperty(screen, IP_Left, IP_Top + 40, IP_Right, BaseLocale.GetStr(RS.rs_Turn), Convert.ToString(player.Turn));
                     Painter.DrawProperty(screen, IP_Left, IP_Top + 56, IP_Right, BaseLocale.GetStr(RS.rs_HP), Convert.ToString(player.HPCur) + " (" + Convert.ToString(player.HPMax_Renamed) + ")");
                     Painter.DrawProperty(screen, IP_Left, IP_Top + 82, IP_Right, BaseLocale.GetStr(RS.rs_MP), Convert.ToString(player.MPCur) + " (" + Convert.ToString(player.MPMax) + ")");
@@ -2462,9 +2469,21 @@ namespace NWR.GUI
 
         public override void ProcessGameStep()
         {
-            if (fGameSpace != null) {
-                fGameSpace.ProcessGameStep();
+            if (fGameSpace == null) return;
+
+            // Keep processing SDL events between swings. A slow frame never
+            // advances several turns or takes a turn behind an open dialog.
+            if (fGameSpace.IsDigging && fGameSpace.TurnState == TurnState.Wait) {
+                if (fMainScreen != GameScreen.gsMain || fGameState != GameState.gsDefault ||
+                        ActiveControl is BaseWindow || fTargetData != null) {
+                    fGameSpace.PauseDigging();
+                } else if (unchecked(Environment.TickCount - fLastDigTick) >= 250) {
+                    fGameSpace.ContinueDigging();
+                }
             }
+            bool swing = fGameSpace.IsDigging && fGameSpace.TurnState == TurnState.Done;
+            fGameSpace.ProcessGameStep();
+            if (swing) fLastDigTick = Environment.TickCount;
         }
 
         public void ProgressInit(int stageCount)
@@ -2826,6 +2845,7 @@ namespace NWR.GUI
             if (active) {
                 fSoundEngine.SfxResume();
             } else {
+                if (fGameSpace != null) fGameSpace.PauseDigging();
                 fSoundEngine.SfxSuspend();
             }
         }

@@ -3063,6 +3063,8 @@ namespace NWR.Effects
         public static void e_PickAxeUse(EffectID effectID, NWCreature creature, object source, ItemState state, InvokeMode invokeMode, EffectExt ext)
         {
             int dir = (int)ext.GetParam(EffectParams.ep_Direction);
+            // Vertical progress belongs to the game turn, never the planar hit.
+            if (dir == Directions.DtZenith || dir == Directions.DtNadir) return;
             int pX = creature.PosX + Directions.Data[dir].DX;
             int pY = creature.PosY + Directions.Data[dir].DY;
             NWTile tile = (NWTile)creature.CurrentField.GetTile(pX, pY);

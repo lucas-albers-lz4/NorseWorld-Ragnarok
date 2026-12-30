@@ -280,6 +280,358 @@ namespace NWR.Tests.Integration
             Assert.AreEqual(end, gate.TargetPos);
         }
 
+        // Keep the timing fixtures independent of the separate threat case.
+        private static void CalmField(Player hero)
+        {
+            var creatures = hero.CurrentField.Creatures;
+            for (int i = 0; i < creatures.Count; i++) {
+                if (!creatures[i].IsPlayer && !creatures[i].Mercenary)
+                    creatures[i].Alignment = Alignment.am_Neutral;
+            }
+        }
+
+        private static void DigTurn(NWGameSpace game)
+        {
+            int turn = game.Player.Turn, hunger = game.Player.Satiety;
+            Assert.IsTrue(game.IsDigging, "work paused at turn " + turn);
+            game.ContinueDigging();
+            game.ContinueDigging(); // more than one input tick cannot buy a second step
+            game.ProcessGameStep();
+            game.ProcessGameStep();
+            Assert.AreEqual(turn + 1, game.Player.Turn);
+            Assert.AreEqual(hunger - 1, game.Player.Satiety);
+        }
+
+        private static void FinishPick(NWGameSpace game, int remaining)
+        {
+            var hero = game.Player;
+            var here = hero.Location;
+            var field = hero.CurrentField;
+            while (remaining > 0) {
+                Assert.AreEqual(remaining--, game.DiggingTurnsLeft);
+                Assert.AreEqual(PlaceID.pid_Undefined, field.GetTile(here.X, here.Y).ForeBase);
+                DigTurn(game);
+            }
+            Assert.IsFalse(game.IsDigging);
+            Assert.AreSame(field, hero.CurrentField);
+            Assert.AreEqual(here, hero.Location);
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
+        [Test]
+        public void Pick_ResumesDestroyedStairAfterEscapeDamageAndReload()
+        {
+            using (new SeededEngine(58)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                int total, start, satiety;
+                ExtPoint square;
+                using (var game = TravelTests.Load()) {
+                    RemoveStair(game);
+                    PrepareLanding(game);
+                    var hero = game.Player;
+                    CalmField(hero);
+                    var pick = hero.FindItem("PickAxe");
+                    square = hero.Location;
+                    start = hero.Turn;
+                    satiety = hero.Satiety;
+                    using (new SeededEngine(3)) Aim(game, pick, Directions.DtNadir);
+                    total = new Random(3).Next(11) + 10;
+                    Assert.AreEqual(total - 1, game.DiggingTurnsLeft);
+                    DigTurn(game);
+                    game.ContinueDigging();
+                    game.PauseDigging();
+                    game.ContinueDigging();
+                    game.ProcessGameStep();
+                    Assert.AreEqual(start + 2, hero.Turn);
+                    Aim(game, pick, Directions.DtNadir);
+                    Assert.AreEqual(total - 3, game.DiggingTurnsLeft);
+                    hero.ApplyDamage(1, DamageKind.Physical, null, "");
+                    Assert.IsFalse(game.IsDigging);
+                    Aim(game, pick, Directions.DtNadir);
+                    Assert.AreEqual(total - 4, game.DiggingTurnsLeft);
+                    game.SaveGame(Slot);
+                }
+                using (var game = TravelTests.Load()) {
+                    var hero = game.Player;
+                    Assert.IsFalse(game.IsDigging);
+                    Assert.AreEqual(start + 4, hero.Turn);
+                    CalmField(hero);
+                    var pick = hero.FindItem("PickAxe");
+                    Aim(game, pick, Directions.DtNadir);
+                    FinishPick(game, total - 5);
+                    Assert.AreEqual(start + total, hero.Turn);
+                    Assert.AreEqual(satiety - total, hero.Satiety);
+                    CheckEnd(hero, square, true);
+                    Refuse(game, pick, Directions.DtNadir);
+                    game.SaveGame(Slot);
+                }
+                using (var game = TravelTests.Load()) {
+                    CheckEnd(game.Player, square, true);
+                    QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtNadir);
+                    CheckEnd(game.Player, square, false);
+                }
+            }
+        }
+
+        [Test]
+        public void Pick_OppositeJobsSurviveTravelAndOnlyOneCanFinish()
+        {
+            using (new SeededEngine(58)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                using (var game = TravelTests.Load()) {
+                    var hero = game.Player;
+                    var pick = TestWorld.SpawnItem(hero, "PickAxe", 1, true);
+                    var first = game.GetField(GlobalVars.Layer_Svartalfheim1, 0, 0);
+                    var other = game.GetField(GlobalVars.Layer_Svartalfheim2, 0, 0);
+                    var above = game.GetField(GlobalVars.Layer_Midgard, 3, 4);
+                    var square = Stand(hero, first, other);
+                    CalmField(hero);
+                    foreach (var field in new[] { above, other }) {
+                        Assert.IsNull(field.FindGate(square.X, square.Y));
+                        field.GetTile(square.X, square.Y).Background = PlaceID.pid_Floor;
+                        field.GetTile(square.X, square.Y).Foreground = PlaceID.pid_Undefined;
+                    }
+                    hero.AddEffect(EffectID.eid_TimeStop, ItemState.is_Normal, EffectAction.ea_Persistent, 30, "");
+                    Aim(game, pick, Directions.DtZenith);
+                    int up = game.DiggingTurnsLeft;
+                    DigTurn(game);
+                    Aim(game, pick, Directions.DtNadir);
+                    int down = game.DiggingTurnsLeft;
+                    Assert.Greater(down, 0);
+                    Stand(hero, other);
+                    Assert.IsFalse(game.IsDigging);
+                    game.SaveGame(Slot);
+                    game.LoadGame(Slot);
+                    pick = hero.FindItem("PickAxe");
+                    hero.TransferTo(first.Layer.EntryID, 0, 0, square.X, square.Y, StaticData.MapArea, true, true);
+                    Aim(game, pick, Directions.DtNadir);
+                    Assert.AreEqual(down - 1, game.DiggingTurnsLeft);
+                    Aim(game, pick, Directions.DtZenith);
+                    FinishPick(game, up - 2);
+                    CheckLink(first, square, above, square, PlaceID.pid_HoleUp);
+                    CheckLink(above, square, first, square, PlaceID.pid_HoleDown);
+                    Refuse(game, pick, Directions.DtNadir);
+                    Aim(game, pick, Directions.DtPlace);
+                    Aim(game, pick, Directions.DtZenith);
+                    Assert.GreaterOrEqual(game.DiggingTurnsLeft, 9, "reopening requires new work");
+                }
+            }
+        }
+
+        [Test]
+        public void Pick_DangerControlAndToolLossStopAutomaticTurns()
+        {
+            using (new SeededEngine(58)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                using (var game = TravelTests.Load()) {
+                    RemoveStair(game);
+                    PrepareLanding(game);
+                    var hero = game.Player;
+                    CalmField(hero);
+                    var pick = hero.FindItem("PickAxe");
+                    hero.AddEffect(EffectID.eid_TimeStop, ItemState.is_Normal, EffectAction.ea_Persistent, 5, "");
+                    var guard = ((LeaderBrain)hero.Brain).Members[1];
+                    int guardTurn = guard.Turn;
+                    Aim(game, pick, Directions.DtNadir);
+                    int left = game.DiggingTurnsLeft;
+                    DigTurn(game);
+                    Assert.AreEqual(guardTurn, guard.Turn);
+                    Assert.AreEqual(3, hero.Effects.FindEffectByID(EffectID.eid_TimeStop).Duration);
+                    hero.Items.Extract(pick);
+                    int turn = hero.Turn;
+                    game.ContinueDigging();
+                    game.ProcessGameStep();
+                    Assert.AreEqual(turn, hero.Turn);
+                    Assert.IsFalse(game.IsDigging);
+                    hero.Items.Add(pick, false);
+                    Aim(game, pick, Directions.DtNadir);
+                    Assert.AreEqual(left - 2, game.DiggingTurnsLeft);
+                    hero.AddEffect(EffectID.eid_CaughtInNet, ItemState.is_Normal, EffectAction.ea_Persistent, 5, "");
+                    game.ContinueDigging();
+                    Assert.IsFalse(game.IsDigging);
+                    Refuse(game, pick, Directions.DtNadir);
+                    hero.Effects.Remove(hero.Effects.FindEffectByID(EffectID.eid_CaughtInNet));
+                    Aim(game, pick, Directions.DtNadir);
+                    Assert.AreEqual(left - 3, game.DiggingTurnsLeft);
+                    int x = hero.PosX + 1, y = hero.PosY;
+                    if (hero.CurrentField.FindCreature(x, y) != null) x -= 2;
+                    Assert.IsNull(hero.CurrentField.FindCreature(x, y));
+                    var foe = hero.CurrentField.AddCreature(x, y, game.FindDataEntry("Rat").GUID);
+                    foe.Alignment = AlignmentEx.GenAlignment(AlignmentEx.am_Mask_Lawful, AlignmentEx.am_Mask_Evil);
+                    Assert.IsTrue(foe.IsEnemy(hero));
+                    game.ContinueDigging();
+                    game.ProcessGameStep();
+                    Assert.IsFalse(game.IsDigging);
+                    Assert.AreEqual(turn + 2, hero.Turn);
+                }
+            }
+        }
+
+        [Test]
+        public void Pick_ChangedTerrainInvalidatesWorkBeforeCompletion()
+        {
+            using (new SeededEngine(58)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                using (var game = TravelTests.Load()) {
+                    RemoveStair(game);
+                    PrepareLanding(game);
+                    var hero = game.Player;
+                    CalmField(hero);
+                    var pick = hero.FindItem("PickAxe");
+                    var floor = hero.CurrentField.GetTile(hero.PosX, hero.PosY);
+                    var other = game.GetField(GlobalVars.Layer_Svartalfheim1, 1, 0);
+                    var below = other.GetTile(hero.PosX, hero.PosY);
+                    Aim(game, pick, Directions.DtNadir);
+                    while (game.DiggingTurnsLeft > 1) DigTurn(game);
+                    Assert.AreEqual(1, game.DiggingTurnsLeft);
+                    int turn = hero.Turn;
+                    game.ContinueDigging();
+                    Assert.AreEqual(TurnState.Done, game.TurnState);
+                    below.Foreground = PlaceID.pid_StairsDown;
+                    game.ProcessGameStep();
+                    Assert.AreEqual(turn, hero.Turn);
+                    Assert.IsFalse(game.IsDigging);
+                    Assert.AreEqual(PlaceID.pid_Undefined, floor.ForeBase);
+                    Assert.AreEqual(PlaceID.pid_StairsDown, below.ForeBase);
+                    Assert.IsNull(other.FindGate(hero.PosX, hero.PosY));
+                    below.Foreground = PlaceID.pid_Undefined;
+                    Aim(game, pick, Directions.DtNadir);
+                    Assert.GreaterOrEqual(game.DiggingTurnsLeft, 9);
+                    game.PauseDigging();
+                    floor.Background = PlaceID.pid_DungeonFloor;
+                    Aim(game, pick, Directions.DtNadir);
+                    Assert.GreaterOrEqual(game.DiggingTurnsLeft, 9);
+                }
+            }
+        }
+
+        [Test]
+        public void Pick_FloodOnTheNextTurnMatchesOrdinaryWaiting()
+        {
+            // Stage a single occupied interior tile to exercise the actual
+            // room flood effect without depending on empty-cell handling.
+            foreach (bool dig in new[] { false, true }) {
+                using (new SeededEngine(58)) {
+                    SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                    using (var game = TravelTests.Load()) {
+                        RemoveStair(game);
+                        PrepareLanding(game);
+                        var hero = game.Player;
+                        CalmField(hero);
+                        var field = hero.CurrentField;
+                        int x = hero.PosX, y = hero.PosY;
+                        Aim(game, hero.FindItem("PickAxe"), Directions.DtNadir);
+                        Assert.IsTrue(game.IsDigging);
+                        using (var room = new DungeonRoom(game, field)) {
+                            room.SetArea(x - 1, y - 1, x + 1, y + 1);
+                            var flood = new MapEffect(game, field, EffectID.eid_Flood, null, EffectAction.ea_EachTurn, 1, 0);
+                            flood.Ext = new EffectExt();
+                            flood.Ext.SetParam(EffectParams.ep_DunRoom, room);
+                            field.Effects.Add(flood);
+                            int hunger = hero.Satiety;
+                            if (dig) game.ContinueDigging();
+                            else game.DoPlayerAction(CreatureAction.caWait, 0);
+                            game.ProcessGameStep();
+                            Assert.AreEqual(hunger - 1, hero.Satiety);
+                            Assert.AreEqual(PlaceID.pid_Water, field.GetTile(x, y).BackBase);
+                            Assert.AreEqual(CreatureState.Dead, hero.State);
+                            Assert.IsFalse(game.IsDigging);
+                            int dead = hero.Turn;
+                            game.ContinueDigging();
+                            game.ProcessGameStep();
+                            Assert.AreEqual(dead, hero.Turn);
+                            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                        }
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void Pick_StopsWhenRemoteBattleOutcomeArrives()
+        {
+            using (new SeededEngine(58)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                using (var game = TravelTests.Load()) {
+                    RemoveStair(game);
+                    PrepareLanding(game);
+                    var hero = game.Player;
+                    CalmField(hero);
+                    Aim(game, hero.FindItem("PickAxe"), Directions.DtNadir);
+                    var outcomes = ((TestHost)GlobalVars.nwrHost).RagnarokOutcomes;
+                    Assert.IsEmpty(outcomes);
+                    // Stage the defeated defenders independently of combat RNG.
+                    game.IsRagnarok = true;
+                    foreach (int id in new[] { GlobalVars.cid_Heimdall, GlobalVars.cid_Thor, GlobalVars.cid_Tyr,
+                            GlobalVars.cid_Freyr, GlobalVars.cid_Odin }) game.SetVolatileState(id, VolatileState.Destroyed);
+                    DigTurn(game);
+                    Assert.IsFalse(game.IsDigging);
+                    CollectionAssert.AreEqual(new[] { EventID.event_Defeat }, outcomes);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
+        [Test]
+        public void Pick_LoadingAnOlderWorldAtTheSameSiteClearsUnfinishedWork()
+        {
+            using (new SeededEngine(58)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                using (var game = TravelTests.Load()) {
+                    RemoveStair(game);
+                    PrepareLanding(game);
+                    var hero = game.Player;
+                    CalmField(hero);
+                    game.SaveGame(Slot);
+                    using (var reader = new System.IO.BinaryReader(System.IO.File.OpenRead(
+                            NWGameSpace.GetSaveFile(NWGameSpace.SAVEFILE_TERRAINS, Slot)))) {
+                        var header = new FileHeader();
+                        header.Read(reader);
+                        Assert.Less(header.Version.Revision, 26);
+                    }
+                    using (new SeededEngine(3)) Aim(game, hero.FindItem("PickAxe"), Directions.DtNadir);
+                    int first = game.DiggingTurnsLeft;
+                    DigTurn(game);
+                    Assert.AreEqual(first - 1, game.DiggingTurnsLeft);
+                    game.LoadGame(Slot);
+                    Assert.IsFalse(game.IsDigging);
+                    using (new SeededEngine(3)) Aim(game, hero.FindItem("PickAxe"), Directions.DtNadir);
+                    Assert.AreEqual(first, game.DiggingTurnsLeft);
+                }
+            }
+        }
+
+        [Test]
+        public void Pick_CancelAndInvalidDirectionsTakeNoTurn()
+        {
+            using (new SeededEngine(58)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                using (var game = TravelTests.Load()) {
+                    RemoveStair(game);
+                    var pick = game.Player.FindItem("PickAxe");
+                    Refuse(game, pick, Directions.DtNone);
+                    Refuse(game, pick, Directions.DtZenith);
+                    Stand(game.Player, game.GetField(GlobalVars.Layer_Svartalfheim3, 0, 0));
+                    Refuse(game, pick, Directions.DtNadir);
+                }
+            }
+        }
+
+        [Test]
+        public void Pick_DoesNotEraseAnActiveStairWhenAimedDown()
+        {
+            using (new SeededEngine(58)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                using (var game = TravelTests.Load()) {
+                    RemoveStair(game);
+                    var hero = game.Player;
+                    var pick = hero.FindItem("PickAxe");
+                    hero.CurrentField.GetTile(hero.PosX, hero.PosY).Foreground = PlaceID.pid_StairsDown;
+                    Refuse(game, pick, Directions.DtNadir);
+                }
+            }
+        }
+
         [Test]
         public void Tunneling_ReplacesDestroyedStairOnceAndSavesBothEnds()
         {

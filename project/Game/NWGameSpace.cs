@@ -44,7 +44,7 @@ using ZRLib.Map;
 
 namespace NWR.Game
 {
-    public sealed class NWGameSpace : GameSpace, IHost
+    public sealed partial class NWGameSpace : GameSpace, IHost
     {
         public const int SAVEFILE_PLAYER = 1;
         public const int SAVEFILE_TERRAINS = 2;
@@ -476,6 +476,7 @@ namespace NWR.Game
 
                     if (isGodsWin || isGodsLose) {
                         // The host awards a score. Dispatch once even if play continues.
+                        PauseDigging();
                         fOutcomeReported = true;
                         DoEvent(isGodsWin ? EventID.event_Victory : EventID.event_Defeat, null, null, null);
                     }
@@ -823,12 +824,16 @@ namespace NWR.Game
 
                     case TurnState.Done:
                         TurnState = TurnState.Wait;
+                        if (IsDigging && !WorkOnShaft()) break;
                         DoGameTurn();
+                        CheckDigging();
                         break;
 
                     case TurnState.Skip:
+                        PauseDigging();
                         BaseSystem.Sleep(1000);
                         DoGameTurn();
+                        CheckDigging();
                         // One effect may finish while another still prevents input.
                         if (fTurnState == TurnState.Done && HasForcedTurns()) {
                             fTurnState = TurnState.Skip;
@@ -861,6 +866,7 @@ namespace NWR.Game
 
         public void DoPlayerAction(CreatureAction action, int aExt)
         {
+            PauseDigging();
             NWField fld = fPlayer.CurrentField;
             switch (action) {
                 case CreatureAction.caWait:
@@ -968,9 +974,10 @@ namespace NWR.Game
                         }
                         // A direction can be cancelled or point at a sealed level.
                         // Leave the world waiting until the tool can actually be used.
-                        if (item.Entry.Sign == "Wand_Tunneling" && item.Bonus > 0 &&
-                                !fPlayer.RestrictedForm && !fPlayer.InWater) {
-                            fPlayer.UseEffect(EffectID.eid_Tunneling, item, InvokeMode.im_Use,
+                        bool pick = item.CLSID == GlobalVars.iid_PickAxe;
+                        if (!fPlayer.RestrictedForm && (pick ||
+                                (item.Entry.Sign == "Wand_Tunneling" && item.Bonus > 0 && !fPlayer.InWater))) {
+                            fPlayer.UseEffect(pick ? EffectID.eid_PickAxeUse : EffectID.eid_Tunneling, item, InvokeMode.im_Use,
                                 new EffectExt { PendingToolUse = true });
                             return;
                         }
@@ -1156,6 +1163,7 @@ namespace NWR.Game
             CheckPath();
 
             try {
+                ClearDigging();
                 fPlayer.LeaveField();
                 var prefixes = ReadPlayer(index, fPlayer) ?? fLegacyPrefixes;
                 byte deliveries = 0;
@@ -1225,6 +1233,7 @@ namespace NWR.Game
                                 throw new InvalidDataException("Invalid quest deliveries in terrain save");
                             }
                         }
+                        if (header.Version.Revision >= DiggingRevision) LoadDigging(dis);
                         if (dis.BaseStream.Length - dis.BaseStream.Position == 0) {
                             IsRagnarok = (events & RagnarokStarted) != 0;
                             fOutcomeReported = (events & OutcomeReported) != 0;
@@ -1311,6 +1320,7 @@ namespace NWR.Game
             }
             fPlayer.ValidatePotionForm();
             var prefixes = new ItemPrefixes();
+            PruneDigging();
             ushort creatureRevision = ValidateFieldCreatures();
             byte deliveries = DeliveriesOutsideRecipientInventories();
             CheckPath();
@@ -1357,6 +1367,7 @@ namespace NWR.Game
                         } else if (events != 0 && creatureRevision < WorldEventsRevision) {
                             header.Version.Revision = WorldEventsRevision;
                         }
+                        if (fDigJobs.Count > 0) header.Version.Revision = DiggingRevision;
                         header.Write(dos);
 
                         fTime.SaveToStream(dos, header.Version);
@@ -1374,6 +1385,7 @@ namespace NWR.Game
                         if (header.Version.Revision >= DeliveryRevision) {
                             dos.Write(deliveries);
                         }
+                        if (header.Version.Revision >= DiggingRevision) SaveDigging(dos);
                     }
 
                     fJournal.Save(GetSaveFile(SAVEFILE_JOURNAL, index));
@@ -2012,6 +2024,7 @@ namespace NWR.Game
             try {
                 fPlayer.LeaveField();
 
+                ClearDigging();
                 fFileIndex = -1;
                 IsRagnarok = false;
                 fOutcomeReported = false;

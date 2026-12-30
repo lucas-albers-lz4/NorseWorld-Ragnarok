@@ -890,6 +890,7 @@ namespace NWR.Game
         public override void SetPos(int posX, int posY)
         {
             try {
+                if (!Location.Equals(posX, posY)) Space.PauseDigging();
                 base.SetPos(posX, posY);
                 if (!Prowling) {
                     ((LeaderBrain)fBrain).Dir = LastDir;
@@ -1250,6 +1251,7 @@ namespace NWR.Game
                 bool withoutParty = (field.LandID == GlobalVars.Land_Crossroads) || Sail;
 
                 bool globalMove = (LayerID != layerID || Field.X != fX || Field.Y != fY);
+                if (globalMove) Space.PauseDigging();
                 bool partyMove = (globalMove && controlled && !withoutParty);
 
                 // A real step uncovers the last pit after the normal trap effect,
@@ -1297,7 +1299,7 @@ namespace NWR.Game
 
             if (paramsValid && ext.PendingToolUse) {
                 ext.PendingToolUse = false;
-                UseAimedWand((Item)source, ext);
+                UseAimedTool((Item)source, ext);
             } else if (paramsValid) {
                 base.UseEffect(effectID, source, invokeMode, ext);
             } else {
@@ -1305,26 +1307,33 @@ namespace NWR.Game
             }
         }
 
-        private void UseAimedWand(Item wand, EffectExt ext)
+        internal bool CanReachTool(Item tool)
         {
-            // Recheck availability after the direction prompt, including use
-            // from an open bag or from the ground on the player's square.
-            if (Space.TurnState != TurnState.Wait || RestrictedForm || InWater || wand.Bonus <= 0) return;
-            var bag = wand.Owner as Item;
-            if (Items.IndexOf(wand) < 0 &&
-                !(bag != null && Items.IndexOf(bag) >= 0 && bag.Contents.IndexOf(wand) >= 0) &&
-                !(wand.Owner == CurrentField && wand.Location.Equals(Location) &&
-                  CurrentField.Items.IndexOf(wand) >= 0)) return;
+            // The inventory also permits use from an open bag or this tile.
+            var bag = tool.Owner as Item;
+            return !RestrictedForm && (Items.IndexOf(tool) >= 0 ||
+                (bag != null && Items.IndexOf(bag) >= 0 && bag.Contents.IndexOf(tool) >= 0) ||
+                (tool.Owner == CurrentField && tool.Location.Equals(Location) &&
+                    CurrentField.Items.IndexOf(tool) >= 0));
+        }
+
+        private void UseAimedTool(Item tool, EffectExt ext)
+        {
+            bool pick = tool.CLSID == GlobalVars.iid_PickAxe;
+            if (Space.TurnState != TurnState.Wait || !CanReachTool(tool) ||
+                    (!pick && (InWater || tool.Bonus <= 0))) return;
 
             int direction = (int)ext.GetParam(EffectParams.ep_Direction);
-            if ((direction == Directions.DtZenith || direction == Directions.DtNadir) &&
-                    !CurrentField.TryOpenShaft(PosX, PosY, direction == Directions.DtZenith)) {
-                Space.ShowText(this, BaseLocale.GetStr(RS.rs_NothingHappens));
-                return;
+            if (direction == Directions.DtZenith || direction == Directions.DtNadir) {
+                bool up = direction == Directions.DtZenith;
+                if (!(pick ? Space.BeginDigging(tool, up) : CurrentField.TryOpenShaft(PosX, PosY, up))) {
+                    Space.ShowText(this, BaseLocale.GetStr(RS.rs_NothingHappens));
+                    return;
+                }
             }
 
             // Run normal identification, charge and action handling just once.
-            UseItem(wand, ext);
+            UseItem(tool, ext);
             if (Space.TurnState == TurnState.Wait) Space.TurnState = TurnState.Done;
         }
 

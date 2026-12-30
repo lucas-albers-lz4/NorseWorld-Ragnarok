@@ -1765,6 +1765,7 @@ namespace NWR.Creatures
                     }
                     HPCur += damage;
                 } else {
+                    if (IsPlayer && damage > 0) Space.PauseDigging();
                     int newHP = HPCur - damage;
 
                     if (newHP <= 0) {
@@ -2718,6 +2719,7 @@ namespace NWR.Creatures
             try {
                 Space.ShowText(this, message);
 
+                if (IsPlayer) Space.PauseDigging();
                 State = CreatureState.Dead;
                 Turn = -RandomHelper.GetBoundedRnd(10, 20);
 

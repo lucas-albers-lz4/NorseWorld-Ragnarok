@@ -861,16 +861,20 @@ namespace NWR.Universe
                 ground == PlaceID.pid_DungeonFloor || ground == PlaceID.pid_RnFloor;
         }
 
-        private bool FindShaftEnd(int x, int y, out ExtPoint end)
+        private bool FindShaftEnd(int x, int y, out ExtPoint end, ExtPoint? reserved)
         {
             end = new ExtPoint(x, y);
-            if (ClearShaftSite(x, y)) return true;
+            if (ClearShaftSite(x, y)) return !reserved.HasValue || reserved.Value.Equals(end);
 
             // As with Terraforming, solid rock may require an offset exit.
             // Never redirect around an existing entrance, trap or quest tile.
             var tile = GetTile(x, y);
             if (tile.ForeBase != PlaceID.pid_CaveWall && tile.ForeBase != PlaceID.pid_DungeonWall &&
                 !(tile.ForeBase == PlaceID.pid_Undefined && tile.BackBase == PlaceID.pid_Rock)) return false;
+            if (reserved.HasValue) {
+                end = reserved.Value;
+                return IsValid(end.X, end.Y) && ClearShaftSite(end.X, end.Y) && FindGate(end.X, end.Y) == null;
+            }
             int best = int.MaxValue;
             for (int tx = 0; tx < Width; tx++) {
                 for (int ty = 0; ty < Height; ty++) {
@@ -901,26 +905,86 @@ namespace NWR.Universe
             return back;
         }
 
-        internal bool TryOpenShaft(int x, int y, bool up)
+        // A pick job reserves its intended landing, including an offset
+        // through rock. A later occupant must not redirect unfinished work.
+        internal sealed class Shaft
         {
-            if (LandID == GlobalVars.Land_Bazaar || !IsValid(x, y) || !ClearShaftSite(x, y)) return false;
-            var other = ShaftField(up);
-            if (other == null || other.LandID == GlobalVars.Land_Bazaar || !other.IsValid(x, y)) return false;
+            internal readonly NWField From, To;
+            internal readonly ExtPoint Start, End;
+            internal readonly bool Up;
+            private readonly bool repair;
+            private readonly byte ground, landing, wall, rock;
 
-            ushort kind = (ushort)(up ? PlaceID.pid_HoleUp : PlaceID.pid_HoleDown);
-            ushort inverse = (ushort)(up ? PlaceID.pid_HoleDown : PlaceID.pid_HoleUp);
-            var back = SurvivingReturn(x, y);
-            if (back != null) {
-                if (back.Owner != other || back.CLSID != inverse ||
-                    !other.ClearShaftSite(back.PosX, back.PosY, inverse)) return false;
-                AddGate(kind, x, y, other.Layer.EntryID, other.Coords, back.Location);
-                return true;
+            internal Shaft(NWField from, ExtPoint start, bool up, NWField to, ExtPoint end, bool repair)
+            {
+                From = from;
+                Start = start;
+                Up = up;
+                To = to;
+                End = end;
+                this.repair = repair;
+                ground = from.GetTile(start.X, start.Y).BackBase;
+                landing = to.GetTile(end.X, end.Y).BackBase;
+                var opposite = to.GetTile(start.X, start.Y);
+                wall = opposite.ForeBase;
+                rock = opposite.BackBase;
             }
 
-            if (!other.FindShaftEnd(x, y, out ExtPoint end) || other.SurvivingReturn(end.X, end.Y) != null)
+            internal bool Valid()
+            {
+                var opposite = To.GetTile(Start.X, Start.Y);
+                return From.GetTile(Start.X, Start.Y).BackBase == ground &&
+                    To.GetTile(End.X, End.Y).BackBase == landing &&
+                    opposite.ForeBase == wall && opposite.BackBase == rock &&
+                    From.PlanShaft(Start, Up, End, out var other, out _, out bool restore) &&
+                    other == To && restore == repair;
+            }
+
+            internal void Open()
+            {
+                ushort kind = (ushort)(Up ? PlaceID.pid_HoleUp : PlaceID.pid_HoleDown);
+                ushort inverse = (ushort)(Up ? PlaceID.pid_HoleDown : PlaceID.pid_HoleUp);
+                From.AddGate(kind, Start.X, Start.Y, To.Layer.EntryID, To.Coords, End);
+                if (!repair) To.AddGate(inverse, End.X, End.Y, From.Layer.EntryID, From.Coords, Start);
+            }
+        }
+
+        private bool PlanShaft(ExtPoint start, bool up, ExtPoint? reserved, out NWField other,
+            out ExtPoint end, out bool repair)
+        {
+            int x = start.X, y = start.Y;
+            other = ShaftField(up);
+            end = start;
+            repair = false;
+            if (LandID == GlobalVars.Land_Bazaar || !IsValid(x, y) || !ClearShaftSite(x, y)) return false;
+            if (other == null || other.LandID == GlobalVars.Land_Bazaar || !other.IsValid(x, y)) return false;
+
+            var back = SurvivingReturn(x, y);
+            if (back != null) {
+                int inverse = up ? PlaceID.pid_HoleDown : PlaceID.pid_HoleUp;
+                end = back.Location;
+                repair = true;
+                return back.Owner == other && back.CLSID == inverse &&
+                    (!reserved.HasValue || reserved.Value.Equals(end)) &&
+                    other.ClearShaftSite(end.X, end.Y, inverse);
+            }
+
+            if (!other.FindShaftEnd(x, y, out end, reserved) || other.SurvivingReturn(end.X, end.Y) != null)
                 return false;
-            AddGate(kind, x, y, other.Layer.EntryID, other.Coords, end);
-            other.AddGate(inverse, end.X, end.Y, Layer.EntryID, Coords, new ExtPoint(x, y));
+            return true;
+        }
+
+        internal Shaft PlanShaft(ExtPoint start, bool up, ExtPoint? reserved = null)
+        {
+            return PlanShaft(start, up, reserved, out var other, out var end, out bool repair)
+                ? new Shaft(this, start, up, other, end, repair) : null;
+        }
+
+        internal bool TryOpenShaft(int x, int y, bool up)
+        {
+            var shaft = PlanShaft(new ExtPoint(x, y), up);
+            if (shaft == null) return false;
+            shaft.Open();
             return true;
         }
 

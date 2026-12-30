@@ -247,6 +247,7 @@
     <Compile Include="Game\Ghosts\Ghost.cs" />
     <Compile Include="Game\Ghosts\GhostsList.cs" />
     <Compile Include="Game\NWGameSpace.cs" />
+    <Compile Include="Game\Digging.cs" />
     <Compile Include="Game\NWResourceManager.cs" />
     <Compile Include="Game\Quests\EnemyQuest.cs" />
     <Compile Include="Game\Quests\ItemQuest.cs" />
