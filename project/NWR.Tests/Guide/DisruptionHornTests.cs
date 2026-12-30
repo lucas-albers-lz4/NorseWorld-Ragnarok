@@ -55,7 +55,7 @@ namespace NWR.Tests.Guide
             return field;
         }
 
-        private static Effect Sound(NWGameSpace game)
+        internal static Effect Sound(NWGameSpace game)
         {
             var hero = game.Player;
             var horn = hero.FindItem(Horn);
@@ -67,7 +67,7 @@ namespace NWR.Tests.Guide
             return hero.CurrentField.Effects.FindEffectByID(EffectID.eid_CrushRoof);
         }
 
-        private static void CheckDoor(NWField field)
+        internal static void CheckDoor(NWField field)
         {
             Assert.AreEqual(PlaceID.pid_WallS, field.GetTile(7, 10).ForeBase);
             Assert.AreEqual(PlaceID.pid_Undefined, field.GetTile(8, 10).ForeBase);
@@ -288,7 +288,7 @@ namespace NWR.Tests.Guide
             }
         }
 
-        private static void CheckFlood(Effect effect, DungeonRoom room, int remaining)
+        internal static void CheckFlood(Effect effect, DungeonRoom room, int remaining)
         {
             Assert.AreEqual((int)EffectID.eid_Flood, effect.CLSID);
             Assert.AreSame(room.Owner, effect.Owner);

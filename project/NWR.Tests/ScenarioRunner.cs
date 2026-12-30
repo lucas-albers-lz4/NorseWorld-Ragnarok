@@ -42,6 +42,10 @@ namespace NWR.Tests
         public static int Run(string[] args)
         {
             string repoRoot = ResolveRepoRoot(args);
+            if (args.Length == 3 && args[0] == "runtime-save") {
+                RuntimeSave.Run(repoRoot, args[1], args[2]);
+                return 0;
+            }
             if (args.Length == 1 && args[0] == "prepare-shops") {
                 ShopScenarios.Prepare(repoRoot);
                 return 0;

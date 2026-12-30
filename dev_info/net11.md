@@ -4,6 +4,14 @@
 tracks acceptance. Mono remains the default. Both builds use the same gameplay
 sources, resources and test inputs. Keep changes to game rules out of this work.
 
+## Approved cutover
+
+After behavioral parity and desktop review, support only .NET 11. Replace
+the default launcher and validation commands, retire the Framework 4.5.2
+solution and Mono-specific staging, and keep the same-build regression tests.
+Preserve the historical control through the pinned revision and instructions.
+Run the clean build and full suite again before starting #128.
+
 ## Linux quick start
 
 Install the .NET 11 SDK and put its directory on PATH. The tested version is
@@ -88,6 +96,29 @@ It does not establish general save compatibility or full route parity.
 One build exited early without a compiler diagnostic. Rebuilding in the same
 directory succeeded, as did a fresh build under the same temporary parent.
 Keep the build output on recurrence. The cause remains unknown.
+
+## Save continuation trial
+
+Run `python3 -B dev_info/check_runtime.py` with both toolchains available.
+Each case captures slot 8 independently on each runtime. Fresh processes
+reload it, play forward, save to slot 9 and reopen. A third trial gives
+.NET 11 a copy of the Mono capture. The driver keeps the original inputs,
+logs and output files in the printed directory. It compares the state traces,
+a post-action RNG sample and all three files for both slots byte for byte.
+
+The old slot 8 fixture lacks unidentified item names. Its startup shuffle
+uses a separate random generator. The first raw difference was the wand
+prefix at byte 899 of the nested inventory capture. Set the four prefix
+groups in database order **only when staging the old fixture**. Reopening
+uses the persisted mapping. No production random generator changes.
+
+The first trial passed on Linux. Two nested Red Bags retained the torch
+and both ownership links while a three-turn protection effect expired.
+The smithy retained 300 in debt and both closed doors through equipping.
+Payment and a simulated inventory refresh restored the doors and balances.
+Two cave-ins with two and five ticks left expired separately alongside a
+20-turn flood. This exercises a disposable upgrade sample with the same
+format. No public format migration or pre-release compatibility is implied.
 
 ## Remaining acceptance work
 

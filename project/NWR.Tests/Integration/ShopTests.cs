@@ -52,7 +52,7 @@ namespace NWR.Tests.Integration
             game.ProcessGameStep();
         }
 
-        private static NWCreature Merchant(Player hero)
+        internal static NWCreature Merchant(Player hero)
         {
             var shop = hero.CurrentField.FindBuilding(hero.PosX, hero.PosY);
             Assert.IsNotNull(shop);
@@ -411,13 +411,13 @@ namespace NWR.Tests.Integration
 
         // SHOP-06, #116. Check trader steps separately from the
         // inventory refresh. Neither Buy nor PayDebt itself changes the doors.
-        [Test]
-        public void UnpaidShield_InteriorStepAndStationarySmithAcrossEquipmentAndPayment()
+        internal static void StageCredit(Action prepareNames = null)
         {
             using (new SeededEngine(69))
             using (var game = HarnessBootstrap.Init(Root)) {
                 SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
                 game.LoadGame(Slot);
+                prepareNames?.Invoke();
                 var hero = game.Player;
                 var shield = VillageShop.FindArmor(game, VillageShop.NeedsBow(game));
                 Assert.AreEqual("IronShield", shield.Entry.Sign);
@@ -436,7 +436,12 @@ namespace NWR.Tests.Integration
                 game.SaveGame(Slot);
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
+        }
 
+        [Test]
+        public void UnpaidShield_InteriorStepAndStationarySmithAcrossEquipmentAndPayment()
+        {
+            StageCredit();
             using (var game = HarnessBootstrap.Init(Root)) {
                 game.LoadGame(Slot);
                 CheckLoad();
@@ -474,7 +479,7 @@ namespace NWR.Tests.Integration
             CheckShieldTurn(7, 23);
         }
 
-        private static void CheckSmithyCredit(Player hero, int smithX, bool equipped, bool open, bool paid = false)
+        internal static void CheckSmithyCredit(Player hero, int smithX, bool equipped, bool open, bool paid = false)
         {
             var seller = Merchant(hero);
             Assert.AreEqual(CreatureState.Alive, hero.State);
