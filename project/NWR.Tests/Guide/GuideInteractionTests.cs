@@ -166,6 +166,130 @@ namespace NWR.Tests.Guide
             Assert.AreEqual(satiety + nutrition - 1, hero.Satiety, action.ToString());
         }
 
+        // FOOD-04. The ring and the meal can both trigger on a wait.
+        // Count sources independently, without assuming an exact jump rate.
+        [Test]
+        public void Relocation_RemovingRingAfterReloadLeavesOnlyTheMeal()
+        {
+            foreach (string sign in new[] { null, "Knilb", "Nymph" }) {
+                using (new SeededEngine(39)) CheckRelocation(sign);
+            }
+        }
+
+        private static void CheckRelocation(string sign)
+        {
+            bool fed = sign != null;
+            using (var game = Start()) {
+                var hero = game.Player;
+                var field = game.GetField(GlobalVars.Layer_Svartalfheim3, 1, 2);
+                field.FillBackground(PlaceID.pid_Floor);
+                field.FillForeground(PlaceID.pid_Undefined);
+                field.Creatures.Clear();
+                hero.TransferTo(GlobalVars.Layer_Svartalfheim3, 1, 2, 10, 10, StaticData.MapArea, true, false);
+                hero.Satiety = 1000;
+                var ring = Supply(hero, "Ring_Relocation");
+                if (fed) {
+                    var meal = SupplyMeal(game, sign);
+                    Assert.AreEqual(sign == "Knilb" ? 6 : 7, meal.Satiety);
+                    TakeFoodTestTurn(game, CreatureAction.caItemUse, meal, meal.Satiety);
+                    Assert.IsNull(hero.FindItem("DeadBody"));
+                }
+                CheckRelocationSources(hero, fed, false);
+                TakeFoodTestTurn(game, CreatureAction.caItemWear, ring);
+                CheckRelocationSources(hero, fed, true);
+                game.SaveGame(Slot);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+            using (var game = Start(false)) {
+                var hero = game.Player;
+                CheckRelocationSources(hero, fed, true);
+                WaitForJumps(game, true);
+                TakeFoodTestTurn(game, CreatureAction.caItemRemove, hero.FindItem("Ring_Relocation"));
+                CheckRelocationSources(hero, fed, false);
+                game.SaveGame(Slot);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+            using (var game = Start(false)) {
+                var hero = game.Player;
+                CheckRelocationSources(hero, fed, false);
+                if (fed) {
+                    int vials = Count(hero, "Vial");
+                    TakeFoodTestTurn(game, CreatureAction.caItemUse, hero.FindItem("Potion_Curing"));
+                    Assert.AreEqual(vials + 1, Count(hero, "Vial"));
+                    CheckRelocationSources(hero, true, false);
+                    hero.SetAbility(AbilityID.Resist_Teleport, 100);
+                    WaitForJumps(game, false);
+                    hero.SetAbility(AbilityID.Resist_Teleport, 0);
+                }
+                WaitForJumps(game, fed);
+                if (fed) CheckLocusChoice(game);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        private static void CheckRelocationSources(Player hero, bool fed, bool worn)
+        {
+            var ring = hero.FindItem("Ring_Relocation");
+            Assert.AreEqual(1, Count(hero, "Ring_Relocation"));
+            Assert.AreSame(hero, ring.Owner);
+            Assert.AreEqual(worn, ring.InUse);
+            int meals = 0, rings = 0;
+            for (int i = 0; i < hero.Effects.Count; i++) {
+                var effect = hero.Effects[i];
+                if (effect.CLSID != (int)EffectID.eid_Relocation) continue;
+                Assert.AreEqual(EffectAction.ea_RandomTurn, effect.Action);
+                Assert.AreEqual(0, effect.Duration);
+                if (effect.Source == null) meals++;
+                else {
+                    Assert.AreSame(ring, effect.Source);
+                    rings++;
+                }
+            }
+            Assert.AreEqual(fed ? 1 : 0, meals);
+            Assert.AreEqual(worn ? 1 : 0, rings);
+        }
+
+        private static void WaitForJumps(NWGameSpace game, bool expectMovement)
+        {
+            var hero = game.Player;
+            int turn = hero.Turn, satiety = hero.Satiety, jumps = 0;
+            var field = hero.CurrentField;
+            using (new SeededEngine(39)) {
+                for (int i = 0; i < 40; i++) {
+                    var from = hero.Location;
+                    TestWorld.RunTurns(game, 1);
+                    Assert.AreSame(field, hero.CurrentField);
+                    Assert.AreSame(hero, field.FindCreature(hero.PosX, hero.PosY));
+                    if (from.Equals(hero.Location)) continue;
+                    Assert.IsNull(field.FindCreature(from.X, from.Y));
+                    jumps++;
+                }
+            }
+            Console.WriteLine("Relocation moves in 40 waits: {0}", jumps);
+            Assert.AreEqual(expectMovement, jumps > 0);
+            Assert.AreEqual(turn + 40, hero.Turn);
+            Assert.AreEqual(satiety - 40, hero.Satiety);
+        }
+
+        private static void CheckLocusChoice(NWGameSpace game)
+        {
+            var hero = game.Player;
+            var host = (TestHost)GlobalVars.nwrHost;
+            var ring = Supply(hero, "Ring_LocusMastery");
+            TakeFoodTestTurn(game, CreatureAction.caItemWear, ring);
+            var from = hero.Location;
+            for (int i = 0; i < 40 && host.PendingTarget == null; i++) TestWorld.RunTurns(game, 1);
+            Assert.AreEqual(from, hero.Location);
+            Assert.IsNotNull(host.PendingTarget);
+            Assert.AreEqual(EffectID.eid_Relocation, host.PendingTarget.EffID);
+            var landing = new ExtPoint(from.X == 10 ? 11 : 10, 10);
+            int turn = hero.Turn;
+            host.AnswerPlace(landing);
+            Assert.AreEqual(landing, hero.Location);
+            Assert.AreSame(hero, hero.CurrentField.FindCreature(landing.X, landing.Y));
+            Assert.AreEqual(turn, hero.Turn);
+        }
+
         // FOOD-03. The two meals kill on contact, without the gaze's persistent effect.
         [Test]
         public void PetrifyingMeals_CompareResistanceSecondLifeAndGazeAfterReload()
@@ -275,6 +399,66 @@ namespace NWR.Tests.Guide
                 Assert.IsTrue(hero.HasTurn());
                 Assert.AreEqual(CreatureState.Alive, hero.State);
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        // CURE-09. Characterize the commands accepted during persistent gaze
+        // stoning. HasTurn is also used by AI and is not a manual input gate.
+        [Test]
+        public void CockatriceGaze_SelfPolymorphLeavesStoningUntilClayAfterReload()
+        {
+            using (new SeededEngine(390)) {
+                using (var game = Start()) {
+                    var hero = game.Player;
+                    Supply(hero, "Wand_Polymorph").Bonus = 3;
+                    Supply(hero, "ClayLump");
+                    var bird = new NWCreature(game, null);
+                    bird.InitEx(game.FindDataEntry("Cockatrice").GUID, true, false);
+                    hero.SetAbility(AbilityID.Resist_Petrification, 0);
+                    bird.AttackSpecialEffect(hero);
+                    Assert.IsTrue(hero.Stoning);
+                    game.SaveGame(Slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = Start(false)) {
+                    var hero = game.Player;
+                    Assert.IsFalse(hero.HasTurn());
+                    var wand = hero.FindItem("Wand_Polymorph");
+                    game.DoPlayerAction(CreatureAction.caItemUse, wand.UID);
+                    ((TestHost)GlobalVars.nwrHost).AnswerDirection(Directions.DtPlace);
+                    game.ProcessGameStep();
+                    Assert.AreEqual(1, hero.Turn);
+                    Assert.AreEqual(2, wand.Bonus);
+                    Assert.AreEqual("Viking", hero.Entry.Sign);
+                    Assert.IsTrue(hero.Stoning);
+                    game.SaveGame(Slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = Start(false)) {
+                    var hero = game.Player;
+                    Assert.IsTrue(hero.Stoning);
+                    Assert.IsFalse(hero.HasTurn());
+                    int y = hero.PosY;
+                    game.DoPlayerAction(CreatureAction.caMove, Directions.DtSouth);
+                    game.ProcessGameStep();
+                    Assert.AreEqual(y + 1, hero.PosY);
+                    Assert.AreEqual(2, hero.Turn);
+                    Assert.IsTrue(hero.Stoning);
+                    Assert.IsFalse(hero.HasTurn());
+                    var clay = hero.FindItem("ClayLump");
+                    TakeFoodTestTurn(game, CreatureAction.caItemUse, clay, clay.Satiety);
+                    game.SaveGame(Slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = Start(false)) {
+                    var hero = game.Player;
+                    Assert.AreEqual(3, hero.Turn);
+                    Assert.AreEqual(2, hero.FindItem("Wand_Polymorph").Bonus);
+                    Assert.IsNull(hero.FindItem("ClayLump"));
+                    Assert.IsFalse(hero.Stoning);
+                    Assert.IsTrue(hero.HasTurn());
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
             }
         }
 
