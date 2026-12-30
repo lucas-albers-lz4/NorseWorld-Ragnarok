@@ -40,7 +40,16 @@ Deferred mechanics
   the test host with a reusable untranslated world (42bce15). The
   original intermittent trigger is unknown. Shared locale readers now
   work. A cold read failure previously left the Bifrost death format
-  null, interrupting the turn before death. See LocaleLoadsAndDisposesTests.
+  null, interrupting the turn before death. Required entry parse errors
+  now identify the database and entry before world setup (7765b56).
+  See LocaleLoadsAndDisposesTests. This does not check for omitted records.
+- #122. Thrown black gems log a caught effect error. Decide which hits
+  grant life, how much, current vs maximum HP and the soul ring exception.
+  Inventory use can leave 46/30 HP after reload. See ITEM-12 and ITEM-13.
+- #123. Ruxicon contact did not damage worn or bagged gear. Decide
+  whether corrosion belongs in the remake and how to recover from it.
+- #124. Enchantment stores a bonus on light, medium and heavy armor
+  without raising defense. Resolve eligibility and old saves together.
 - #121. Default Wait and PickupAll bindings mask ordinary vertical travel.
   Both vertical tools accept the defaults. Remapping U/D permits travel.
 - #120. Decide on Nymph theft, armor, relocation and recovery. ITEM-06

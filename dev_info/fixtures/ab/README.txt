@@ -482,6 +482,18 @@ in either order. Java leaves the spent scroll on the floor for its
 three successful switches. C# consumes it. SwitchBodiesTests covers
 actual turns, equipment, party, mixed forms and reload separately.
 
+Ruxicon contact (#123)
+-----------------------
+For ruxicon:contact, place a Ruxicon beside a bare Viking with 100 HP.
+Give the hero LeatherArmor +2, Shield_1 +3, Mace +4 and SilverSword +5.
+Wear the first two with each weapon in turn, then leave all four loose.
+Each setup starts over. Set the attacker’s ToHit to 200 and damage to
+8. Disable default Java debug immunity just for the attack. Seed the
+C# attack at 61 since Chance(100) can still miss on a roll of 100.
+Compare the hit, HP loss and each item's count, equipped flag, bonus
+and state. Check armor stability within each engine. FOE-11 and FOE-12
+cover red bags, swapping, reload and the longbow separately in C#.
+
 Interior trader movement (#116)
 --------------------------------
 Stage two closed doors in a flat Midgard field with the buyer and
@@ -494,7 +506,7 @@ SHOP-04, SHOP-06 and SHOP-07 cover purchases, pursuit and breaches.
 The earlier 22-check baseline was recorded from the 809231c sources in a private
 game with the Java v0.11 distribution, OpenJDK 21 and Mono 6.8.0.105.
 Run python3 dev_info/validate_gameplay.py --compact --headless-only for a
-fresh private report with all 130 checks. The 21 known differences
+fresh private report with all 131 checks. The 21 known differences
 cover two language files, two worn ring cases, invalid Wishing quantity
 input, Hastening decay on two targets, two starter wand kits, Confusion
 expiry, automatic movement into space, last-pit recovery, both

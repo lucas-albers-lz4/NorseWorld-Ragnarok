@@ -639,6 +639,24 @@ The forest herb came into view on 797 and the Temple hole on 1,955. Carrying Gun
 
 **Integration.** A fresh replay at `45d54fd` matched all 120 save components from `26ce125`. After reload, both deliveries remained complete and waiting to 3,515 produced no second outcome. The combined run passed 348 engine tests, 19 scenarios, ten SDL routes and 171 linked methods. The 130 differential checks include 21 known differences. Fuzz seeds 15 and 10039 passed 1,000 and 100 sequences respectively.
 
+### Wave 40 • buying cold protection after the observed Mead purchase
+
+Svein bought a Ring of Insulation for **1,500 coins on turn 3,669**. This branch resumed the seed 69 Viking on turn 3,075 with Gungnir delivered, Mead in hand and 3,720 coins. A normal approach failed. The first wall choice led into the Alchemist next door. The next attempt checked the building on a visible wall after sighting the Conjurer. One Phasing potion on 3,214 let Svein reach nine local offers two turns later. Insulation was missing. After Phasing expired he revisited through ordinary doors until the shop restocked. A three-charge Restoration wand appeared earlier and went unpurchased.
+
+The ring was equipped on 3,670. A separate reload and wait preserved cold resistance, Mead, the delivery and 2,220 coins. **No victory.** A branch drank the Mead and reached the Armory, Deep Caves and then open space in Gods Fortress. The third confused Traveling read killed the grounded hero before a Niflheim test. On another branch a wider Vid River survey spotted an Ice Sphere on 2,738. Fighting it over water yielded no reachable corpse. Waiting on shore lost sight of it.
+
+These branches used selected checkpoints, restarted random streams, known river waypoints, a building lookup, scripted pathfinding and shop visits, exact offer checks and direct trading. They used no wishes, supplied items, granted abilities or forced landings. Flight is still missing.
+
+**Startup and combat.** Invalid Viking speed previously caused a null reference and an invalid price silently removed Raise Magic. [Required database loading](../project/Database/NWDatabase.cs) now reports the failing entry and preserves the parse error. The original intermittent trigger of [#92](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/92) is unknown. [FOE-11, FOE-12 and ITEM-11 to ITEM-13](strategy-guide-tests.md) cover Ruxicon contact, armor enchantment and the two black gem paths. The thrown effect failure remains open.
+
+**Six fresh SDL starts.** Each hero paid for village armor, wore it and passed the reload check. The Woodsman, Blacksmith and Viking earned DemonBane with 22, 52 and 107 XP respectively. The Sage met Oldman but an archer killed him after turn 258. The Alchemist exhausted 50 waits for a path on turn 54. These optional branches used seed 69, the known location of Oldman, stock inspection and direct trade. No equipment was supplied.
+
+The Conjurer paid 300 for a shield and used a starting scroll to raise armor from 5 to 13 to 20. In the following 180 actions no arrow stack had a seller. Loose stacks ranged from one to eight. Lowering the minimum from 12 to six did not help. In a private trial with a 600-action limit and the original minimum, 17 arrows appeared at the smithy on turn 279. On 280 the Conjurer bought them for 163 and a longbow for 180, leaving 357. He met Oldman on 338 and fired all 17 arrows at Weird Fume on turns 636–652. The foe still had 4 HP and no arrows were reachable on 653. The ordinary driver still uses 180 actions.
+
+**Famine on this Conjurer (G13).** A separate branch used the hidden identity of a normal unidentified starting ring. Wear on turn 3 and removal on 8 cost one turn each. Hunger increased by 11 per worn turn instead of one, including after reload on 5. The two branches started at 2,250 satiety and reloaded on 10 at 2,190 and 2,240. Maximum HP stayed at 20. Current HP differed in an unseeded pair but stayed at 20 in both seed 69 runs. Draining and a neutral ring still need matched controls.
+
+**Integration.** A new replay at `1dfa9c5` matched all six purchase checkpoint components and all three reload components byte for byte. The combined run passed 354 engine tests, 19 scenarios, ten SDL routes and 175 linked guide methods. The 131 Java comparisons include 21 known differences. Fuzz seeds 15 and 10040 passed 1,000 and 100 sequences respectively. The optional forest branches and thrown gem probes ran separately.
+
 ### Immediate Traveling on six more starts
 
 A separate private probe used one fresh SDL start per class from the preceding integration run. All six met Oldman. Five earned DemonBane. The Sage died to a bandit before the reward and the Alchemist died to a ranger afterward. The Woodsman found no affordable Traveling within 600 village actions.
@@ -929,8 +947,8 @@ The four unfinished handlers and passive mana recovery are tracked in [#91](http
 
 ## Next milestones
 
-1. Combine the observed Alchemist wall with the return by sight. Try earning cold protection and flight before confused Traveling. Vary the generated start. Broaden the herb search beyond the supplied river field.
-2. Compare longbow and crossbow tactics against archers. On the two failed arrow searches record stack sizes, prices, seller location and eligibility before varying the minimum purchase of 12. Check the Ellegiant's boulder and Slinn's luck penalty on monster ray paths.
-3. Compare Ruxicon attacks against worn and packed equipment for [G11](guide-coverage.md). For the Armory route, earn the access gear and reach the Great Caves scroll on foot.
+1. Find a source of flight before the next confused Traveling read. Try keeping enough Phasing for the castle after the Conjurer visit. Repeat the Insulation route without a checkpoint or a building lookup, then vary the start.
+2. Compare longbow and crossbow tactics against archers. Trace the two earlier arrow searches for seller availability. Try recovering spent arrows or buying a second stack on the Wave 40 Conjurer start. Check the Ellegiant's boulder and Slinn's luck penalty on monster ray paths.
+3. Compare Famine and Draining with a neutral ring in [G13](guide-coverage.md). For the Armory route, earn the access gear and reach the Great Caves scroll on foot.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
