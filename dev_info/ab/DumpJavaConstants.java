@@ -176,6 +176,8 @@ public class DumpJavaConstants {
                 "amulet of Sertrud Eye", "Mjollnir", "unknown wishing test item"));
         System.out.println("wish:multiword-quantity=" + wish(wishGame, false, "3 green lump"));
         System.out.println("wish:invalid-multiword-quantity=" + wish(wishGame, false, "3 green unknown"));
+        System.out.println("wish:paper-funnel=" + wish(wishGame, false, "paper funnel"));
+        System.out.println("wish:switch-bodies=" + wish(wishGame, false, "scroll of switch bodies"));
         System.out.println("wish:bags-and-potions=" + wish(wishGame, false,
                 "Red bag", "Red bag", "potion of music", "potion of second life"));
 

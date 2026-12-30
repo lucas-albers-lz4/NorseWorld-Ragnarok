@@ -1,10 +1,12 @@
 using System;
 using NUnit.Framework;
+using NWR.Database;
 using NWR.Game;
 using NWR.Game.Types;
 using NWR.Items;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
+using NWR.Tests.Quests;
 using ZRLib.Core;
 
 namespace NWR.Tests.Guide
@@ -45,7 +47,7 @@ namespace NWR.Tests.Guide
             return n;
         }
 
-        private static void Wish(Player hero, Item wand, string text, bool spendTurn = false)
+        internal static void Wish(Player hero, Item wand, string text, bool spendTurn = false)
         {
             var host = (TestHost)GlobalVars.nwrHost;
             Assert.IsNull(host.PendingInput);
@@ -63,6 +65,68 @@ namespace NWR.Tests.Guide
             Assert.AreEqual(charges - 1, wand.Bonus, text);
             if (spendTurn) Assert.AreEqual(turn + 1, hero.Turn, text);
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
+        // G16. A paper funnel exists even though there is no folding skill.
+        // Try the actual shoot command after trying to wield it with empty hands.
+        [Test]
+        public void WishedPaperFunnel_DropAndAttemptedThrowLeaveOneInertTool()
+        {
+            const string sign = "PaperFunnel";
+            using (new SeededEngine(44)) {
+                int turn;
+                using (var game = Start()) {
+                    var hero = game.Player;
+                    var field = game.GetField(GlobalVars.Layer_Svartalfheim3, 1, 2);
+                    field.FillBackground(PlaceID.pid_Floor);
+                    field.FillForeground(PlaceID.pid_Undefined);
+                    field.Creatures.Clear();
+                    field.Items.Clear();
+                    hero.TransferTo(GlobalVars.Layer_Svartalfheim3, 1, 2, 10, 10, StaticData.MapArea, true, false);
+                    var wand = Supply(hero, "Wand_Wishing");
+                    wand.Bonus = 2;
+                    Wish(hero, wand, "paper funnel", spendTurn: true);
+                    Assert.AreEqual(1, Count(hero, sign));
+                    var paper = hero.FindItem(sign);
+                    Assert.IsFalse(paper.Flags.Contains(ItemFlags.if_ThrowWeapon));
+                    QuestAcquisitionTests.Act(game, CreatureAction.caItemDrop, paper.UID);
+                    Assert.AreSame(paper, field.FindItem(10, 10));
+                    Assert.AreEqual(0, Count(hero, sign));
+                    Assert.AreEqual(1, field.Creatures.Count);
+                    game.SaveGame(Slot);
+                    turn = hero.Turn;
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = Start(false)) {
+                    var hero = game.Player;
+                    var field = hero.CurrentField;
+                    var paper = (Item)field.FindItem(10, 10);
+                    Assert.AreEqual(sign, paper.Entry.Sign);
+                    QuestAcquisitionTests.Act(game, CreatureAction.caItemPickup, paper.UID);
+                    QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, paper.UID);
+                    QuestAcquisitionTests.Act(game, CreatureAction.caItemRemove, hero.PrimaryWeapon.UID);
+                    QuestAcquisitionTests.Act(game, CreatureAction.caItemWear, paper.UID);
+                    Assert.IsNull(hero.PrimaryWeapon);
+                    Assert.IsFalse(paper.InUse);
+                    var host = (TestHost)GlobalVars.nwrHost;
+                    host.Messages.Clear();
+                    QuestAcquisitionTests.Act(game, CreatureAction.caAttackShoot, Directions.DtEast);
+                    CollectionAssert.Contains(host.Messages, BaseLocale.GetStr(RS.rs_WeaponNotChoosed));
+                    Assert.AreEqual(turn + 5, hero.Turn);
+                    Assert.AreSame(hero, paper.Owner);
+                    Assert.AreEqual(1, field.Creatures.Count);
+                    game.SaveGame(Slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = Start(false)) {
+                    var hero = game.Player;
+                    Assert.AreEqual(1, Count(hero, sign));
+                    Assert.AreEqual(1, hero.FindItem("Wand_Wishing").Bonus);
+                    Assert.AreEqual(0, hero.CurrentField.Items.Count);
+                    Assert.AreEqual(1, hero.CurrentField.Creatures.Count);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
         }
 
         // Printed pp. 18, 23, 36–38, 60. Use the remake's English names.

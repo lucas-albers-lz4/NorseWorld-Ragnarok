@@ -2137,6 +2137,10 @@ namespace NWR.Tests.Integration.Scenarios
                     WishTrace(hero, false, "3 green lump"));
                 CheckWish(stdout, checks, "invalid-multiword-quantity", quantity + "GreenLump:3", quantity + "-",
                     WishTrace(hero, false, "3 green unknown"));
+                CheckWish(stdout, checks, "paper-funnel", quantity + "PaperFunnel:1", quantity + "PaperFunnel:1",
+                    WishTrace(hero, false, "paper funnel"));
+                CheckWish(stdout, checks, "switch-bodies", quantity + "Lodestone:1", quantity + "Lodestone:1",
+                    WishTrace(hero, false, "scroll of switch bodies"));
                 CheckWish(stdout, checks, "bags-and-potions", awards, awards,
                     WishTrace(hero, false, "Red bag", "Red bag", "potion of music", "potion of second life"));
             } finally {

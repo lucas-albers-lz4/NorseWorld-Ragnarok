@@ -8,6 +8,7 @@ using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
 using NWR.Items;
+using NWR.Tests.Guide;
 using NWR.Tests.Integration.Scenarios;
 using NWR.Tests.Quests;
 using NWR.Universe;
@@ -299,6 +300,73 @@ namespace NWR.Tests.Integration
                     Assert.IsTrue(scroll.Identified);
                     Assert.AreEqual(ItemState.is_Normal, scroll.State);
                     Assert.IsNotNull(hero.FindItem("Stylus"));
+                    CheckKnowledge(hero);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
+        // FORM-18. Use the scroll list and Spellcasting requirement from
+        // SkillsWindow before answering the headless Writing prompt.
+        [Test]
+        public void SwitchBodies_WishGivesLodestoneButSkilledSageCanRewriteBothWays()
+        {
+            const string sign = "Scroll_BodiesSwitch";
+            using (new SeededEngine(69)) {
+                int originals, mana;
+                using (var game = HarnessBootstrap.Init(Root)) {
+                    StartSage(game);
+                    var hero = game.Player;
+                    var wand = TestWorld.SpawnItem(hero, "Wand_Wishing", 1, true);
+                    wand.State = ItemState.is_Normal;
+                    wand.Bonus = 2;
+                    Assert.IsNull(hero.FindItem("Lodestone"));
+                    GuideWishTests.Wish(hero, wand, "scroll of switch bodies", spendTurn: true);
+                    Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Lodestone"));
+                    Assert.IsNull(hero.FindItem(sign));
+
+                    var entry = (NWR.Database.ItemEntry)game.FindDataEntry(sign);
+                    CollectionAssert.Contains(GlobalVars.dbScrolls, entry.GUID);
+                    Assert.AreEqual(EffectID.eid_SwitchBodies, entry.Effects[0].EffID);
+                    int required = EffectsData.dbEffects[(int)entry.Effects[0].EffID].LevReq;
+                    Assert.AreEqual(75, required);
+                    Assert.Less(hero.GetSkill(SkillID.Sk_Spellcasting), required);
+                    hero.SetSkill(SkillID.Sk_Spellcasting, required);
+                    var paper = hero.FindItem(OriginalScroll);
+                    originals = QuestAcquisitionTests.CountItems(hero, OriginalScroll);
+                    mana = hero.MPCur;
+                    int turn = hero.Turn;
+                    Rewrite(game, paper, sign);
+                    Assert.AreEqual(turn + 1, hero.Turn);
+                    Assert.AreSame(paper, hero.FindItem(sign));
+                    Assert.AreEqual(mana, hero.MPCur);
+                    Assert.IsNull(hero.Memory.Find(sign));
+                    game.SaveGame(Slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = TravelTests.Load()) {
+                    var hero = game.Player;
+                    var scroll = hero.FindItem(sign);
+                    Assert.AreEqual(1, scroll.Count);
+                    Assert.AreEqual(originals - 1, QuestAcquisitionTests.CountItems(hero, OriginalScroll));
+                    Assert.AreEqual(75, hero.GetSkill(SkillID.Sk_Spellcasting));
+                    Assert.AreEqual(1, hero.FindItem("Wand_Wishing").Bonus);
+                    Assert.IsNull(hero.Memory.Find(sign));
+                    int turn = hero.Turn;
+                    Rewrite(game, scroll);
+                    Assert.AreEqual(turn + 1, hero.Turn);
+                    Assert.AreSame(scroll, hero.FindItem(RewrittenScroll));
+                    Assert.IsNull(hero.FindItem(sign));
+                    game.SaveGame(Slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = TravelTests.Load()) {
+                    var hero = game.Player;
+                    Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, RewrittenScroll));
+                    Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Stylus"));
+                    Assert.AreEqual(1, hero.GetSkill(SkillID.Sk_Writing));
+                    Assert.AreEqual(mana, hero.MPCur);
+                    Assert.IsNull(hero.FindItem(sign));
                     CheckKnowledge(hero);
                     LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
                 }
