@@ -83,6 +83,7 @@ namespace NWR.Game
         private readonly Player fPlayer;
         private readonly NWDateTime fTime;
         private TurnState fTurnState;
+        private bool fMovementRecoveryPending;
         private Item fProtectedRing;
         private readonly Journal fJournal;
         private List<Quest> fQuests;
@@ -825,6 +826,14 @@ namespace NWR.Game
             return false;
         }
 
+        // Expiry callbacks run before the effect leaves the list. Coalesce
+        // their messages until the final automatic step actually returns control.
+        internal void FinishForcedEffect()
+        {
+            fMovementRecoveryPending = true;
+            TurnState = TurnState.Done;
+        }
+
         public void ProcessGameStep() => ProcessGameStep(delayForcedTurn: true);
 
         // Touch hosts schedule frames asynchronously. Keep the desktop pause
@@ -853,6 +862,13 @@ namespace NWR.Game
                             fTurnState = TurnState.Skip;
                         }
                         break;
+                }
+
+                if (fMovementRecoveryPending && fTurnState == TurnState.Wait) {
+                    fMovementRecoveryPending = false;
+                    if (fPlayer.State == CreatureState.Alive && fPlayer.HasTurn() && !HasForcedTurns()) {
+                        GlobalVars.nwrHost.ShowText(fPlayer, BaseLocale.GetStr(RS.rs_YouCanMoveAgain));
+                    }
                 }
             } catch (Exception ex) {
                 Logger.Write("NWGameSpace.processGameStep(): " + ex.Message);
@@ -1309,6 +1325,7 @@ namespace NWR.Game
                 GlobalVars.nwrHost.ProgressDone();
                 fFileIndex = index;
                 fTurnState = fPlayer.State != CreatureState.Dead && HasForcedTurns() ? TurnState.Skip : TurnState.Wait;
+                fMovementRecoveryPending = false;
 
                 GenMainQuests(deliveries);
 
@@ -2175,6 +2192,7 @@ namespace NWR.Game
             fPlayer.Name = pName;
             fPlayer.State = CreatureState.Alive;
             fPlayer.Turn = 0;
+            fMovementRecoveryPending = false;
             fPlayer.SetSourceForm();
 
             DoEvent(EventID.event_Intro, fPlayer, null, null);

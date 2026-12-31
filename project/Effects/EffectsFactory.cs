@@ -3031,8 +3031,7 @@ namespace NWR.Effects
 
                 case InvokeMode.im_FinAction:
                     if (creature.IsPlayer) {
-                        GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_YouCanMoveAgain));
-                        GlobalVars.nwrGame.TurnState = TurnState.Done;
+                        GlobalVars.nwrGame.FinishForcedEffect();
                     }
                     break;
             }
@@ -3687,8 +3686,7 @@ namespace NWR.Effects
 
                 case InvokeMode.im_FinAction:
                     if (creature.IsPlayer) {
-                        GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_YouCanMoveAgain));
-                        GlobalVars.nwrGame.TurnState = TurnState.Done;
+                        GlobalVars.nwrGame.FinishForcedEffect();
                     }
                     break;
             }
@@ -3928,8 +3926,7 @@ namespace NWR.Effects
                     break;
 
                 case InvokeMode.im_FinAction:
-                    GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_YouCanMoveAgain));
-                    GlobalVars.nwrGame.TurnState = TurnState.Done;
+                    GlobalVars.nwrGame.FinishForcedEffect();
                     break;
             }
         }
@@ -3985,8 +3982,7 @@ namespace NWR.Effects
                 case InvokeMode.im_FinAction:
                     if (creature.IsPlayer) {
                         GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_YouStepIntoFlowOfTime));
-                        GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_YouCanMoveAgain));
-                        GlobalVars.nwrGame.TurnState = TurnState.Done;
+                        GlobalVars.nwrGame.FinishForcedEffect();
                     }
                     break;
             }
