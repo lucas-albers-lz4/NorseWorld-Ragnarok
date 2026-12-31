@@ -320,3 +320,23 @@ methods, 270 guide methods, 19 scenarios and 1,000 + 100 sequences
 (15 and 10066) passed. Logs in ~/.local/state/nwr-validation/wave66.
 Quota remaining 70%. Owner approved #141 drive out or defeat. Make wave
 67 a focused bug-fix pass, then integrate clear fixes as regressions appear.
+
+### Wave 67 — Fixes and validation throughput
+
+Fixed #141, #124 and #112, and reproduced and fixed a stale mobile reply
+that accepted Eitri's trade. The shared mobile host and a local Chrome
+Pages preview passed. See the matrix for limits. No deployment yet.
+
+Initial serial headless passed but a bear killed the Conjurer on turn 96.
+Freeze NPCs only during the 100 mana waits. The isolated runner exposed
+a stale shooter lane, an unintended gate, a Hel dragon kill and variable
+escort returns. Guard separation was not reproduced independently. Pin
+the ocarina returns. Clearing stale actors removed the Ice sidestep. A
+roaming ranger killed the Viking on turn 132. The castle route now uses
+one seed (65) from the village through delivery on 417 with 74 HP.
+
+The optional --parallel-headless run preserved the method set in a paired
+benchmark. Full rerun took 122 s with all ten SDL jobs, 461 engine methods,
+272 guide methods, 19 scenarios and 1,000 + 100 sequences (15 and 10067).
+Keep serial order as a release check. Logs in ~/.local/state/nwr-validation/wave67.
+Quota remaining 67%. Next approved fix is reversible maximum HP drain (#125).
