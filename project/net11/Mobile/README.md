@@ -44,7 +44,9 @@ An existing save resumes automatically.
   Inspection costs no turn. Fog and undiscovered traps stay hidden.
 - **Inventory** shows equipped gear, pack contents, carrying weight and
   items underfoot. Select an item to equip, remove, drop, eat or drink.
-  Remove equipped gear before dropping it.
+  Remove equipped gear before dropping it. For an Orb of imprisoning,
+  choose **Use orb** and a visible creature. **Yourself** asks before you
+  enter Vanaheim. Close the prompt to cancel without spending a turn.
 - **Actions** offers pickup, shooting, conversation, waiting and recent
   messages. Stand adjacent to a visible speaker, select Talk and choose
   a topic. Replies can change quest state and are saved automatically.
@@ -101,6 +103,7 @@ a trained spellcaster. This fixture never ships with the site.
 evidence=$(mktemp -d)
 export MIDGARD_TEST_FIXTURE="$evidence/elder.zip"
 export MIDGARD_RECOVERY_FIXTURE="$evidence/turn2.zip"
+export MIDGARD_ORB_FIXTURE="$evidence/orb.zip"
 export MIDGARD_LOCUS_FIXTURE="$evidence/locus.zip"
 export MIDGARD_TERRAIN_FIXTURE="$evidence/terrain.zip"
 export MIDGARD_TERRAIN_GALLERY="$evidence/terrain.ppm"

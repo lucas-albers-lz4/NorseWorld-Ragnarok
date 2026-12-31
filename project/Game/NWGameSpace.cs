@@ -876,7 +876,7 @@ namespace NWR.Game
                 fPlayer.HasTurn() && !HasForcedTurns()) fProtectedRing = null;
         }
 
-        public void DoPlayerAction(CreatureAction action, int aExt, EffectExt spellTarget = null)
+        public void DoPlayerAction(CreatureAction action, int aExt, EffectExt actionTarget = null)
         {
             PauseDigging();
             if (action != CreatureAction.caItemUse) BeginPlayerAction();
@@ -995,13 +995,13 @@ namespace NWR.Game
                             return;
                         }
                         BeginPlayerAction();
-                        fPlayer.UseItem(item, null);
+                        fPlayer.UseItem(item, actionTarget);
                         break;
                     }
 
                 case CreatureAction.caSpellUse:
                     {
-                        fPlayer.UseSpell((EffectID)aExt, spellTarget);
+                        fPlayer.UseSpell((EffectID)aExt, actionTarget);
                         break;
                     }
 

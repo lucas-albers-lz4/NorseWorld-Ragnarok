@@ -109,6 +109,33 @@ async function staleTab(browser, url) {
 
 // Replay one forced relocation from the shared Smoke checkpoint. Keep the
 // previous autosave until the player has actually committed a destination.
+async function checkOrb(page, fixture, tap) {
+    const bytes = require('node:fs').readFileSync(fixture);
+    await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.getByText('Turn 0', {exact:true}).waitFor();
+    const before = await saveDigests(page);
+    async function aim() {
+        await tap('Inventory');
+        await page.getByRole('button', {name:/orb of imprisoning/i}).tap({timeout:7000});
+        await tap('Use orb');
+    }
+    await aim();
+    await tap('Yourself', 'Close');
+    assert.deepEqual(await saveDigests(page), before);
+    await aim();
+    await page.getByRole('button', {name:/34, 11/}).tap({timeout:7000});
+    await page.getByText('Turn 1 saved on this device').waitFor({timeout:10000});
+    await aim();
+    await tap('Yourself', 'Enter Vanaheim');
+    await page.getByText('Turn 2 saved on this device').waitFor({timeout:10000});
+    const saved = await saveDigests(page);
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.getByText('Turn 2', {exact:true}).waitFor();
+    assert.deepEqual(await saveDigests(page), saved);
+    console.log('OK offline orb cancel, banish, enter Vanaheim and reload');
+}
+
 async function chooseLanding(page, fixture, tap) {
     const bytes = require('node:fs').readFileSync(fixture);
     await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
@@ -344,6 +371,8 @@ async function run() {
         console.log('OK offline inventory, equipment, restart, manual save and restore');
         if (process.env.MIDGARD_TERRAIN_FIXTURE)
             await inspectTerrain(page, process.env.MIDGARD_TERRAIN_FIXTURE);
+        if (process.env.MIDGARD_ORB_FIXTURE)
+            await checkOrb(page, process.env.MIDGARD_ORB_FIXTURE, tap);
         if (process.env.MIDGARD_LOCUS_FIXTURE)
             await chooseLanding(page, process.env.MIDGARD_LOCUS_FIXTURE, tap);
         await damagedStartup(browser, page.url());

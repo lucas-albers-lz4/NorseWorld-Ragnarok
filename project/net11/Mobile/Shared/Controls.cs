@@ -3,6 +3,7 @@ using NWR.Creatures;
 using NWR.Game;
 using NWR.Harness;
 using NWR.Items;
+using NWR.Effects;
 using ZRLib.Core;
 
 namespace NWR.Mobile;
@@ -12,7 +13,7 @@ public enum Command
     Heroes, Create, Spells, Aim, Cast, Shoot, Fire, Talk, Speaker, Topic,
     Inventory, Actions, Character, Menu, Ground, Item, Journal, Help,
     ConfirmRestart, ConfirmLoad, ConfirmSave, Save, Load, Diagnostics, ExportReport, ConfirmExport, ExportSave, Inspect, InspectMap,
-    PickUp, Drop, Equip, Remove, Use, Wait, LandingRow, Land
+    PickUp, Drop, Equip, Remove, Use, Wait, LandingRow, Land, AimOrb, ConfirmOrb, UseOrb
 }
 
 public record Choice(string Label, Command Command, int Id = 0, int Target = -1)
@@ -20,7 +21,7 @@ public record Choice(string Label, Command Command, int Id = 0, int Target = -1)
     public bool OpensPanel => Command is Command.LandingRow or Command.Inventory or Command.Actions or Command.Character or
         Command.Menu or Command.Ground or Command.Item or Command.Journal or Command.Help or Command.Diagnostics or Command.ConfirmExport or Command.Inspect or Command.InspectMap or
         Command.ConfirmLoad or Command.ConfirmRestart or Command.ConfirmSave or
-        Command.Heroes or Command.Spells or Command.Aim or Command.Shoot or
+        Command.Heroes or Command.Spells or Command.Aim or Command.AimOrb or Command.ConfirmOrb or Command.Shoot or
         Command.Talk or Command.Speaker or Command.Topic;
 }
 public record Panel(string Title, string Text, params Choice[] Choices);
@@ -76,6 +77,7 @@ public sealed partial class Midgard
                 if (selected.Equipment && selected.InUse) {
                     options.Add(new("Remove", Command.Remove, choice.Id));
                 } else {
+                    if (selected.Entry.Sign == "ImprisoningOrb") options.Add(new("Use orb", Command.AimOrb, choice.Id));
                     if (selected.Kind == ItemKind.ik_Food) options.Add(new("Eat", Command.Use, choice.Id));
                     if (selected.Kind == ItemKind.ik_Potion) options.Add(new("Drink", Command.Use, choice.Id));
                     if (p.CanBeUsed(selected)) options.Add(new("Equip", Command.Equip, choice.Id));
@@ -83,6 +85,16 @@ public sealed partial class Midgard
                     options.Add(new("Drop", Command.Drop, choice.Id));
                 }
                 return new(ItemName(selected), info, options.ToArray());
+            case Command.AimOrb:
+                var orb = Items(false).FirstOrDefault(i => i.UID == choice.Id && i.Entry.Sign == "ImprisoningOrb");
+                if (orb == null) return new("Inventory", "This item is no longer in your pack.");
+                foreach (var c in Visible(false))
+                    options.Add(new(LocationLabel(c), Command.UseOrb, orb.UID, c.UID));
+                options.Add(new("Yourself", Command.ConfirmOrb, orb.UID));
+                return new(ItemName(orb), "Choose whom to banish", options.ToArray());
+            case Command.ConfirmOrb:
+                return new("Enter Vanaheim?", "You will be sent to the same place as the prisoners.",
+                    new Choice("Enter Vanaheim", Command.UseOrb, choice.Id, p.UID));
             case Command.Ground:
                 foreach (var item in Items(true))
                     options.Add(new("Pick up · " + ItemName(item), Command.PickUp, item.UID));
@@ -146,6 +158,16 @@ public sealed partial class Midgard
         var item = Items(choice.Command == Command.PickUp).FirstOrDefault(i => i.UID == choice.Id);
         if (item == null) return false;
         var p = game.Player;
+        if (choice.Command == Command.UseOrb) {
+            if (item.Entry.Sign != "ImprisoningOrb") return false;
+            var target = choice.Target == p.UID ? p : Visible(false).FirstOrDefault(c => c.UID == choice.Target);
+            if (target == null) return false;
+            var ext = new EffectExt();
+            ext.SetParam(EffectParams.ep_Creature, target);
+            game.DoPlayerAction(CreatureAction.caItemUse, item.UID, ext);
+            game.ProcessGameStep();
+            return true;
+        }
         CreatureAction? action = choice.Command switch {
             Command.PickUp when p.CanTake(item, false) => CreatureAction.caItemPickup,
             Command.Use when item.Kind is ItemKind.ik_Food or ItemKind.ik_Potion => CreatureAction.caItemUse,
