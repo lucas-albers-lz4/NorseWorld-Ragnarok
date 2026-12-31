@@ -249,3 +249,13 @@ exposed a test assumption about stack identity. The game merged the
 arrows correctly. See LAND-20 to LAND-22, FOE-17 to FOE-20 and SHOP-09.
 77% quota remained. Both #139 decisions are approved. #136 and #140
 remain open for discussion.
+
+### Wave 60 — four recoverable lost artifacts (#139)
+
+501f918 passed all 11 jobs with extra seed 10060, 445 engine tests,
+252 linked methods, 19 scenarios, 138 Java comparisons and 1,100
+sequences. Shared mobile Smoke passed all six starts. Logs retained in
+~/.local/state/nwr-validation/wave60. LOST-04 and LOST-07 to LOST-10
+cover new games and controlled recovery. Old saves retain their original
+contents. 76% quota remained. Next apply the approved ring restrictions
+in #140. The scope of reflected kills and soul replacement is under review.

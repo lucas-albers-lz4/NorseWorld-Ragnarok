@@ -1005,12 +1005,22 @@ the rule remains open. The Hel dragon attack described in #138 is deferred.
 
 ## Lost artifact access
 
-LOST-04 scans every field, creature and nested inventory after creation.
-The three starts use initial seeds 60–62. Some builders reseed during
-generation. The Wasteland item count varies, so the route checks use
-the same slot 8 world. None of the seven lost artifacts appeared in
-the survey. [#139](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/139)
-tracks placement. The [English glass ocarina description](../languages/en_db.xml#L2429)
+**Wave 60.** The initial survey found no lost artifacts in three new
+worlds. Under [#139](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/139)
+new worlds now draw four distinct artifacts after terrain, gates and
+quest items have been placed. Existing saves keep their contents. Later
+random draws can differ. LOST-04 checks ground items, creature inventories
+and nested items across all fields, then reloads and compares locations.
+The initial seeds are 60–62. Some builders reseed during generation.
+
+| Case | What persists after recovery and reload | Staged conditions |
+| --- | --- | --- |
+| LOST-07 | Village arrival with one summit artifact. In 11 trials lava expanded to 1,368 tiles before the hero used a pick and Recall. No eruption rule change was needed. | Advance the field directly, start west of the volcano and supply tools. |
+| LOST-08 | The generated ship and underwater artifact both leave by vortex. | Start by the ship, remove sea creatures and supply Time Stop. |
+| LOST-09 and LOST-10 | The Crypt and Muspelheim treasures return to the village in two turns each, with no duplicate at the source. | Start on the treasure with a trained ocarina user. Remove enemies and clear adjacent lava in Muspelheim. |
+
+**Earlier travel controls.** The slot 8 checks below predate placement.
+The [English glass ocarina description](../languages/en_db.xml#L2429)
 calls its destination Muspelheim and refers to the return as exiting chaos.
 
 | Location | What the test establishes | What was supplied |
