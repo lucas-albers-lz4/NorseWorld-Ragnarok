@@ -1,5 +1,6 @@
 """Exercise map taps and failed startup on an empty, disposable RecoveryTest AVD."""
 import argparse
+import io
 from pathlib import Path
 import re
 import subprocess
@@ -140,7 +141,13 @@ try:
     verify_slots(broken, fixture)
     print("OK  Cancel preserved both slots", flush=True)
 
-    damaged = fixture[:32]
+    # Keep the outer archive, player and terrain valid to exercise journal failures.
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(args.fixture) as src, zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as dst:
+        for name in src.namelist():
+            part = src.read(name)
+            dst.writestr(name, part[:-1] if name == "rgame_9.rgj" else part)
+    damaged = buffer.getvalue()
     seed(broken, damaged)
     tap(recover, "Replace autosave")
     find("Recovery failed.*", "Export report")
