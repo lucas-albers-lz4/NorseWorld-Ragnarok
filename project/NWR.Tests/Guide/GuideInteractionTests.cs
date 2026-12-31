@@ -167,7 +167,7 @@ namespace NWR.Tests.Guide
             Assert.AreEqual(satiety + nutrition - 1, hero.Satiety, action.ToString());
         }
 
-        // ITEM-14. At Strength 8 natural recovery cannot hide an individual drain.
+        // ITEM-14. Strength 8 isolates HP clamping and capacity restoration from natural healing.
         [Test]
         public void FamineAndDraining_CompareWornTurnsWithAshesAcrossReload()
         {
@@ -181,22 +181,27 @@ namespace NWR.Tests.Guide
                     hero.HPCur = hero.HPMax = 30;
                     Supply(hero, sign);
                     int start = hero.Turn;
-                    for (int step = 1; step <= 10; step++) {
+                    for (int step = 1; step <= 25; step++) {
                         var ring = hero.FindItem(sign);
-                        int hp = hero.HPCur;
-                        bool worn = step >= 3 && step < 8;
-                        if (step == 3 || step == 8) VillageShop.Equip(game, ring, worn);
+                        bool worn = step >= 3 && step < 24;
+                        var messages = ((TestHost)GlobalVars.nwrHost).Messages;
+                        messages.Clear();
+                        if (step == 3 || step == 24) VillageShop.Equip(game, ring, worn);
                         else TestWorld.RunTurns(game, 1);
 
-                        int loss = hp - hero.HPCur;
-                        if (worn && sign == "Ring_Draining") Assert.That(loss, Is.InRange(1, 3));
-                        else Assert.AreEqual(0, loss, sign);
-                        int penalty = sign == "Ring_Famine" ? 10 * Math.Min(5, Math.Max(0, step - 2)) : 0;
+                        // Two unworn turns, 21 worn ticks, then removal and one more turn.
+                        int ticks = Math.Min(21, Math.Max(0, step - 2));
+                        int loss = sign == "Ring_Draining" ? (ticks + 4) / 5 : 0;
+                        int max = worn ? 30 - loss : 30;
+                        int penalty = sign == "Ring_Famine" ? 10 * ticks : 0;
+                        Assert.AreEqual(30 - loss, hero.HPCur, sign + " HP step " + step);
+                        Assert.AreEqual(max, hero.HPMax_Renamed, sign + " capacity step " + step);
+                        Assert.AreEqual(sign == "Ring_Draining" && step == 3,
+                            messages.Contains(BaseLocale.GetStr(RS.rs_DrainingWarning)), sign + " warning step " + step);
                         Assert.AreEqual(1000 - step - penalty, hero.Satiety, sign);
                         Assert.AreEqual(start + step, hero.Turn);
-                        Assert.AreEqual(30, hero.HPMax_Renamed, sign);
                         Assert.AreEqual(worn, ring.InUse, sign);
-                        if (step != 5 && step != 9) continue;
+                        if (step != 5 && step != 23 && step != 24) continue;
 
                         int savedHP = hero.HPCur, savedFood = hero.Satiety;
                         game.SaveGame(Slot);
@@ -210,9 +215,9 @@ namespace NWR.Tests.Guide
                         Assert.AreEqual(start + step, hero.Turn);
                         Assert.AreEqual(savedFood, hero.Satiety);
                         Assert.AreEqual(savedHP, hero.HPCur);
-                        Assert.AreEqual(30, hero.HPMax_Renamed);
+                        Assert.AreEqual(max, hero.HPMax_Renamed);
                     }
-                    Console.WriteLine("{0} after ten turns: satiety {1}, HP {2}/{3}",
+                    Console.WriteLine("{0} after 25 turns: satiety {1}, HP {2}/{3}",
                         sign, hero.Satiety, hero.HPCur, hero.HPMax_Renamed);
                     LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
                 }

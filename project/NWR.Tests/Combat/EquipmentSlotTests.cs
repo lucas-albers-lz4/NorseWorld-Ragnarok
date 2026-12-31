@@ -46,10 +46,9 @@ namespace NWR.Tests.Combat
             return game;
         }
 
-        // At 1 HP every drain is lethal before natural recovery. Reloading
-        // reattaches worn effects after the saved Second Life, even if drunk last.
+        // Reload reattaches worn effects after the saved Second Life, even if drunk last.
         [Test]
-        public void Draining_OneHitPerRingWhenSecondLifeIsConsumed()
+        public void Draining_LowHPKeepsSecondLifeUntilLethalDamage()
         {
             CheckDraining(drinkFirst: false, reload: false, rings: 1);
             CheckDraining(drinkFirst: false, reload: true, rings: 1);
@@ -63,7 +62,7 @@ namespace NWR.Tests.Combat
             using (new SeededEngine(69))
             using (var game = Start()) {
                 var hero = game.Player;
-                hero.Strength = 20;
+                hero.Strength = 8;
                 hero.Satiety = 1000;
                 hero.AddEffect(EffectID.eid_Invisibility, ItemState.is_Normal, EffectAction.ea_Persistent, 3, "");
                 var potion = Supply(hero, "Potion_SecondLife");
@@ -88,22 +87,33 @@ namespace NWR.Tests.Combat
                 var messages = ((TestHost)GlobalVars.nwrHost).Messages;
                 messages.Clear();
                 hero.DoTurn();
+                Assert.AreEqual(CreatureState.Alive, hero.State);
+                Assert.AreEqual(1, hero.HPCur);
+                Assert.AreEqual(30 - rings, hero.HPMax_Renamed);
+                Assert.AreEqual(2, hero.Effects.FindEffectByID(EffectID.eid_Invisibility).Duration);
+                Assert.IsNotNull(hero.Effects.FindEffectByID(EffectID.eid_Immortal));
+                CollectionAssert.DoesNotContain(messages, BaseLocale.GetStr(RS.rs_SecondLife));
+
+                hero.ApplyDamage(1, DamageKind.Physical, null, "");
                 CollectionAssert.Contains(messages, BaseLocale.GetStr(RS.rs_SecondLife));
                 Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Immortal));
-                Assert.AreEqual(rings == 1 ? CreatureState.Alive : CreatureState.Dead, hero.State,
-                    "drink first={0}, reload={1}, rings={2}", drinkFirst, reload, rings);
-                Assert.AreEqual(rings == 2, messages.Contains(BaseLocale.GetStr(RS.rs_DrainedByRing)));
-                Assert.AreEqual(2, hero.Effects.FindEffectByID(EffectID.eid_Invisibility).Duration);
-                if (rings == 1) {
-                    Assert.AreEqual(4, hero.HPCur, "Strength 20 heals three after the protected hit");
-                    Assert.AreEqual(30, hero.HPMax_Renamed);
-                }
+                Assert.AreEqual(CreatureState.Alive, hero.State);
+                Assert.AreEqual(1, hero.HPCur);
+                // The second drain tick that lowers capacity still cannot kill at 1 HP.
+                for (int i = 0; i < 5; i++) hero.DoTurn();
+                Assert.AreEqual(CreatureState.Alive, hero.State);
+                Assert.AreEqual(1, hero.HPCur);
+                Assert.AreEqual(30 - 2 * rings, hero.HPMax_Renamed);
+                hero.Strength = 20;
+                hero.HPCur = hero.HPMax_Renamed - 1;
+                hero.DoTurn();
+                Assert.AreEqual(30 - 2 * rings, hero.HPCur, "Natural recovery must respect the cap");
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
         }
 
         [Test]
-        public void FatalDrain_DroppingBothRingsDoesNotRepeatOrRunRemovedEffects()
+        public void FatalPoison_DroppingBothRingsDoesNotRepeatOrRunRemovedEffects()
         {
             using (new SeededEngine(69))
             using (var game = Start()) {
@@ -111,11 +121,16 @@ namespace NWR.Tests.Combat
                 hero.Satiety = 1000;
                 hero.WearItem(Supply(hero, "Ring_Famine"));
                 hero.WearItem(Supply(hero, "Ring_Draining"));
+                hero.AddEffect(EffectID.eid_Poisoned, ItemState.is_Normal, EffectAction.ea_EachTurn, 1, "");
                 hero.AddEffect(EffectID.eid_Confusion, ItemState.is_Normal, EffectAction.ea_Persistent, 4, "");
                 hero.HPCur = 1;
 
-                // Confusion ticks first. Death drops both rings before Famine can act.
+                // Confusion ticks first. Fatal poison drops both rings before either can act.
+                var messages = ((TestHost)GlobalVars.nwrHost).Messages;
+                messages.Clear();
                 hero.Effects.Execute();
+                CollectionAssert.Contains(messages, BaseLocale.GetStr(RS.rs_VenomReachesYourHeart));
+                CollectionAssert.DoesNotContain(messages, BaseLocale.GetStr(RS.rs_DrainingWarning));
                 Assert.AreEqual(CreatureState.Dead, hero.State);
                 Assert.AreEqual(3, hero.Effects.FindEffectByID(EffectID.eid_Confusion).Duration);
                 Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Famine));
