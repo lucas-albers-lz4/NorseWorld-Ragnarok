@@ -93,6 +93,58 @@ namespace NWR.Tests.Effects
                 CheckThrow("BlackGem", position, hp);
         }
 
+        [Test]
+        public void BlackGem_MissStopsAtFirstBodyWithoutDrainingEitherCreature()
+        {
+            CheckSurvivingTarget(secondLife: false);
+        }
+
+        [Test]
+        public void BlackGem_SecondLifePreventsKillCreditAndDrain()
+        {
+            CheckSurvivingTarget(secondLife: true);
+        }
+
+        private static void CheckSurvivingTarget(bool secondLife)
+        {
+            using var seed = new SeededEngine(59);
+            using var game = Start();
+            var hero = game.Player;
+            var ring = PlaceSoulRing(hero, "worn");
+            if (hero.PrimaryWeapon != null) hero.RemoveItem(hero.PrimaryWeapon);
+            var front = Rat(hero, 2);
+            var behind = Rat(hero, 3);
+            hero.Strength = 34;
+            hero.Luck = 10;
+            hero.Level = 1;
+            if (secondLife) {
+                front.AddEffect(EffectID.eid_Immortal, ItemState.is_Normal, EffectAction.ea_Persistent, 10, "");
+            } else {
+                front.ArmorClass = 100;
+            }
+            front.HPCur = behind.HPCur = 1;
+            var gem = TestWorld.SpawnItem(hero, "BlackGem", 1, true);
+            gem.State = ItemState.is_Normal;
+            gem.Bonus = 0;
+            hero.WearItem(gem);
+            hero.HPCur = 10;
+            int xp = hero.Experience, maximum = hero.HPMax_Renamed;
+            using (new SeededEngine(61)) game.DoPlayerAction(CreatureAction.caAttackShoot, Directions.DtWest);
+            Assert.AreEqual(TurnState.Done, game.TurnState);
+            Assert.AreSame(hero, front.LastAttacker);
+            Assert.IsNull(behind.LastAttacker);
+            Assert.AreEqual(CreatureState.Alive, front.State);
+            Assert.IsNull(front.Effects.FindEffectByID(EffectID.eid_Immortal));
+            Assert.AreEqual(1, front.HPCur);
+            Assert.AreEqual(1, behind.HPCur);
+            Assert.AreEqual(10, hero.HPCur);
+            Assert.AreEqual(maximum, hero.HPMax_Renamed);
+            Assert.AreEqual(xp, hero.Experience);
+            Assert.AreEqual(0, ring.Bonus);
+            Assert.IsNull(((TestHost)GlobalVars.nwrHost).PendingTarget);
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
         private static void CheckThrow(string sign, string position, int hp, bool breaks = false)
         {
             using (new SeededEngine(59))
@@ -169,6 +221,11 @@ namespace NWR.Tests.Effects
                 Assert.AreSame(floor, hero.FindItem(sign));
                 Assert.AreEqual(1, floor.Count);
                 Assert.IsNull(hero.CurrentField.Items.FindByCLSID(floor.CLSID));
+                game.SaveGame(SaveLoadScenarios.TestSlot);
+                game.LoadGame(SaveLoadScenarios.TestSlot);
+                hero = game.Player;
+                Assert.AreEqual(1, hero.FindItem(sign).Count);
+                Assert.IsNull(hero.CurrentField.Items.FindByCLSID(weaponId));
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
         }
