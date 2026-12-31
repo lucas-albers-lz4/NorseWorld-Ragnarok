@@ -272,6 +272,9 @@ Use `MIDGARD_TRAVEL_FIXTURE` for the blessed Traveling scroll and
 reload at (36,6), then go northwest again. The red exit leads to either
 Muspelheim or the Wasteland. With `MIDGARD_BLESSING_FIXTURE`, start
 with ordinary Traveling and a Blessing scroll instead.
+For the blessed scroll and disk on a fresh disposable `TravelTest`
+Android emulator with the debug APK, run
+`python3 check-android.py "$serial" "$evidence/travel" --travel "$MIDGARD_TRAVEL_FIXTURE" --crossroads "$MIDGARD_CROSSROADS_FIXTURE"`.
 
 Set `MIDGARD_SAIL_FIXTURE` to check launching, cargo pickup, offline
 reload at sea and return to shore. The fixture stages the approach

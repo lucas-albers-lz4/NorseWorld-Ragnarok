@@ -15,6 +15,8 @@ fixtures.add_argument("--orb", type=Path, help="Run only orb targeting on a fres
 fixtures.add_argument("--locus", type=Path, help="Run only Locus Mastery targeting on a fresh LocusTest AVD")
 fixtures.add_argument("--terrain", type=Path, help="Run only mountain inspection using this checkpoint on a fresh Wave58Test AVD")
 fixtures.add_argument("--death", type=Path, help="Run game-over checks using a dead checkpoint on a fresh DeathTest AVD")
+fixtures.add_argument("--travel", type=Path, help="Read blessed Traveling on a fresh TravelTest AVD")
+parser.add_argument("--crossroads", type=Path, help="Also test the pressed disk and red exit with --travel")
 fixtures.add_argument("--shop", type=Path, help="Buy, sell and settle shop credit on a fresh ShopTest AVD")
 fixtures.add_argument("--sail", type=Path, help="Launch Skidbladnir and return to shore on a fresh SailTest AVD")
 fixtures.add_argument("--dig", type=Path, help="Swing a pick and dig a shaft on a fresh DigTest AVD")
@@ -25,6 +27,8 @@ fixtures.add_argument("--sleep", type=Path, help="Resume a turn-zero sleeping he
 parser.add_argument("--forced-landing", type=Path, help="Also check Locus Mastery during forced turns with --sleep")
 parser.add_argument("--recovery", type=Path, help="Live Viking turn-2 manual save for --death")
 args = parser.parse_args()
+if args.crossroads and not args.travel:
+    parser.error("--crossroads requires --travel")
 if args.forced_landing and not args.sleep:
     parser.error("--forced-landing requires --sleep")
 if bool(args.death) != bool(args.recovery):
@@ -50,7 +54,7 @@ def launch():
     shell("am", "start", "-W", "-n", component)
 
 
-def find(pattern, timeout=15, rotation=None):
+def find(pattern, timeout=15, rotation=None, *, picker=False):
     deadline = time.monotonic() + timeout
     labels = []
     while time.monotonic() < deadline:
@@ -60,7 +64,10 @@ def find(pattern, timeout=15, rotation=None):
             continue
         labels = []
         for node in root.iter("node"):
-            if node.get("package") != package:
+            if picker:
+                if not node.get("package", "").endswith(".documentsui"):
+                    continue
+            elif node.get("package") != package:
                 continue
             label = node.get("content-desc") or node.get("text") or node.get("hint") or ""
             labels.append(label)
@@ -105,6 +112,8 @@ def seed(name, data):
     verify_file(name, data)
 
 
+if args.travel:
+    require_fixture_device("TravelTest")
 if args.shop:
     require_fixture_device("ShopTest")
 if args.sail:
@@ -125,6 +134,72 @@ if args.sleep:
 # Never clear, uninstall or overwrite a tester's saved progress.
 if "files" in shell("run-as", package, "ls").splitlines() and ".zip" in shell("run-as", package, "ls", "files"):
     parser.error("This installation already has a checkpoint. Use a fresh emulator.")
+
+if args.travel:
+    def restart_at(turn):
+        find(f"MIDGARD.*Turn {turn}", timeout=30)
+        saved = adb("exec-out", "run-as", package, "cat", "files/viking.zip")
+        shell("am", "force-stop", package)
+        launch()
+        find(f"MIDGARD.*Turn {turn}", timeout=55)
+        verify_file("viking.zip", saved)
+
+    def check_layer(turn, layers):
+        # On a fresh TravelTest the system document picker defaults to Downloads.
+        name = "Midgard-report.txt"
+        if name in shell("ls", "/sdcard/Download").splitlines():
+            parser.error("Use a fresh TravelTest without an existing report")
+        tap("Menu", "Diagnostics", "Export report")
+        x1, y1, x2, y2 = find("Save", picker=True)
+        shell("input", "tap", str((x1+x2)//2), str((y1+y2)//2))
+        find(f"MIDGARD.*Turn {turn}")
+        path = "/sdcard/Download/" + name
+        report = shell("cat", path).splitlines()
+        if f"Turn: {turn}" not in report or not any(f"Layer: {layer}" in report for layer in layers):
+            raise AssertionError(f"Expected layer in {layers} on turn {turn}, saw {report[:8]}")
+        print(next(line for line in report if line.startswith("Layer: ")), flush=True)
+        shell("mv", "-n", path, f"/sdcard/Download/Midgard-turn-{turn}.txt")
+
+    fixture = args.travel.read_bytes()
+    if not fixture:
+        parser.error("Empty Traveling fixture")
+    shell("run-as", package, "mkdir", "-p", "files")
+    seed("viking.zip", fixture)
+    launch()
+    find("MIDGARD.*Turn 0", timeout=55)
+    scroll = r"scroll\s+of traveling.*"
+    tap("Inventory", scroll, "Close")
+    find("MIDGARD.*Turn 0")
+    verify_file("viking.zip", fixture)
+    tap("Inventory", scroll, "Read")
+    restart_at(1)
+    screenshot("crossroads-arrival")
+    tap("Inventory")
+    find("Inventory.*Weight .*")
+    reject_visible(scroll)
+    tap("Close")
+    check_layer(1, (409,))
+    print("OK  Android Traveling cancellation, consumption and Crossroads arrival", flush=True)
+
+    if args.crossroads:
+        disks = args.crossroads.read_bytes()
+        if not disks:
+            parser.error("Empty Crossroads fixture")
+        shell("am", "force-stop", package)
+        seed("viking.zip", disks)
+        launch()
+        find("MIDGARD.*Turn 25", timeout=55)
+        find("HP .*37, 7")
+        tap("Northwest")
+        restart_at(26)
+        find("HP .*36, 6")
+        screenshot("crossroads-disk")
+        tap("Northwest")
+        restart_at(27)
+        screenshot("crossroads-exit")
+        check_layer(27, (411, 412))
+        print("OK  Android pressed disk restart and red exit")
+    raise SystemExit(0)
 
 if args.shop:
     fixture = args.shop.read_bytes()
