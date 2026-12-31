@@ -126,6 +126,18 @@ namespace NWR.Tests.Quests
                 using (new SeededEngine(69)) game.SelectHero("Blacksmith", "Smith");
                 var hero = game.Player;
                 Assert.AreEqual(2000, hero.Money);
+                // Slot 8 predates generated floor quantities. Apply Quick start's
+                // GenCount repair to this existing wand only, before any travel.
+                var cave = game.GetField(GlobalVars.Layer_Svartalfheim1, 1, 0);
+                var wand = (Item)cave.Items.FindByCLSID(game.FindDataEntry("Wand_Annihilation").GUID);
+                Assert.AreSame(cave, wand.Owner);
+                Assert.AreEqual(new ExtPoint(12, 6), wand.Location);
+                Assert.IsNull(cave.FindBuilding(12, 6));
+                Assert.AreEqual(7, wand.Bonus);
+                Assert.AreEqual(0, wand.Count);
+                Assert.AreEqual(0, wand.Price);
+                wand.GenCount();
+                Assert.AreEqual(1, wand.Count);
                 VillageShop.Pay(hero, VillageShop.FindSupply(game, "Anvil", 32));
                 var soulRing = hero.FindItem("Ring_SoulTrapping");
                 if (soulRing.InUse) VillageShop.Equip(game, soulRing, false);
@@ -169,7 +181,60 @@ namespace NWR.Tests.Quests
                 VillageShop.Equip(game, hero.FindItem("Ring_SoulTrapping"), true);
                 Assert.IsTrue(hero.FindItem("Ring_Invisibility").InUse);
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                FundArmoryTrip(game);
             }
+        }
+
+        private static void FundArmoryTrip(NWGameSpace game)
+        {
+            var hero = game.Player;
+            var village = hero.CurrentField;
+            var stairs = game.GetField(hero.LayerID, 4, 4);
+            OdinRoute.Walk(hero, stairs.GetLayerTileCoords(37, 2), askPassage: true);
+            QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtNadir);
+            Assert.AreEqual(GlobalVars.Land_Caves, hero.CurrentField.LandID);
+            var cave = game.GetField(GlobalVars.Layer_Svartalfheim1, 1, 0);
+            OdinRoute.Walk(hero, cave.GetLayerTileCoords(12, 6));
+            var wand = QuestAcquisitionTests.CollectAt(hero, "Wand_Annihilation", 12, 6);
+            Assert.AreEqual(1, wand.Count);
+            Assert.AreEqual(7, wand.Bonus);
+            Console.WriteLine("Smith collected Annihilation on turn " + hero.Turn);
+            OdinRoute.Walk(hero, game.GetField(hero.LayerID, 1, 2).GetLayerTileCoords(15, 13));
+            QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtZenith);
+            OdinRoute.Walk(hero, village.GetLayerTileCoords(33, 11), askPassage: true);
+            Assert.AreSame(village, hero.CurrentField);
+            Assert.AreEqual(68, hero.Money);
+
+            // Shop inventory permits selling the recovered wand and spending
+            // the proceeds immediately, without waiting for another restock.
+            var dose = VillageShop.FindSupply(game, "Potion_Phasing", 475, wand);
+            var merchant = (NWCreature)village.FindBuilding(hero.PosX, hero.PosY).Holder;
+            Assert.IsTrue(wand.Ware && merchant.CanBuy(wand, hero));
+            Assert.IsFalse(hero.CanBuy(dose, merchant));
+            Assert.AreEqual(0, hero.GetDebt(merchant.Name));
+            int till = merchant.Money;
+            Assert.AreEqual(2478, wand.GetTradePrice(merchant, hero));
+            merchant.Buy(wand, hero, true);
+            Assert.AreEqual(till - 2478, merchant.Money);
+            Assert.AreSame(village, wand.Owner);
+            Assert.AreEqual(2546, hero.Money);
+            VillageShop.Pay(hero, dose);
+            VillageShop.Pay(hero, VillageShop.FindSupply(game, "Potion_Phasing", 475));
+            int turn = hero.Turn;
+            game.SaveGame(Slot);
+            game.LoadGame(Slot);
+            hero = game.Player;
+            FieldPlay.RequireControl(game);
+            Assert.AreEqual(turn, hero.Turn);
+            Assert.AreEqual(386, hero.Money);
+            Assert.IsNull(hero.FindItem("Wand_Annihilation"));
+            Assert.AreEqual(2, QuestAcquisitionTests.CountItems(hero, "Potion_Phasing"));
+            Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "PlatinumAnvil"));
+            Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Ring_SoulTrapping"));
+            Assert.IsTrue(hero.FindItem("Ring_SoulTrapping").InUse);
+            Assert.IsTrue(hero.FindItem("Ring_Invisibility").InUse);
+            Assert.IsNotNull(hero.FindItem("Scroll_Knowledge"));
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }
 
         private static void CheckSmithKit(Player hero)
