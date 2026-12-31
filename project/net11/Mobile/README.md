@@ -255,8 +255,14 @@ for Eyes and two for Invulnerability. The replay pins the blessed Traveling
 landing and crosses the white exit to Grynr Halls. After filling two pits
 it reloads, checks the three remaining pits, and fills them to recover
 Mjollnir. Thor equips the hammer in Valhalla. The Viking cures Fever and
-returns home with 1,090 gold. All four deliveries must survive reload.
-The test supplies no items or transfers.
+returns home with 1,090 gold and checks all four deliveries after reload.
+
+For Gungnir the Viking collects Phasing from the fortress and crosses the
+Bazaar’s west wall into the Temple. The replay chooses “Do nothing for now”
+before each sacrifice, repeats each final tap and checks that only the third
+sacrifice awards a spear. The Viking takes Gungnir to Odin in Valhalla and
+returns home. The final reload checks all five deliveries and all three
+captives’ fates. The test supplies no items or transfers.
 
 Pass both checkpoint paths to the browser test using the same environment
 variables. It cancels an attack, confirms one attack and reloads. It then

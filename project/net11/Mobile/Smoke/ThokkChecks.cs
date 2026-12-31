@@ -263,15 +263,15 @@ internal sealed partial class ThokkChecks(Midgard app)
         DeliverArm();
     }
 
-    void Approach(NWCreature npc, Item? delivery = null)
+    void Approach(NWCreature npc, Item? delivery = null, bool allowOccupied = false, int limit = 100)
     {
         int start = app.Turn;
         while (!hero.IsNear(npc.Location) && (delivery == null || delivery.Owner == hero)) {
-            if (npc.CurrentField != hero.CurrentField || app.Turn - start >= 100)
+            if (npc.CurrentField != hero.CurrentField || app.Turn - start >= limit)
                 throw new Exception("Could not reach " + npc.Entry.Sign);
             var f = hero.CurrentField;
             Step(FieldPlay.Search(hero.Location, f.Width, f.Height, FieldPlay.Order,
-                (x, y) => f.FindCreature(x, y) == null && hero.CanMove(f, x, y),
+                (x, y) => (allowOccupied || f.FindCreature(x, y) == null) && hero.CanMove(f, x, y),
                 (x, y) => Math.Abs(npc.PosX - x) <= 1 && Math.Abs(npc.PosY - y) <= 1 ? 0 : -1, out _));
         }
     }
@@ -292,6 +292,7 @@ internal sealed partial class ThokkChecks(Midgard app)
         touch.At(GlobalVars.Land_Village, returned, "33, 11");
         if (deliveries >= 3) CheckTrade();
         if (deliveries >= 4) CheckHammer();
+        if (deliveries >= 5) CheckSpear(delivered: true);
         CheckDelivery(returned, returned: true, coins: deliveries >= 4 ? 1090 : 940);
         var freyr = game.FindCreature(GlobalVars.cid_Freyr);
         int id = GlobalVars.iid_Mimming;

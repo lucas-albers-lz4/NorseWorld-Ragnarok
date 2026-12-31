@@ -65,6 +65,7 @@ internal sealed partial class ThokkChecks
         if (hero.Effects.FindEffectByID(EffectID.eid_Fever) == null) throw new Exception("Expected Fever");
         Drink("Curing");
         ReturnHome(deliveries: 4);
+        DeliverSpear();
     }
 
     Item TakeOne(string sign, int x, int y)
