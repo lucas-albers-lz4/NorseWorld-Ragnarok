@@ -18,6 +18,8 @@ internal static class RechargeChecks
         scroll.State = wand.State = ItemState.is_Normal;
         wand.Bonus = 0;
         var start = app.Checkpoint();
+        if (Environment.GetEnvironmentVariable("MIDGARD_RECHARGE_FIXTURE") is string path)
+            File.WriteAllBytes(path, start);
         var touch = new TouchRoute(app);
 
         Choice Aim()

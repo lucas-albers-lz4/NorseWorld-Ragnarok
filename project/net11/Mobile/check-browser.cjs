@@ -407,7 +407,7 @@ async function checkThokk(page, tap, encounter, captured) {
     console.log('OK offline deliberate attack, free cancellation and protected ring removal after reload');
 }
 
-async function checkMagicItem(page, fixture, tap, wish) {
+async function checkMagicItem(page, fixture, tap, action) {
     const bytes = require('node:fs').readFileSync(fixture);
     await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
     async function resume(turn) {
@@ -415,9 +415,31 @@ async function checkMagicItem(page, fixture, tap, wish) {
         await page.getByText('Turn ' + turn, {exact:true}).waitFor();
     }
     const saved = turn => page.getByText('Turn ' + turn + ' saved on this device').waitFor({timeout:12000});
-    await resume(wish ? 0 : 1);
+    await resume(action === 'ocarina' ? 1 : 0);
     const before = await saveDigests(page);
-    if (wish) {
+    if (action === 'recharge') {
+        const source = 'scroll of recharging', empty = 'wand of wishing (0)';
+        const aim = () => tap('Inventory', source, 'Read');
+        const button = name => page.getByRole('button', {name, exact:true});
+        await aim();
+        await button(empty).waitFor({timeout:7000});
+        assert.equal(await button(source).count(), 0);
+        await page.screenshot({path:'recharge-targets.png'});
+        await tap('Close');
+        assert.equal(await page.locator('#turn').innerText(), 'Turn 0');
+        assert.deepEqual(await saveDigests(page), before);
+        await aim();
+        await tap(empty);
+        await saved(1);
+        await resume(1);
+        await tap('Inventory');
+        await button('wand of wishing (1)').waitFor({timeout:7000});
+        assert.equal(await button(source).count(), 0);
+        assert.equal(await button(empty).count(), 0);
+        await page.screenshot({path:'recharge-restored.png'});
+        await tap('Close');
+        console.log('OK offline Recharging cancellation and one charge after reload');
+    } else if (action === 'wish') {
         const input = page.getByRole('textbox', {name:'Item name'});
         const enter = () => tap('Inventory', 'wand of wishing (2)', 'Make a wish');
         await enter();
@@ -977,10 +999,12 @@ async function run() {
         console.log('OK offline inventory, equipment, restart, manual save and restore');
         if (process.env.MIDGARD_MELEE_FIXTURE)
             await checkThokk(page, tap, process.env.MIDGARD_MELEE_FIXTURE, process.env.MIDGARD_THOKK_FIXTURE);
+        if (process.env.MIDGARD_RECHARGE_FIXTURE)
+            await checkMagicItem(page, process.env.MIDGARD_RECHARGE_FIXTURE, tap, 'recharge');
         if (process.env.MIDGARD_WISH_FIXTURE)
-            await checkMagicItem(page, process.env.MIDGARD_WISH_FIXTURE, tap, true);
+            await checkMagicItem(page, process.env.MIDGARD_WISH_FIXTURE, tap, 'wish');
         if (process.env.MIDGARD_OCARINA_FIXTURE)
-            await checkMagicItem(page, process.env.MIDGARD_OCARINA_FIXTURE, tap, false);
+            await checkMagicItem(page, process.env.MIDGARD_OCARINA_FIXTURE, tap, 'ocarina');
         if (process.env.MIDGARD_SHOP_FIXTURE)
             await checkShop(page, process.env.MIDGARD_SHOP_FIXTURE, tap);
         if (process.env.MIDGARD_GEM_FIXTURE)

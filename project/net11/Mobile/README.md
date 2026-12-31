@@ -169,6 +169,7 @@ export MIDGARD_ORB_FIXTURE="$evidence/orb.zip"
 export MIDGARD_BACKFIRE_FIXTURE="$evidence/backfire.zip"
 export MIDGARD_STAIRS_FIXTURE="$evidence/stairs.zip"
 export MIDGARD_GEM_FIXTURE="$evidence/gem.zip"
+export MIDGARD_RECHARGE_FIXTURE="$evidence/recharge.zip"
 export MIDGARD_WISH_FIXTURE="$evidence/wish.zip"
 export MIDGARD_OCARINA_FIXTURE="$evidence/ocarina.zip"
 export MIDGARD_SHOP_FIXTURE="$evidence/shop.zip"
@@ -430,6 +431,13 @@ Use a fresh disposable `StairsTest` Android emulator with the debug APK
 and run `python3 check-android.py "$serial" "$evidence/stairs" --stairs "$MIDGARD_STAIRS_FIXTURE"`.
 The supplied forest save starts on stairs at (37,2). Go down to the
 caves at (15,13) on turn 1, then back up to the forest on turn 2.
+
+Set `MIDGARD_RECHARGE_FIXTURE` for the offline Chrome check. Read the scroll of
+Recharging, close the picker without spending a turn, then read it again
+and choose the empty wand of wishing. After restart the wand should have
+one charge and the scroll should be gone. On a fresh disposable
+`RechargeTest` emulator with the debug APK, run
+`python3 check-android.py "$serial" "$evidence/recharge" --recharge "$MIDGARD_RECHARGE_FIXTURE"`.
 
 Set `MIDGARD_WISH_FIXTURE` for a two-charge wand. Cancel once, then wish
 for a glass ocarina and reload with one charge left. On a fresh

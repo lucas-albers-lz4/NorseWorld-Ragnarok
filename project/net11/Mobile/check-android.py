@@ -19,6 +19,7 @@ fixtures.add_argument("--blessing", type=Path, help="Bless Traveling before read
 fixtures.add_argument("--ocarina", type=Path, help="Play the glass ocarina and return to the Village on a fresh OcarinaTest AVD")
 fixtures.add_argument("--melee", type=Path, help="Confirm a deliberate strike on a fresh ThokkTest AVD")
 parser.add_argument("--thokk", type=Path, help="Check protected soul ring removal with --melee")
+fixtures.add_argument("--recharge", type=Path, help="Recharge an empty wand on a fresh RechargeTest AVD")
 fixtures.add_argument("--wish", type=Path, help="Cancel and submit a wish on a fresh WishTest AVD")
 fixtures.add_argument("--travel", type=Path, help="Read blessed Traveling on a fresh TravelTest AVD")
 parser.add_argument("--crossroads", type=Path, help="Also test the pressed disk and red exit with --travel")
@@ -141,6 +142,8 @@ if args.ocarina:
     require_fixture_device("OcarinaTest")
 if args.melee:
     require_fixture_device("ThokkTest")
+if args.recharge:
+    require_fixture_device("RechargeTest")
 if args.wish:
     require_fixture_device("WishTest")
 if args.travel or args.blessing:
@@ -208,6 +211,34 @@ if args.melee:
     reject_visible("Equipped · " + ring)
     screenshot("thokk-packed")
     print("OK  Android protected removal and packed soul ring after restart")
+    raise SystemExit(0)
+
+if args.recharge:
+    fixture = args.recharge.read_bytes()
+    if not fixture:
+        parser.error("Empty Recharging fixture")
+    shell("run-as", package, "mkdir", "-p", "files")
+    seed("viking.zip", fixture)
+    launch()
+    find("MIDGARD.*Turn 0", timeout=55)
+    source = r"scroll\s+of recharging"
+    empty = r"wand of wishing \(0\)"
+    aim = ("Inventory", source, "Read")
+    tap(*aim)
+    find(empty)
+    reject_visible(source)
+    screenshot("recharge-targets")
+    tap("Close")
+    find("MIDGARD.*Turn 0")
+    verify_file("viking.zip", fixture)
+    tap(*aim, empty)
+    restart_at(1)
+    tap("Inventory")
+    find(r"wand of wishing \(1\)")
+    reject_visible(source)
+    reject_visible(empty)
+    screenshot("recharge-restored")
+    print("OK  Android Recharging cancellation and one charge after restart")
     raise SystemExit(0)
 
 if args.wish:
