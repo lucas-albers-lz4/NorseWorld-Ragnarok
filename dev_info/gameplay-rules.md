@@ -183,7 +183,7 @@ A wand opens the passage in one turn for one charge. A pick starts at 10–20 tu
 
 Opening a hole leaves you in place. Anyone can descend. The game warns before you go down without a way to climb back. To climb, fly, levitate or carry Lazlul’s rope outside a bag. The rope is reusable. If no safe landing is available, you stay where you are.
 
-### Shopping on credit [#116](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/116)
+### Shopping on credit [#116](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/116) and [#157](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/157)
 
 While you owe a shop money and remain inside, the doors stay closed. A returning trader can enter, but the doors close again before your next move. You can still escape by other means. The trader’s steps leave any breach alone. You still owe the money and the trader can pursue you until you pay.
 
