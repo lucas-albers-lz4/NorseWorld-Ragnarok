@@ -1885,6 +1885,18 @@ Eyes and the remaining purse. The final two purchases leave the same
 five Eyes and 2,122 gold as SHOP-16. Neither route uses wishes.
 Stock timing and Recall landings are selected for these examples.
 
+SHOP-18 tests a smith returning from outside while a shield remains
+unpaid. He can enter, but both intact doors close again before the next
+player move. The mixed touch route also checks the Conjurer's return
+while the Viking owes 1,200 gold for the first Eye.
+
+SHOP-19 reserves the fortress Transport scroll for the journey home.
+After the five-Eye Bazaar purchase and reload, reading Transport costs
+one turn. The engine and touch drivers verify the village landing,
+five Eyes, 2,122 gold, no debt and the equipped soul ring after reload.
+The scroll is consumed. Recall inside the Bazaar would kill the Viking.
+The trip depends on finding both the scroll and sufficient stock.
+
 ## Next milestones
 
 1. Check alternate artifact landings and routes back to the village.
