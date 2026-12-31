@@ -270,7 +270,7 @@ namespace NWR.Tests.Quests
             Assert.IsNotNull(hero.FindItem("PlatinumAnvil"));
         }
 
-        private static void WalkToWall(NWGameSpace game)
+        internal static void WalkToWall(NWGameSpace game)
         {
             var field = game.Player.CurrentField;
             foreach (int dir in new[] { Directions.DtSouth, Directions.DtSouth, Directions.DtSouthEast,

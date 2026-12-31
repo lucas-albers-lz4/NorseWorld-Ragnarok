@@ -79,6 +79,7 @@ namespace NWR.Tests.Guide
             Console.WriteLine($"Captured Thokk on turn {won}, home on turn {hero.Turn} with {hero.HPCur} HP");
             DeliverSoul(game);
             DeliverMimmingAndReturn(game);
+            DeliverArmAndReturn(game);
         }
 
         private static void DeliverSoul(NWGameSpace game)
@@ -161,19 +162,12 @@ namespace NWR.Tests.Guide
             Assert.AreEqual(GlobalVars.Layer_Niflheim, hero.LayerID);
             Assert.AreEqual(1, hero.GetAbility(AbilityID.Ab_MusicalAcuity));
 
-            // Select landing rolls but only request lands visited on the Hela route.
-            void Play(int land, int roll)
-            {
-                using var landing = new SeededEngine(roll);
-                PlayToVisitedLand(game, instrument, land);
-            }
-
-            Play(GlobalVars.Land_GodsFortress, 43);
+            Play(game, GlobalVars.Land_GodsFortress, 43);
             PrepareForGymir(game);
-            Play(GlobalVars.Land_Forest, 123);
+            Play(game, GlobalVars.Land_Forest, 123);
             Assert.AreSame(game.GetField(GlobalVars.Layer_Midgard, 4, 4), hero.CurrentField);
             RecoverMimming(game);
-            Play(GlobalVars.Land_Valhalla, 47);
+            Play(game, GlobalVars.Land_Valhalla, 47);
             var freyr = game.FindCreature(GlobalVars.cid_Freyr);
             var sword = hero.FindItem("Mimming");
             FieldPlay.Approach(game, freyr, 90, () => hero.FindItem("Mimming") == null);
@@ -186,11 +180,92 @@ namespace NWR.Tests.Guide
             if (hero.FindItem("Mimming") != null) Act(game, CreatureAction.caWait, 0);
             Assert.AreSame(sword, freyr.FindItem("Mimming"));
             Console.WriteLine($"Freyr took Mimming on turn {hero.Turn}");
-            Play(GlobalVars.Land_Village, 43);
+            ReturnHomeAndReload(game, 10);
+            Console.WriteLine($"Home with both deliveries complete on turn {game.Player.Turn}, {game.Player.HPCur} HP");
+        }
+
+        private static void DeliverArmAndReturn(NWGameSpace game)
+        {
+            using var route = new SeededEngine(58);
+            var hero = game.Player;
+            EitriRouteTests.AssertArmQuest(game, QuestItemState.None);
+            Play(game, GlobalVars.Land_GodsFortress, 43);
+            var wand = hero.FindItem("Wand_Wishing");
+            void RechargeAndWish(int x, int y, string name)
+            {
+                Assert.AreEqual(0, wand.Bonus);
+                var scroll = CollectAt(hero, "Scroll_Recharging", x, y);
+                FieldPlay.UseScrollOn(game, scroll, EffectID.eid_Recharging, wand);
+                Assert.AreEqual(1, wand.Bonus);
+                Wish(hero, wand, name, spendTurn: true);
+                Assert.AreEqual(0, wand.Bonus);
+            }
+
+            // Wish for the finished anvil explicitly, spending one recharge.
+            RechargeAndWish(35, 14, "platinum anvil");
+            var payment = hero.FindItem("PlatinumAnvil");
+            Assert.IsNotNull(payment);
+            RechargeAndWish(36, 15, "ring of invisibility");
+            VillageShop.Equip(game, hero.FindItem("Ring_Invisibility"), true);
+            WalkTo(hero, 37, 5);
+            WalkTo(hero, 47, 5);
+            CollectAt(hero, "Potion_Phasing", 45, 14);
+
+            // Keep the Levitation lesson from the trip to Gymir. Only the
+            // enclosure around the Armory stairs needs a dose of Phasing.
+            Play(game, GlobalVars.Land_Forest, 123);
+            Assert.AreSame(game.GetField(GlobalVars.Layer_Midgard, 4, 4), hero.CurrentField);
+            Assert.AreEqual(1, hero.GetAbility(AbilityID.Ab_Levitation));
+            var north = game.GetField(GlobalVars.Layer_Midgard, 4, 5);
+            OdinRoute.Walk(hero, north.GetLayerTileCoords(23, 17));
+            Act(game, CreatureAction.caMove, Directions.DtSouth);
+            Assert.AreSame(game.GetField(GlobalVars.Layer_Midgard, 4, 6), hero.CurrentField);
+            EitriRouteTests.WalkToWall(game);
+            Assert.IsFalse(hero.CanMove(hero.CurrentField, 27, 5));
+            EitriRouteTests.DrinkPhasing(game);
+            for (int i = 0; i < 3; i++) Act(game, CreatureAction.caMove, Directions.DtSouthEast);
+            Assert.IsTrue(hero.Location.Equals(29, 7));
+            EitriRouteTests.EnterArmoryAndTrade(game, temporaryPhase: true);
+            var arm = hero.FindItem("DwarvenArm");
+            Assert.AreSame(payment, game.FindCreature(GlobalVars.cid_Eitri).FindItem("PlatinumAnvil"));
+
+            Play(game, GlobalVars.Land_Valhalla, 47);
+            var tyr = game.FindCreature(GlobalVars.cid_Tyr);
+            FieldPlay.Approach(game, tyr, 90, () => hero.FindItem("DwarvenArm") == null);
+            if (hero.FindItem("DwarvenArm") != null) Act(game, CreatureAction.caWait, 0);
+            Assert.AreSame(arm, tyr.FindItem("DwarvenArm"));
+            Console.WriteLine($"Tyr took the Dwarven Arm on turn {hero.Turn}");
+            ReturnHomeAndReload(game, 11);
+            hero = game.Player;
+            tyr = game.FindCreature(GlobalVars.cid_Tyr);
+            var eitri = game.FindCreature(GlobalVars.cid_Eitri);
+            Assert.AreEqual(1, CountItems(tyr, "DwarvenArm"));
+            Assert.AreSame(tyr, tyr.FindItem("DwarvenArm").Owner);
+            Assert.IsNull(eitri.FindItem("DwarvenArm"));
+            Assert.AreEqual(1, CountItems(eitri, "PlatinumAnvil"));
+            Assert.AreSame(eitri, eitri.FindItem("PlatinumAnvil").Owner);
+            Assert.IsTrue(hero.FindItem("Ring_Invisibility").InUse);
+            foreach (string sign in new[] { "DwarvenArm", "Anvil", "PlatinumAnvil", "Scroll_Recharging", "Scroll_Enchantment" })
+                Assert.IsNull(hero.FindItem(sign), sign);
+            EitriRouteTests.AssertArmQuest(game, QuestItemState.Completed);
+            Console.WriteLine($"Home with three deliveries complete on turn {hero.Turn}, {hero.HPCur} HP");
+        }
+
+        // Select landing rolls, requesting only lands already visited.
+        private static void Play(NWGameSpace game, int land, int roll)
+        {
+            using var landing = new SeededEngine(roll);
+            PlayToVisitedLand(game, game.Player.FindItem("GlassOcarina"), land);
+        }
+
+        private static void ReturnHomeAndReload(NWGameSpace game, int slot)
+        {
+            var hero = game.Player;
+            Play(game, GlobalVars.Land_Village, 43);
             OdinRoute.Walk(hero, hero.CurrentField.GetLayerTileCoords(33, 11), askPassage: true);
             int returned = hero.Turn;
-            game.SaveGame(10);
-            game.LoadGame(10);
+            game.SaveGame(slot);
+            game.LoadGame(slot);
             hero = game.Player;
             Assert.AreEqual(returned, hero.Turn);
             Assert.AreEqual(CreatureState.Alive, hero.State);
@@ -203,14 +278,13 @@ namespace NWR.Tests.Guide
                 Assert.IsNull(hero.FindItem(sign), sign);
             Assert.IsFalse(game.BifrostCollapsed);
             CheckSoulDelivery(game, GlobalVars.cid_Thokk, accepted: true);
-            freyr = game.FindCreature(GlobalVars.cid_Freyr);
+            var freyr = game.FindCreature(GlobalVars.cid_Freyr);
             Assert.IsNull(hero.FindItem("Mimming"));
             Assert.AreEqual(1, CountItems(freyr, "Mimming"));
             Assert.AreSame(freyr, freyr.FindItem("Mimming").Owner);
             Assert.AreEqual(QuestItemState.Completed, game.CheckQuestItem(GlobalVars.iid_Mimming, GlobalVars.cid_Freyr));
             Assert.IsTrue(QuestValidationTests.RequireQuest(game, GlobalVars.iid_Mimming).IsComplete);
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
-            Console.WriteLine($"Home with both deliveries complete on turn {returned}, {hero.HPCur} HP");
         }
 
         private static void PrepareForGymir(NWGameSpace game)

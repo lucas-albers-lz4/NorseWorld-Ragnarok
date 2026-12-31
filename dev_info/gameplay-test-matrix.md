@@ -1750,6 +1750,19 @@ turn 844. Reload checks both deliveries, the spent wand, consumed
 supplies and intact Bifrost. The route uses selected landing rolls,
 a selected Levitation lesson and known supply locations.
 
+### Recharging the wand for Tyr’s delivery
+
+After the second delivery in GOD-48, the Viking returns to the fortress.
+Two Recharging scrolls give the empty wand one wish each. The Viking
+asks for a platinum anvil and a ring of invisibility. Levitation from
+the previous trip still works, and a Phasing potion lets the Viking
+cross the wall around the Armory stairs. Eitri takes the platinum anvil
+on turn 1,016. Tyr receives the Dwarven Arm on turn 1,027.
+
+Back in the village on turn 1,031, the Viking has 57 HP and 940 gold.
+The third reload at home checks all three deliveries in the same world.
+The route uses known positions and selected ocarina landings.
+
 ## Next milestones
 
 1. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
