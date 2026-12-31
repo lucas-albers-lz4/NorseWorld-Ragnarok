@@ -125,12 +125,31 @@ namespace NWR.Tests.Guide
                     Assert.IsTrue(hero.Confused);
                     UseScroll(game);
                     Assert.IsNull(Host.PendingInput);
+                    CollectionAssert.Contains(Host.Messages, BaseLocale.GetStr(RS.rs_YouAccidentallyCreateRace));
                     Assert.AreEqual(VolatileState.None, game.GetVolatileState(rat));
                     Assert.AreEqual(morality - 15, hero.Morality);
                     Assert.IsTrue(UniverseBuilder.Gen_Creature(hero.CurrentField, -1, -1, -1, false));
                     Assert.IsNotNull(hero.CurrentField.Creatures.FindByCLSID(rat));
                     LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
                 }
+            }
+        }
+
+        [Test]
+        public void ConfusedReading_NoExtinctSpeciesSpendsScrollWithoutCreatingOneOrLoggingAnError()
+        {
+            using (new SeededEngine(58))
+            using (var game = Start()) {
+                var hero = game.Player;
+                int morality = hero.Morality;
+                TestWorld.ApplyEffect(hero, EffectID.eid_Confusion);
+                Assert.IsTrue(hero.Confused);
+                UseScroll(game);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                Assert.IsNull(Host.PendingInput);
+                Assert.AreEqual(morality, hero.Morality);
+                CollectionAssert.DoesNotContain(Host.Messages, BaseLocale.GetStr(RS.rs_YouAccidentallyCreateRace));
+                Assert.AreEqual(-1, game.RndExtincted);
             }
         }
 

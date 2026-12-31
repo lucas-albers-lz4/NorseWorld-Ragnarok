@@ -1509,10 +1509,7 @@ namespace NWR.Game
                     }
                 }
                 
-                int i = RandomHelper.GetRandom(list.Count);
-                int result = list[i];
-                
-                return result;
+                return list.Count == 0 ? -1 : list[RandomHelper.GetRandom(list.Count)];
             }
         }
 
