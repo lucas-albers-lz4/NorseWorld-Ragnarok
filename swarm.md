@@ -365,5 +365,5 @@ Thokk in a ring and tests Hela on both sides of a trip to Vanaheim.
 
 11/11 jobs passed in 123 s, 471 engine methods, 282 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10069). Evidence in
-~/.local/state/nwr-validation/wave69. Quota remaining 66%. Investigate
+~/.local/state/nwr-validation/wave69. Quota remaining 65%. Investigate
 the orb's automatic return and backfire without changing policy.

@@ -1298,10 +1298,32 @@ under form changes and inventory reordering.
   fix and from 2 to 4 afterwards. The Conjurer separately checks five
   individual casts followed by a move.
 
+### Wave 70 • the return journey
+
+GOD-46 continues the seeded Blacksmith route after reloading with the
+platinum anvil. Pick up Knowledge on turn 682. Reach the forest on 820
+and the village on 981 with 30 HP, 1269 satiety and 68 coins. Reload and
+equip the original soul ring alongside Invisibility. This uses known paths
+and old cave loot, with no new purchases, transfers or reseeding.
+
+FOE-29 stages Thokk nearby with an orb, protection and morality −10.
+Thokk resists and the melee kill still fills the ring. FOE-30 starts at
+the Temple and replaces 44 Vanaheim residents with a last opponent.
+At morality 100, target yourself. At −10, target a rat and follow on
+backfire. Both runs returned to the village with zero morality and one
+orb. These observations remain open in [#145](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/145).
+The shared touch check supplies an orb and uses a real village guard,
+rejects stale targets and confirms self-entry and reload.
+
+ITEM-36 stages one HP and lethal poison in forest (4,4) before Insanity
+ends. The desktop test host counts one ghost across five updates. The
+shared mobile smoke test overlaps sleep and poison, saves the terminal
+state and restores a living checkpoint. See #146.
+
 ## Next milestones
 
 1. Reduce the supplied equipment and Strength needed for Mimming. Compare what can be earned on the journey.
-2. Check automatic return from Vanaheim and confirm the orb cannot banish Thokk.
-3. Explore an affordable way out of the Deep Caves for the Blacksmith with the platinum anvil.
+2. Resolve #145 before changing backfire or return policy.
+3. Fund the next Armory trip without selling the starting soul ring. Two Phasing doses would require another 2092 coins.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.

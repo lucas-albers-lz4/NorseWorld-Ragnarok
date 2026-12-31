@@ -10,6 +10,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("serial", help="emulator serial from adb devices")
 parser.add_argument("evidence", type=Path)
 fixtures = parser.add_mutually_exclusive_group()
+fixtures.add_argument("--orb", type=Path, help="Run only orb targeting on a fresh OrbTest AVD")
 fixtures.add_argument("--locus", type=Path, help="Run only Locus Mastery targeting on a fresh LocusTest AVD")
 fixtures.add_argument("--terrain", type=Path, help="Run only mountain inspection using this checkpoint on a fresh Wave58Test AVD")
 args = parser.parse_args()
@@ -74,12 +75,29 @@ def require_fixture_device(name):
 # Never clear, uninstall or overwrite a tester's saved progress.
 if "files" in shell("run-as", package, "ls").splitlines() and ".zip" in shell("run-as", package, "ls", "files"):
     parser.error("This installation already has a checkpoint. Use a fresh emulator.")
-if args.terrain or args.locus:
-    require_fixture_device("LocusTest" if args.locus else "Wave58Test")
-    fixture = (args.locus or args.terrain).read_bytes()
+if args.terrain or args.locus or args.orb:
+    require_fixture_device("OrbTest" if args.orb else "LocusTest" if args.locus else "Wave58Test")
+    fixture = (args.orb or args.locus or args.terrain).read_bytes()
     shell("run-as", package, "mkdir", "-p", "files")
     adb("shell", "-T", "run-as", package, "dd", "of=files/viking.zip", "bs=65536", data=fixture)
     launch()
+    if args.orb:
+        find("MIDGARD.*Turn 0", timeout=55)
+        aim = ("Inventory", ".*orb of imprisoning.*", "Use orb")
+        tap(*aim, "Yourself", "Close")
+        if adb("exec-out", "run-as", package, "cat", "files/viking.zip") != fixture:
+            raise AssertionError("Orb preview changed the checkpoint")
+        tap(*aim, ".*34, 11")
+        find("MIDGARD.*Turn 1")
+        tap(*aim, "Yourself", "Enter Vanaheim")
+        find("MIDGARD.*Turn 2")
+        screenshot("entered")
+        shell("am", "force-stop", package)
+        launch()
+        find("MIDGARD.*Turn 2", timeout=45)
+        screenshot("restored")
+        print("OK  Orb cancellation, banishment, self-entry and process restart")
+        raise SystemExit(0)
     if args.locus:
         find("MIDGARD.*Turn 3", timeout=55)
         tap("Wait")

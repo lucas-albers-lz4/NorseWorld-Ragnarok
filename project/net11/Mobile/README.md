@@ -170,6 +170,12 @@ For #131, also check startup time, legibility, interruption and recovery
 on a physical phone. For #132, keep upgrade tests, save corruption handling,
 long play and the full #111 review separate from the short preview checks.
 
+For the orb test, keep the fixture variable set for the browser or use a
+fresh disposable Android emulator named `OrbTest` with the debug build.
+Run `python3 check-android.py "$serial" "$evidence/orb" --orb "$MIDGARD_ORB_FIXTURE"`.
+The test uses a supplied orb and checks cancellation, banishment, self-entry
+and process restart. It refuses an installation with an existing save.
+
 ## Offline browser
 
 From the Mobile directory, publish the release build. Serve the contents
