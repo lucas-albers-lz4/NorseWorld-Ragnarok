@@ -482,3 +482,13 @@ The permanent reward for a successful kill remains a separate decision.
 11/11 jobs passed in 163 s, 505 engine methods, 312 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10078). Evidence in
 ~/.local/state/nwr-validation/wave78. Quota remaining 59%.
+
+### Wave 79 — Earned quest supplies and mobile orb checks
+
+GOD-42 uses fortress stock in place of staged kit and Strength.
+GOD-46 buys two Phasing potions from the proceeds of a cave wand.
+Chrome and a fresh OrbTest emulator passed backfire cancellation,
+acceptance and restart. See the matrix for fixture limitations.
+11/11 jobs passed in 127 s, 505 engine methods, 312 linked checks,
+19 scenarios and 1,000 + 100 sequences (15 and 10079). Evidence in
+~/.local/state/nwr-validation/wave79. Quota remaining 58%.
