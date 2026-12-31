@@ -58,7 +58,11 @@ namespace NWR.Harness
         public void ProgressStep() { }
         public void ProgressDone() { }
 
-        public void InitTarget(EffectID effectID, object source, InvokeMode invokeMode, EffectExt ext) { }
+        public Action<EffectID, object, InvokeMode, EffectExt> TargetRequested { get; set; }
+        public void InitTarget(EffectID effectID, object source, InvokeMode invokeMode, EffectExt ext)
+        {
+            TargetRequested?.Invoke(effectID, source, invokeMode, ext);
+        }
         public bool ShowNPCDialog(NWCreature collocutor) { return false; }
         public void ShowInventory(NWCreature collocutor) { }
         public void HideInventory() { }

@@ -23,9 +23,11 @@ public sealed partial class Midgard
         // A new engine prevents inventory, effects and quest state from carrying over.
         speaker = null;
         replies.Clear();
+        ClearLanding();
         game.Dispose();
         game = HarnessBootstrap.Init(root);
         game.Journal.RequireCompleteFile = true;
+        ((HeadlessHost)GlobalVars.nwrHost).TargetRequested = RequestLanding;
         MovementFeedback = "";
         GlobalVars.nwrHost.GameState = GameState.gsWorldGen;
         try {

@@ -33,12 +33,14 @@ public sealed partial class Midgard : IDisposable
         }
         game = HarnessBootstrap.Init(root);
         game.Journal.RequireCompleteFile = true;
+        ((HeadlessHost)GlobalVars.nwrHost).TargetRequested = RequestLanding;
         try { Restore(checkpoint); }
         catch { game.Dispose(); throw; }
     }
 
     public void Restore(byte[]? checkpoint)
     {
+        ClearLanding();
         if (checkpoint != null) {
             using var archive = new ZipArchive(new MemoryStream(checkpoint));
             foreach (var part in Parts) {
@@ -61,7 +63,8 @@ public sealed partial class Midgard : IDisposable
     public int Turn => game.Player.Turn;
     public string Health => $"HP {game.Player.HPCur}/{game.Player.HPMax_Renamed}   MP {game.Player.MPCur}/{game.Player.MPMax}";
     public string Position => $"{game.Player.PosX}, {game.Player.PosY}";
-    public string Message => ((HeadlessHost)GlobalVars.nwrHost).Messages.LastOrDefault() ?? "Explore the village.";
+    public string Message => ChoosingLanding ? "Locus Mastery · Tap a tile or open Actions for coordinates." :
+        ((HeadlessHost)GlobalVars.nwrHost).Messages.LastOrDefault() ?? "Explore the village.";
     public bool Ready => game.TurnState == TurnState.Wait && game.Player.State == CreatureState.Alive;
 
     public string MovementFeedback { get; private set; } = "";
@@ -69,7 +72,7 @@ public sealed partial class Midgard : IDisposable
     public void Act(int index)
     {
         MovementFeedback = "";
-        if (!Ready || (uint)index >= Moves.Length) return;
+        if (!Ready || ChoosingLanding || (uint)index >= Moves.Length) return;
         var player = game.Player;
         var before = (player.CurrentField, player.PosX, player.PosY);
         if (index == 4) game.DoPlayerAction(CreatureAction.caWait, 0);
@@ -135,6 +138,7 @@ public sealed partial class Midgard : IDisposable
 
     public byte[] Checkpoint()
     {
+        if (ChoosingLanding) throw new InvalidOperationException("Choose a landing before saving.");
         game.SaveGame(9);
         using var buffer = new MemoryStream();
         using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create)) {
@@ -146,5 +150,5 @@ public sealed partial class Midgard : IDisposable
         return buffer.ToArray();
     }
 
-    public void Dispose() => game.Dispose();
+    public void Dispose() { ClearLanding(); game.Dispose(); }
 }

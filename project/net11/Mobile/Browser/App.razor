@@ -19,7 +19,7 @@
                 @for (int i = 0; i < Midgard.Actions.Length; i++)
                 {
                     int k = i;
-                    <button aria-label="@Midgard.Actions[k]" disabled="@(busy || !game.Ready || error != null)"
+                    <button aria-label="@Midgard.Actions[k]" disabled="@(busy || !game.Ready || game.ChoosingLanding || error != null)"
                             @onclick="() => Act(k)">@Midgard.Labels[k]</button>
                 }
             </div>
@@ -226,6 +226,10 @@ else if (panel != null)
                 return;
             } else if (!game.Perform(choice)) {
                 status = "Action unavailable";
+                return;
+            }
+            if (game.ChoosingLanding) {
+                status = "Choose a landing to finish this turn";
                 return;
             }
             await JS.InvokeVoidAsync("village.store", game.Checkpoint());

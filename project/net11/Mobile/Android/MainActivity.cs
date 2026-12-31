@@ -296,6 +296,10 @@ public class MainActivity : Activity
                 Refresh("Action unavailable");
                 return;
             }
+            if (game.ChoosingLanding) {
+                Refresh("Choose a landing to finish this turn");
+                return;
+            }
             string path = command == Command.Save ? Manual : checkpoint;
             Save(path);
             Refresh(command switch {
@@ -319,7 +323,7 @@ public class MainActivity : Activity
         status.Text = note;
         village.SetFrame(game.Render());
         village.Invalidate();
-        foreach (var button in buttons) button.Enabled = failureReport == null && game.Ready;
+        foreach (var button in buttons) button.Enabled = failureReport == null && game.Ready && !game.ChoosingLanding;
     }
 
     protected override void OnDestroy()

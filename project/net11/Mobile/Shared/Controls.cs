@@ -12,12 +12,12 @@ public enum Command
     Heroes, Create, Spells, Aim, Cast, Shoot, Fire, Talk, Speaker, Topic,
     Inventory, Actions, Character, Menu, Ground, Item, Journal, Help,
     ConfirmRestart, ConfirmLoad, ConfirmSave, Save, Load, Diagnostics, ExportReport, ConfirmExport, ExportSave, Inspect, InspectMap,
-    PickUp, Drop, Equip, Remove, Use, Wait
+    PickUp, Drop, Equip, Remove, Use, Wait, LandingRow, Land
 }
 
 public record Choice(string Label, Command Command, int Id = 0, int Target = -1)
 {
-    public bool OpensPanel => Command is Command.Inventory or Command.Actions or Command.Character or
+    public bool OpensPanel => Command is Command.LandingRow or Command.Inventory or Command.Actions or Command.Character or
         Command.Menu or Command.Ground or Command.Item or Command.Journal or Command.Help or Command.Diagnostics or Command.ConfirmExport or Command.Inspect or Command.InspectMap or
         Command.ConfirmLoad or Command.ConfirmRestart or Command.ConfirmSave or
         Command.Heroes or Command.Spells or Command.Aim or Command.Shoot or
@@ -47,6 +47,7 @@ public sealed partial class Midgard
 
     public Panel Open(Choice choice, bool hasSave)
     {
+        if (ChoosingLanding) return LandingOptions(choice);
         var p = game.Player;
         var options = new List<Choice>();
         switch (choice.Command) {
@@ -130,6 +131,8 @@ public sealed partial class Midgard
     public bool Perform(Choice choice)
     {
         if (!Ready) return false;
+        if (ChoosingLanding) return Land(choice);
+        if (choice.Command == Command.Land) return false;
         MovementFeedback = "";
         if (choice.Command == Command.Cast) return Cast(choice);
         if (choice.Command == Command.Fire) {
