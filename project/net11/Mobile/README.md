@@ -21,8 +21,7 @@ and classic 32×30 sprites. The shared renderer reads the bundled TGA
 files directly and draws terrain, visible items and creatures in order.
 A missing creature sprite gets cyan corners. A missing barrier sprite
 gets coral corners. Rendering uses static frames. Audio, shopping, recruitment, training
-and general item targeting are still pending. Forced turns and
-unimplemented prompts can stop this experiment.
+and general item targeting are still pending. Some item and dialogue prompts remain unavailable.
 Clearing app or site data discards both saves.
 
 ## First session
@@ -54,6 +53,10 @@ An existing save resumes automatically.
 - **Spells** lists spells allowed by skill and mana. Pick a direction,
   target or Cast. Close before confirming to spend no mana or turns.
 - **Character** shows health, magic, experience, attributes and load.
+- Sleep, paralysis and other forced turns advance automatically. Wait for
+  control to return. If Locus Mastery asks for a landing, choose a tile or
+  use Actions to select coordinates. Closing that picker leaves the choice
+  pending. If interrupted, the last completed checkpoint remains available.
 - **Game over** keeps Menu available. Load an existing manual save or
   choose New game. Neither action replaces the manual slot. Closing a
   confirmation returns to Game over. Recent messages last only for
@@ -106,6 +109,8 @@ a trained spellcaster. This fixture never ships with the site.
 ```sh
 evidence=$(mktemp -d)
 export MIDGARD_TEST_FIXTURE="$evidence/elder.zip"
+export MIDGARD_SLEEP_FIXTURE="$evidence/sleep.zip"
+export MIDGARD_FORCED_LANDING_FIXTURE="$evidence/forced-landing.zip"
 export MIDGARD_DEATH_FIXTURE="$evidence/dead.zip"
 export MIDGARD_RECOVERY_FIXTURE="$evidence/turn2.zip"
 export MIDGARD_ORB_FIXTURE="$evidence/orb.zip"
@@ -174,6 +179,16 @@ python3 check-android-recovery.py emulator-5556 "$evidence/turn2.zip" "$evidence
 For #131, also check startup time, legibility, interruption and recovery
 on a physical phone. For #132, keep upgrade tests, save corruption handling,
 long play and the full #111 review separate from the short preview checks.
+
+The Sleep fixture starts on turn 0. Control returns at (33,11) on turn 4.
+The forced landing fixture pauses on turn 5. Pick (12,9) and verify turn 8
+after restart. Leave both variables set for Chrome. For Android use the
+debug APK on a fresh disposable emulator named `SleepTest` and run
+
+```sh
+python3 check-android.py "$serial" "$evidence/sleep" --sleep "$MIDGARD_SLEEP_FIXTURE" \
+    --forced-landing "$MIDGARD_FORCED_LANDING_FIXTURE"
+```
 
 The optional death checkpoint comes from the shared poison and Insanity
 test. Keep the variable set for the offline browser run. To test on a fresh

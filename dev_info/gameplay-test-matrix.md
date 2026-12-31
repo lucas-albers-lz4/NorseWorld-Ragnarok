@@ -1350,7 +1350,21 @@ without a blocking sleep. The smoke test drinks a paralysis potion and
 shortens a self-targeted Sleep wand to three ticks. Waking occurs on turn
 3 and control returns on turn 4. In a cleared cave, Locus Mastery pauses
 paralysis for a landing and resumes without a second action. Sleep
-prevents a controlled landing. Client scheduling remains under #148.
+prevents a controlled landing. Wave 73 checks client scheduling.
+
+### Wave 73 • forced turns on both clients
+
+Chrome offline and Android 36 SleepTest resumed at (33,11) on turn 4.
+Both paused for the forced landing on turn 5, retained the last complete
+save until confirmation and reloaded at (12,9) on turn 8. The shared
+test cancels an update after one step and restarts from the original save.
+
+ITEM-41–43 supply stacks of two, stage hunger and seed the meal trigger.
+Insanity moved the hero south while unconscious or halted by cursed
+Time Stop before #150. The hero now stays put and hunger and effect
+timers continue. Shorten the Insanity duration for recovery checks.
+At 151 satiety, overlapping Hurtle and Swoon reached Done on turn 12
+and accepted input on turn 13. An early movement message still needs review.
 
 ## Next milestones
 
