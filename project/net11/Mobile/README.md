@@ -76,7 +76,8 @@ An existing save resumes automatically.
   tap **Make a wish**. Type an item name and choose **Wish**. Closing
   before submission is free. A failed wish still uses a charge and turn.
 - Use **Actions → Go down** at Mimer’s Well and **Go up** from inside.
-  Select an identified, charged Death wand in **Inventory** and tap
+- Select an identified, charged Death, Fire, Ice, Flaying or Stoning
+  wand in **Inventory** and tap
   **Aim wand**. Pick one of eight directions to fire. Reflected rays
   can hit you. Close the compass to cancel for free.
 - To start Ragnarök yourself, select Gjall in **Inventory** and tap

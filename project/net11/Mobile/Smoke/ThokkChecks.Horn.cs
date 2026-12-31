@@ -41,8 +41,8 @@ internal sealed partial class ThokkChecks
         touch.Move(4, 6);
         if (!hero.Location.Equals(42, 7) || !aspenth.Location.Equals(42, 9) || !hero.CheckVisible(aspenth))
             throw new Exception("Aspenth outside the firing lane");
-        var compass = app.Open(touch.Option("Wand_Death", Command.AimDeath), false);
-        touch.Commit(compass.Choices.Single(c => c.Command == Command.FireDeath && c.Id == wand.UID && c.Target == 7));
+        var compass = app.Open(touch.Option("Wand_Death", Command.AimWand), false);
+        touch.Commit(compass.Choices.Single(c => c.Command == Command.FireWand && c.Id == wand.UID && c.Target == 7));
         if (wand.Bonus != 8 || aspenth.State != CreatureState.Dead || aspenth.LastAttacker != hero ||
             horn.Owner != hero.CurrentField) throw new Exception("Aspenth did not drop Gjall");
         Take("Gjall", horn.PosX, horn.PosY, horn);

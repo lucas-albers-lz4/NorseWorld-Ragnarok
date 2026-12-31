@@ -65,7 +65,7 @@ try {
         ShootingChecks.Run(Path.Combine(folder.FullName, "shooting"));
     using (new SeededEngine(59))
         GemChecks.Run(Path.Combine(folder.FullName, "gem"));
-        DeathWandChecks.Run(Path.Combine(folder.FullName, "death-wand"));
+        RayWandChecks.Run(Path.Combine(folder.FullName, "death-wand"));
     using (new SeededEngine(88))
         MovementChecks.Run(Path.Combine(folder.FullName, "movement"));
     TravelChecks.Run(Path.Combine(folder.FullName, "travel"));
