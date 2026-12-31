@@ -1846,7 +1846,7 @@
     </Entry>
     <Entry ID="370">
       <Name>ring of draining</Name>
-      <Desc>Rings of draining lower the maximum hit points of the wearer steadily. These rings are never useful.</Desc>
+      <Desc>This ring steadily lowers your maximum HP while worn. Draining rings together can reduce it by up to half. Removing a ring restores capacity without healing you.</Desc>
       <Morphology>ring of draining[,,,,,,,,,,,]</Morphology>
     </Entry>
     <Entry ID="371">

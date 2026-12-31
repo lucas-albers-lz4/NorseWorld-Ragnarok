@@ -1249,8 +1249,9 @@ namespace NWR.Game
             rs_RayAbsorbed = 1526,
             rs_YouReflectRay = 1527,
             rs_ThokkCaptured = 1528,
+            rs_DrainingWarning = 1529,
 
             rs_First = 1,
-            rs_Last = 1528;
+            rs_Last = 1529;
     }
 }
