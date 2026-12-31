@@ -1642,6 +1642,19 @@ turn varies with the encounters on the way back.
 The route uses known locations and retains the generated creatures.
 Landings on other islands remain untested.
 
+### Wasteland summit from the village
+
+LOST-13 spends 1,938 of the Blacksmith’s 2,000 coins on a pick axe
+and scrolls of Recall, Blessing and Traveling. The hero blesses Traveling
+and takes the red Crossroads exit. On trip seed 6 the hero lands in
+the Wasteland, reaches the volcano, opens the cone with a single
+horizontal swing and takes the War Vest. Recall returns the hero to
+the village. Reload confirms one vest and no remaining Recall scroll.
+
+This test selects shop refreshes and a favorable exit and uses known
+coordinates. The same exit can lead to Muspelheim. The eruption
+advances through ordinary turns, so a distant landing can be fatal.
+
 ## Next milestones
 
 1. Compare random river landings and the supplies needed to recover from a poor landing.

@@ -9,6 +9,7 @@ using NWR.Items;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
 using NWR.Tests.Quests;
+using NWR.Universe;
 using ZRLib.Core;
 
 namespace NWR.Tests.Guide
@@ -125,6 +126,102 @@ namespace NWR.Tests.Guide
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }
 
+        private static Item Summit(NWField field)
+        {
+            Item artifact = null;
+            for (int i = 0; i < field.Items.Count; i++) {
+                Item item = field.Items[i];
+                if (Array.IndexOf(LostArtifactGenerationTests.Lost, item.Entry.Sign) < 0) continue;
+                Assert.IsNull(artifact);
+                artifact = item;
+            }
+            Assert.IsNotNull(artifact);
+            return artifact;
+        }
+
+        // Shop stock refreshes only outside buildings. Select the refresh
+        // rolls but use actual movement, waiting, stock, debt and payment.
+        private static void WaitOutside(NWGameSpace game)
+        {
+            var hero = game.Player;
+            int start = hero.Turn;
+            while (hero.CurrentField.FindBuilding(hero.PosX, hero.PosY) != null) {
+                Assert.Less(hero.Turn - start, 10);
+                FieldPlay.StepToShop(game, null, true);
+            }
+            using (new SeededEngine(1329)) QuestAcquisitionTests.Act(game, CreatureAction.caWait, 0);
+        }
+
+        [Test]
+        public void Blacksmith_BuysKitAndReturnsWithSummitTreasure()
+        {
+            using var seed = new SeededEngine(71);
+            string sign;
+            int turns;
+            using (var game = HarnessBootstrap.Init(Root)) {
+                // Generation reseeds during the intervening cave layers.
+                // Select a village with both shops and fixed Crossroads and volcano layouts.
+                int index = 0;
+                SeededEngine land = null;
+                Host.OnProgressLabel = () => {
+                    int id = game.GetLayer(index++).EntryID;
+                    if (id == GlobalVars.Layer_Midgard || id == GlobalVars.Layer_Crossroads || id == GlobalVars.Layer_Wasteland) {
+                        land?.Dispose();
+                        land = new SeededEngine(id == GlobalVars.Layer_Midgard ? 10 : 106);
+                    }
+                };
+                try {
+                    game.InitBegin();
+                    Assert.AreEqual(game.LayersCount, index);
+                } finally {
+                    Host.OnProgressLabel = null;
+                    land?.Dispose();
+                }
+                using (new SeededEngine(69)) {
+                    game.SelectHero("Blacksmith", "Prospector");
+                    game.InitEnd();
+                }
+                var hero = game.Player;
+                Assert.AreEqual(2000, hero.Money);
+                using (new SeededEngine(1)) {
+                    VillageShop.Pay(hero, VillageShop.FindSupply(game, "PickAxe", 125));
+                    WaitOutside(game);
+                }
+                using (new SeededEngine(238)) {
+                    VillageShop.Pay(hero, VillageShop.FindSupply(game, "Scroll_Recall", 25));
+                    VillageShop.Pay(hero, VillageShop.FindSupply(game, "Scroll_Blessing", 25));
+                    WaitOutside(game);
+                    using (new SeededEngine(35))
+                        VillageShop.Pay(hero, VillageShop.FindSupply(game, "Scroll_Traveling", 25));
+                    Assert.AreEqual(62, hero.Money);
+                    var travel = hero.FindItem("Scroll_Traveling");
+                    FieldPlay.UseScrollOn(game, hero.FindItem("Scroll_Blessing"), EffectID.eid_Blessing, travel);
+                    Assert.AreEqual(ItemState.is_Blessed, travel.State);
+                }
+
+                // The red exit can also send the hero to Muspelheim.
+                using var trip = new SeededEngine(6);
+                QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, hero.FindItem("Scroll_Traveling").UID);
+                FieldPlay.CrossDisks(game, FieldPlay.Order, tile => tile == PlaceID.pid_cr_r);
+                var field = hero.CurrentField;
+                Assert.AreEqual(GlobalVars.Land_Wasteland, field.LandID);
+                var artifact = Summit(field);
+                sign = artifact.Entry.Sign;
+                Assert.IsNull(hero.FindItem(sign));
+                Console.WriteLine("Wasteland {0} on turn {1}, {2} at {3}", hero.Location, hero.Turn, sign, artifact.Location);
+                QuestAcquisitionTests.WalkTo(hero, artifact.PosX - 1, artifact.PosY);
+                Assert.AreEqual(PlaceID.pid_Vulcan, field.GetTile(artifact.PosX, artifact.PosY).ForeBase);
+                Assert.IsFalse(hero.CanMove(field, artifact.PosX, artifact.PosY));
+                game.DoPlayerAction(CreatureAction.caItemUse, hero.FindItem("PickAxe").UID);
+                Host.AnswerDirection(Directions.DtEast);
+                game.ProcessGameStep();
+                CollectAndReturn(game, artifact, retreat: false);
+                turns = hero.Turn;
+            }
+            VerifyReturn(turns, sign);
+            Console.WriteLine("Returned with {0} on turn {1}", sign, turns);
+        }
+
         [Test]
         public void Eruption_NewWorldSummitLootSurvivesLavaPickAndRecall()
         {
@@ -137,14 +234,7 @@ namespace NWR.Tests.Guide
                 game.InitEnd();
                 var hero = game.Player;
                 var field = game.GetField(GlobalVars.Layer_Wasteland, 0, 0);
-                Item artifact = null;
-                for (int i = 0; i < field.Items.Count; i++) {
-                    Item item = field.Items[i];
-                    if (Array.IndexOf(LostArtifactGenerationTests.Lost, item.Entry.Sign) < 0) continue;
-                    Assert.IsNull(artifact);
-                    artifact = item;
-                }
-                Assert.IsNotNull(artifact);
+                var artifact = Summit(field);
                 sign = artifact.Entry.Sign;
                 var peak = artifact.Location;
                 int Lava() {
