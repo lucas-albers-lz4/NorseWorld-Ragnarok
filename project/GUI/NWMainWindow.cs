@@ -2923,12 +2923,55 @@ namespace NWR.GUI
             }
 
             if (fGameSpace.TurnState == TurnState.Skip && !ChoosingLanding) return;
+            if (fTargetData.EffID == EffectID.eid_Imprisoning && fTargetData.Source is Item orb &&
+                orb.Entry.Sign == "ImprisoningOrb") {
+                RequestOrbUse(orb, (question, accept) => fMessageWindow.Confirm(question, accept));
+                return;
+            }
             fGameSpace.Player.UseEffect(fTargetData.EffID, fTargetData.Source, fTargetData.InvMode, fTargetData.Ext);
 
             if (fTargetData != null) {
                 fTargetData.Dispose();
                 fTargetData = null;
             }
+        }
+
+        private void RequestOrbUse(Item orb, Action<string, Action> confirm)
+        {
+            // Dismiss the cursor now. Declining the modal has no action to undo.
+            var victim = (NWCreature)fTargetData.Ext.GetParam(EffectParams.ep_Creature);
+            fTargetData.Dispose();
+            fTargetData = null;
+
+            var game = fGameSpace;
+            var player = game.Player;
+            var field = player.CurrentField;
+            var origin = player.Location;
+            var tile = victim.Location;
+            int turn = player.Turn;
+            bool completed = false;
+
+            bool Current() => game == fGameSpace && game.TurnState == TurnState.Wait &&
+                fTargetData == null && game.Player == player && player.State == CreatureState.Alive &&
+                player.Turn == turn && player.CurrentField == field && player.Location.Equals(origin) &&
+                player.CanReachTool(orb) && field.FindCreature(tile.X, tile.Y) == victim &&
+                victim.State == CreatureState.Alive;
+
+            void Commit()
+            {
+                if (completed) return;
+                completed = true;
+                if (!Current()) return;
+                using (var ext = new EffectExt()) {
+                    ext.SetParam(EffectParams.ep_Creature, victim);
+                    game.DoPlayerAction(CreatureAction.caItemUse, orb.UID, ext);
+                }
+            }
+
+            if (!Current()) return;
+            if (EffectsFactory.OrbBackfires(player, victim)) {
+                confirm(BaseLocale.GetStr(RS.rs_OrbBackfireWarning) + " [Y/N]", Commit);
+            } else Commit();
         }
 
         public override void DoActive(bool active)
