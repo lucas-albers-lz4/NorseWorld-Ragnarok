@@ -1246,6 +1246,20 @@ to Vanaheim alive and hostile with 8 HP. Reload confirms one DemonBane
 after the handoff and no kill XP. Both cases support the field-based
 condition in [#141](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/141).
 
+### Wave 67 • targeted fixes
+
+- **#124.** Three pre-fix saves with +7 leather, chain and plate changed
+  from AC 4, 8 and 10 to 11, 15 and 17. All returned to 2 on removal
+  and regained the correct total on re-equipping and reloading. ITEM-11,
+  ITEM-15 and ITEM-27 cover worn and packed gear and the old save layout.
+- **#141.** The quest request, acceptance and completion now describe
+  clearing hostiles. The existing conditions and reward action remain
+  unchanged. FOE-24 through FOE-26 cover re-entry, removal and wording.
+- **Eitri.** Replaying a mobile topic selection could accept a trade
+  without confirmation. Shared Smoke stages the anvil and Eitri. Replaying
+  the opening choice or an expired offer leaves the anvil intact. A fresh
+  confirmation transfers the arm once and the exchange survives reload.
+
 ## Next milestones
 
 1. Reduce the supplied equipment and Strength needed for Mimming. Compare what can be earned on the journey.

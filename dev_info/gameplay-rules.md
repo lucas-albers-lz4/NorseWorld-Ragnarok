@@ -4,6 +4,14 @@ This page records deliberate choices that affect how people play. **Approved** r
 
 ## Approved
 
+### Enchanted armor [#124](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/124)
+
+Light, medium and heavy torso armor add their enchantment bonus to
+defense while worn, just like shields and bracers. A +7 suit adds
+seven points beyond its ordinary defense. Removing or dropping it
+removes that protection. Equipping it again or loading a saved game
+counts the bonus exactly once.
+
 ### Oldman and DemonBane [#141](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/141)
 
 Drive out or defeat every hostile in Oldman’s forest. He offers
