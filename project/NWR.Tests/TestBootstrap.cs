@@ -46,7 +46,8 @@ namespace NWR.Tests
         public void ProgressInit(int stageCount) { }
         public Action OnProgressLabel { get; set; }
         public void ProgressLabel(string stageLabel) { OnProgressLabel?.Invoke(); }
-        public void ProgressStep() { }
+        public Action OnProgressStep { get; set; }
+        public void ProgressStep() { OnProgressStep?.Invoke(); }
         public void ProgressDone() { }
 
         public TargetObj PendingTarget { get; private set; }

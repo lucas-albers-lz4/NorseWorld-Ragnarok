@@ -79,12 +79,35 @@ namespace NWR.Tests.Guide
         {
             using var seed = new SeededEngine(71);
             using var game = HarnessBootstrap.Init(AppDomain.CurrentDomain.BaseDirectory);
+            ReachFortress(game);
+            using var route = new SeededEngine(69);
+            var selection = LostArtifactGenerationTests.CheckSelection(game);
+            CollectSupplies(game);
+            FlyAndReturn(game, selection, revisit: false);
+            Assert.AreEqual(682, game.Player.Money);
+        }
+
+        internal static void ReachFortress(NWGameSpace game, int? bazaarSeed = null)
+        {
             var host = (TestHost)GlobalVars.nwrHost;
             int index = 0;
             SeededEngine village = null;
             SeededEngine links = null;
+            SeededEngine bazaar = null;
             host.OnProgressLabel = () => {
-                if (game.GetLayer(index++).EntryID == GlobalVars.Layer_Midgard)
+                var layer = game.GetLayer(index++);
+                if (bazaarSeed.HasValue && layer.EntryID == GlobalVars.Layer_Svartalfheim3) {
+                    // InitLayer first clears all fields, then populates them in row order.
+                    // The cave builder resets its RNG before the last field (the Bazaar).
+                    int remaining = 2 * layer.W * layer.H - 1;
+                    host.OnProgressStep = () => {
+                        if (--remaining == 0) {
+                            bazaar = new SeededEngine(bazaarSeed.Value);
+                            host.OnProgressStep = null;
+                        }
+                    };
+                }
+                if (layer.EntryID == GlobalVars.Layer_Midgard)
                     village = new SeededEngine(10);
                 if (index == game.LayersCount) links = new SeededEngine(91);
             };
@@ -93,7 +116,9 @@ namespace NWR.Tests.Guide
                 Assert.IsNotNull(village);
             } finally {
                 host.OnProgressLabel = null;
+                host.OnProgressStep = null;
                 links?.Dispose();
+                bazaar?.Dispose();
                 village?.Dispose();
             }
             using (new SeededEngine(69)) {
@@ -118,11 +143,6 @@ namespace NWR.Tests.Guide
                 Assert.AreEqual(GlobalVars.Layer_GodsFortress, hero.LayerID);
                 Console.WriteLine("Reached fortress on turn " + hero.Turn);
             }
-            using var route = new SeededEngine(69);
-            var selection = LostArtifactGenerationTests.CheckSelection(game);
-            CollectSupplies(game);
-            FlyAndReturn(game, selection, revisit: false);
-            Assert.AreEqual(682, game.Player.Money);
         }
 
         private static void FlyAndReturn(NWGameSpace game, HashSet<string> selection, bool revisit)
