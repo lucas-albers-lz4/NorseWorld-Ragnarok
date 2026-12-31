@@ -13,7 +13,7 @@ public enum Command
     Heroes, Create, Spells, Aim, Cast, Shoot, Fire, Talk, Speaker, Topic,
     Inventory, Actions, Character, Menu, Ground, Item, Journal, Help,
     ConfirmRestart, ConfirmLoad, ConfirmSave, Save, Load, Diagnostics, ExportReport, ConfirmExport, ExportSave, Inspect, InspectMap,
-    PickUp, Drop, Equip, Remove, Use, Wait, LandingRow, Land, AimOrb, ConfirmOrb, UseOrb, DrinkGround
+    PickUp, Drop, Equip, Remove, Use, Wait, LandingRow, Land, AimOrb, ConfirmOrb, ConfirmBackfire, UseOrb, DrinkGround
 }
 
 public record Choice(string Label, Command Command, int Id = 0, int Target = -1)
@@ -21,7 +21,7 @@ public record Choice(string Label, Command Command, int Id = 0, int Target = -1)
     public bool OpensPanel => Command is Command.LandingRow or Command.Inventory or Command.Actions or Command.Character or
         Command.Menu or Command.Ground or Command.Item or Command.Journal or Command.Help or Command.Diagnostics or Command.ConfirmExport or Command.Inspect or Command.InspectMap or
         Command.ConfirmLoad or Command.ConfirmRestart or Command.ConfirmSave or
-        Command.Heroes or Command.Spells or Command.Aim or Command.AimOrb or Command.ConfirmOrb or Command.Shoot or
+        Command.Heroes or Command.Spells or Command.Aim or Command.AimOrb or Command.ConfirmOrb or Command.ConfirmBackfire or Command.Shoot or
         Command.Talk or Command.Speaker or Command.Topic;
 }
 public record Panel(string Title, string Text, params Choice[] Choices);
@@ -51,8 +51,14 @@ public sealed partial class Midgard
     string ItemName(Item item) => item.GetName(game.Player.Blindness);
     string LoadLabel => $"Weight {game.Player.TotalWeight:0.##} / {game.Player.MaxItemsWeight:0.##}";
 
+    // Only the current warning's action may confirm this exact orb and victim.
+    sealed record RiskyBanishment(Item Orb, NWCreature Victim, int Turn)
+        : Choice("Use anyway", Command.UseOrb, Orb.UID, Victim.UID);
+    RiskyBanishment? warning;
+
     public Panel Open(Choice choice, bool hasSave)
     {
+        warning = null;
         if (choice.Command != Command.Topic) replies.Clear();
         if (Dead && choice.Command is not (Command.Menu or Command.ConfirmLoad or Command.ConfirmExport
             or Command.Heroes or Command.ConfirmRestart or Command.Help or Command.Diagnostics or Command.Journal))
@@ -98,9 +104,17 @@ public sealed partial class Midgard
                 var orb = Items(false).FirstOrDefault(i => i.UID == choice.Id && i.Entry.Sign == "ImprisoningOrb");
                 if (orb == null) return new("Inventory", "This item is no longer in your pack.");
                 foreach (var c in Visible(false))
-                    options.Add(new(LocationLabel(c), Command.UseOrb, orb.UID, c.UID));
+                    options.Add(new(LocationLabel(c), EffectsFactory.OrbBackfires(p, c)
+                        ? Command.ConfirmBackfire : Command.UseOrb, orb.UID, c.UID));
                 options.Add(new("Yourself", Command.ConfirmOrb, orb.UID));
                 return new(ItemName(orb), "Choose whom to banish", options.ToArray());
+            case Command.ConfirmBackfire:
+                var source = Items(false).FirstOrDefault(i => i.UID == choice.Id && i.Entry.Sign == "ImprisoningOrb");
+                var victim = Visible(false).FirstOrDefault(c => c.UID == choice.Target);
+                if (source == null || victim == null || !EffectsFactory.OrbBackfires(p, victim))
+                    return new("Imprisoning Orb", "Select the orb and target again.");
+                warning = new RiskyBanishment(source, victim, Turn);
+                return new("Risk the Orb?", BaseLocale.GetStr(RS.rs_OrbBackfireWarning), warning);
             case Command.ConfirmOrb:
                 return new("Enter Vanaheim?", "You will be sent to the same place as the prisoners.",
                     new Choice("Enter Vanaheim", Command.UseOrb, choice.Id, p.UID));
@@ -176,6 +190,12 @@ public sealed partial class Midgard
             if (item.Entry.Sign != "ImprisoningOrb") return false;
             var target = choice.Target == p.UID ? p : Visible(false).FirstOrDefault(c => c.UID == choice.Target);
             if (target == null) return false;
+            bool risky = EffectsFactory.OrbBackfires(p, target);
+            if (choice is RiskyBanishment accepted) {
+                if (!ReferenceEquals(accepted, warning) || accepted.Turn != Turn || accepted.Orb != item ||
+                    accepted.Victim != target || !risky) return false;
+                warning = null;
+            } else if (risky) return false;
             var ext = new EffectExt();
             ext.SetParam(EffectParams.ep_Creature, target);
             game.DoPlayerAction(CreatureAction.caItemUse, item.UID, ext);
