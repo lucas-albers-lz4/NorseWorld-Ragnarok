@@ -979,10 +979,34 @@ The checked-in [item catalog](fixtures/catalogs/items.json) has 238 entries incl
 
 The four unfinished handlers and passive mana recovery are tracked in [#91](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/91). Check [EffectsFactory](../project/Effects/EffectsFactory.cs) and compare supported cases against Java before deciding disputed rules. Keep sound checks limited to whether an action triggers output.
 
+## Death wand encounters and quest credit
+
+Run the [quest lanes](../project/NWR.Tests/Quests/DeathRayQuestTests.cs)
+and [defense checks](../project/NWR.Tests/Guide/DeathRayTests.cs) with the
+existing battle and melee controls.
+
+```sh
+python3 dev_info/validate_gameplay.py --compact --fixtures DeathRayTests DeathRayQuestTests SoulCreditTests BattleTimingTests CombinedDeliveryTests
+```
+
+GOD-24 to GOD-30 move real actors into controlled lanes. All ten actors
+that determine the outcome on Vigrid survive. In Valhalla the Wizard
+reflects and the Hel dragon absorbs. Hela absorbs without releasing
+Balder. Gymir keeps Mimming and Aspenth drops Gjall. A direct kill of
+Thokk awards XP and captures her soul with the ring worn. Hela accepts
+the ring after reload. An earlier attacker cannot take the credit.
+
+WAND-08 and WAND-10 check the last reachable return square, a second
+reflection, Second Life, a mirror shield, resistance, overhealing and
+the cost of one shot. The XP check uses a level 10 caster and a tree
+past both targets to exclude healing on level-up and extra kills beyond
+the test lane. Returned kills currently have no credited attacker while
+the rule remains open. The Hel dragon attack described in #138 is deferred.
+
 ## Next milestones
 
 1. Continue from the outdoor return with the remaining Phasing potion. Scout the castle route and compare the guarded Gioll stairs. Join the fortress flight and return without selecting a restart seed.
 2. Compare longbow and crossbow tactics against archers. Compare arrow recovery with a second purchased stack and the Ice fallback. Check the Ellegiant's boulder and Slinn's luck penalty on monster ray paths.
-3. Compare Death ray defenses in [G17](guide-coverage.md). For the Armory route, earn the access gear and reach the Great Caves scroll on foot.
+3. Compare Fire and other offensive rays with Death in [G17](guide-coverage.md). For the Armory route, earn the access gear and reach the Great Caves scroll on foot.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.

@@ -13,8 +13,9 @@ points or physical Invulnerability. Resolve each encounter in this order.
    remaining range. Resolve intervening creatures again, including the
    caster if reached. A second reflection dissipates the beam. A mirror
    shield reflects magical rays. The 11 MP Reflect spell stays physical.
-2. **Absorption.** Stop the beam and heal 10% of maximum HP, up to maximum
-   HP. Never reduce HP already above maximum. A beam can heal only once.
+2. **Absorption.** Stop the beam and heal 10% of maximum HP, rounded down
+   with a minimum of one point. Stop at maximum HP and never reduce HP
+   already above maximum. A beam can heal only once.
 3. **Resistance and immunity.** General ray resistance or Death ray
    resistance protects only the bearer. Undead forms are immune. Preserve
    the existing immunity to instant death for the Aesir, evil gods and
@@ -41,7 +42,7 @@ Credit for reflected kills remains open.
 The Strategy Guide describes the three defenses on printed page 3 and
 the wand on page 35. The [DOS manual](ragnarok_dos_manual.txt) describes
 ray resistance and the Reflect spell. The [encounter tests](../project/NWR.Tests/Quests/DeathRayQuestTests.cs)
-record the C# behavior before the changes.
+check the C# behavior on the validation branch.
 
 ### Changing professions [#101](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/101)
 
