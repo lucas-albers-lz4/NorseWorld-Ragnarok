@@ -55,7 +55,10 @@ An existing save resumes automatically.
   Aim ray**. Pick a direction to fire and keep the gem, or close the
   panel for free. **Actions → Shoot** throws the equipped gem instead.
 - In **Inventory**, choose a scroll and tap **Read**. Knowledge,
-  Cartography, Recall, Traveling and Time Stop are supported.
+  Cartography, Recall, Traveling, Blessing and Time Stop are supported.
+  For Blessing, choose another item in your pack or equipped gear.
+  Close to cancel for free. Choosing a target spends the scroll and
+  one turn, even if the item stays unchanged.
   Ordinary Traveling teleports you locally. Blessed Traveling sends you
   to the Crossroads. Move between disks with the usual controls. Unsupported scrolls
   stay in your pack and cost no turn. Reading while confused can have
@@ -152,6 +155,7 @@ export MIDGARD_BACKFIRE_FIXTURE="$evidence/backfire.zip"
 export MIDGARD_STAIRS_FIXTURE="$evidence/stairs.zip"
 export MIDGARD_GEM_FIXTURE="$evidence/gem.zip"
 export MIDGARD_SHOP_FIXTURE="$evidence/shop.zip"
+export MIDGARD_BLESSING_FIXTURE="$evidence/blessing.zip"
 export MIDGARD_TRAVEL_FIXTURE="$evidence/travel.zip"
 export MIDGARD_CROSSROADS_FIXTURE="$evidence/crossroads.zip"
 export MIDGARD_SAIL_FIXTURE="$evidence/sail.zip"
@@ -262,6 +266,12 @@ places a Blacksmith in the smithy. The armor costs 96 gold on credit
 and sells for 40. Paying the remaining 56 leaves 1,944 gold.
 For a fresh disposable `ShopTest` emulator with the debug APK, run
 `python3 check-android.py "$serial" "$evidence/shop" --shop "$MIDGARD_SHOP_FIXTURE"`.
+
+Use `MIDGARD_TRAVEL_FIXTURE` for the blessed Traveling scroll and
+`MIDGARD_CROSSROADS_FIXTURE` for the pressed disk at (37,7). Go northwest,
+reload at (36,6), then go northwest again. The red exit leads to either
+Muspelheim or the Wasteland. With `MIDGARD_BLESSING_FIXTURE`, start
+with ordinary Traveling and a Blessing scroll instead.
 
 Set `MIDGARD_SAIL_FIXTURE` to check launching, cargo pickup, offline
 reload at sea and return to shore. The fixture stages the approach
