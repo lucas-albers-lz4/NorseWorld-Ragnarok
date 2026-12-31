@@ -3,6 +3,7 @@ using NUnit.Framework;
 using NWR.Creatures;
 using NWR.Game;
 using NWR.Effects;
+using NWR.Game.Quests;
 using NWR.Game.Types;
 using NWR.Items;
 using NWR.Tests.Integration;
@@ -100,6 +101,7 @@ namespace NWR.Tests.Quests
             ForageAndFundPhasing(game);
             EnchantInDeepCaves(game);
             ReturnWithKnowledge(game);
+            TradeAndEscape(game);
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }
 
@@ -316,6 +318,74 @@ namespace NWR.Tests.Quests
             Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Phase));
             Assert.AreEqual(255, hero.Money);
             Console.WriteLine("Resurfaced on turn {0}, HP {1}, satiety {2}", turn, hero.HPCur, hero.Satiety);
+        }
+
+        private static void TradeAndEscape(NWGameSpace game)
+        {
+            using var seed = new SeededEngine(95);
+            var hero = game.Player;
+            var field = EitriRouteTests.CrossMountainBorder(game);
+            // This world's stair is inside a different stalagmite enclosure
+            // from the one on the legacy map. Approach from the west.
+            OdinRoute.Walk(hero, field.GetLayerTileCoords(56, 11));
+            Assert.AreEqual(PlaceID.pid_Stalagmite, field.GetTile(57, 11).ForeBase);
+            Assert.IsFalse(hero.CanMove(field, 57, 11));
+            Assert.AreEqual(PlaceID.pid_StairsDown, field.GetTile(59, 11).ForeBase);
+            EitriRouteTests.DrinkPhasing(game);
+            Assert.IsTrue(hero.CanMove(field, 57, 11));
+            OdinRoute.Walk(hero, field.GetLayerTileCoords(59, 11));
+            EitriRouteTests.EnterArmoryAndTrade(game, temporaryPhase: true);
+            int trade = hero.Turn;
+            game.SaveGame(SaveLoadScenarios.TestSlot);
+            game.LoadGame(SaveLoadScenarios.TestSlot);
+            hero = game.Player;
+            FieldPlay.RequireControl(game);
+            Assert.AreEqual(trade, hero.Turn);
+            Assert.AreEqual(GlobalVars.Land_Armory, hero.CurrentField.LandID);
+            Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Potion_Phasing"));
+            CheckArm(game);
+
+            // Leave north before the final dose wears off. Heading back
+            // toward the western pass exposed the hero to an Elle Giant.
+            QuestAcquisitionTests.WalkTo(hero, 44, 10, 80);
+            EitriRouteTests.DrinkPhasing(game);
+            QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtZenith);
+            field = game.GetField(GlobalVars.Layer_Midgard, 4, 6);
+            Assert.AreSame(field, hero.CurrentField);
+            OdinRoute.Walk(hero, field.GetLayerTileCoords(56, 11));
+            var forest = game.GetField(GlobalVars.Layer_Midgard, 4, 5);
+            OdinRoute.Walk(hero, forest.GetLayerTileCoords(56, 17));
+            Assert.AreSame(forest, hero.CurrentField);
+            EitriRouteTests.WaitOutPhasing(game);
+            int turn = hero.Turn;
+            game.SaveGame(SaveLoadScenarios.TestSlot);
+            game.LoadGame(SaveLoadScenarios.TestSlot);
+            hero = game.Player;
+            FieldPlay.RequireControl(game);
+            Assert.AreEqual(turn, hero.Turn);
+            Assert.AreSame(game.GetField(GlobalVars.Layer_Midgard, 4, 5), hero.CurrentField);
+            Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Phase));
+            Assert.IsNull(hero.FindItem("Potion_Phasing"));
+            Assert.IsNull(hero.FindItem("Scroll_Knowledge"));
+            Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Ring_SoulTrapping"));
+            Assert.IsTrue(hero.FindItem("Ring_Invisibility").InUse);
+            Assert.AreEqual(255, hero.Money);
+            Assert.AreEqual(CreatureState.Alive, game.FindCreature(GlobalVars.cid_Uorik).State);
+            CheckArm(game);
+            Console.WriteLine("Escaped with the Arm on turn {0}, HP {1}, satiety {2}", turn, hero.HPCur, hero.Satiety);
+        }
+
+        private static void CheckArm(NWGameSpace game)
+        {
+            var hero = game.Player;
+            var eitri = game.FindCreature(GlobalVars.cid_Eitri);
+            Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "DwarvenArm"));
+            Assert.AreSame(hero, hero.FindItem("DwarvenArm").Owner);
+            Assert.IsNull(hero.FindItem("PlatinumAnvil"));
+            Assert.AreEqual(1, QuestAcquisitionTests.CountItems(eitri, "PlatinumAnvil"));
+            Assert.AreSame(eitri, eitri.FindItem("PlatinumAnvil").Owner);
+            Assert.IsNull(eitri.FindItem("DwarvenArm"));
+            EitriRouteTests.AssertArmQuest(game, QuestItemState.Founded);
         }
     }
 }

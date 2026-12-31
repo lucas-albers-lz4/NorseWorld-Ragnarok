@@ -344,7 +344,7 @@ namespace NWR.Tests.Quests
             }
         }
 
-        private static void DrinkPhasing(NWGameSpace game)
+        internal static void DrinkPhasing(NWGameSpace game)
         {
             var hero = game.Player;
             int count = QuestAcquisitionTests.CountItems(hero, "Potion_Phasing");
@@ -462,7 +462,7 @@ namespace NWR.Tests.Quests
             Console.WriteLine("Resurfaced turn {0} with {1} HP", hero.Turn, hero.HPCur);
         }
 
-        private static NWField CrossMountainBorder(NWGameSpace game)
+        internal static NWField CrossMountainBorder(NWGameSpace game)
         {
             var hero = game.Player;
             var forest = hero.CurrentField;
@@ -601,10 +601,9 @@ namespace NWR.Tests.Quests
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }
 
-        private static NWGameSpace ExchangeAndReturn(NWGameSpace game, bool temporaryPhase)
+        internal static void EnterArmoryAndTrade(NWGameSpace game, bool temporaryPhase)
         {
             var hero = game.Player;
-            int hp = hero.HPCur;
             var payment = hero.FindItem("PlatinumAnvil");
             Move(game, Directions.DtNadir);
             var eitri = game.FindCreature(GlobalVars.cid_Eitri);
@@ -619,6 +618,13 @@ namespace NWR.Tests.Quests
             AssertArmQuest(game, QuestItemState.Founded);
             Assert.AreSame(hero, hero.FindItem("DwarvenArm").Owner);
             Console.WriteLine("Trade on turn " + hero.Turn);
+        }
+
+        private static NWGameSpace ExchangeAndReturn(NWGameSpace game, bool temporaryPhase)
+        {
+            var hero = game.Player;
+            int hp = hero.HPCur;
+            EnterArmoryAndTrade(game, temporaryPhase);
             game = Reload(game);
             hero = game.Player;
             QuestAcquisitionTests.WalkTo(hero, 17, 12, 120);
