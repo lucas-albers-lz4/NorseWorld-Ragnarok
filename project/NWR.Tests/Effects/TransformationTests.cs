@@ -101,10 +101,8 @@ namespace NWR.Tests.Effects
                     Assert.AreEqual(baseline, hero.ArmorClass);
                 }
                 int torsoBonus = armor.Bonus, handBonus = bracers.Bonus;
-                // Current AC is base defense plus one per piece. Only bracers
-                // include the enchantment. Keep the expected totals independent
-                // of GetAttribute so a future migration has to revisit this save.
-                int torso = armor.Entry.Attributes[ItemAttribute.ia_Defense - 1] + 1;
+                // Derive both contributions independently of GetAttribute.
+                int torso = armor.Entry.Attributes[ItemAttribute.ia_Defense - 1] + 1 + torsoBonus;
                 int hands = bracers.Entry.Attributes[ItemAttribute.ia_Defense - 1] + 1 + handBonus;
                 Step(game, CreatureAction.caItemWear, armor.UID);
                 Assert.AreEqual(baseline + torso, hero.ArmorClass);

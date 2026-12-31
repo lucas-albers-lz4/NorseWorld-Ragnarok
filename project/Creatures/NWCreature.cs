@@ -3998,6 +3998,18 @@ namespace NWR.Creatures
             }
         }
 
+        // Older saves include base defense but omit light, medium and heavy
+        // armor bonuses from AC. Keep that convention on disk in both directions.
+        private int WornTorsoBonus()
+        {
+            int bonus = 0;
+            for (int i = 0; i < fItems.Count; i++) {
+                Item item = fItems[i];
+                if (item.InUse && item.IsTorsoArmor) bonus += item.Bonus;
+            }
+            return bonus;
+        }
+
         public override void LoadFromStream(BinaryReader  stream, FileVersion version)
         {
             try {
@@ -4043,6 +4055,7 @@ namespace NWR.Creatures
 
                 SpeedMod = 0; // Rebuild from equipment even when reusing this creature.
                 fItems.LoadFromStream(stream, version);
+                ArmorClass += WornTorsoBonus();
                 int num2 = fItems.Count;
                 for (int i = 0; i < num2; i++) {
                     fItems[i].Owner = this;
@@ -4142,7 +4155,7 @@ namespace NWR.Creatures
                 StreamUtils.WriteInt(stream, ToHit);
                 StreamUtils.WriteInt(stream, Luck);
                 StreamUtils.WriteInt(stream, Constitution);
-                StreamUtils.WriteInt(stream, ArmorClass);
+                StreamUtils.WriteInt(stream, ArmorClass - WornTorsoBonus());
                 StreamUtils.WriteInt(stream, fDamageBase);
                 StreamUtils.WriteInt(stream, HPMax_Renamed);
                 StreamUtils.WriteInt(stream, HPCur);

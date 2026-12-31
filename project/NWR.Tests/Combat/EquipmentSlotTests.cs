@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using NUnit.Framework;
 using NWR.Creatures;
 using NWR.Effects;
@@ -162,7 +163,7 @@ namespace NWR.Tests.Combat
                                 Assert.IsTrue(hero.PutInBag(bag, used));
                                 hero.WearItem(spare);
                             }
-                            armor += 2; // Only the shield currently applies its increased bonus.
+                            armor += 4; // Leather armor and shield each gain two points.
                         }
                         CheckContactKit(hero, material, bonus, armor, min, max);
                         int hp = hero.HPCur, enemyHP = foe.HPCur;
@@ -713,10 +714,47 @@ namespace NWR.Tests.Combat
             }
         }
 
-        // ITEM-11. Isolate the armor change seen during the Ruxicon kit swap.
+        // ITEM-11. Keep pre-#124 saves compatible when worn armor gains defense.
         // A stored bonus and an applied defense bonus are separate observations.
         [Test]
-        public void Enchantment_WornMailKeepsBonusButOnlyBracersGainDefense()
+        public void LegacyWornLeather_StoresBonusOnlyOnItemAndRebuildsArmorOnLoad()
+        {
+            using var game = Start();
+            var hero = game.Player;
+            var leather = hero.FindItem("LeatherArmor");
+            Assert.IsTrue(leather.InUse);
+            Assert.AreEqual(0, leather.Bonus);
+            int before = hero.ArmorClass;
+
+            // Build the old save by changing only the item record, leaving
+            // the original AC intact. Locate it without assuming byte offsets.
+            using var stream = new MemoryStream();
+            using var writer = new BinaryWriter(stream);
+            hero.SaveToStream(writer, NWGameSpace.RGF_Version);
+            byte[] legacy = stream.ToArray();
+            stream.SetLength(0);
+            leather.SaveToStream(writer, NWGameSpace.RGF_Version);
+            int offset = legacy.AsSpan().IndexOf(stream.ToArray());
+            Assert.GreaterOrEqual(offset, 0);
+            hero.RemoveItem(leather);
+            leather.Bonus = 7;
+            hero.WearItem(leather);
+            stream.SetLength(0);
+            leather.SaveToStream(writer, NWGameSpace.RGF_Version);
+            stream.ToArray().CopyTo(legacy, offset);
+
+            stream.SetLength(0);
+            hero.SaveToStream(writer, NWGameSpace.RGF_Version);
+            CollectionAssert.AreEqual(legacy, stream.ToArray());
+            using var reader = new BinaryReader(new MemoryStream(legacy));
+            hero.LoadFromStream(reader, NWGameSpace.RGF_Version);
+            Assert.AreEqual(before + 7, hero.ArmorClass);
+            hero.RemoveItem(hero.FindItem("LeatherArmor"));
+            Assert.AreEqual(2, hero.ArmorClass);
+        }
+
+        [Test]
+        public void Enchantment_WornArmorAndBracersGainDefenseExactlyOnce()
         {
             foreach (string sign in new[] { "LeatherArmor", "ChainMail", "PlateMail", "Bracers" })
             using (new SeededEngine(23))
@@ -737,7 +775,7 @@ namespace NWR.Tests.Combat
                 Assert.Greater(bonus, 0);
                 Assert.IsTrue(armor.Identified);
                 Console.WriteLine("{0} +{1}, AC {2} to {3}", sign, bonus, before, hero.ArmorClass);
-                int expected = sign == "Bracers" ? before + bonus : before;
+                int expected = before + bonus;
                 Assert.AreEqual(expected, hero.ArmorClass, sign);
                 game.SaveGame(Slot);
                 game.LoadGame(Slot);
@@ -745,6 +783,11 @@ namespace NWR.Tests.Combat
                 armor = hero.FindItem(sign);
                 Assert.IsTrue(armor.InUse);
                 Assert.AreEqual(bonus, armor.Bonus);
+                Assert.AreEqual(expected, hero.ArmorClass);
+                // A second scroll on reloaded armor must add only its increment.
+                FieldPlay.UseScrollOn(game, Supply(hero, "Scroll_Enchantment"), EffectID.eid_Enchantment, armor);
+                Assert.Greater(armor.Bonus, bonus);
+                expected = before + armor.Bonus;
                 Assert.AreEqual(expected, hero.ArmorClass);
                 hero.RemoveItem(armor);
                 Assert.AreEqual(baseline, hero.ArmorClass);

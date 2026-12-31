@@ -944,11 +944,16 @@ namespace NWR.Items
             }
         }
 
+        internal bool IsTorsoArmor => Kind == ItemKind.ik_LightArmor ||
+            Kind == ItemKind.ik_MediumArmor || Kind == ItemKind.ik_HeavyArmor;
+
         public bool DefenceBonus
         {
             get {
                 ItemKind kind = Kind;
-                return kind == ItemKind.ik_Armor || (kind >= ItemKind.ik_Shield && kind < ItemKind.ik_Spear) || (Kind == ItemKind.ik_Ring && fEntry.Sign.CompareTo("Ring_Agility") == 0);
+                return IsTorsoArmor || kind == ItemKind.ik_Armor ||
+                    (kind >= ItemKind.ik_Shield && kind < ItemKind.ik_Spear) ||
+                    (kind == ItemKind.ik_Ring && fEntry.Sign.CompareTo("Ring_Agility") == 0);
             }
         }
 
@@ -1040,8 +1045,8 @@ namespace NWR.Items
             Bonus = StreamUtils.ReadInt(stream);
             fIdentified = StreamUtils.ReadBoolean(stream);
             State = (ItemState)StreamUtils.ReadByte(stream);
-            // The creature stream already includes equipment bonuses. Only
-            // speed modifiers and item-sourced effects need rebuilding.
+            // NWCreature restores AC, including worn torso bonuses. Rebuild
+            // speed modifiers and item-sourced effects here.
             byte wear = StreamUtils.ReadByte(stream);
             if (wear > (byte)WearState.AbilityCanceled) throw new InvalidDataException("Invalid item wear state");
             fWearState = (WearState)wear;
