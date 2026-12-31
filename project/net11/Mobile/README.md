@@ -68,6 +68,10 @@ An existing save resumes automatically.
 - Select an identified, charged wand of wishing in **Inventory** and
   tap **Make a wish**. Type an item name and choose **Wish**. Closing
   before submission is free. A failed wish still uses a charge and turn.
+- Use **Actions → Go down** at Mimer’s Well and **Go up** from inside.
+  Select an identified, charged Death wand in **Inventory** and tap
+  **Aim wand**. Pick one of eight directions to fire. Reflected rays
+  can hit you. Close the compass to cancel for free.
 - To start Ragnarök yourself, select Gjall in **Inventory** and tap
   **Sound Gjall**. Choose **Start Ragnarök** to spend one turn or close
   the confirmation for free. Sounding it yourself keeps the horn.
@@ -502,6 +506,11 @@ and the descent warning, opening a shaft with one wand charge, descending
 on turn 2 and attempting to return without a rope after offline reload.
 Use a fresh disposable `DigTest` emulator with the debug APK for
 `python3 check-android.py "$serial" "$evidence/dig" --dig "$MIDGARD_DIG_FIXTURE"`.
+
+Set `MIDGARD_VICTORY_FIXTURE` and `MIDGARD_DEFEAT_FIXTURE` to separate
+ZIP paths outside the site during Smoke and the Chrome check. These staged
+battles start one turn before a result. Chrome waits once and verifies the
+result in Messages and Character, including after an offline reload.
 
 With `MIDGARD_GEM_FIXTURE` set, Chrome checks free cancellation and a
 single westward ray. The hero heals from 10 to 30 HP and retains the gem
