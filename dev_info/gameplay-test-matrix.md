@@ -1448,10 +1448,21 @@ body prevents saving before any file opens. The original slot still
 loads with the final eye. This safeguard leaves accuracy and gameplay
 limits for each part type open.
 
+### Wave 82 — The Blacksmith reaches Tyr
+
+GOD-46 continues after the village reload. The Blacksmith eats Strange
+Herb, sells a recovered Fire wand and a starting Curing potion, then
+pays 1,560 coins for Ashes. He removes the soul ring to wear Ashes,
+crosses Bifrost on turn 3,021 and delivers the Arm on 3,053. Reload
+confirms Tyr holds one Arm and the quest is complete. The Blacksmith
+has 30 HP, 2,295 satiety and 70 coins. This extension uses seed 80 and
+repairs two more legacy floor item counts before travel. It supplies
+no extra items, money or transfers.
+
 ## Next milestones
 
 1. Reduce dependence on the selected Levitation lesson and Traveling rolls.
 2. Recheck thrown black gem rewards against the worn-ring exception (#122).
-3. Take the Blacksmith’s recovered Dwarven Arm to Tyr.
+3. Compare the Blacksmith route with a generated start that needs no floor item repairs.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.

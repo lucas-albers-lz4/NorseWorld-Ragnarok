@@ -213,3 +213,18 @@ build revision, commands and expected state. In a disposable copy, load each
 format, play further, save and reopen. Preserve the original until validation
 succeeds and reject newer unknown formats safely. Trial this procedure with a
 sample before release.
+
+### Regression comparison through the upstream merge
+
+The wave 82 trial ran `check_runtime.py` on fork master `7074f83` and
+on pre-merge validation `f9779ee`. Each run supplied a separate
+`--reference` directory for the integrated build. The pack, credit and
+roof replays matched both references. Against the pre-merge build the
+shop and forest route and all nine save files also matched exactly.
+
+The strict master comparison stopped at the forest trace. All 4,107
+lines aligned. On 130 lines only the equipped soul ring's bonus differed
+under the approved soul capture rule (#136). Slots 11 and 12 each
+differed by one byte in the player file, corresponding to the new soul
+IDs 59 and 98. The other seven files matched. The strict comparator
+continues to report this gameplay difference.
