@@ -107,6 +107,42 @@ async function staleTab(browser, url) {
     } finally { await context.close(); }
 }
 
+// Replay one forced relocation from the shared Smoke checkpoint. Keep the
+// previous autosave until the player has actually committed a destination.
+async function chooseLanding(page, fixture, tap) {
+    const bytes = require('node:fs').readFileSync(fixture);
+    await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.getByText('Turn 3', {exact:true}).waitFor();
+    const before = await saveDigests(page);
+    const wait = page.getByRole('button', {name:'Wait', exact:true});
+    await tap('Wait');
+    await page.getByText('Choose a landing to finish this turn', {exact:true}).waitFor({timeout:7000});
+    assert.equal(await page.locator('#turn').innerText(), 'Turn 4');
+    assert.equal(await page.locator('#position').innerText(), '10, 10');
+    assert.ok(await wait.isDisabled());
+    await tap('Actions', 'Row 9');
+    await page.getByRole('button', {name:'Land at 11, 9', exact:true}).waitFor();
+    await tap('Close');
+    const field = page.locator('#field');
+    const {width, height} = await field.boundingBox();
+    const scale = Math.min(width / (11 * 32), height / (9 * 30));
+    await field.tap({position:{x:width / 2 + 32 * scale, y:height / 2 - 30 * scale}});
+    await page.getByRole('dialog', {name:'Locus Mastery', exact:true}).waitFor({timeout:7000});
+    await page.screenshot({path:'locus-landing.png'});
+    assert.deepEqual(await saveDigests(page), before);
+    await tap('Land at 11, 9');
+    await page.getByText('Turn 4 saved on this device', {exact:true}).waitFor({timeout:10000});
+    const after = await saveDigests(page);
+    assert.notDeepEqual(after[0], before[0]);
+    assert.deepEqual(after[1], before[1]);
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.getByText('Turn 4', {exact:true}).waitFor();
+    assert.equal(await page.locator('#position').innerText(), '11, 9');
+    assert.ok(await wait.isEnabled());
+    console.log('OK Locus Mastery rows, map targeting and completed-turn autosave');
+}
+
 // Optional controlled forest fixture. A Halcyon occupies the northern
 // mountain. The matching empty peak to its west is our terrain reference.
 async function inspectTerrain(page, fixture) {
@@ -308,6 +344,8 @@ async function run() {
         console.log('OK offline inventory, equipment, restart, manual save and restore');
         if (process.env.MIDGARD_TERRAIN_FIXTURE)
             await inspectTerrain(page, process.env.MIDGARD_TERRAIN_FIXTURE);
+        if (process.env.MIDGARD_LOCUS_FIXTURE)
+            await chooseLanding(page, process.env.MIDGARD_LOCUS_FIXTURE, tap);
         await damagedStartup(browser, page.url());
         await staleTab(browser, page.url());
     } finally {

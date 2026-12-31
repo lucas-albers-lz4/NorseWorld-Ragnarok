@@ -11,6 +11,7 @@ var folder = Directory.CreateTempSubdirectory("midgard-");
 try {
     byte[] checkpoint;
     InspectionChecks.Run(Path.Combine(folder.FullName, "inspection"));
+    RelocationChecks.Run(Path.Combine(folder.FullName, "relocation"));
     TerrainChecks.Run(Path.Combine(folder.FullName, "terrain"));
     AdventureChecks.Run(Path.Combine(folder.FullName, "adventure"), args.Contains("--all-heroes"));
     using (var test = new Midgard(Path.Combine(folder.FullName, "controls"))) {
