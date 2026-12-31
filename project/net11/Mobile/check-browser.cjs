@@ -432,6 +432,38 @@ async function checkDigging(page, fixture, tap) {
     console.log('OK offline wand digging, canceled descent and no-rope climb refusal after reload');
 }
 
+async function checkVampire(page, fixture, tap, state) {
+    const bytes = require('node:fs').readFileSync(fixture);
+    await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
+    await page.reload({waitUntil:'domcontentloaded'});
+    await state(0, 33);
+    const before = await saveDigests(page);
+    const aim = () => tap('Actions', 'Melee attack', '→ vampire · 34, 11');
+    await aim();
+    await page.getByRole('button', {name:'Attack vampire', exact:true}).waitFor();
+    await page.screenshot({path:'vampire-confirm.png'});
+    await tap('Close');
+    await state(0, 33);
+    assert.deepEqual(await saveDigests(page), before);
+
+    await aim();
+    await tap('Attack vampire');
+    await page.getByText('Turn 1 saved on this device').waitFor({timeout:12000});
+    await tap('Actions', 'Recent messages');
+    // Assert the hero's attack, independent of the hit and retaliation rolls.
+    assert.match(await page.locator('.details').innerText(), /^Erik attacks? vampire\.$/mi);
+    await page.screenshot({path:'vampire-attack.png'});
+    await tap('Close');
+    const saved = await saveDigests(page);
+    assert.notDeepEqual(saved[0], before[0]);
+    assert.deepEqual(saved[1], before[1]);
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.getByText('Turn 1', {exact:true}).waitFor();
+    assert.equal(await page.locator('#position').innerText(), '33, 11');
+    assert.deepEqual(await saveDigests(page), saved);
+    console.log('OK offline visible Vampire, canceled melee, confirmed attack and saved turn after reload');
+}
+
 async function checkThokk(page, tap, encounter, captured) {
     async function resume(turn, file) {
         if (file) {
@@ -1085,6 +1117,8 @@ async function run() {
         }
         console.log('OK named Conjurer, spell and offline resume');
         console.log('OK offline inventory, equipment, restart, manual save and restore');
+        if (process.env.MIDGARD_VAMPIRE_FIXTURE)
+            await checkVampire(page, process.env.MIDGARD_VAMPIRE_FIXTURE, tap, state);
         if (process.env.MIDGARD_MELEE_FIXTURE)
             await checkThokk(page, tap, process.env.MIDGARD_MELEE_FIXTURE, process.env.MIDGARD_THOKK_FIXTURE);
         if (process.env.MIDGARD_RECHARGE_FIXTURE)

@@ -53,6 +53,8 @@ internal static class MeleeChecks
         // Undead are active combatants. Even a confirmed attack must stop
         // if the target disappears from view or dies before the final tap.
         if (vampire.State != CreatureState.Undead) throw new Exception("Expected an undead Vampire");
+        if (Environment.GetEnvironmentVariable("MIDGARD_VAMPIRE_FIXTURE") is string path)
+            File.WriteAllBytes(path, app.Checkpoint());
         Choice AimVampire()
         {
             var target = Targets().Choices.Single(c => c.Command == Command.ConfirmMelee && c.Id == vampire.UID);
