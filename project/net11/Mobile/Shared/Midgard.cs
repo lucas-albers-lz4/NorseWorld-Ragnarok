@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using NWR.Creatures;
+using NWR.Database;
 using NWR.Game;
 using NWR.Game.Types;
 using NWR.Harness;
@@ -38,6 +39,25 @@ public sealed partial class Midgard : IDisposable
         catch { game.Dispose(); throw; }
     }
 
+    // Slot 8 predates GenCount in UniverseBuilder.Gen_Items. Fill in missing
+    // quantities only on a new Viking's loose drops, never on restored saves.
+    void InitializeQuickStartLoot()
+    {
+        for (int i = 0; i < game.LayersCount; i++) {
+            var layer = game.GetLayer(i);
+            for (int y = 0; y < layer.H; y++)
+            for (int x = 0; x < layer.W; x++) {
+                var field = layer.GetField(x, y);
+                if (!field.LandEntry.Flags.Contains(LandFlags.lsHasItems)) continue;
+                for (int n = 0; n < field.Items.Count; n++) {
+                    var item = field.Items[n];
+                    if (item.Count == 0 && item.Owner == field && field.FindBuilding(item.PosX, item.PosY) == null)
+                        item.GenCount();
+                }
+            }
+        }
+    }
+
     public void Restore(byte[]? checkpoint)
     {
         ClearLanding();
@@ -54,7 +74,10 @@ public sealed partial class Midgard : IDisposable
         MovementFeedback = "";
         ((HeadlessHost)GlobalVars.nwrHost).Messages.Clear();
         game.LoadGame(checkpoint == null ? 8 : 9);
-        if (checkpoint == null) game.Player.Name = "Erik";
+        if (checkpoint == null) {
+            game.Player.Name = "Erik";
+            InitializeQuickStartLoot();
+        }
         speaker = null;
         replies.Clear();
     }
