@@ -296,3 +296,11 @@ and 1,000 + 100 sequences (15 and 10063) passed. Count method names only.
 The five extra OK lines are nested DemonBane milestones. The same issue
 inflated earlier raw counts (Wave 62 had 447 methods and four milestones).
 Logs in ~/.local/state/nwr-validation/wave63. Quota remaining 73%.
+
+### Wave 64 — Eitri, Gymir, forest pursuit and ring buyback (#111)
+
+See GOD-42, GOD-44, FOE-22/23 and SHOP-10. The separate (42,2) escape
+exposed #141. Track a returning hostile before and after reward and reload.
+No policy changes. All ten SDL jobs, 455 engine methods, 266 guide methods,
+19 scenarios and 1,000 + 100 sequences (15 and 10064) passed. Logs in
+~/.local/state/nwr-validation/wave64. Quota remaining 72%.
