@@ -3755,6 +3755,9 @@ namespace NWR.Creatures
                 // Restoring the saved position must not start another Flood.
                 if (pFore == PlaceID.pid_WaterTrap && this is Player player && player.RestoringTile == tile) return;
 
+                // Waiting and restoring a position recheck the tile without leaving the pit.
+                if (pFore == PlaceID.pid_PitTrap && fEffects.FindEffectByID(EffectID.eid_PitTrap) != null) return;
+
                 int idx = GetTrapListIndex(pFore);
                 bool entrapped = idx >= 0 && (!Movements.HasIntersect(StaticData.dbTraps[idx].EscMovements));
                 if (entrapped) {
