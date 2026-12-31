@@ -1320,6 +1320,20 @@ ends. The desktop test host counts one ghost across five updates. The
 shared mobile smoke test overlaps sleep and poison, saves the terminal
 state and restores a living checkpoint. See #146.
 
+### Wave 71 • terminal checkpoints and cave loot
+
+The shared death fixture continues ITEM-36. Test Game over with and
+without a manual save. Preserve that slot, reject gameplay and hide the
+corpse timer. Check cancellation, manual load and a new Conjurer in the
+[mobile clients](../project/net11/Mobile/README.md).
+
+SHOP-11 checks 228 loose items in a fresh seed 71 Blacksmith world.
+The Enchantment scroll at (67,0) in Deep Caves (1,2) weighs one unit.
+The merchant pays 3750 and asks 9000. On another branch, consume the
+scroll to make a platinum anvil. The test clears the cave field of
+creatures, places the hero for pickup and trade, and supplies an anvil.
+An old slot 8 scroll worked with zero weight and price. See [#147](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/147).
+
 ## Next milestones
 
 1. Reduce the supplied equipment and Strength needed for Mimming. Compare what can be earned on the journey.

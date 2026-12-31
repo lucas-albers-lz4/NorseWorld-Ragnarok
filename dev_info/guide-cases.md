@@ -335,6 +335,7 @@ For each location compare preparation, safe arrival, the objective and an escape
 | LAND-22 | 54-56 | locations equipment | Pass the living guard on seed 63. Compare Niflheim arrival with and without Insulation and reload the surviving branch. | GiollAccessTests.Invisibility_PassLivingGuard_InsulationSurvivesNiflheimAndReload |
 | SHOP-09 | 18-22,50-52 | combat trade | Buy a second stack of arrows, reload, buy a longbow and spend the full merged stack before collecting DemonBane. | ShopTests.SecondArrowPurchase_MergesIntoEquippedStackAndFundsForestFightAfterReload |
 | SHOP-10 | 50-52,58 | quests trade saves | Sell the soul ring to finance Phasing, reload, supply the shortfall, buy it back and verify Thokk capture after another reload. | GreatCavesScrollTests.SoldSoulRing_AfterPhasingPurchaseCanBeBoughtBackWithExtraCoins |
+| SHOP-11 | 39-41,43,50-52,58 | quests shops scrolls saves | Check a fresh Blacksmith world for zero-count loot. Pick up Deep Caves Enchantment and sell it or upgrade an anvil after reload. | CaveLootTests.Blacksmith_CaveEnchantment_CanBeSoldOrUpgradeAnvilAfterReload |
 
 ## Discoverable combinations
 

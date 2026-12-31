@@ -21,7 +21,7 @@ and classic 32×30 sprites. The shared renderer reads the bundled TGA
 files directly and draws terrain, visible items and creatures in order.
 A missing creature sprite gets cyan corners. A missing barrier sprite
 gets coral corners. Rendering uses static frames. Audio, shopping, recruitment, training
-and general item targeting are still pending. Forced turns, death and
+and general item targeting are still pending. Forced turns and
 unimplemented prompts can stop this experiment.
 Clearing app or site data discards both saves.
 
@@ -54,6 +54,10 @@ An existing save resumes automatically.
 - **Spells** lists spells allowed by skill and mana. Pick a direction,
   target or Cast. Close before confirming to spend no mana or turns.
 - **Character** shows health, magic, experience, attributes and load.
+- **Game over** keeps Menu available. Load an existing manual save or
+  choose New game. Neither action replaces the manual slot. Closing a
+  confirmation returns to Game over. Recent messages last only for
+  the current session. The separate diagnostics report remains available.
 - **Menu** offers help, a separate manual save and a confirmed restart.
   New game offers six classes and an optional name. Load game appears
   after a manual save. Both restart and load replace the autosave only.
@@ -102,6 +106,7 @@ a trained spellcaster. This fixture never ships with the site.
 ```sh
 evidence=$(mktemp -d)
 export MIDGARD_TEST_FIXTURE="$evidence/elder.zip"
+export MIDGARD_DEATH_FIXTURE="$evidence/dead.zip"
 export MIDGARD_RECOVERY_FIXTURE="$evidence/turn2.zip"
 export MIDGARD_ORB_FIXTURE="$evidence/orb.zip"
 export MIDGARD_LOCUS_FIXTURE="$evidence/locus.zip"
@@ -169,6 +174,11 @@ python3 check-android-recovery.py emulator-5556 "$evidence/turn2.zip" "$evidence
 For #131, also check startup time, legibility, interruption and recovery
 on a physical phone. For #132, keep upgrade tests, save corruption handling,
 long play and the full #111 review separate from the short preview checks.
+
+The optional death checkpoint comes from the shared poison and Insanity
+test. Keep the variable set for the offline browser run. To test on a fresh
+disposable `DeathTest` emulator with the debug APK, run
+`python3 check-android.py "$serial" "$evidence/death" --death "$MIDGARD_DEATH_FIXTURE" --recovery "$MIDGARD_RECOVERY_FIXTURE"`.
 
 For the orb test, keep the fixture variable set for the browser or use a
 fresh disposable Android emulator named `OrbTest` with the debug build.
