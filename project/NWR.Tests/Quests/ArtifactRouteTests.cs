@@ -328,6 +328,38 @@ namespace NWR.Tests.Quests
         }
 
         [Test]
+        public void EarnGjall_SoundAfloat_ReloadAndWinWithoutDeliveringHorn()
+        {
+            using (new SeededEngine(58)) {
+                NWGameSpace game = Reload(RetrieveGjall(earnGear: true));
+                int id = GlobalVars.iid_Gjall;
+                Assert.IsTrue(game.Player.Sail);
+                Assert.IsFalse(game.IsRagnarok);
+                Item horn = (Item)game.Player.Items.FindByCLSID(id);
+                Assert.IsNotNull(horn);
+                int turn = game.Player.Turn;
+                Act(game, CreatureAction.caItemUse, horn.UID);
+                Assert.AreEqual(turn + 1, game.Player.Turn);
+                Assert.IsTrue(game.IsRagnarok);
+                using (var battle = Reload(game)) {
+                    Assert.IsTrue(battle.IsRagnarok);
+                    Assert.IsTrue(battle.Player.Sail);
+                    Act(battle, CreatureAction.caMove, Directions.DtZenith);
+                    Assert.IsFalse(battle.Player.Sail);
+                    Assert.AreEqual(battle.MimerWellEntrance.Location, battle.Player.Location);
+                    CombinedDeliveryTests.WaitForVictory(battle, "Sounded earned Gjall afloat");
+                    Assert.AreEqual(QuestItemState.Completed,
+                        battle.CheckQuestItem(GlobalVars.iid_Mjollnir, GlobalVars.cid_Thor));
+                    Assert.AreEqual(QuestItemState.Founded, battle.CheckQuestItem(id, GlobalVars.cid_Heimdall));
+                    Assert.AreEqual(1, QuestAcquisitionTests.CountItems(battle.Player, "Gjall"));
+                    Assert.AreSame(battle.Player, battle.Player.Items.FindByCLSID(id).Owner);
+                    Assert.IsNull(battle.FindCreature(GlobalVars.cid_Heimdall).Items.FindByCLSID(id));
+                    Assert.AreEqual(2, WishingCharges(battle.Player));
+                }
+            }
+        }
+
+        [Test]
         public void EarnDemonBane_DeliverMjollnir_SailForGjallAndWinAfterTwoDeliveries()
         {
             using (new SeededEngine(58)) {
