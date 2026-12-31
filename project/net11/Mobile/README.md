@@ -55,7 +55,9 @@ An existing save resumes automatically.
   Aim ray**. Pick a direction to fire and keep the gem, or close the
   panel for free. **Actions → Shoot** throws the equipped gem instead.
 - In **Inventory**, choose a scroll and tap **Read**. Knowledge,
-  Cartography, Recall, Traveling, Blessing, Recharging and Time Stop are supported.
+  Cartography, Recall, Traveling, Transport, Blessing, Recharging and
+  Time Stop are supported. Transport takes you to the Bazaar. Reading
+  it on the Bazaar’s layer takes you back to the village.
   For Blessing or Recharging, choose another item in your pack or equipped gear.
   Close to cancel for free. Choosing a target spends the scroll and
   one turn, even if the item stays unchanged.

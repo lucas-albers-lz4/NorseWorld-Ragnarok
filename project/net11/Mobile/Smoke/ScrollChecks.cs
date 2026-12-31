@@ -106,5 +106,20 @@ internal static class ScrollChecks
             throw new Exception($"Time travel failed to end after {app.Turn - startTurn} turns");
         Console.WriteLine($"Time travel processed {app.Turn - startTurn} remaining turns in {frames - 4} frames");
         Console.WriteLine("OK  Scroll reading, masked names, cancellation, Recall reload and confused Time Stop");
+
+        app.Restore(start);
+        Supply("Transport");
+        Consume("Transport");
+        app.Restore(app.Checkpoint());
+        if (app.Turn != 1 || game.Player.CurrentField.EntryID != GlobalVars.Field_Bazaar ||
+            game.Player.FindItem("Scroll_Transport") != null)
+            throw new Exception("Transport to the Bazaar lost on reload");
+        Supply("Transport");
+        Consume("Transport");
+        app.Restore(app.Checkpoint());
+        if (app.Turn != 2 || game.Player.CurrentField.LandID != GlobalVars.Land_Village ||
+            game.Player.FindItem("Scroll_Transport") != null)
+            throw new Exception("Transport to the village lost on reload");
+        Console.WriteLine("OK  Transport to the Bazaar and back to the village across reloads");
     }
 }

@@ -72,7 +72,7 @@ public sealed partial class Midgard
         // Empty parameters alone don't guarantee that an effect won't open a modal.
         if (item.Entry.Effects is not [{ EffID: var id }] ||
             id is not (EffectID.eid_Cartography or EffectID.eid_Knowledge or
-                       EffectID.eid_Recall or EffectID.eid_TimeStop or EffectID.eid_Traveling)) return false;
+                       EffectID.eid_Recall or EffectID.eid_TimeStop or EffectID.eid_Transport or EffectID.eid_Traveling)) return false;
         return EffectsData.dbEffects[(int)id].ReqParams.Empty && EffectsData.dbEffectProcs[(int)id].Check == null;
     }
 
