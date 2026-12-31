@@ -13,7 +13,7 @@ The immediate scope is [Phase 7, issues #64–#69](https://github.com/lucas-albe
 
 Push only to the owner's [fork](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok). Leave upstream submissions to the owner. Keep a discrete mechanics fix and its regression test together so the commit can be cherry-picked. Keep unrelated test infrastructure and planning changes separate.
 
-Check remaining quota after each wave. Stop and checkpoint at 10% remaining or less. Above 10%, start the next wave once integration passes. Choose the highest priority from the [gameplay matrix](dev_info/gameplay-test-matrix.md) and continue without waiting for approval. File a fork issue for a new finding we defer, with the first failed step or the evidence still needed. Link existing issues instead of duplicating them. Prioritize save integrity, quest blockers and tests that can distinguish real progress from a success message. Reorder or revise the plan as evidence changes.
+Choose the highest priority from the [gameplay matrix](dev_info/gameplay-test-matrix.md) and continue without waiting for approval. File a fork issue for a new finding we defer, with the first failed step or the evidence still needed. Link existing issues instead of duplicating them. Prioritize save integrity, quest blockers and tests that can distinguish real progress from a success message. Reorder or revise the plan as evidence changes.
 
 Run selected classes during development with `python3 dev_info/validate_gameplay.py --fixtures QuestValidationTests WorldStateTests`. Use the full matrix for integration. Keep agents in independent game directories and assign one writer per shared file.
 
@@ -177,7 +177,7 @@ passed all 11 jobs on .NET 11.0.101 and the pinned libraries, with 414
 engine tests, 19 scenarios, 138 differential checks including known
 differences, 220 linked methods and 1,000 + 100 sequences. All nine seeded
 battle rows matched the prior run. The ten SDL routes passed. No mobile
-deployment. Quota remaining was 82%.
+deployment.
 
 ```sh
 python3 dev_info/validate_gameplay.py --compact --all-heroes --extra-fuzz-seed 10055
@@ -205,7 +205,7 @@ in /tmp/nwr-validation-hd47zcii/headless.log. One of ten desktop jobs
 captured the map before the spell menu. After the harness-only change
 in 290ff35, all ten passed with --gui-only --all-heroes in
 /tmp/nwr-validation-scc486pj. Same pinned libraries, .NET 11.0.101
-and JDK 21.0.13.1. Quota remaining was 81%.
+and JDK 21.0.13.1.
 
 ### Wave 57 — Scyld, soul attribution and ring escapes
 
@@ -218,7 +218,7 @@ rock escape and Scyld’s stone. The lead covered Scyld's eye beam,
 Slinn and Elle giant. See #140 for the Locus Mastery discrepancy.
 Only CLASS-02 and BUILD-04 remain in the current comparison queue.
 They need the training mechanism in #101. Continue #133 while those
-decisions are pending. Quota remaining was 80%.
+decisions are pending.
 
 ### Wave 58 — occupied terrain on both clients (#133)
 
@@ -238,8 +238,7 @@ All ten SDL jobs and 433 engine tests passed, including all 240 linked
 guide methods. The runner was terminated during fuzz. Repeating Tier C
 on the same build passed 19 scenarios, 138 Java comparisons and 1,000
 sequences, followed by 100 on seed 10058. See headless.log, resume.log
-and fuzz-10058.log under /tmp/nwr-validation-63qzwt9x. Quota remaining
-was 78%. Next compare Gioll access, ranged attacks and restocking.
+and fuzz-10058.log under /tmp/nwr-validation-63qzwt9x. Next compare Gioll access, ranged attacks and restocking.
 
 ### Wave 59 — Gioll, ranged pursuit and Ice
 
@@ -250,7 +249,7 @@ The validation temporary directory used /dev/shm. Logs are retained in
 on a rat and Weird Fume before the thaw fix. The Sage’s second purchase
 exposed a test assumption about stack identity. The game merged the
 arrows correctly. See LAND-20 to LAND-22, FOE-17 to FOE-20 and SHOP-09.
-77% quota remained. Both #139 decisions are approved. #136 and #140
+Both #139 decisions are approved. #136 and #140
 remain open for discussion.
 
 ### Wave 60 — four recoverable lost artifacts (#139)
@@ -260,7 +259,7 @@ remain open for discussion.
 sequences. Shared mobile Smoke passed all six starts. Logs retained in
 ~/.local/state/nwr-validation/wave60. LOST-04 and LOST-07 to LOST-10
 cover new games and controlled recovery. Old saves retain their original
-contents. 76% quota remained. Next apply the approved ring restrictions
+contents. Next apply the approved ring restrictions
 in #140. The scope of reflected kills and soul replacement is under review.
 
 ### Wave 61 — Locus Mastery (#140)
@@ -272,7 +271,7 @@ Slot 8 still checks the retreat. Rerun passed 445 tests, 252 linked
 methods, 19 scenarios, 138 Java comparisons and 1,000 + 100 sequences
 (seed 10061). Shared Smoke, offline Chrome and a disposable Android
 AVD confirmed a landing with no extra cost or premature save.
-See ~/.local/state/nwr-validation/wave61. Quota remaining 75%.
+See ~/.local/state/nwr-validation/wave61.
 
 ### Wave 62 — Reflected kill credit and soul capture (#136)
 
@@ -288,7 +287,7 @@ the changes were limited to item 360 and pinned both file pairs.
 Rerun passed 451 tests, 258 linked methods, 19 scenarios, 138 Java
 comparisons including known differences and 1,000 + 100 sequences
 (seeds 15 and 10062). See ~/.local/state/nwr-validation/wave62.
-Quota remaining 74%. Master verification remains open.
+Master verification remains open.
 
 ### Wave 63 — Quest routes and shopping (#111)
 
@@ -298,7 +297,7 @@ All ten SDL jobs, 451 engine methods, 262 linked methods, 19 scenarios
 and 1,000 + 100 sequences (15 and 10063) passed. Count method names only.
 The five extra OK lines are nested DemonBane milestones. The same issue
 inflated earlier raw counts (Wave 62 had 447 methods and four milestones).
-Logs in ~/.local/state/nwr-validation/wave63. Quota remaining 73%.
+Logs in ~/.local/state/nwr-validation/wave63.
 
 ### Wave 64 — Eitri, Gymir, forest pursuit and ring buyback (#111)
 
@@ -306,7 +305,7 @@ See GOD-42, GOD-44, FOE-22/23 and SHOP-10. The separate (42,2) escape
 exposed #141. Track a returning hostile before and after reward and reload.
 No policy changes. All ten SDL jobs, 455 engine methods, 266 guide methods,
 19 scenarios and 1,000 + 100 sequences (15 and 10064) passed. Logs in
-~/.local/state/nwr-validation/wave64. Quota remaining 72%.
+~/.local/state/nwr-validation/wave64.
 
 ### Wave 65 — From village to caves and back (#111, #141)
 
@@ -314,14 +313,14 @@ GOD-44 now walks the cave legs. GOD-45 retains the ring with a Blacksmith.
 GOD-42 reaches Niflheim. FOE-24 confirms the live reward condition.
 All ten SDL runs, 457 engine methods, 268 guide methods, 19 scenarios
 and 1,000 + 100 sequences (15 and 10065) passed. See the matrix for
-assists and ~/.local/state/nwr-validation/wave65 for logs. Quota 71%.
+assists and ~/.local/state/nwr-validation/wave65 for logs.
 
 ### Wave 66 — Continuous Armory route, Freyr and the Orb
 
 GOD-44, GOD-46, GOD-42 and FOE-25 passed. All ten SDL jobs, 459 engine
 methods, 270 guide methods, 19 scenarios and 1,000 + 100 sequences
 (15 and 10066) passed. Logs in ~/.local/state/nwr-validation/wave66.
-Quota remaining 70%. Owner approved #141 drive out or defeat. Make wave
+Owner approved #141 drive out or defeat. Make wave
 67 a focused bug-fix pass, then integrate clear fixes as regressions appear.
 
 ### Wave 67 — Fixes and validation throughput
@@ -342,7 +341,7 @@ The optional --parallel-headless run preserved the method set in a paired
 benchmark. Full rerun took 122 s with all ten SDL jobs, 461 engine methods,
 272 guide methods, 19 scenarios and 1,000 + 100 sequences (15 and 10067).
 Keep serial order as a release check. Logs in ~/.local/state/nwr-validation/wave67.
-Quota remaining 67%. Next approved fix is reversible maximum HP drain (#125).
+Next approved fix is reversible maximum HP drain (#125).
 
 ### Wave 68 — Ring of Draining (#125)
 
@@ -356,7 +355,7 @@ in nwr-w68.QZY1JR.zip and investigate rapid input in #142. The paced test
 now observes each turn before reopening Skills. All 11 jobs passed in
 121 s, including 465 engine methods, 276 linked guide tests, 19 scenarios,
 138 Java comparisons and 1,000 + 100 sequences (15 and 10068). Evidence in
-~/.local/state/nwr-validation/wave68. Quota remaining 66%.
+~/.local/state/nwr-validation/wave68.
 
 ### Wave 69 — Queued inputs, last-turn death and quest deliveries
 
@@ -368,7 +367,7 @@ Thokk in a ring and tests Hela on both sides of a trip to Vanaheim.
 
 11/11 jobs passed in 123 s, 471 engine methods, 282 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10069). Evidence in
-~/.local/state/nwr-validation/wave69. Quota remaining 65%. Investigate
+~/.local/state/nwr-validation/wave69. Investigate
 the orb's automatic return and backfire without changing policy.
 
 ### Wave 70 — Vanaheim, terminal saves and the Blacksmith
@@ -383,7 +382,7 @@ bdd3d84. Combined mobile smoke passed after #146, including all six starts.
 
 11/11 jobs passed in 131 s. 474 engine methods, 285 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10070). Evidence in
-~/.local/state/nwr-validation/wave70. Quota remaining 65%. Next check
+~/.local/state/nwr-validation/wave70. Next check
 the death screen and recovery on touch clients. No deployment yet.
 
 ### Wave 71 — Game over and recovery
@@ -397,7 +396,7 @@ the old zero-count loot (#147).
 
 11/11 jobs passed in 124 s, 475 engine methods, 286 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10071). Evidence in
-~/.local/state/nwr-validation/wave71. Quota remaining 64%. Next isolate
+~/.local/state/nwr-validation/wave71. Next isolate
 the Quick start fix and investigate forced turns on touch clients.
 
 ### Wave 72 — Quick start and forced turns
@@ -412,7 +411,7 @@ next under #148. Leave orb policy #145 open.
 
 11/11 jobs passed in 124 s, 479 engine methods, 290 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10072). Evidence in
-~/.local/state/nwr-validation/wave72. Quota remaining 63%.
+~/.local/state/nwr-validation/wave72.
 
 ### Wave 73 — Forced turns on Android and web
 
@@ -425,7 +424,7 @@ Keep #151 open for premature messages and #145 pending a decision.
 
 11/11 jobs passed in 119 s, 482 engine methods, 293 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10073). Evidence in
-~/.local/state/nwr-validation/wave73. Quota remaining 62%.
+~/.local/state/nwr-validation/wave73.
 
 ### Wave 74 — Restore control and transformation options
 
@@ -437,7 +436,7 @@ on its tile. Platform-specific tests remain useful.
 
 11/11 jobs passed in 125 s, 488 engine methods, 299 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10074). Evidence in
-~/.local/state/nwr-validation/wave74. Quota remaining 62%. Owner approved
+~/.local/state/nwr-validation/wave74. Owner approved
 both #145 orb decisions including Recall. Prioritize them before #154.
 
 ### Wave 75 — Orb of imprisoning (#145)
@@ -448,7 +447,7 @@ The first integrated check caught missing consumption. Restored it
 and asserted both routes across reloads. Shared touch passed all heroes.
 11/11 jobs passed in 137 s, 496 engine methods, 303 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10075). Evidence in
-~/.local/state/nwr-validation/wave75. Quota remaining 60%.
+~/.local/state/nwr-validation/wave75.
 
 ### Wave 76 — Upstream catch-up through 186de5a
 
@@ -462,7 +461,7 @@ built at df3c71d before the desktop-only decoder and driver fixes.
 
 11/11 jobs passed in 132 s, 496 engine methods, 303 linked checks with
 the updated index, 19 scenarios and 1,000 + 100 sequences (15 and 10076).
-Evidence in ~/.local/state/nwr-validation/wave76. Quota remaining 59%.
+Evidence in ~/.local/state/nwr-validation/wave76.
 
 ### Wave 77 — Venom (#154)
 
@@ -471,7 +470,7 @@ reload and during Insanity. Another dose cannot postpone the deadline.
 The owner approved a flat 1–200 turns, independent of item state.
 11/11 jobs passed in 135 s, 503 engine methods, 310 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10077). Evidence in
-~/.local/state/nwr-validation/wave77. Quota remaining 59%.
+~/.local/state/nwr-validation/wave77.
 
 ### Wave 78 — Black gem impact coverage (#122)
 
@@ -481,7 +480,7 @@ behind the target. Reloading after pickup retains one projectile.
 The permanent reward for a successful kill remains a separate decision.
 11/11 jobs passed in 163 s, 505 engine methods, 312 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10078). Evidence in
-~/.local/state/nwr-validation/wave78. Quota remaining 59%.
+~/.local/state/nwr-validation/wave78.
 
 ### Wave 79 — Earned quest supplies and mobile orb checks
 
@@ -491,7 +490,7 @@ Chrome and a fresh OrbTest emulator passed backfire cancellation,
 acceptance and restart. See the matrix for fixture limitations.
 11/11 jobs passed in 127 s, 505 engine methods, 312 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10079). Evidence in
-~/.local/state/nwr-validation/wave79. Quota remaining 58%.
+~/.local/state/nwr-validation/wave79.
 
 ### Wave 80 — From the village to Freyr and back from Eitri
 
@@ -502,7 +501,7 @@ simultaneous isolated equipment and Recall checks passed 29/29 each.
 The Mono trigger remains unknown. Keep the recurrence procedure.
 11/11 jobs passed in 140 s, 505 engine methods, 312 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10080). Evidence in
-~/.local/state/nwr-validation/wave80. Quota remaining 58%.
+~/.local/state/nwr-validation/wave80.
 
 ### Wave 81 — Weird Fume and save limits (#100)
 
@@ -511,7 +510,7 @@ overwrite the good slot. Eye status and anatomical recovery remain
 separate questions. BODY-05 and BODY-06 document the staged cases.
 11/11 jobs passed in 138 s, 507 engine methods, 314 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10081). Evidence in
-~/.local/state/nwr-validation/wave81. Quota remaining 57%.
+~/.local/state/nwr-validation/wave81.
 
 ### Wave 82 — The Blacksmith delivers the Arm to Tyr
 
@@ -520,7 +519,7 @@ Reload confirms one delivery. See dev_info/net11.md for the exact
 pre-merge parity check and the separate master soul-ring difference.
 11/11 jobs passed in 126 s, 507 engine methods, 314 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10082). Evidence in
-~/.local/state/nwr-validation/wave82. Quota remaining 57%.
+~/.local/state/nwr-validation/wave82.
 
 ### Wave 83 — Thrown black gems (#122)
 
@@ -530,7 +529,7 @@ victim still grants HP. Existing Thokk protection and breakage remain.
 The recovered gem gave a second reward on a second kill.
 11/11 jobs passed in 133 s, 508 engine methods, 315 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10083). Evidence in
-~/.local/state/nwr-validation/wave83. Quota remaining 56%.
+~/.local/state/nwr-validation/wave83.
 
 ### Wave 84 — Mobile stairs (#131)
 
@@ -539,7 +538,7 @@ a disposable Android emulator confirmed a round trip and restart.
 All six shared hero starts passed. See wave84/platform for evidence.
 11/11 jobs passed in 134 s, 508 engine methods, 315 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10084). Evidence in
-~/.local/state/nwr-validation/wave84. Quota remaining 56%.
+~/.local/state/nwr-validation/wave84.
 
 ### Wave 85 — Touch scroll reading (#131)
 
@@ -549,7 +548,7 @@ shared 120-tick time jump check now isolates its RNG after an unrelated
 wall walk diverged at turn 14. The game still rolls the full duration.
 11/11 jobs passed in 128 s, 508 engine methods, 315 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10085). Evidence in
-~/.local/state/nwr-validation/wave85. Quota remaining 55%.
+~/.local/state/nwr-validation/wave85.
 
 ### Wave 86 — Directed black gems (#155)
 
@@ -557,7 +556,7 @@ Free cancellation and one click to fire passed through the desktop
 controls. Healing respects actual HP lost, the effective maximum and
 worn soul eligibility. 11/11 jobs passed in 130 s, 511 engine methods,
 317 linked checks, 19 scenarios and 1,000 + 100 sequences (15 and
-10086). Evidence in ~/.local/state/nwr-validation/wave86. Quota remaining 55%.
+10086). Evidence in ~/.local/state/nwr-validation/wave86.
 
 ### Wave 87 — Spellbook eligibility (#91)
 
@@ -565,7 +564,7 @@ All 28 shared checks passed. A stale choice no longer qualifies when
 skill or mana drops below the threshold in each of four spell checks.
 11/11 jobs passed in 136 s, 511 engine methods, 317 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10087). Evidence in
-~/.local/state/nwr-validation/wave87. Quota remaining 55%.
+~/.local/state/nwr-validation/wave87.
 
 ### Wave 88 — Movement and learned spells (#131, #91)
 
@@ -573,7 +572,7 @@ skill or mana drops below the threshold in each of four spell checks.
 learned Spellcasting from two seeded lessons and cast after reload.
 11/11 jobs passed in 144 s, 512 engine methods, 318 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10088). Evidence in
-~/.local/state/nwr-validation/wave88. Quota remaining 54%.
+~/.local/state/nwr-validation/wave88.
 
 ### Wave 89 — Pit escape (#156)
 
@@ -581,4 +580,4 @@ Waiting and restoring preserve escape progress. Four equipment setups
 passed climb, movement and reentry checks.
 11/11 jobs passed in 139 s, 515 engine methods, 321 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10089). Evidence in
-~/.local/state/nwr-validation/wave89. Quota remaining 54%.
+~/.local/state/nwr-validation/wave89.

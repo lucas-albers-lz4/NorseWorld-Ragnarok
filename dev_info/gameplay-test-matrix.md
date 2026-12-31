@@ -667,7 +667,7 @@ From the Insulation purchase in slot 70, Svein drank Mead and read Traveling whi
 
 **Guide results.** [ITEM-13 through ITEM-15 and SHOP-08](strategy-guide-tests.md) cover thrown black gems, hunger, health, loose armor and a shield bought on credit. The black gem fix prevents another targeting prompt or a caught exception on impact. The intended life transfer, torso armor enchantment and Draining remain open under #122, #124 and #125.
 
-**Integration at `db9584c`.** The first run stopped during the quota pause with SDL startup errors. A fresh private run on the same source passed 359 engine tests, 19 scenarios, ten SDL routes and 180 linked guide methods. The 134 Java comparisons include 21 known differences. Fuzz seeds 15 and 10041 passed 1,000 and 100 sequences respectively. The successful rerun leaves the earlier startup errors unexplained.
+**Integration at `db9584c`.** The first run stopped with SDL startup errors. A fresh private run on the same source passed 359 engine tests, 19 scenarios, ten SDL routes and 180 linked guide methods. The 134 Java comparisons include 21 known differences. Fuzz seeds 15 and 10041 passed 1,000 and 100 sequences respectively. The successful rerun leaves the earlier startup errors unexplained.
 
 ### Wave 42 • flying to the Crossroads and surviving Niflheim
 
@@ -1523,7 +1523,7 @@ climb left the hero trapped on grass. Rechecking the tile now preserves
 one active effect. Waiting advances its timer and reloading preserves it.
 A return to the pit after escape still triggers a fresh fall.
 
-### Wave 90 — Generated Blacksmith supplies
+### Generated Blacksmith supplies
 
 SHOP-12 uses seeds 71, 69 and 11 for the world, start and shopping.
 The Blacksmith buys the anvil, Invisibility and Phasing by turn 967
