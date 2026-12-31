@@ -6,20 +6,32 @@ This page records deliberate choices that affect how people play. **Approved** r
 
 ### Death rays and ray defenses [#136](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/136)
 
-A Death ray can kill a susceptible living target regardless of armor or
-current hit points. Ray resistance and Death ray resistance each protect
-their bearer. A resisted ray continues past the bearer, so a resistant
-ally cannot shield someone standing behind them.
+A Death ray kills a susceptible living target regardless of armor, hit
+points or physical Invulnerability. Resolve each encounter in this order.
 
-Ray reflection turns the beam back toward its source. Absorption stops
-the beam and gives the absorber a modest heal. If a creature can both
-reflect and absorb, reflection wins. One hit never grants both benefits.
-The 11 MP Reflect spell remains a defense against physical attacks.
+1. **Reflection.** Retrace the tiles already crossed, spending only the
+   remaining range. Resolve intervening creatures again, including the
+   caster if reached. A second reflection dissipates the beam. A mirror
+   shield reflects magical rays. The 11 MP Reflect spell stays physical.
+2. **Absorption.** Stop the beam and heal 10% of maximum HP, up to maximum
+   HP. Never reduce HP already above maximum. A beam can heal only once.
+3. **Resistance and immunity.** General ray resistance or Death ray
+   resistance protects only the bearer. Undead forms are immune. Preserve
+   the existing immunity to instant death for the Aesir, evil gods and
+   daemons. The beam continues past these targets unless reflected or
+   absorbed. This keeps both sides of Ragnarök safe from instant defeat.
+4. **Lethal hit.** Spend Second Life only if the hit would kill its bearer.
+   Otherwise the susceptible target dies. The ray continues in either case.
+
+One wand shot costs one turn and one charge, including its return trip.
+Barriers stop the beam without a bounce. Apply the same reflection,
+absorption and resistance rules to other offensive rays as they are
+updated, keeping their individual effects.
 
 The Strategy Guide describes the three defenses on printed page 3 and
 the wand on page 35. The [DOS manual](ragnarok_dos_manual.txt) describes
-ray resistance and the Reflect spell. The healing amount, return path,
-repeated impacts and interaction with Second Life are still open.
+ray resistance and the Reflect spell. The [encounter tests](../project/NWR.Tests/Quests/DeathRayQuestTests.cs)
+record the C# behavior before the changes.
 
 ### Changing professions [#101](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/101)
 
