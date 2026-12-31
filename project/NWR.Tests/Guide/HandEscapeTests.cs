@@ -132,7 +132,17 @@ namespace NWR.Tests.Guide
         }
 
         [Test]
-        public void PitTrap_FailedClimbThenEscapeWithZeroOneOrTwoHandsFree()
+        public void PitTrap_FailedClimbThenEscapeWithZeroOneOrTwoHandsFree() => CheckPitEscape(Pause.None);
+
+        [Test]
+        public void PitTrap_WaitDoesNotTrapTheHeroTwice() => CheckPitEscape(Pause.Wait);
+
+        [Test]
+        public void PitTrap_LoadDoesNotTrapTheHeroTwice() => CheckPitEscape(Pause.Reload);
+
+        private enum Pause { None, Wait, Reload }
+
+        private static void CheckPitEscape(Pause pause)
         {
             foreach (bool right in new[] { false, true })
             foreach (bool left in new[] { false, true })
@@ -179,7 +189,30 @@ namespace NWR.Tests.Guide
                         if (text == BaseLocale.GetStr(id)) return true;
                     return false;
                 }), "Missing failed climb message");
+                int PitCount()
+                {
+                    int count = 0;
+                    for (int i = 0; i < hero.Effects.Count; i++)
+                        if (hero.Effects[i].CLSID == (int)EffectID.eid_PitTrap) count++;
+                    return count;
+                }
+                Assert.AreEqual(1, PitCount());
                 messages.Clear();
+                if (pause == Pause.Wait) {
+                    QuestAcquisitionTests.Act(game, CreatureAction.caWait, 0);
+                } else if (pause == Pause.Reload) {
+                    game.SaveGame(9);
+                    game.LoadGame(9);
+                    hero = game.Player;
+                    mace = hero.FindItem("Mace");
+                    shield = hero.FindItem("Shield_1");
+                    pit = (NWTile)hero.CurrentField.GetTile(9, 10);
+                }
+                CheckPosition(9);
+                Assert.AreEqual(1, PitCount(), "Only one fall on entering the pit");
+                Assert.AreEqual(duration - (pause == Pause.Wait ? 2 : 1),
+                    hero.Effects.FindEffectByID(EffectID.eid_PitTrap).Duration);
+                CollectionAssert.DoesNotContain(messages, BaseLocale.GetStr(RS.rs_YouFallIntoPit));
                 West(14);
                 CheckPosition(8);
                 CollectionAssert.Contains(messages, BaseLocale.GetStr(RS.rs_PitTrapGetoutOk));
