@@ -14,7 +14,7 @@ public enum Command
     Heroes, Create, Spells, Aim, Cast, Shoot, Fire, Talk, Speaker, Topic,
     Inventory, Actions, Character, Menu, Ground, Item, Journal, Help,
     ConfirmRestart, ConfirmLoad, ConfirmSave, Save, Load, Diagnostics, ExportReport, ConfirmExport, ExportSave, Inspect, InspectMap,
-    PickUp, Drop, Equip, Remove, Use, Wait, LandingRow, Land, AimOrb, ConfirmOrb, ConfirmBackfire, UseOrb, DrinkGround, Stairs, Read, ScrollUnavailable
+    PickUp, Drop, Equip, Remove, Use, Wait, LandingRow, Land, AimOrb, ConfirmOrb, ConfirmBackfire, UseOrb, DrinkGround, Stairs, Read, ScrollUnavailable, AimGem, UseGem
 }
 
 public record Choice(string Label, Command Command, int Id = 0, int Target = -1)
@@ -22,7 +22,7 @@ public record Choice(string Label, Command Command, int Id = 0, int Target = -1)
     public bool OpensPanel => Command is Command.LandingRow or Command.Inventory or Command.Actions or Command.Character or
         Command.Menu or Command.Ground or Command.Item or Command.Journal or Command.Help or Command.Diagnostics or Command.ConfirmExport or Command.Inspect or Command.InspectMap or
         Command.ConfirmLoad or Command.ConfirmRestart or Command.ConfirmSave or
-        Command.Heroes or Command.Spells or Command.Aim or Command.AimOrb or Command.ConfirmOrb or Command.ConfirmBackfire or Command.Shoot or
+        Command.Heroes or Command.Spells or Command.Aim or Command.AimGem or Command.AimOrb or Command.ConfirmOrb or Command.ConfirmBackfire or Command.Shoot or
         Command.Talk or Command.Speaker or Command.Topic or Command.ScrollUnavailable;
 }
 public record Panel(string Title, string Text, params Choice[] Choices);
@@ -48,6 +48,12 @@ public sealed partial class Midgard
 
     bool CanDrinkGround(Item item) => game.Player.RestrictedForm && item.Owner == game.Player.CurrentField &&
         item.Entry.Sign == "Potion_Transformation" && item.Location.Equals(game.Player.Location);
+
+    sealed record GemRay(Item Gem, int Turn, int Direction)
+        : Choice(Labels[Direction] + "  " + Actions[Direction], Command.UseGem, Gem.UID, Direction);
+
+    bool CanAimGem(Item item) => Ready && !ChoosingLanding && !game.Player.RestrictedForm &&
+        item.Entry.Sign == "BlackGem" && item.Owner == game.Player && item.Count > 0;
 
     sealed record ReadScroll(Item Scroll, int Turn) : Choice("Read", Command.Read, Scroll.UID);
 
@@ -121,6 +127,7 @@ public sealed partial class Midgard
                 var selected = Items(false).FirstOrDefault(i => i.UID == choice.Id);
                 if (selected == null) return new("Inventory", "This item is no longer in your pack.");
                 string info = $"Weight {selected.Weight:0.##}   ·   {LoadLabel}";
+                if (CanAimGem(selected)) options.Add(new("Aim ray", Command.AimGem, choice.Id));
                 if (selected.Equipment && selected.InUse) {
                     if (HeldRestoration(selected)) options.Add(new("Use wand", Command.Use, choice.Id));
                     if (!p.RestrictedForm) options.Add(new("Remove", Command.Remove, choice.Id));
@@ -141,6 +148,12 @@ public sealed partial class Midgard
                 return new(ItemName(selected), info, options.ToArray());
             case Command.ScrollUnavailable:
                 return new("Cannot read", "Reading this scroll isn’t supported here yet. You keep the scroll and your turn.");
+            case Command.AimGem:
+                var gem = Items(false).FirstOrDefault(i => i.UID == choice.Id && CanAimGem(i));
+                if (gem == null) return new("Inventory", "You cannot aim this item now.");
+                for (int i = 0; i < Moves.Length; i++)
+                    if (i != 4) options.Add(new GemRay(gem, Turn, i));
+                return new(ItemName(gem), "Choose a direction to fire the ray and keep the gem.", options.ToArray());
             case Command.AimOrb:
                 var orb = Items(false).FirstOrDefault(i => i.UID == choice.Id && i.Entry.Sign == "ImprisoningOrb");
                 if (orb == null) return new("Inventory", "This item is no longer in your pack.");
@@ -236,6 +249,15 @@ public sealed partial class Midgard
         var item = Items(choice.Command is Command.PickUp or Command.DrinkGround).FirstOrDefault(i => i.UID == choice.Id);
         if (item == null) return false;
         var p = game.Player;
+        if (choice.Command == Command.UseGem) {
+            if (choice is not GemRay ray || ray.Gem != item || ray.Turn != Turn ||
+                ray.Direction != choice.Target || !CanAimGem(item)) return false;
+            var ext = new EffectExt();
+            ext.SetParam(EffectParams.ep_Direction, Moves[ray.Direction]);
+            game.DoPlayerAction(CreatureAction.caItemUse, item.UID, ext);
+            game.ProcessGameStep(delayForcedTurn: false);
+            return true;
+        }
         if (choice.Command == Command.UseOrb) {
             if (item.Entry.Sign != "ImprisoningOrb") return false;
             var target = choice.Target == p.UID ? p : Visible(false).FirstOrDefault(c => c.UID == choice.Target);

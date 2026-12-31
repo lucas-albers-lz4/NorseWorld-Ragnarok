@@ -51,6 +51,9 @@ An existing save resumes automatically.
   As an Ice Dragon, select the equipped Wand of Restoration and tap
   **Use wand** to change back. If a Transformation potion lies on your
   tile, **Actions → Pick up** also offers **Drink** for that potion.
+- For a black gem in your pack or hand, choose **Inventory → black gem →
+  Aim ray**. Pick a direction to fire and keep the gem, or close the
+  panel for free. **Actions → Shoot** throws the equipped gem instead.
 - In **Inventory**, choose a scroll and tap **Read**. Knowledge,
   Cartography, Recall and Time Stop are supported. Unsupported scrolls
   stay in your pack and cost no turn. Reading while confused can have
