@@ -270,3 +270,19 @@ methods, 19 scenarios, 138 Java comparisons and 1,000 + 100 sequences
 (seed 10061). Shared Smoke, offline Chrome and a disposable Android
 AVD confirmed a landing with no extra cost or premature save.
 See ~/.local/state/nwr-validation/wave61. Quota remaining 75%.
+
+### Wave 62 — Reflected kill credit and soul capture (#136)
+
+The reflector earns lethal impact XP once. The worn ring takes eligible
+deaths on the same map. Thokk survives until the next voluntary action.
+Both beam orders led to Balder's release after reload. Shared mobile
+Smoke verified the warning across reload and one-action removal.
+Older builds reject saves while the new protection bit is active.
+
+All ten SDL starts passed. The first headless run flagged only the
+English and Russian ring descriptions in the Java comparisons. Verified
+the changes were limited to item 360 and pinned both file pairs.
+Rerun passed 451 tests, 258 linked methods, 19 scenarios, 138 Java
+comparisons including known differences and 1,000 + 100 sequences
+(seeds 15 and 10062). See ~/.local/state/nwr-validation/wave62.
+Quota remaining 74%. Master verification remains open.
