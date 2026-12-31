@@ -13,8 +13,11 @@ internal static class EyeChecks
     const string Eye = "Amulet_SertrudEye";
     const string Sale = "Scroll_Enchantment";
 
-    public static void Run(string root, byte[] start, bool mixed)
+    public static void Run(string root, byte[] start, string mode)
     {
+        bool mixed = mode == "--eyes-mixed";
+        bool transport = mode == "--eyes-transport";
+        const string passage = "Scroll_Transport";
         using var seed = new SeededEngine(71);
         using var app = new Midgard(root, start);
         var touch = new TouchRoute(app);
@@ -65,6 +68,7 @@ internal static class EyeChecks
         using var route = new SeededEngine(69);
         Take(Sale);
         Take(Sale);
+        if (transport) Take(passage);
         Take("Scroll_Traveling");
         Take("Potion_Curing");
         Take("Scroll_Recall");
@@ -125,8 +129,23 @@ internal static class EyeChecks
         Reload(GlobalVars.Land_Bazaar, 5, 2122);
         if (hero.CurrentField.Items.FindByCLSID(game.FindDataEntry(Eye).GUID) != null)
             throw new Exception("Sold Eyes returned to stock");
+        if (transport) {
+            var seller = ((NWCreature)hero.CurrentField.FindBuilding(hero.PosX, hero.PosY).Holder).Name;
+            if (hero.GetDebt(seller) != 0 || Count(passage) != 1)
+                throw new Exception("Expected a paid Bazaar purchase and one return scroll");
+            touch.Commit(touch.Option(passage, Command.Read));
+            if (hero.CurrentField.LandID != GlobalVars.Land_Village) throw new Exception("Missed the village");
+            Reload(GlobalVars.Land_Village, 5, 2122);
+            if (hero.GetDebt(seller) != 0 || Count(passage) != 0)
+                throw new Exception("Bazaar debt or spent Transport returned on reload");
+            Console.WriteLine($"OK  Transport returned the Viking to the village at {app.Position}");
+        }
         string result = $"{Count(Eye)} {app.Turn} {hero.Money}";
-        string key = mixed ? "MIDGARD_EYES_MIXED_RESULT" : "MIDGARD_EYES_RESULT";
+        string key = mode switch {
+            "--eyes-mixed" => "MIDGARD_EYES_MIXED_RESULT",
+            "--eyes-transport" => "MIDGARD_EYES_TRANSPORT_RESULT",
+            _ => "MIDGARD_EYES_RESULT"
+        };
         if (Environment.GetEnvironmentVariable(key) is string path && File.ReadAllText(path) != result)
             throw new Exception($"Engine returned {File.ReadAllText(path)}, touch returned {result}");
         Console.WriteLine($"OK  Five Eyes with {hero.Money} gold after reload on turn {app.Turn}");
