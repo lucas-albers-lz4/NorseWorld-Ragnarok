@@ -18,6 +18,7 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+using System;
 using BSLib;
 using NWR.Creatures;
 using NWR.Game;
@@ -38,17 +39,20 @@ namespace NWR.Effects.Rays
                 Step(aX, aY);
 
                 NWCreature c = (NWCreature)f.FindCreature(aX, aY);
-                if (c != null) {
-                    int val = RandomHelper.GetBoundedRnd(25, 40);
-                    if (c.HPCur - val < 0) {
-                        val = c.HPCur;
+                if (c != null && c.State != CreatureState.Dead && c.HPCur > 0) {
+                    int before = c.HPCur;
+                    int damage = Math.Min(before, RandomHelper.GetBoundedRnd(25, 40));
+                    bool divertKill = Creature.IsPlayer && Creature.Space.SoulRingFor(c) != null;
+                    c.ApplyDamage(damage, DamageKind.Physical, null, "");
+
+                    // Dead targets can retain their pre-hit HP. Second Life can prevent the loss entirely.
+                    bool killed = c.State == CreatureState.Dead;
+                    int lost = killed ? before : before - c.HPCur;
+                    int room = Creature.HPMax_Renamed - Creature.HPCur;
+                    if (c != Creature && Creature.State != CreatureState.Dead && !(killed && divertKill) &&
+                        lost > 0 && room > 0) {
+                        Creature.HPCur += Math.Min(room, lost);
                     }
-                    c.ApplyDamage(val, DamageKind.Physical, null, "");
-                    if (Creature.Items.FindByCLSID(GlobalVars.iid_SoulTrapping_Ring) == null) {
-                        Creature.HPCur = Creature.HPCur + val;
-                        Creature.ClampDrainedHealth();
-                    }
-                    // TODO: messages!!!
                 }
                 refContinue = (c == null);
             }

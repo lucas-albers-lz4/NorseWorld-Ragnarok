@@ -599,7 +599,7 @@ namespace NWR.GUI
         {
             if (GlobalVars.nwrGame.TurnState == TurnState.Skip) return;
             if (NWMainWindow.Instance.TargetData == null) {
-                if (item.EquipmentKind == BodypartType.bp_None || item.IsRestorationWand) {
+                if (item.EquipmentKind == BodypartType.bp_None || item.IsRestorationWand || item.Entry.Sign == "BlackGem") {
                     if (item.Entry.Sign.Equals("RedBag")) {
                         if (fContainer == null) {
                             fContainer = item;

@@ -1013,6 +1013,15 @@ namespace NWR.Game
                         }
                         // A direction can be cancelled or point at a sealed level.
                         // Leave the world waiting until the tool can actually be used.
+                        if (item.Entry.Sign == "BlackGem") {
+                            if (!fPlayer.CanReachTool(item)) return;
+                            if (actionTarget == null) {
+                                fPlayer.UseEffect(EffectID.eid_BlackGemUse, item, InvokeMode.im_Use, null);
+                                return;
+                            }
+                            if (!(actionTarget.GetParam(EffectParams.ep_Direction) is int aim) ||
+                                aim < Directions.DtNorth || aim > Directions.DtSouthEast) return;
+                        }
                         if (item.Entry.Sign == "ImprisoningOrb") {
                             if (!fPlayer.CanReachTool(item)) return;
                             if (actionTarget == null) {
