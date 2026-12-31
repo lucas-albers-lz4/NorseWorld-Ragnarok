@@ -301,11 +301,14 @@ namespace NWR.Tests.Guide
                 Wish(hero, wand, "3 green lump");
                 Assert.AreEqual(before + 3, Count(hero, "GreenLump"));
                 int items = hero.Items.Count;
+                var messages = ((TestHost)GlobalVars.nwrHost).Messages;
                 foreach (string invalid in new[] {
                     "3 green unknown", "0 green lump", "65536 green lump", "3", " ",
                     "2 ring of invisibility"
                 }) {
+                    messages.Clear();
                     Wish(hero, wand, invalid);
+                    CollectionAssert.Contains(messages, BaseLocale.GetStr(RS.rs_NoSuchItem), invalid);
                     Assert.AreEqual(items, hero.Items.Count, invalid);
                 }
                 Assert.AreEqual(before + 3, Count(hero, "GreenLump"));

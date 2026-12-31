@@ -5107,10 +5107,10 @@ namespace NWR.Effects
                     int i = RandomHelper.GetBoundedRnd(910, 912);
                     GlobalVars.nwrHost.ShowText(GlobalVars.nwrHost, BaseLocale.GetStr(i));
                     GlobalVars.nwrHost.ShowText(GlobalVars.nwrHost, BaseLocale.GetStr(RS.rs_WishedItemTaked));
+                    return;
                 }
-            } else {
-                GlobalVars.nwrHost.ShowText(GlobalVars.nwrHost, BaseLocale.GetStr(RS.rs_NoSuchItem));
             }
+            GlobalVars.nwrHost.ShowText(GlobalVars.nwrHost, BaseLocale.GetStr(RS.rs_NoSuchItem));
         }
 
         private static void CrushTile(AbstractMap map, int xx, int yy)
