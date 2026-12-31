@@ -1504,6 +1504,17 @@ free. Losing either requirement hides the choice and invalidates an
 already selected cast. A valid cast spends its listed MP and one turn.
 These checks do not establish natural spell acquisition.
 
+### Wave 88 — Movement and learned spellcasting (#131, #91)
+
+Shared mobile tests exercise eight open-field destinations, recentering,
+terrain inspection and a reload after step two. Each ordinary action
+spends one turn. These tests use the current directional commands.
+
+SPELL-09 stages the trip to the fortress, two lesson rolls and the
+potions. A fresh Conjurer reads two generated scrolls, gains two
+Spellcasting levels, raises and restores MP, then reloads and spends
+all six MP creating a matching illusion.
+
 ## Next milestones
 
 1. Reduce dependence on the selected Levitation lesson and Traveling rolls.

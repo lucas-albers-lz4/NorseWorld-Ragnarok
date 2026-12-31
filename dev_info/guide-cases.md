@@ -43,6 +43,7 @@ Select topics together to take their union. A run uses the [isolated harness](te
 | SPELL-06 | 33,47,57 | spells equipment locations | Collect the Temple amulet. Check Guardians two, four and six tiles away with the amulet loose, worn, removed and after spending 12 MP on Infravision. Reload with the same field of view. | SpellCommandTests.Infravision_TempleAmuletAndSpellLeaveGuardianSightUnchanged |
 | SPELL-07 | 33,47 | spells combat | Take the same eight-point melee hit before and after spending 11 MP on Reflect. Check the attacker's HP against the caster's. | SpellCommandTests.Reflect_MeleeStillHitsCasterAndLeavesAttackerUnharmed |
 | SPELL-08 | 33,47 | spells terrain | Aim Entomb at open floor, a rat and rock. Check both terrain layers and the occupant after answering. Compare cancelling the target and reloading at zero MP. | SpellCommandTests.Entomb_OpenOccupiedAndBlockedTilesRemainUnchanged |
+| SPELL-09 | 33,47 | spells classes | Use two generated Knowledge scrolls and supplied magic potions to cast Illusory Self after reload. | GuideProgressionTests.Conjurer_FortressLessonsAndMagicPotionsEnableIllusorySelfAfterReload |
 
 ## Alchemy, food and remedies
 
