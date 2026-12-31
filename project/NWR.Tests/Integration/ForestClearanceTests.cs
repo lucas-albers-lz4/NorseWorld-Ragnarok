@@ -116,6 +116,48 @@ namespace NWR.Tests.Integration
         }
 
         [Test]
+        public void ImprisoningOrb_NoLandingKeepsTheEnemyUntilASpaceOpens()
+        {
+            using var seed = new SeededEngine(66);
+            Prepare();
+            using var game = TravelTests.Load();
+            var hero = game.Player;
+            QuestAcquisitionTests.Act(game, CreatureAction.caWait, 0);
+            var fume = Check(game, false);
+            var origin = fume.Location.Clone();
+            var orb = hero.FindItem(Orb);
+            var host = (TestHost)GlobalVars.nwrHost;
+            var field = game.GetField(GlobalVars.Layer_Vanaheim, 0, 0);
+            // Seal every possible landing. The orb must not force a transfer
+            // to (0,0) when the random placement attempts are exhausted.
+            for (int y = 0; y < field.Height; y++) {
+                for (int x = 0; x < field.Width; x++) {
+                    field.GetTile(x, y).Foreground = PlaceID.pid_DungeonWall;
+                }
+            }
+            int turn = hero.Turn;
+            game.DoPlayerAction(CreatureAction.caItemUse, orb.UID);
+            host.AnswerCreatureTarget(fume);
+            Assert.AreSame(fume, Check(game, false));
+            Assert.AreEqual(origin, fume.Location);
+            game.ProcessGameStep();
+            Assert.AreEqual(turn + 1, hero.Turn);
+            Assert.AreSame(orb, hero.FindItem(Orb));
+
+            var opening = field.GetTile(0, 0);
+            Assert.IsNull(field.FindCreature(0, 0));
+            opening.Foreground = PlaceID.pid_Undefined;
+            opening.Background = PlaceID.pid_Grass;
+            game.DoPlayerAction(CreatureAction.caItemUse, orb.UID);
+            host.AnswerCreatureTarget(fume);
+            Assert.AreSame(fume, Check(game, true));
+            Assert.AreSame(fume, field.FindCreature(0, 0));
+            game.ProcessGameStep();
+            Assert.AreEqual(turn + 2, hero.Turn);
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
+        [Test]
         public void ImprisoningOrb_RemovesLivingHostileAndUnlocksDemonBaneUnlikeDisplacement()
         {
             using var seed = new SeededEngine(66);

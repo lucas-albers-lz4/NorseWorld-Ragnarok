@@ -2180,7 +2180,12 @@ namespace NWR.Effects
                 GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_OrbHasNoPower));
             } else {
                 if (victim.Imprisonable) {
-                    victim.TransferTo(GlobalVars.Layer_Vanaheim, 0, 0, -1, -1, StaticData.MapArea, true, false);
+                    var prison = GlobalVars.nwrGame.GetField(GlobalVars.Layer_Vanaheim, 0, 0);
+                    if (!victim.TryRandomLanding(prison, StaticData.MapArea, true, out int x, out int y)) {
+                        GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_NothingHappens));
+                        return;
+                    }
+                    victim.TransferTo(GlobalVars.Layer_Vanaheim, 0, 0, x, y, StaticData.MapArea, true, false);
                     if (creature.IsPlayer) {
                         GlobalVars.nwrHost.ShowText(creature, BaseLocale.Format(RS.rs_ScreamsAndDisappearsInThickenedAir, new object[]{ victim.Name }));
                         if (((Player)creature).Morality <= -10 && creature.LayerID != GlobalVars.Layer_Vanaheim) {
