@@ -11,6 +11,45 @@ internal static class Sprites
 
     public static int[]? Get(string key) => Images.GetValueOrDefault(key)?.Value;
 
+    // Keep the original for portraits. Fit only the opaque artwork into the
+    // upper part of a map cell so the terrain remains visible at its feet.
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<int[], int[]> MapSprites = new();
+
+    public static int[]? Occupant(string name)
+    {
+        var original = Get("creatures/" + name);
+        return original == null ? null : MapSprites.GetValue(original, FitOccupant);
+    }
+
+    static int[] FitOccupant(int[] original)
+    {
+        int left = Width, right = -1, top = Height, bottom = -1;
+        for (int y = 0; y < Height; y++)
+        for (int x = 0; x < Width; x++) {
+            if (original[y * Width + x] == 0) continue;
+            left = Math.Min(left, x);
+            right = Math.Max(right, x);
+            top = Math.Min(top, y);
+            bottom = Math.Max(bottom, y);
+        }
+        if (right < left) return original;
+
+        int w = right - left + 1, h = bottom - top + 1;
+        double scale = Math.Min(1, Math.Min(24.0 / w, 21.0 / h));
+        int dw = Math.Max(1, (int)Math.Round(w * scale));
+        int dh = Math.Max(1, (int)Math.Round(h * scale));
+        int dx = (Width - dw) / 2, dy = (25 - dh) / 2;
+        var result = new int[Width * Height];
+        // Sample pixel centers. No interpolation or blending with hidden layers.
+        for (int y = 0; y < dh; y++)
+        for (int x = 0; x < dw; x++) {
+            int sx = left + (2 * x + 1) * w / (2 * dw);
+            int sy = top + (2 * y + 1) * h / (2 * dh);
+            result[(dy + y) * Width + dx + x] = original[sy * Width + sx];
+        }
+        return result;
+    }
+
     static int[] Decode(string key)
     {
         using var input = new BinaryReader(typeof(Sprites).Assembly.GetManifestResourceStream(key)!);
