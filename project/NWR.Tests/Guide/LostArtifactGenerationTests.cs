@@ -48,54 +48,69 @@ namespace NWR.Tests.Guide
                 foreach (var item in Inventory(field.Creatures[i].Items)) yield return item;
         }
 
-        private static void CheckWorld(NWGameSpace game, int seed)
+        private static void CheckSite(NWField field, Item item)
         {
-            var lost = new List<string>();
-            int crypt = 0, wasteland = 0, sea = 0, muspelheim = 0;
-            bool arm = false, ship = false;
+            Assert.AreSame(field, item.Owner, item.Entry.Sign);
+            Assert.AreEqual(1, item.Count, item.Entry.Sign);
+            int x = item.PosX, y = item.PosY;
+            Assert.IsNull(field.FindGate(x, y), item.Entry.Sign);
+            var tile = field.GetTile(x, y);
+            if (field.LandID == GlobalVars.Land_Wasteland) {
+                Assert.AreEqual(PlaceID.pid_Vulcan, tile.ForeBase);
+                return;
+            }
+            Assert.AreEqual(PlaceID.pid_Undefined, tile.ForeBase);
+            Assert.IsNull(field.FindCreature(x, y));
+            Assert.AreSame(item, field.FindItem(x, y));
+            if (field.LandID == GlobalVars.Land_SlaeterSea) Assert.AreEqual(PlaceID.pid_Water, tile.BackBase);
+            if (field.LandID == GlobalVars.Land_Crypt) Assert.AreEqual(PlaceID.pid_DungeonFloor, tile.BackBase);
+            if (field.LandID == GlobalVars.Land_Muspelheim)
+                Assert.IsTrue(tile.BackBase == PlaceID.pid_Grass || tile.BackBase == PlaceID.pid_Ground);
+        }
+
+        private static List<string> CheckWorld(NWGameSpace game)
+        {
+            var sites = new List<string>();
+            var signs = new HashSet<string>();
+            var lands = new HashSet<int> { GlobalVars.Land_Crypt, GlobalVars.Land_Wasteland,
+                GlobalVars.Land_SlaeterSea, GlobalVars.Land_Muspelheim };
+            int arms = 0, ships = 0;
             for (int i = 0; i < game.LayersCount; i++) {
                 var layer = game.GetLayer(i);
                 for (int y = 0; y < layer.H; y++) {
                     for (int x = 0; x < layer.W; x++) {
                         var field = layer.GetField(x, y);
-                        int stacks = 0;
                         foreach (var item in Inventory(field)) {
-                            stacks++;
                             if (item.CLSID == GlobalVars.iid_DwarvenArm && item.Owner is NWCreature owner &&
-                                    owner.CLSID == GlobalVars.cid_Eitri) arm = true;
-                            if (item.CLSID == GlobalVars.iid_Skidbladnir && field.LandID == GlobalVars.Land_SlaeterSea) ship = true;
-                            if (Array.IndexOf(Lost, item.Entry.Sign) >= 0)
-                                lost.Add($"{item.Entry.Sign} x{item.Count} in {field.LandEntry.Sign} ({x},{y})");
+                                    owner.CLSID == GlobalVars.cid_Eitri) arms += item.Count;
+                            if (item.CLSID == GlobalVars.iid_Skidbladnir && field.LandID == GlobalVars.Land_SlaeterSea) {
+                                Assert.AreSame(field, item.Owner);
+                                Assert.IsTrue(item.Location.Equals(26, 6));
+                                ships += item.Count;
+                            }
+                            if (Array.IndexOf(Lost, item.Entry.Sign) < 0) continue;
+                            Assert.IsTrue(signs.Add(item.Entry.Sign), "Duplicate " + item.Entry.Sign);
+                            Assert.IsTrue(lands.Remove(field.LandID), "Unexpected site in " + field.LandEntry.Sign);
+                            CheckSite(field, item);
+                            sites.Add($"{item.Entry.Sign} in {field.LandEntry.Sign} ({x},{y}) {item.Location}");
                         }
-                        if (field.LandID == GlobalVars.Land_Crypt) crypt++;
-                        else if (field.LandID == GlobalVars.Land_Wasteland) {
-                            wasteland++;
-                        } else if (field.LandID == GlobalVars.Land_SlaeterSea) sea++;
-                        else if (field.LandID == GlobalVars.Land_Muspelheim) muspelheim++;
-                        else continue;
-                        Console.WriteLine("Start {0} {1} ({2},{3}) ground stacks {4}, total stacks {5}",
-                            seed, field.LandEntry.Sign, x, y, field.Items.Count, stacks);
                     }
                 }
             }
-            // Controls exercise loose and creature-owned artifacts through the same scan.
-            Assert.IsTrue(ship, "Skidbladnir on Slaeter's Sea");
-            Assert.IsTrue(arm, "Eitri carrying the Dwarven Arm");
-            Assert.AreEqual(3, crypt);
-            Assert.AreEqual(1, wasteland);
-            Assert.AreEqual(1, sea);
-            // The ocarina description calls Muspelheim "chaos" on the return trip.
-            Assert.Greater(muspelheim, 0);
-            Assert.AreEqual(4, lost.Count, string.Join(", ", lost));
+            Assert.AreEqual(1, ships, "Skidbladnir on Slaeter's Sea");
+            Assert.AreEqual(1, arms, "Eitri carrying the Dwarven Arm");
+            Assert.IsEmpty(lands, string.Join(", ", sites));
+            return sites;
         }
 
         [Test]
-        public void NewWorld_FourLostArtifacts()
+        public void NewWorld_FourDistinctLostArtifactsKeepTheirSitesAfterReload()
         {
             // InitBegin runs all layers and the inter-field placement pass.
             // Some builders reseed BSLib, so these are independent samples,
             // not a promise of identical terrain for the same initial seed.
             foreach (int seed in new[] { 60, 61, 62 }) {
+                List<string> sites;
                 using (new SeededEngine(seed))
                 using (var game = HarnessBootstrap.Init(AppDomain.CurrentDomain.BaseDirectory)) {
                     game.InitBegin();
@@ -108,7 +123,13 @@ namespace NWR.Tests.Guide
                         bool unique = sign == "CrystalGloves" || sign == "KnowledgeHelm" || sign == "NorseBoots";
                         Assert.AreEqual(unique, entry.Unique, sign);
                     }
-                    CheckWorld(game, seed);
+                    sites = CheckWorld(game);
+                    Console.WriteLine("Start {0}: {1}", seed, string.Join(", ", sites));
+                    game.SaveGame(SaveLoadScenarios.TestSlot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var loaded = TravelTests.Load()) {
+                    CollectionAssert.AreEquivalent(sites, CheckWorld(loaded));
                     LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
                 }
             }
