@@ -1548,6 +1548,13 @@ route. The hero exits the Deep Caves on turn 2,820, retrieves the moved
 Knowledge scroll on 2,956 and resurfaces on 3,011. Reload preserves
 the scroll, upgraded anvil, two Phasing doses, both rings and 255 coins.
 
+The route then selects Levitation with lesson seed 28. On route seed
+95 the Blacksmith enters Nidavellir on turn 3,059 and trades on turn
+3,136. Reload confirms Eitri has the Platinum Anvil and the hero has
+one Dwarven Arm. The hero leaves the Armory and reaches the forest
+on turn 3,185 with both rings and 255 coins. No Phasing remains.
+Getting the arm to Tyr is a separate test.
+
 SHOP-14 builds three Bazaar tool shops in isolation. Each has 75 items.
 Seeds 2 and 69 offer one black gem for 9,600 coins, while seed 91 has
 none. These examples do not establish a stock rate.
@@ -1583,6 +1590,6 @@ ship survive reload.
 
 1. Reduce dependence on the selected Levitation lesson and Traveling rolls.
 2. Compare black gem prices and availability across generated worlds.
-3. Use the generated Blacksmith’s recovered Knowledge scroll to test mountain access and the route to Eitri.
+3. Return to the village and deliver the generated Blacksmith’s Dwarven Arm to Tyr.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
