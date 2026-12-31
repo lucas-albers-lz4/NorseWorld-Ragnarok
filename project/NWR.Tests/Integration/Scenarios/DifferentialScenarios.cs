@@ -121,6 +121,11 @@ namespace NWR.Tests.Integration.Scenarios
                 javaHash == "36f78e0ffa9e9c664991f68186639edf958ac066d20ba31a4cc508671eb5ad16")) {
                 checks.Add(DiffCheck.Pass("lang:" + name,
                     "KNOWN_DIFF " + detail + " (soul trapping, entry 360, #136)"));
+            } else if (name == "ru_dlg_oldman.xml" &&
+                csHash == "b1e6f1cb2747bba7efc81191e3572fa995139e75b3acd24d18210128322929f0" &&
+                javaHash == "bdc6c4dc572977107c18d3280af1fd232ab78b7361ebffddc9cddd148056e8c3") {
+                checks.Add(DiffCheck.Pass("lang:" + name,
+                    "KNOWN_DIFF " + detail + " (Oldman forest clearance dialogue, #141)"));
             } else if (critical) {
                 checks.Add(DiffCheck.Fail("lang:" + name, detail));
             } else {

@@ -34,17 +34,19 @@ Use separate save slots or note file names under save/ if you compare mid-game.
 
 Language note
 -------------
-Oldman dialog file is Russian-only: languages/ru_dlg_oldman.xml
+The desktop comparison uses languages/ru_dlg_oldman.xml. The mobile
+clients also provide English dialogue.
 In-game, set language to Russian if the Oldman topics do not appear in English.
 
 Quest script reference (ru_dlg_oldman.xml)
 ------------------------------------------
 1. Topic visible only if:  NPC.hasItem('DemonBane')
    Player phrase:           "Нет ли у тебя задания, Старец?"
-   → Elder offers kill-all-monsters quest
+   → The C# elder asks the player to drive out or defeat the hostiles.
 
 2. After clearing local field:  NPC.isFieldCleared()
-   Player phrase:                "Все монстры убиты!"
+   Java player phrase:           "Все монстры убиты!"
+   C# player phrase:             "В этом лесу больше нет врагов!"
    Action:                       NPC.transferItem(player, 'DemonBane')
    → Player should receive DemonBane sword
 
@@ -65,12 +67,12 @@ Phase 2 — Condition: NPC.hasItem('DemonBane')
   [ ] Record: which dialog lines appear
 
 Phase 3 — Accept quest and clear field
-  [ ] Accept kill monsters quest if offered
+  [ ] Accept the forest quest if offered
   [ ] Clear hostile creatures on the elder's local map/field
   [ ] Return to elder
 
 Phase 4 — Reward: transferItem
-  [ ] Use phrase "Все монстры убиты!" (all monsters killed)
+  [ ] Choose the clearance phrase for the engine under test
   [ ] Confirm DemonBane in inventory after reward dialog
 
 Phase 5 — Logs
@@ -136,6 +138,10 @@ Current checks include
      comparison accepts only the reviewed SHA-256 pairs for these two
      files. Before updating either pair, substitute the Java description
      for that entry and compare all remaining bytes against v0.11.
+     For #141, only the Oldman request, acceptance and clearance lines
+     differ from the pinned Russian dialogue. All conditions and actions
+     are byte-identical. Review all three strings and both file hashes
+     before changing the exception.
   2. Save-format parity: Java RGF_Version + RGP/RGT signs via DumpJavaConstants
   3. Turn eligibility on fresh NWCreature instances in Java and C# with
      no world. Add persistent effects (duration 1, magnitude 1) directly.

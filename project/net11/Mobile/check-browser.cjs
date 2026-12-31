@@ -330,7 +330,7 @@ async function run() {
             await page.reload({waitUntil:'domcontentloaded'});
             await tap('Actions','Talk');
             await page.getByRole('button',{name:/Oldman/}).tap();
-            await tap('A task', 'I will hunt them down.', 'Other topics', 'Close');
+            await tap('A task', 'I will drive them out or defeat them.', 'Other topics', 'Close');
             await tap('Spells', 'Draw life · 11 MP', 'Close');
             await tap('Spells', 'Entomb · 13 MP', 'Close');
             assert.match(await page.locator('.stats').innerText(), /MP 30\/30/);

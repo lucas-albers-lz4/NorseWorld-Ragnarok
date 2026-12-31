@@ -4,6 +4,15 @@ This page records deliberate choices that affect how people play. **Approved** r
 
 ## Approved
 
+### Oldman and DemonBane [#141](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/141)
+
+Drive out or defeat every hostile in Oldman’s forest. He offers
+DemonBane when no living enemy of his remains on that map. An enemy
+that returns before the handoff blocks the reward until the forest
+is clear again. Moving a creature elsewhere on the same map leaves
+it in the forest. Sending it away with the Imprisoning Orb counts
+as clearing it without earning kill XP. The sword is awarded once.
+
 ### Ring of Locus Mastery [#140](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/140)
 
 The worn ring lets an awake hero choose where to land during relocation.
