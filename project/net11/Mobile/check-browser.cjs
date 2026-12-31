@@ -194,6 +194,40 @@ async function checkDeath(page, fixture, tap, state, manual) {
     await resumeDead();
 }
 
+async function checkScroll(page, fixture, tap, state) {
+    const bytes = require('node:fs').readFileSync(fixture);
+    await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
+    await page.reload({waitUntil:'domcontentloaded'});
+    await state(0, 33);
+    await tap('West');
+    await state(1, 32);
+    const before = await saveDigests(page);
+    const recall = 'scroll of recall';
+    async function inspectPack() {
+        await tap('Inventory');
+        const pack = page.getByRole('dialog', {name:'Inventory'});
+        await pack.waitFor({timeout:7000});
+        assert.doesNotMatch(await pack.innerText(), /scroll of (knowledge|enchantment)/i);
+        return pack;
+    }
+    await inspectPack();
+    await tap(recall, 'Close');
+    await state(1, 32);
+    assert.deepEqual(await saveDigests(page), before);
+    await tap('Inventory', recall, 'Read');
+    await page.getByText('Turn 2 saved on this device').waitFor({timeout:10000});
+    await state(2, 33);
+    const saved = await saveDigests(page);
+    assert.deepEqual(saved[1], before[1]);
+    await page.reload({waitUntil:'domcontentloaded'});
+    await state(2, 33);
+    const pack = await inspectPack();
+    assert.doesNotMatch(await pack.innerText(), /scroll of recall/i);
+    await tap('scroll of cartography', 'Close');
+    assert.deepEqual(await saveDigests(page), saved);
+    console.log('OK offline scroll cancellation, Recall travel, masked names and consumption across reload');
+}
+
 async function checkStairs(page, fixture, tap) {
     const bytes = require('node:fs').readFileSync(fixture);
     await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
@@ -534,6 +568,8 @@ async function run() {
         }
         console.log('OK named Conjurer, spell and offline resume');
         console.log('OK offline inventory, equipment, restart, manual save and restore');
+        if (process.env.MIDGARD_SCROLL_FIXTURE)
+            await checkScroll(page, process.env.MIDGARD_SCROLL_FIXTURE, tap, state);
         if (process.env.MIDGARD_STAIRS_FIXTURE)
             await checkStairs(page, process.env.MIDGARD_STAIRS_FIXTURE, tap);
         if (process.env.MIDGARD_TERRAIN_FIXTURE)
