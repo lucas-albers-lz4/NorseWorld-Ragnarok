@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using BSLib;
 using NWR.Creatures;
 using NWR.Database;
 using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
+using NWR.Universe;
 using ZRLib.Core;
 
 namespace NWR.Tests.Integration
@@ -17,6 +19,16 @@ namespace NWR.Tests.Integration
             Directions.DtEast, Directions.DtSouthEast, Directions.DtNorthEast, Directions.DtSouth,
             Directions.DtSouthWest, Directions.DtNorthWest, Directions.DtNorth, Directions.DtWest
         };
+
+        // Wait outside while stock refreshes, then walk to the shop's area.
+        internal static int ShopDirection(Player hero, [AllowNull] Building shop, bool askPassage)
+        {
+            var field = hero.CurrentField;
+            return Search(hero.Location, StaticData.FieldWidth, StaticData.FieldHeight, Order,
+                (x, y) => (askPassage || field.FindCreature(x, y) == null) &&
+                    !field.IsTrap(x, y) && hero.CanMove(field, x, y),
+                (x, y) => (shop == null ? field.FindBuilding(x, y) == null : shop.Area.Contains(x, y)) ? 0 : -1, out _);
+        }
 
         internal static int StepThroughCaves(Player hero, ExtPoint goal, bool returning)
         {

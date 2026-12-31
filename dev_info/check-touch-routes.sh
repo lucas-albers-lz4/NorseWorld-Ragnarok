@@ -10,6 +10,7 @@ export MIDGARD_SEA_START="$routes/sea.zip"
 export MIDGARD_SEA_RETREAT_START="$routes/sea-retreat.zip"
 export MIDGARD_WASTELAND_START="$routes/wasteland.zip"
 export MIDGARD_MUSPELHEIM_START="$routes/muspelheim.zip"
+export MIDGARD_MUSPELHEIM_VILLAGE="$routes/village.zip"
 export MIDGARD_CRYPT_START="$routes/deep.zip"
 python3 dev_info/validate_gameplay.py --compact --fixtures \
     SeaArtifactTests WastelandAccessTests RiverLandingTests MuspelheimRouteTests ThokkRouteTests GeneratedSmithTests \
@@ -24,6 +25,7 @@ replay() {
 replay --thokk-route
 replay --crypt "$MIDGARD_CRYPT_START"
 replay --muspelheim "$MIDGARD_MUSPELHEIM_START"
+replay --muspelheim-village "$MIDGARD_MUSPELHEIM_VILLAGE"
 replay --sea "$MIDGARD_SEA_START"
 replay --sea-retreat "$MIDGARD_SEA_RETREAT_START"
 replay --wasteland "$MIDGARD_WASTELAND_START"

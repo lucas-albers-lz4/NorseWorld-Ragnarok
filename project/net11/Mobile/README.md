@@ -214,7 +214,7 @@ python3 check-android.py emulator-5556 "$evidence/android"
 ### Run all touch journeys
 
 Run `./dev_info/check-touch-routes.sh` from the repository root to run
-the six engine fixtures and all seven shared replays. It builds Smoke once,
+the six engine fixtures and all eight shared replays. It builds Smoke once,
 isolates each replay in its own process and deletes temporary checkpoint
 exports on exit. The river and Wasteland routes share the same starting
 save. This optional check needs neither Chrome nor an Android emulator.
@@ -337,17 +337,27 @@ and final dose. No items or transfers are supplied by the replay.
 
 ### Muspelheim through touch controls
 
-From the repository root, export a Viking at the fortress entrance and
-replay that world through the shared Android and browser commands.
+From the repository root, export separate turn-zero Vikings in the village
+and at the staged fortress entrance. Replay both through the shared Android
+and browser commands.
 
 ```sh
 route=$(mktemp -d)
-MIDGARD_MUSPELHEIM_START="$route/start.zip" python3 dev_info/validate_gameplay.py --fixtures MuspelheimRouteTests &&
-  dotnet run --project project/net11/Mobile/Smoke --disable-build-servers -- --muspelheim "$route/start.zip"
+MIDGARD_MUSPELHEIM_VILLAGE="$route/village.zip" MIDGARD_MUSPELHEIM_START="$route/start.zip" \
+  python3 dev_info/validate_gameplay.py --fixtures MuspelheimRouteTests &&
+  dotnet run --project project/net11/Mobile/Smoke -c Release --disable-build-servers -- --muspelheim-village "$route/village.zip" &&
+  dotnet run --project project/net11/Mobile/Smoke -c Release --no-build -- --muspelheim "$route/start.zip"
 ```
 
-The test selects the Levitation lesson, gathers fortress supplies, blesses
-Time Stop and wishes for the glass ocarina. It plays the same world twice.
+The village replay tracks shop stock as it refreshes. It buys Mead for 60
+gold and Traveling for 258. The Viking drinks the Mead, reads Traveling
+while confused, uses a starting Curing potion in Asgard and climbs to the
+fortress. The replay checks that 682 gold and one relic survive the return
+to the village. Stock refreshes and travel rolls are seeded. Purchase turns
+can differ after loading the checkpoint.
+
+Both starts use the fortress supplies, select the Levitation lesson, bless
+Time Stop and wish for a glass ocarina. The staged start plays twice.
 One trip heads straight for the artifact. The other retreats to the village,
 reloads and uses the ocarina's visited lands menu to return to Muspelheim
 at a different landing. Both check that the artifact,

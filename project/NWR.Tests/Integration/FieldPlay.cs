@@ -255,12 +255,7 @@ namespace NWR.Tests.Integration
         public static void StepToShop(NWGameSpace game, Building shop, bool askPassage)
         {
             var hero = game.Player;
-            var field = hero.CurrentField;
-            int unused;
-            int dir = Search(hero.Location, StaticData.FieldWidth, StaticData.FieldHeight, Order,
-                (x, y) => (askPassage || field.FindCreature(x, y) == null) &&
-                    !field.IsTrap(x, y) && hero.CanMove(field, x, y),
-                (x, y) => (shop == null ? field.FindBuilding(x, y) == null : shop.Area.Contains(x, y)) ? 0 : -1, out unused);
+            int dir = ShopDirection(hero, shop, askPassage);
             int turn = hero.Turn;
             if (dir == Directions.DtNone || dir == Directions.DtPlace) game.DoPlayerAction(CreatureAction.caWait, 0);
             else game.DoPlayerAction(CreatureAction.caMove, dir);

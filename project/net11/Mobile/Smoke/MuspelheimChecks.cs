@@ -1,3 +1,4 @@
+using BSLib;
 using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
@@ -7,21 +8,20 @@ using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
 using ZRLib.Core;
 
-// Start at the same staged fortress approach as MuspelheimRouteTests.
+// Start in the village or at the staged fortress approach from MuspelheimRouteTests.
 // Use the actual floor stock and choose the Levitation lesson by seed.
 internal static class MuspelheimChecks
 {
-    public static void Run(string root, byte[] start)
+    public static void Run(string root, byte[] start, bool fromVillage)
     {
-        Replay(Path.Combine(root, "direct"), start, revisit: false);
-        Replay(Path.Combine(root, "retreat"), start, revisit: true);
+        Replay(Path.Combine(root, "direct"), start, revisit: false, fromVillage: fromVillage);
+        if (!fromVillage) Replay(Path.Combine(root, "retreat"), start, revisit: true, fromVillage: false);
     }
 
-    static void Replay(string root, byte[] start, bool revisit)
+    static void Replay(string root, byte[] start, bool revisit, bool fromVillage)
     {
         using var seed = new SeededEngine(71);
         using var app = new Midgard(root, start);
-        using var route = new SeededEngine(69);
         var touch = new TouchRoute(app);
         var game = GlobalVars.nwrGame;
         var hero = game.Player;
@@ -38,15 +38,20 @@ internal static class MuspelheimChecks
             if (item.Owner != hero) throw new Exception("Failed to collect " + item.Entry.Sign);
         }
 
+        void Walk(ExtPoint target)
+        {
+            int turn = app.Turn;
+            while (!hero.Location.Equals(target)) {
+                var step = hero.GetStep(target);
+                if (step.IsEmpty || app.Turn - turn >= 90) throw new Exception("Cannot reach " + target);
+                Step(Directions.GetDirByCoords(hero.PosX, hero.PosY, step.X, step.Y));
+            }
+        }
+
         Item Take(string sign)
         {
             var item = (Item)hero.CurrentField.Items.FindByCLSID(game.FindDataEntry(sign).GUID);
-            int turn = app.Turn;
-            while (!hero.Location.Equals(item.Location)) {
-                var step = hero.GetStep(item.Location);
-                if (step.IsEmpty || app.Turn - turn >= 90) throw new Exception("Cannot reach " + sign);
-                Step(Directions.GetDirByCoords(hero.PosX, hero.PosY, step.X, step.Y));
-            }
+            Walk(item.Location);
             Collect(item);
             return item;
         }
@@ -57,8 +62,51 @@ internal static class MuspelheimChecks
             touch.Commit(choices.Single(c => c.Command == Command.PlayOcarina && c.Target == destination));
         }
 
+        // Shop stock can refresh on the walk. As in VillageShop.FindSupply,
+        // plan one step towards current stock or wait outside for a refresh.
+        void Buy(string sign, int price, int limit)
+        {
+            var field = hero.CurrentField;
+            for (int i = 0; i <= limit; i++) {
+                var shop = Enumerable.Range(0, field.Items.Count).Select(j => field.Items[j])
+                    .Where(it => it.Entry.Sign == sign && it.State == ItemState.is_Normal)
+                    .Select(it => field.FindBuilding(it.PosX, it.PosY))
+                    .FirstOrDefault(b => b?.Holder is NWR.Creatures.NWCreature { IsTrader: true });
+                if (shop != null && shop.Area.Contains(hero.PosX, hero.PosY)) {
+                    touch.Buy(sign, price);
+                    return;
+                }
+                if (i == limit) break;
+                int dir = FieldPlay.ShopDirection(hero, shop, askPassage: i > 40);
+                if (dir == Directions.DtNone || dir == Directions.DtPlace) touch.Move(4);
+                else Step(dir);
+            }
+            throw new Exception($"Could not buy {sign} by turn {app.Turn}");
+        }
+
+        if (app.Turn != 0 || hero.Entry.Sign != "Viking") throw new Exception("Expected a turn-zero Viking");
+        if (fromVillage) {
+            if (hero.CurrentField.LandID != GlobalVars.Land_Village || hero.Money != 1000 ||
+                hero.FindItem("Potion_Mead") != null || hero.FindItem("Scroll_Traveling") != null)
+                throw new Exception("Expected the village before shopping");
+            using (new SeededEngine(2)) Buy("Potion_Mead", 60, 850);
+            using (new SeededEngine(35)) Buy("Scroll_Traveling", 258, 850);
+            using var travel = new SeededEngine(58);
+            touch.Commit(touch.Option("Potion_Mead", Command.Use));
+            if (!hero.Confused || hero.FindItem("Scroll_Traveling").State != ItemState.is_Normal)
+                throw new Exception("Expected confusion and an ordinary Traveling scroll");
+            using (new SeededEngine(393)) touch.Commit(touch.Option("Scroll_Traveling", Command.Read));
+            if (hero.LayerID != GlobalVars.Layer_Asgard || hero.FindItem("Potion_Mead") != null ||
+                hero.FindItem("Scroll_Traveling") != null) throw new Exception("Missed Asgard");
+            touch.Commit(touch.Option("Potion_Curing", Command.Use));
+            if (hero.Confused) throw new Exception("Still confused");
+            Walk(new ExtPoint(40, 11));
+            touch.Commit(app.Open(new("", Command.Actions), false).Choices.Single(c => c.Command == Command.Stairs));
+            Console.WriteLine($"Reached the fortress on turn {app.Turn}");
+        }
+        using var route = new SeededEngine(69);
         if (hero.CurrentField != game.GetField(GlobalVars.Layer_GodsFortress, 0, 0) ||
-            app.Turn != 0 || app.Position != "40, 11" || hero.Entry.Sign != "Viking" ||
+            app.Position != "40, 11" ||
             hero.HasMovement(Movements.mkFly) || hero.FindItem("GlassOcarina") != null)
             throw new Exception("Expected the Viking at the fortress approach");
         Take("Scroll_Knowledge");
@@ -141,6 +189,7 @@ internal static class MuspelheimChecks
             hero.FindItem(sign)?.Owner != hero || hero.FindItem(sign).Count != 1 ||
             hero.FindItem("GlassOcarina")?.Count != 1 || hero.FindItem("Wand_Wishing")?.Bonus != charges - 1)
             throw new Exception("Return with Ocarina and treasure did not survive reload");
+        if (fromVillage && hero.Money != 682) throw new Exception("Unexpected final purse");
         Console.WriteLine($"OK  Returned with {sign} on turn {app.Turn}");
     }
 }

@@ -18,8 +18,9 @@ try {
         CryptChecks.Run(Path.Combine(folder.FullName, "crypt"), File.ReadAllBytes(deepStart));
         return;
     }
-    if (args is ["--muspelheim", var fortressStart]) {
-        MuspelheimChecks.Run(Path.Combine(folder.FullName, "muspelheim"), File.ReadAllBytes(fortressStart));
+    if (args is ["--muspelheim" or "--muspelheim-village", var muspelheimStart]) {
+        MuspelheimChecks.Run(Path.Combine(folder.FullName, "muspelheim"), File.ReadAllBytes(muspelheimStart),
+            fromVillage: args[0] == "--muspelheim-village");
         return;
     }
     if (args is ["--sea" or "--sea-retreat", var seaStart]) {

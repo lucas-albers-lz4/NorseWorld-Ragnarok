@@ -102,6 +102,8 @@ namespace NWR.Tests.Guide
             }
             var hero = game.Player;
             Assert.AreEqual(1000, hero.Money);
+            if (Environment.GetEnvironmentVariable("MIDGARD_MUSPELHEIM_VILLAGE") is string path)
+                SaveLoadScenarios.ExportMobileCheckpoint(game, path);
             using (new SeededEngine(2))
                 VillageShop.Pay(hero, VillageShop.FindSupply(game, "Potion_Mead", 850));
             using (new SeededEngine(35))
