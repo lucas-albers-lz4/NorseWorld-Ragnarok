@@ -1563,6 +1563,20 @@ Ashes costing 1,560. The hero crosses Bifrost on turn 3,941 and delivers
 the arm on turn 3,963. Reload confirms Tyr owns the arm, the quest is
 complete and the Blacksmith retains both original rings and 1,376 coins.
 
+### Ground route to Eitri
+
+A save after resurfacing on turn 3,011 tests a second way through the
+mountains. With seed 98 the Blacksmith sells Curing for 250 coins,
+buys a pick axe for 480 and has 25 left. A single horizontal swing
+clears (23,17) in forest field (4,4). This uses the ordinary pick
+action. Vertical shafts still take multiple swings.
+
+The hero trades with Eitri on turn 3,464 and returns through the same
+opening on turn 3,545. After reload the passage remains clear. The hero
+has the Dwarven Arm, both rings, the pick and the unread Knowledge
+scroll, with no Levitation or Phasing. This branch ends in the forest
+with 515 satiety. Delivery to Tyr is tested on the Levitation route.
+
 ### Crypt recovery with purchased supplies
 
 A separate save before the Deep Caves exit preserves both remaining
@@ -1610,7 +1624,7 @@ ship survive reload.
 
 ## Next milestones
 
-1. Reduce dependence on the selected Levitation lesson and Traveling rolls.
+1. Fund the crossing to Tyr after the pick axe detour and reduce dependence on selected Traveling rolls.
 2. Compare black gem prices and availability across generated worlds.
 3. Test a return trip from Slaeter’s Sea by reaching Skidbladnir from the forest without staged travel.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.

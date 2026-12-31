@@ -105,10 +105,14 @@ namespace NWR.Tests.Quests
             ForageAndFundPhasing(game);
             EnchantInDeepCaves(game);
             ReturnWithKnowledge(game);
+            const int forestSlot = 10;
+            game.SaveGame(forestSlot);
             TradeAndEscape(game);
             BringArmHome(game);
             FundCrossingAndDeliver(game);
             CryptRoute.RecoverHelm(game);
+            game.LoadGame(forestSlot);
+            TradeWithoutLevitation(game, forestSlot);
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }
 
@@ -328,11 +332,10 @@ namespace NWR.Tests.Quests
             Console.WriteLine("Resurfaced on turn {0}, HP {1}, satiety {2}", turn, hero.HPCur, hero.Satiety);
         }
 
-        private static void TradeAndEscape(NWGameSpace game)
+        private static void EnterGeneratedArmory(NWGameSpace game)
         {
-            using var seed = new SeededEngine(95);
             var hero = game.Player;
-            var field = EitriRouteTests.CrossMountainBorder(game);
+            var field = hero.CurrentField;
             // This world's stair is inside a different stalagmite enclosure
             // from the one on the legacy map. Approach from the west.
             OdinRoute.Walk(hero, field.GetLayerTileCoords(56, 11));
@@ -343,6 +346,14 @@ namespace NWR.Tests.Quests
             Assert.IsTrue(hero.CanMove(field, 57, 11));
             OdinRoute.Walk(hero, field.GetLayerTileCoords(59, 11));
             EitriRouteTests.EnterArmoryAndTrade(game, temporaryPhase: true);
+        }
+
+        private static void TradeAndEscape(NWGameSpace game)
+        {
+            using var seed = new SeededEngine(95);
+            var hero = game.Player;
+            var field = EitriRouteTests.CrossMountainBorder(game);
+            EnterGeneratedArmory(game);
             int trade = hero.Turn;
             game.SaveGame(SaveLoadScenarios.TestSlot);
             game.LoadGame(SaveLoadScenarios.TestSlot);
@@ -473,6 +484,92 @@ namespace NWR.Tests.Quests
             Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Ring_SoulTrapping"));
             Assert.IsTrue(hero.FindItem("Ring_Invisibility").InUse);
             Console.WriteLine("Delivered to Tyr on turn {0}, HP {1}, satiety {2}", turn, hero.HPCur, hero.Satiety);
+        }
+
+        private static void TradeWithoutLevitation(NWGameSpace game, int slot)
+        {
+            using var seed = new SeededEngine(98);
+            var hero = game.Player;
+            var forest = hero.CurrentField;
+            var village = game.GetField(hero.LayerID, 2, 2);
+            Assert.AreSame(game.GetField(GlobalVars.Layer_Midgard, 4, 4), forest);
+            Assert.AreEqual(0, hero.GetAbility(AbilityID.Ab_Levitation));
+            Assert.AreEqual(2, QuestAcquisitionTests.CountItems(hero, "Potion_Phasing"));
+            var knowledge = hero.FindItem("Scroll_Knowledge");
+            Assert.IsNotNull(knowledge);
+
+            // Pay for a tool instead of relying on a particular Knowledge lesson.
+            OdinRoute.Walk(hero, game.GetField(hero.LayerID, 3, 2).GetLayerTileCoords(49, 15));
+            OdinRoute.Walk(hero, village.GetLayerTileCoords(57, 12), askPassage: true);
+            var cure = hero.FindItem("Potion_Curing");
+            var pick = VillageShop.FindSupply(game, "PickAxe", 475, cure);
+            var merchant = (NWCreature)village.FindBuilding(hero.PosX, hero.PosY).Holder;
+            Assert.AreEqual(255, hero.Money);
+            Assert.IsFalse(hero.CanBuy(pick, merchant));
+            Assert.IsTrue(cure.Ware && merchant.CanBuy(cure, hero));
+            Assert.AreEqual(250, cure.GetTradePrice(merchant, hero));
+            merchant.Buy(cure, hero, true);
+            Assert.AreEqual(505, hero.Money);
+            Assert.IsNull(hero.FindItem("Potion_Curing"));
+            VillageShop.Pay(hero, pick);
+            Assert.AreEqual(25, hero.Money);
+
+            // One horizontal swing opens the forest edge at a gap on the
+            // opposite side. Neither dose of Phasing is needed to get across.
+            OdinRoute.Walk(hero, forest.GetLayerTileCoords(23, 16), askPassage: true);
+            Assert.AreEqual(PlaceID.pid_Mountain, forest.GetTile(23, 17).ForeBase);
+            Assert.IsFalse(hero.CanMove(forest, 23, 17));
+            int start = hero.Turn;
+            game.DoPlayerAction(CreatureAction.caItemUse, pick.UID);
+            var host = (TestHost)GlobalVars.nwrHost;
+            Assert.AreSame(pick, host.PendingTarget.Source);
+            host.AnswerDirection(Directions.DtSouth);
+            game.ProcessGameStep();
+            Assert.AreEqual(start + 1, hero.Turn);
+            Assert.AreEqual(PlaceID.pid_Undefined, forest.GetTile(23, 17).ForeBase);
+            Assert.IsTrue(hero.CanMove(forest, 23, 17));
+            void Move(int dir) => QuestAcquisitionTests.Act(game, CreatureAction.caMove, dir);
+            Move(Directions.DtSouth);
+            Move(Directions.DtSouth);
+            var north = game.GetField(GlobalVars.Layer_Midgard, 4, 5);
+            Assert.AreSame(north, hero.CurrentField);
+            OdinRoute.Walk(hero, north.GetLayerTileCoords(23, 17));
+            Move(Directions.DtSouth);
+            var nid = game.GetField(GlobalVars.Layer_Midgard, 4, 6);
+            Assert.AreSame(nid, hero.CurrentField);
+            EnterGeneratedArmory(game);
+            QuestAcquisitionTests.WalkTo(hero, 44, 10, 80);
+            EitriRouteTests.DrinkPhasing(game);
+            Move(Directions.DtZenith);
+            OdinRoute.Walk(hero, nid.GetLayerTileCoords(56, 11));
+            OdinRoute.Walk(hero, north.GetLayerTileCoords(59, 17));
+            EitriRouteTests.WaitOutPhasing(game);
+            OdinRoute.Walk(hero, north.GetLayerTileCoords(23, 0));
+            Move(Directions.DtNorth);
+            Assert.AreSame(forest, hero.CurrentField);
+            Assert.AreEqual(23, hero.PosX);
+            Assert.AreEqual(17, hero.PosY);
+            Move(Directions.DtNorth);
+            Assert.AreSame(knowledge, hero.FindItem("Scroll_Knowledge"));
+            int turn = hero.Turn;
+            game.SaveGame(slot);
+            game.LoadGame(slot);
+            hero = game.Player;
+            FieldPlay.RequireControl(game);
+            Assert.AreEqual(turn, hero.Turn);
+            Assert.AreSame(game.GetField(GlobalVars.Layer_Midgard, 4, 4), hero.CurrentField);
+            Assert.AreEqual(0, hero.GetAbility(AbilityID.Ab_Levitation));
+            Assert.AreEqual(PlaceID.pid_Undefined, hero.CurrentField.GetTile(23, 17).ForeBase);
+            Assert.IsTrue(hero.CanMove(hero.CurrentField, 23, 17));
+            Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Phase));
+            Assert.IsNull(hero.FindItem("Potion_Phasing"));
+            Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Scroll_Knowledge"));
+            Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "PickAxe"));
+            Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Ring_SoulTrapping"));
+            Assert.IsTrue(hero.FindItem("Ring_Invisibility").InUse);
+            CheckArm(game);
+            Console.WriteLine("Returned with the Arm and unread Knowledge on turn {0}, HP {1}, satiety {2}",
+                turn, hero.HPCur, hero.Satiety);
         }
 
         private static void CheckArm(NWGameSpace game)
