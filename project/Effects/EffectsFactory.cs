@@ -2198,8 +2198,11 @@ namespace NWR.Effects
             var prison = GlobalVars.nwrGame.GetField(GlobalVars.Layer_Vanaheim, 0, 0);
             bool backfire = OrbBackfires(creature, victim);
             int hx = -1, hy = -1;
-            if (!victim.TryRandomLanding(prison, StaticData.MapArea, true, out int x, out int y) ||
-                (backfire && !creature.FindLanding(prison, StaticData.MapArea, out hx, out hy, x, y))) {
+            int x, y;
+            bool found = victim is Player player
+                ? player.TryOrbLanding(prison, out x, out y)
+                : victim.TryRandomLanding(prison, StaticData.MapArea, true, out x, out y);
+            if (!found || (backfire && !((Player)creature).TryOrbLanding(prison, out hx, out hy, x, y))) {
                 GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_NothingHappens));
                 return;
             }
