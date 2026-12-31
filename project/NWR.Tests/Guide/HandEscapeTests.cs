@@ -8,6 +8,7 @@ using NWR.Items;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
 using NWR.Tests.Quests;
+using NWR.Universe;
 using ZRLib.Core;
 
 namespace NWR.Tests.Guide
@@ -128,6 +129,67 @@ namespace NWR.Tests.Guide
             // The Roc's carry attack remains a stub. No release is needed.
             foreach (bool occupied in new[] { false, true })
                 CheckMelee("Roc", occupied, true);
+        }
+
+        [Test]
+        public void PitTrap_FailedClimbThenEscapeWithZeroOneOrTwoHandsFree()
+        {
+            foreach (bool right in new[] { false, true })
+            foreach (bool left in new[] { false, true })
+            using (new SeededEngine(58))
+            using (var game = Start(false)) {
+                var hero = game.Player;
+                var mace = hero.FindItem("Mace");
+                var shield = hero.FindItem("Shield_1");
+                if (right) hero.WearItem(mace);
+                if (left) hero.WearItem(shield);
+                void CheckPosition(int x)
+                {
+                    Assert.AreEqual(x, hero.PosX);
+                    Assert.AreEqual(10, hero.PosY);
+                    Assert.AreSame(hero, hero.CurrentField.FindCreature(x, 10));
+                    Assert.AreSame(right ? mace : null, hero.PrimaryWeapon);
+                    Assert.AreSame(left ? shield : null, hero.GetItemByEquipmentKind(BodypartType.bp_LHand));
+                }
+                CheckPosition(10);
+                var messages = ((TestHost)GlobalVars.nwrHost).Messages;
+                var pit = (NWTile)hero.CurrentField.GetTile(9, 10);
+                pit.Foreground = PlaceID.pid_PitTrap;
+                pit.Trap_Discovered = false;
+                // Reset the roll before each real move so all four kits face
+                // the same pit depth, failed climb and successful climb.
+                void West(int seed)
+                {
+                    using var roll = new SeededEngine(seed);
+                    QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtWest);
+                }
+                West(58);
+                CheckPosition(9);
+                Assert.IsTrue(pit.Trap_Discovered);
+                CollectionAssert.Contains(messages, BaseLocale.GetStr(RS.rs_YouFallIntoPit));
+                var trapped = hero.Effects.FindEffectByID(EffectID.eid_PitTrap);
+                Assert.IsNotNull(trapped);
+                int duration = trapped.Duration;
+                messages.Clear();
+                West(8);
+                CheckPosition(9);
+                Assert.AreEqual(duration - 1, trapped.Duration);
+                Assert.IsTrue(messages.Exists(text => {
+                    for (int id = RS.rs_PitTrapGetoutBreak_First; id <= RS.rs_PitTrapGetoutBreak_Last; id++)
+                        if (text == BaseLocale.GetStr(id)) return true;
+                    return false;
+                }), "Missing failed climb message");
+                messages.Clear();
+                West(14);
+                CheckPosition(8);
+                CollectionAssert.Contains(messages, BaseLocale.GetStr(RS.rs_PitTrapGetoutOk));
+                Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_PitTrap));
+                // The previously unsuccessful roll must now move freely.
+                West(8);
+                CheckPosition(7);
+                Assert.AreEqual(PlaceID.pid_PitTrap, pit.ForeBase);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
         }
 
         [Test]
