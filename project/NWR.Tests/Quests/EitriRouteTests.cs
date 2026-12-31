@@ -17,7 +17,8 @@ using ZRLib.Map;
 namespace NWR.Tests.Quests
 {
     // Strategy Guide, printed pp. 11, 30–31, 43 and 58. Buy the village anvil,
-    // collect the cave scroll and walk to Eitri. Stage travel, access gear and Tyr.
+    // collect the cave scroll and walk to Eitri. Stage long transfers and Tyr.
+    // VillagePurchases uses a purchased Invisibility ring and Phasing potions.
     [TestFixture]
     public class EitriRouteTests
     {
@@ -255,9 +256,8 @@ namespace NWR.Tests.Quests
             }
         }
 
-        private static void ReachStairs(NWGameSpace game, bool map)
+        private static void ReadEnchantment(NWGameSpace game)
         {
-            BuyAndCollect(game);
             var hero = game.Player;
             var host = (TestHost)GlobalVars.nwrHost;
             int turn = hero.Turn;
@@ -268,6 +268,21 @@ namespace NWR.Tests.Quests
             Assert.AreEqual(turn + 1, hero.Turn);
             Assert.IsNull(hero.FindItem("Scroll_Enchantment"));
             Assert.IsNotNull(hero.FindItem("PlatinumAnvil"));
+        }
+
+        private static void WalkToWall(NWGameSpace game)
+        {
+            var field = game.Player.CurrentField;
+            foreach (int dir in new[] { Directions.DtSouth, Directions.DtSouth, Directions.DtSouthEast,
+                Directions.DtEast, Directions.DtSouthEast }) Move(game, dir);
+            Assert.AreEqual(PlaceID.pid_Stalagmite, field.GetTile(27, 5).ForeBase);
+        }
+
+        private static void ReachStairs(NWGameSpace game, bool map)
+        {
+            BuyAndCollect(game);
+            var hero = game.Player;
+            ReadEnchantment(game);
             var ring = Supply(hero, "Ring_Invisibility");
             QuestAcquisitionTests.Act(game, CreatureAction.caItemWear, ring.UID);
             var field = EnterNidavellir(game);
@@ -278,9 +293,7 @@ namespace NWR.Tests.Quests
             Assert.IsFalse(stairs.HasState(BaseTile.TS_SEEN));
 
             // Follow the same scripted steps in both branches, even with the map.
-            foreach (int dir in new[] { Directions.DtSouth, Directions.DtSouth, Directions.DtSouthEast,
-                Directions.DtEast, Directions.DtSouthEast }) Move(game, dir);
-            Assert.AreEqual(PlaceID.pid_Stalagmite, field.GetTile(27, 5).ForeBase);
+            WalkToWall(game);
             Assert.IsFalse(hero.CanMove(field, 27, 5));
             Assert.AreEqual(map, stairs.HasState(BaseTile.TS_VISITED));
             var amulet = Supply(hero, "Amulet_Ethereality");
@@ -327,45 +340,144 @@ namespace NWR.Tests.Quests
             using (new SeededEngine(58)) {
                 var game = Start();
                 ReachStairs(game, map);
-                var hero = game.Player;
-                int hp = hero.HPCur;
-                var payment = hero.FindItem("PlatinumAnvil");
-                Move(game, Directions.DtNadir);
-                var eitri = game.FindCreature(GlobalVars.cid_Eitri);
-                Assert.AreSame(eitri.CurrentField, hero.CurrentField);
-                FieldPlay.Approach(game, eitri, 100);
-                var trade = Trade(eitri);
-                Assert.IsTrue(DialogScript.Check(eitri, hero, trade.Condition));
-                Assert.IsTrue(DialogScript.Check(eitri, hero, trade.Action));
-                Assert.AreSame(payment, eitri.FindItem("PlatinumAnvil"));
-                Assert.AreSame(eitri, payment.Owner);
-                AssertArmQuest(game, QuestItemState.Founded);
-                Assert.AreSame(hero, hero.FindItem("DwarvenArm").Owner);
-                Console.WriteLine("Trade on turn " + hero.Turn);
-                game = Reload(game);
-                hero = game.Player;
-                QuestAcquisitionTests.WalkTo(hero, 17, 12, 120);
-                Move(game, Directions.DtZenith);
-                Assert.AreSame(game.GetField(GlobalVars.Layer_Midgard, 4, 6), hero.CurrentField);
-                for (int i = 0; i < 3; i++) Move(game, Directions.DtNorthWest);
-                Assert.AreEqual(26, hero.PosX);
-                Assert.AreEqual(4, hero.PosY);
-                foreach (int dir in new[] { Directions.DtNorthWest, Directions.DtWest, Directions.DtNorthWest,
-                    Directions.DtNorth, Directions.DtNorth, Directions.DtNorth }) Move(game, dir);
-                Assert.AreSame(game.GetField(GlobalVars.Layer_Midgard, 4, 5), hero.CurrentField);
-                Assert.IsTrue(hero.FindItem("Amulet_Ethereality").InUse);
-                Assert.IsTrue(hero.FindItem("Ring_Invisibility").InUse);
-                Assert.AreSame(hero, hero.FindItem("DwarvenArm").Owner);
-                Assert.IsNotNull(game.FindCreature(GlobalVars.cid_Eitri).FindItem("PlatinumAnvil"));
-                Assert.IsNull(hero.FindItem("PlatinumAnvil"));
-                Assert.AreEqual(hp, hero.HPCur);
-                Assert.AreEqual(CreatureState.Alive, game.FindCreature(GlobalVars.cid_Uorik).State);
-                Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "DwarvenArm"));
-                Assert.IsNull(game.FindCreature(GlobalVars.cid_Eitri).FindItem("DwarvenArm"));
-                AssertArmQuest(game, QuestItemState.Founded);
-                Console.WriteLine("Returned on turn {0} with {1} HP", hero.Turn, hero.HPCur);
-                game.Dispose();
+                ExchangeAndReturn(game, temporaryPhase: false);
             }
+        }
+
+        private static void DrinkPhasing(NWGameSpace game)
+        {
+            var hero = game.Player;
+            int count = QuestAcquisitionTests.CountItems(hero, "Potion_Phasing");
+            Assert.Greater(count, 0);
+            Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Phase));
+            QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, hero.FindItem("Potion_Phasing").UID);
+            Assert.AreEqual(count - 1, QuestAcquisitionTests.CountItems(hero, "Potion_Phasing"));
+            Assert.IsNotNull(hero.Effects.FindEffectByID(EffectID.eid_Phase));
+        }
+
+        private static void WaitOutPhasing(NWGameSpace game)
+        {
+            // Let the effect expire on open ground. No time saved by a staged
+            // transfer and no pathfinding through rock while chasing Eitri.
+            int start = game.Player.Turn;
+            while (game.Player.Effects.FindEffectByID(EffectID.eid_Phase) != null) {
+                Assert.Less(game.Player.Turn - start, 35);
+                QuestAcquisitionTests.Act(game, CreatureAction.caWait, 0);
+            }
+        }
+
+        private static void BuyArmorySupplies(NWGameSpace game)
+        {
+            var hero = game.Player;
+            VillageShop.Pay(hero, VillageShop.FindSupply(game, "Anvil", 32));
+
+            // Trade away the starting soul-trapping ring, giving up its use
+            // for Thokk. The merchant buying it is also the anvil seller.
+            var shop = hero.CurrentField.FindBuilding(hero.PosX, hero.PosY);
+            var merchant = (NWCreature)shop.Holder;
+            var ring = hero.FindItem("Ring_SoulTrapping");
+            if (ring.InUse) VillageShop.Equip(game, ring, false);
+            Assert.IsTrue(ring.Ware && merchant.CanBuy(ring, hero));
+            int price = ring.GetTradePrice(merchant, hero), coins = hero.Money, till = merchant.Money;
+            merchant.Buy(ring, hero, true);
+            Assert.AreEqual(coins + price, hero.Money);
+            Assert.AreEqual(till - price, merchant.Money);
+            Assert.IsNull(hero.FindItem("Ring_SoulTrapping"));
+            VillageShop.Pay(hero, VillageShop.FindSupply(game, "Potion_Phasing", 65));
+            VillageShop.Pay(hero, VillageShop.FindSupply(game, "Ring_Invisibility", 120));
+            for (int i = 0; i < 2; i++)
+                VillageShop.Pay(hero, VillageShop.FindSupply(game, "Potion_Phasing", 40));
+            Assert.AreEqual(3, QuestAcquisitionTests.CountItems(hero, "Potion_Phasing"));
+            Assert.AreEqual(1908, hero.Money);
+            VillageShop.Equip(game, hero.FindItem("Ring_Invisibility"), true);
+        }
+
+        [Test]
+        public void VillagePurchases_ReachGreatCavesAndReturnFromEitriWithThreePhasingPotions()
+        {
+            using (new SeededEngine(11)) {
+                var game = Start();
+                var hero = game.Player;
+                BuyArmorySupplies(game);
+
+                // Stage travel to the Deep Caves. Follow the existing stairs,
+                // approaching the pocket of rock before starting the timer.
+                hero.TransferTo(GlobalVars.Layer_Svartalfheim2, 1, 0, 65, 6, StaticData.MapArea, true, false);
+                QuestAcquisitionTests.WalkTo(hero, 73, 8);
+                Move(game, Directions.DtNadir);
+                Assert.AreEqual(GlobalVars.Land_GreatCaves, hero.CurrentField.LandID);
+                QuestAcquisitionTests.WalkTo(hero, 56, 11);
+                using (new SeededEngine(10)) DrinkPhasing(game);
+                QuestAcquisitionTests.CollectAt(hero, "Scroll_Enchantment", 61, 8);
+                QuestAcquisitionTests.WalkTo(hero, 49, 15);
+                Move(game, Directions.DtZenith);
+                Assert.AreEqual(GlobalVars.Land_DeepCaves, hero.CurrentField.LandID);
+                ReadEnchantment(game);
+                Console.WriteLine("Platinum Anvil on turn " + hero.Turn);
+                WaitOutPhasing(game);
+
+                // Second transfer, one field north of Nidavellir. A fresh
+                // dose must allow the actual wall crossing in each direction.
+                var field = EnterNidavellir(game);
+                WalkToWall(game);
+                Assert.IsFalse(hero.CanMove(field, 27, 5));
+                DrinkPhasing(game);
+                Assert.IsTrue(hero.CanMove(field, 27, 5));
+                for (int i = 0; i < 3; i++) Move(game, Directions.DtSouthEast);
+                Assert.AreEqual(29, hero.PosX);
+                Assert.AreEqual(7, hero.PosY);
+                Assert.IsNull(hero.FindItem("Amulet_Ethereality"));
+                Assert.AreEqual(30, hero.HPCur);
+                ExchangeAndReturn(game, temporaryPhase: true);
+            }
+        }
+
+        private static void ExchangeAndReturn(NWGameSpace game, bool temporaryPhase)
+        {
+            var hero = game.Player;
+            int hp = hero.HPCur;
+            var payment = hero.FindItem("PlatinumAnvil");
+            Move(game, Directions.DtNadir);
+            var eitri = game.FindCreature(GlobalVars.cid_Eitri);
+            Assert.AreSame(eitri.CurrentField, hero.CurrentField);
+            if (temporaryPhase) WaitOutPhasing(game);
+            FieldPlay.Approach(game, eitri, 100);
+            var trade = Trade(eitri);
+            Assert.IsTrue(DialogScript.Check(eitri, hero, trade.Condition));
+            Assert.IsTrue(DialogScript.Check(eitri, hero, trade.Action));
+            Assert.AreSame(payment, eitri.FindItem("PlatinumAnvil"));
+            Assert.AreSame(eitri, payment.Owner);
+            AssertArmQuest(game, QuestItemState.Founded);
+            Assert.AreSame(hero, hero.FindItem("DwarvenArm").Owner);
+            Console.WriteLine("Trade on turn " + hero.Turn);
+            game = Reload(game);
+            hero = game.Player;
+            QuestAcquisitionTests.WalkTo(hero, 17, 12, 120);
+            if (temporaryPhase) {
+                DrinkPhasing(game);
+                Assert.IsNull(hero.FindItem("Potion_Phasing"));
+            }
+            Move(game, Directions.DtZenith);
+            Assert.AreSame(game.GetField(GlobalVars.Layer_Midgard, 4, 6), hero.CurrentField);
+            for (int i = 0; i < 3; i++) Move(game, Directions.DtNorthWest);
+            Assert.AreEqual(26, hero.PosX);
+            Assert.AreEqual(4, hero.PosY);
+            foreach (int dir in new[] { Directions.DtNorthWest, Directions.DtWest, Directions.DtNorthWest,
+                Directions.DtNorth, Directions.DtNorth, Directions.DtNorth }) Move(game, dir);
+            Assert.AreSame(game.GetField(GlobalVars.Layer_Midgard, 4, 5), hero.CurrentField);
+            if (!temporaryPhase) Assert.IsTrue(hero.FindItem("Amulet_Ethereality").InUse);
+            Assert.IsTrue(hero.FindItem("Ring_Invisibility").InUse);
+            Assert.AreSame(hero, hero.FindItem("DwarvenArm").Owner);
+            Assert.IsNotNull(game.FindCreature(GlobalVars.cid_Eitri).FindItem("PlatinumAnvil"));
+            Assert.IsNull(hero.FindItem("PlatinumAnvil"));
+            Assert.AreEqual(hp, hero.HPCur);
+            Assert.AreEqual(CreatureState.Alive, game.FindCreature(GlobalVars.cid_Uorik).State);
+            Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "DwarvenArm"));
+            Assert.IsNull(game.FindCreature(GlobalVars.cid_Eitri).FindItem("DwarvenArm"));
+            AssertArmQuest(game, QuestItemState.Founded);
+            Console.WriteLine("Returned on turn {0} with {1} HP", hero.Turn, hero.HPCur);
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            game.Dispose();
         }
 
         [Test]
