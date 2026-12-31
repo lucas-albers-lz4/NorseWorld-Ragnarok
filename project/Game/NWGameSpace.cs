@@ -2041,7 +2041,7 @@ namespace NWR.Game
 
         // The seven lost artifacts have no ordinary loot frequency. Draw only
         // on new worlds, after building terrain, quest items, gates and guards.
-        private void GenLostArtifacts()
+        public void GenLostArtifacts()
         {
             var pool = new List<string> {
                 "Amulet_Ethereality", "Amulet_Might", "BlazingCape", "CrystalGloves",

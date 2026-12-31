@@ -20,6 +20,11 @@ internal sealed partial class ThokkChecks(Midgard app)
         byte[] victory;
         int won;
         using (var app = new Midgard(root)) {
+            // Resume the original slot 8 replay after its 271 startup draws.
+            // Artifact placement can now consume a different number of rolls.
+            var rolls = new Random(57);
+            for (int i = 0; i < 271; i++) rolls.Next();
+            using var route = new SeededEngine(rolls);
             var replay = new ThokkChecks(app);
             replay.Capture();
             replay.DeliverHorn();

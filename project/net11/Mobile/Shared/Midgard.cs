@@ -86,6 +86,7 @@ public sealed partial class Midgard : IDisposable
         if (checkpoint == null) {
             game.Player.Name = "Erik";
             InitializeQuickStartLoot();
+            game.GenLostArtifacts(); // Slot 8 also predates lost artifact placement.
         }
         speaker = null;
         replies.Clear();
