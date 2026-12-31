@@ -1347,6 +1347,12 @@ namespace NWR.Game
 
         public const string ProwlingSaveMessage = "Wait until you regain control before saving.";
 
+        private static void ValidateBodySize(NWCreature creature)
+        {
+            if (creature.Body != null && creature.Body.Parts.Count > byte.MaxValue)
+                throw new InvalidDataException("Too many body parts for the save format");
+        }
+
         // Check ghost identities on load and preflight all active images
         // before truncating any of the three files on save.
         private ushort ValidateFieldCreatures()
@@ -1359,6 +1365,7 @@ namespace NWR.Game
                         var creatures = layer.GetField(x, y).Creatures;
                         for (int i = 0; i < creatures.Count; i++) {
                             var creature = creatures[i];
+                            ValidateBodySize(creature);
                             if (creature.Ghost && !ghosts.Add(creature.GhostId)) {
                                 throw new InvalidDataException("Duplicate ghost identity in terrain");
                             }
@@ -1380,6 +1387,7 @@ namespace NWR.Game
             if (fPlayer.Prowling) {
                 throw new InvalidOperationException(ProwlingSaveMessage);
             }
+            ValidateBodySize(fPlayer);
             fPlayer.ValidatePotionForm();
             var prefixes = new ItemPrefixes();
             PruneDigging();

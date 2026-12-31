@@ -69,7 +69,7 @@ namespace NWR.Creatures
             try {
                 int count = fParts.Count;
 
-                StreamUtils.WriteByte(stream, (byte)count);
+                StreamUtils.WriteByte(stream, checked((byte)count));
 
                 for (int i = 0; i < count; i++) {
                     Bodypart entry = Parts[i];

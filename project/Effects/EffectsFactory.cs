@@ -4469,14 +4469,14 @@ namespace NWR.Effects
                     break;
 
                 case 2:
-                    if (enemy.Body != null) {
+                    if (enemy.Body != null && enemy.Body.Parts.Count < byte.MaxValue) {
                         enemy.Body.AddPart((int)BodypartType.bp_Finger);
                         GlobalVars.nwrHost.ShowText(enemy, BaseLocale.GetStr(RS.rs_FingerGrow));
                     }
                     break;
 
                 case 3:
-                    if (enemy.Body != null) {
+                    if (enemy.Body != null && enemy.Body.Parts.Count < byte.MaxValue) {
                         enemy.Body.AddPart((int)BodypartType.bp_Eye);
                         GlobalVars.nwrHost.ShowText(enemy, BaseLocale.GetStr(RS.rs_EyeGrow));
                     }

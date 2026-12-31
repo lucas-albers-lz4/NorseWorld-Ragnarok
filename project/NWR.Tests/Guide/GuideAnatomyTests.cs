@@ -51,6 +51,37 @@ namespace NWR.Tests.Guide
             CollectionAssert.Contains(messages, BaseLocale.GetStr(growthMessage));
         }
 
+        [Test]
+        public void WeirdFumeGrowth_StopsBeforeTheSavedPartCountWraps()
+        {
+            using (var game = LoadGame(true)) {
+                var hero = game.Player;
+                var fume = PlaceFume(game);
+                while (hero.Body.Parts.Count < byte.MaxValue - 1)
+                    hero.Body.AddPart((int)BodypartType.bp_Finger);
+                Envelop(fume, hero, 2, RS.rs_EyeGrow);
+                Assert.AreEqual(255, hero.Body.Parts.Count);
+
+                var messages = ((TestHost)GlobalVars.nwrHost).Messages;
+                foreach (int seed in new[] { 2, 5 }) {
+                    messages.Clear();
+                    using (new SeededEngine(seed)) fume.Brain.Attack(hero, false);
+                    CollectionAssert.Contains(messages, BaseLocale.GetStr(RS.rs_WeirdFumeEnvelops));
+                    CollectionAssert.DoesNotContain(messages, BaseLocale.GetStr(RS.rs_EyeGrow));
+                    CollectionAssert.DoesNotContain(messages, BaseLocale.GetStr(RS.rs_FingerGrow));
+                    Assert.AreEqual(255, hero.Body.Parts.Count);
+                }
+                game.SaveGame(Slot);
+                // Bypass normal growth. A failed save must leave the good slot readable.
+                hero.Body.AddPart((int)BodypartType.bp_Finger);
+                Assert.Throws<System.IO.InvalidDataException>(() => game.SaveGame(Slot));
+            }
+            using (var game = LoadGame(false)) {
+                Assert.AreEqual(255, game.Player.Body.Parts.Count);
+                Assert.AreEqual((int)BodypartType.bp_Eye, game.Player.Body.Parts[254].Type);
+            }
+        }
+
         private static void CheckAnatomy(Player player, BodypartType type, int count, int diagnosisLabel)
         {
             Assert.AreEqual(count, player.Body.Parts.Count(part =>
