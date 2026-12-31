@@ -34,13 +34,13 @@ namespace NWR.Tests.Guide
         [Test]
         public void Blacksmith_LandsOnAnotherIslandAndReturnsToForestWithoutShip() => Voyage(linkSeed: 2, gateX: 42);
 
-        private static void Voyage(int linkSeed, int gateX)
+        private static void Generate(int linkSeed)
         {
-            using var seed = new SeededEngine(71);
             using var game = HarnessBootstrap.Init(AppDomain.CurrentDomain.BaseDirectory);
             // Cave builders reseed the RNG. Resume deterministic generation
             // before linking the forest to the ship's island or a separate one.
             var host = (TestHost)GlobalVars.nwrHost;
+            host.ForwardQueuedEvents = true;
             int labels = 0;
             SeededEngine links = null;
             host.OnProgressLabel = () => {
@@ -57,11 +57,22 @@ namespace NWR.Tests.Guide
                 game.SelectHero("Blacksmith", "Sailor");
                 game.InitEnd();
             }
-            var hero = game.Player;
-            var village = hero.CurrentField.Coords.Clone();
+            game.SaveGame(9);
             string export = linkSeed == 1 ? "MIDGARD_SEA_START" : "MIDGARD_SEA_RETREAT_START";
             if (Environment.GetEnvironmentVariable(export) is string path)
-                SaveLoadScenarios.ExportMobileCheckpoint(game, path);
+                SaveLoadScenarios.ExportMobileSlot(9, path);
+        }
+
+        private static void Voyage(int linkSeed, int gateX)
+        {
+            using var seed = new SeededEngine(71);
+            // Start both drivers from the same serialized world, including creature state.
+            Generate(linkSeed);
+            using var game = HarnessBootstrap.Init(AppDomain.CurrentDomain.BaseDirectory);
+            ((TestHost)GlobalVars.nwrHost).ForwardQueuedEvents = true;
+            game.LoadGame(9);
+            var hero = game.Player;
+            var village = hero.CurrentField.Coords.Clone();
             using (new SeededEngine(11)) {
                 var ring = hero.FindItem("Ring_SoulTrapping");
                 if (ring.InUse) VillageShop.Equip(game, ring, false);
@@ -112,6 +123,9 @@ namespace NWR.Tests.Guide
             game.SaveGame(SaveLoadScenarios.TestSlot);
             game.LoadGame(SaveLoadScenarios.TestSlot);
             CheckReturn(game, sign, GlobalVars.Layer_Midgard, village);
+            hero = game.Player;
+            if (Environment.GetEnvironmentVariable("MIDGARD_SEA_RESULT") is string result)
+                System.IO.File.WriteAllText(result, $"{sign} {sailing} {hero.Turn} {hero.Money}");
             Console.WriteLine("Collected {0} afloat on turn {1}, back in the village on turn {2}", sign, sailing, game.Player.Turn);
         }
 
@@ -151,6 +165,8 @@ namespace NWR.Tests.Guide
             Assert.IsNotNull(sea.Items.FindByCLSID(GlobalVars.iid_Skidbladnir));
             Assert.IsNotNull(sea.Items.FindByCLSID(game.FindDataEntry(sign).GUID));
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            if (Environment.GetEnvironmentVariable("MIDGARD_SEA_RETREAT_RESULT") is string result)
+                System.IO.File.WriteAllText(result, $"{sign} {arrived} {hero.Turn} {hero.Money}");
             Console.WriteLine("Landed on separate island on turn {0}, returned to forest on {1}", arrived, hero.Turn);
         }
 

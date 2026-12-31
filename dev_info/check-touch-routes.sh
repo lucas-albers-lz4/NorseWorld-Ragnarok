@@ -6,6 +6,8 @@ source dev_info/dotnet-env.sh
 
 routes=$(mktemp -d)
 trap 'rm -rf -- "$routes"' EXIT
+export MIDGARD_SEA_RESULT="$routes/sea-result.txt"
+export MIDGARD_SEA_RETREAT_RESULT="$routes/retreat-result.txt"
 export MIDGARD_SEA_START="$routes/sea.zip"
 export MIDGARD_SEA_RETREAT_START="$routes/sea-retreat.zip"
 export MIDGARD_WASTELAND_START="$routes/wasteland.zip"

@@ -91,6 +91,7 @@ internal static class SeaChecks
         if (!hero.Sail || hero.CurrentField.GetTile(24, 11).BackBase != PlaceID.pid_Water)
             throw new Exception("Expected the amulet on open water");
         Collect("Amulet_Might");
+        int sailing = app.Turn;
         CheckCargo(true);
         app.Restore(app.Checkpoint());
         hero = game.Player;
@@ -107,7 +108,17 @@ internal static class SeaChecks
         hero = game.Player;
         touch.At(GlobalVars.Land_Village, returned, "57, 12");
         CheckCargo(false);
-        Console.WriteLine($"OK  Recovered Amulet_Might afloat on turn 182, back with Skidbladnir on turn {returned}");
+        Compare("MIDGARD_SEA_RESULT", treasure, sailing, returned, hero.Money);
+        Console.WriteLine($"OK  Recovered Amulet_Might afloat on turn {sailing}, back with Skidbladnir on turn {returned}");
+    }
+
+    static void Compare(string variable, string relic, int milestone, int returned, int gold)
+    {
+        if (Environment.GetEnvironmentVariable(variable) is not string path) return;
+        string expected = File.ReadAllText(path);
+        string actual = $"{relic} {milestone} {returned} {gold}";
+        if (expected != actual) throw new Exception($"Engine sea trip {expected}, touch {actual}");
+        Console.WriteLine($"OK  Sea trip matched the engine after reload: {actual}");
     }
 
     private static void Retreat(Midgard app, TouchRoute touch, string treasure)
@@ -137,6 +148,7 @@ internal static class SeaChecks
             hero.FindItem(treasure) != null || sea.Items.FindByCLSID(GlobalVars.iid_Skidbladnir) == null ||
             sea.Items.FindByCLSID(game.FindDataEntry(treasure).GUID) == null)
             throw new Exception("Incorrect destination or cargo after retreat");
+        Compare("MIDGARD_SEA_RETREAT_RESULT", treasure, arrived, app.Turn, hero.Money);
         Console.WriteLine($"OK  Landed on a separate island on turn {arrived}, returned to the forest on {app.Turn}");
     }
 }

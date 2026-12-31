@@ -222,6 +222,8 @@ save. The village-to-Muspelheim replay compares the relic, final turn
 and gold with the engine result for that same world after reload.
 The Crypt replay starts both engines from the same earned save and
 compares helm pickup and return turns, gold, health and satiety after reload.
+Both sea routes compare the relic type, the pickup or island arrival
+turn, the return turn and the remaining gold against the engine.
 This optional check needs neither Chrome nor an Android emulator.
 Use the individual commands below to keep exports for platform tests.
 
