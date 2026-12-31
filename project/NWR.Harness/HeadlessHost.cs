@@ -30,10 +30,15 @@ namespace NWR.Harness
 
         public List<string> Messages { get; private set; }
 
+        public Action<EventID> RagnarokOutcome { get; set; } = delegate { };
+
         public void DoEvent(EventID eventID, object sender, object receiver, object extData)
         {
             if (eventID < EventID.event_First || eventID > EventID.event_Last) {
                 return;
+            }
+            if (eventID == EventID.event_Victory || eventID == EventID.event_Defeat) {
+                RagnarokOutcome(eventID);
             }
             var evtRec = StaticData.dbEvent[(int)eventID];
             if (evtRec.Flags.Contains(EventFlags.InQueue) && GlobalVars.nwrGame != null) {

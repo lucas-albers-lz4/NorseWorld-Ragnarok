@@ -33,10 +33,18 @@ public sealed partial class Midgard : IDisposable
             input.CopyTo(output);
         }
         game = HarnessBootstrap.Init(root);
-        game.Journal.RequireCompleteFile = true;
-        ((HeadlessHost)GlobalVars.nwrHost).TargetRequested = RequestLanding;
+        ConfigureHost();
         try { Restore(checkpoint); }
         catch { game.Dispose(); throw; }
+    }
+
+    void ConfigureHost()
+    {
+        game.Journal.RequireCompleteFile = true;
+        var host = (HeadlessHost)GlobalVars.nwrHost;
+        host.TargetRequested = RequestLanding;
+        host.RagnarokOutcome = RecordOutcome;
+        outcome = null;
     }
 
     // Slot 8 predates GenCount in UniverseBuilder.Gen_Items. Fill in missing
@@ -74,6 +82,7 @@ public sealed partial class Midgard : IDisposable
         MovementFeedback = "";
         ((HeadlessHost)GlobalVars.nwrHost).Messages.Clear();
         game.LoadGame(checkpoint == null ? 8 : 9);
+        RestoreOutcome();
         if (checkpoint == null) {
             game.Player.Name = "Erik";
             InitializeQuickStartLoot();

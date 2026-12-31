@@ -71,6 +71,9 @@ An existing save resumes automatically.
 - To start Ragnarök yourself, select Gjall in **Inventory** and tap
   **Sound Gjall**. Choose **Start Ragnarök** to spend one turn or close
   the confirmation for free. Sounding it yourself keeps the horn.
+- When Ragnarök ends, look in **Messages** or **Character** for victory
+  or defeat. Reloading keeps the recorded result. Older saves without a
+  recorded result leave the winner unspecified.
 - Choose **Play ocarina** on the glass ocarina. Without Musical Acuity,
   confirm with **Play anyway** to travel without picking the destination.
   Once trained, choose a land you have visited.

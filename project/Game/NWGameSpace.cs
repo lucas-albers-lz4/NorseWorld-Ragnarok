@@ -108,6 +108,7 @@ namespace NWR.Game
         public bool BifrostCollapsed;
         public bool IsRagnarok;
         private bool fOutcomeReported;
+        public bool RagnarokOutcomeReported => fOutcomeReported;
 
         static NWGameSpace()
         {
