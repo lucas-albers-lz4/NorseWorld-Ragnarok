@@ -54,6 +54,8 @@ namespace NWR.Tests.Guide
             }
             var hero = game.Player;
             var village = hero.CurrentField.Coords.Clone();
+            if (Environment.GetEnvironmentVariable("MIDGARD_SEA_START") is string path)
+                SaveLoadScenarios.ExportMobileCheckpoint(game, path);
             using (new SeededEngine(11)) {
                 var ring = hero.FindItem("Ring_SoulTrapping");
                 if (ring.InUse) VillageShop.Equip(game, ring, false);

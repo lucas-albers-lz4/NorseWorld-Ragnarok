@@ -12,13 +12,8 @@ using ZRLib.Core;
 namespace NWR.Tests.Integration
 {
     // The driver knows the map. Movement, waiting and melee use the normal action loop.
-    internal static class FieldPlay
+    internal static partial class FieldPlay
     {
-        internal static readonly int[] Order = {
-            Directions.DtEast, Directions.DtSouthEast, Directions.DtNorthEast, Directions.DtSouth,
-            Directions.DtSouthWest, Directions.DtNorthWest, Directions.DtNorth, Directions.DtWest
-        };
-
         private static int NextStep(Player hero, List<NWCreature> targets, out NWCreature nearest, bool avoidTraps = false, bool allowOccupied = false)
         {
             int index;
@@ -57,46 +52,6 @@ namespace NWR.Tests.Integration
             if (!allowWait && step == Directions.DtNone)
                 throw new InvalidOperationException("No reachable target on turn " + hero.Turn);
             return step;
-        }
-
-        // Search one distance at a time. Rank breaks ties, with -1 for non-goal tiles.
-        // Recompute after each turn because opponents and destinations can move.
-        internal static int Search(BSLib.ExtPoint start, int width, int height, int[] order,
-            Func<int, int, bool> passable, Func<int, int, int> rank, out int best)
-        {
-            return Search(start, width, height, order, (fromX, fromY, x, y) => passable(x, y), rank, out best);
-        }
-
-        internal static int Search(BSLib.ExtPoint start, int width, int height, int[] order,
-            Func<int, int, int, int, bool> canStep, Func<int, int, int> rank, out int best)
-        {
-            var queue = new Queue<int>();
-            var first = new int[width, height];
-            queue.Enqueue(start.Y * width + start.X);
-            first[start.X, start.Y] = Directions.DtPlace;
-            best = int.MaxValue;
-            while (queue.Count > 0) {
-                int step = Directions.DtNone;
-                for (int count = queue.Count; count > 0; count--) {
-                    int cell = queue.Dequeue(), x = cell % width, y = cell / width;
-                    int candidate = rank(x, y);
-                    if (candidate >= 0 && candidate < best) {
-                        best = candidate;
-                        step = first[x, y];
-                        if (best == 0) return step;
-                    }
-                    if (step != Directions.DtNone) continue;
-                    foreach (int dir in order) {
-                        int nx = x + Directions.Data[dir].DX, ny = y + Directions.Data[dir].DY;
-                        if (nx < 0 || nx >= width || ny < 0 || ny >= height || first[nx, ny] != 0) continue;
-                        if (!canStep(x, y, nx, ny)) continue;
-                        first[nx, ny] = first[x, y] == Directions.DtPlace ? dir : first[x, y];
-                        queue.Enqueue(ny * width + nx);
-                    }
-                }
-                if (step != Directions.DtNone) return step;
-            }
-            return Directions.DtNone;
         }
 
         // Use layer coordinates to plan across field edges, but check each tile on

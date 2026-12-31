@@ -1641,6 +1641,9 @@ reload in the village confirms one ship and one amulet. The return
 turn varies with the encounters on the way back.
 The route uses known locations and retains the generated creatures.
 Landings on other islands remain untested.
+The [touch replay](../project/net11/Mobile/README.md#slaeters-sea-through-touch-controls)
+starts from the turn-zero village and checks both reloads, including
+the active ship and unique ownership of the amulet.
 
 ### Wasteland summit from the village
 

@@ -176,6 +176,23 @@ the following command with its serial. The test refuses existing saves.
 python3 check-android.py emulator-5556 "$evidence/android"
 ```
 
+### Slaeter’s Sea through touch controls
+
+From the repository root, export the generated village on turn zero
+and replay the round trip with the shared mobile controls.
+
+```sh
+route=$(mktemp -d)
+MIDGARD_SEA_START="$route/sea.zip" python3 dev_info/validate_gameplay.py --fixtures SeaArtifactTests &&
+  dotnet run --project project/net11/Mobile/Smoke --disable-build-servers -- --sea "$route/sea.zip"
+```
+
+The Blacksmith pays 840 gold for Invisibility, reaches the forest
+vortex, takes Skidbladnir and collects the Amulet of Might afloat.
+The test reloads at sea on turn 182 and again back in the village.
+It uses selected random rolls and known locations with the same path
+search as the engine tests. The return turn can vary.
+
 ### Wasteland expedition through touch controls
 
 From the repository root, run the engine test to export its Blacksmith
@@ -294,6 +311,9 @@ with ordinary Traveling and a Blessing scroll instead.
 For the blessed scroll and disk on a fresh disposable `TravelTest`
 Android emulator with the debug APK, run
 `python3 check-android.py "$serial" "$evidence/travel" --travel "$MIDGARD_TRAVEL_FIXTURE" --crossroads "$MIDGARD_CROSSROADS_FIXTURE"`.
+
+For Blessing on another fresh `TravelTest` installation, run
+`python3 check-android.py "$serial" "$evidence/blessing" --blessing "$MIDGARD_BLESSING_FIXTURE"`.
 
 Set `MIDGARD_SAIL_FIXTURE` to check launching, cargo pickup, offline
 reload at sea and return to shore. The fixture stages the approach

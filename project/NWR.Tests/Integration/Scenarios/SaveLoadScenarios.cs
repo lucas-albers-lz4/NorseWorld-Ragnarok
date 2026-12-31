@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.IO.Compression;
 using NWR.Creatures;
 using NWR.Game;
 using NWR.Tests.Integration;
@@ -9,6 +10,20 @@ namespace NWR.Tests.Integration.Scenarios
     public static class SaveLoadScenarios
     {
         public const int TestSlot = 8;
+
+        // Use a separate slot and keep the route's random stream intact.
+        internal static void ExportMobileCheckpoint(NWGameSpace game, string path)
+        {
+            const int mobileSlot = 9;
+            using var seed = new SeededEngine(71);
+            game.SaveGame(mobileSlot);
+            using var output = File.Create(path);
+            using var zip = new ZipArchive(output, ZipArchiveMode.Create);
+            foreach (int kind in new[] { NWGameSpace.SAVEFILE_PLAYER, NWGameSpace.SAVEFILE_TERRAINS, NWGameSpace.SAVEFILE_JOURNAL }) {
+                string file = NWGameSpace.GetSaveFile(kind, mobileSlot);
+                zip.CreateEntryFromFile(file, Path.GetFileName(file), CompressionLevel.Fastest);
+            }
+        }
 
         public static string FixtureDir(string repoRoot, string name)
         {

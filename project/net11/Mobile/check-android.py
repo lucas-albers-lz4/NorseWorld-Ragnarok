@@ -15,6 +15,7 @@ fixtures.add_argument("--orb", type=Path, help="Run only orb targeting on a fres
 fixtures.add_argument("--locus", type=Path, help="Run only Locus Mastery targeting on a fresh LocusTest AVD")
 fixtures.add_argument("--terrain", type=Path, help="Run only mountain inspection using this checkpoint on a fresh Wave58Test AVD")
 fixtures.add_argument("--death", type=Path, help="Run game-over checks using a dead checkpoint on a fresh DeathTest AVD")
+fixtures.add_argument("--blessing", type=Path, help="Bless Traveling before reading it on a fresh TravelTest AVD")
 fixtures.add_argument("--travel", type=Path, help="Read blessed Traveling on a fresh TravelTest AVD")
 parser.add_argument("--crossroads", type=Path, help="Also test the pressed disk and red exit with --travel")
 fixtures.add_argument("--shop", type=Path, help="Buy, sell and settle shop credit on a fresh ShopTest AVD")
@@ -112,7 +113,7 @@ def seed(name, data):
     verify_file(name, data)
 
 
-if args.travel:
+if args.travel or args.blessing:
     require_fixture_device("TravelTest")
 if args.shop:
     require_fixture_device("ShopTest")
@@ -135,7 +136,7 @@ if args.sleep:
 if "files" in shell("run-as", package, "ls").splitlines() and ".zip" in shell("run-as", package, "ls", "files"):
     parser.error("This installation already has a checkpoint. Use a fresh emulator.")
 
-if args.travel:
+if args.travel or args.blessing:
     def restart_at(turn):
         find(f"MIDGARD.*Turn {turn}", timeout=30)
         saved = adb("exec-out", "run-as", package, "cat", "files/viking.zip")
@@ -160,26 +161,49 @@ if args.travel:
         print(next(line for line in report if line.startswith("Layer: ")), flush=True)
         shell("mv", "-n", path, f"/sdcard/Download/Midgard-turn-{turn}.txt")
 
-    fixture = args.travel.read_bytes()
+    fixture = (args.travel or args.blessing).read_bytes()
     if not fixture:
         parser.error("Empty Traveling fixture")
     shell("run-as", package, "mkdir", "-p", "files")
     seed("viking.zip", fixture)
     launch()
     find("MIDGARD.*Turn 0", timeout=55)
-    scroll = r"scroll\s+of traveling.*"
-    tap("Inventory", scroll, "Close")
+    travel = r"scroll\s+of traveling"
+    blessed = travel + r" \(b\)"
+    if args.blessing:
+        source = r"scroll\s+of blessing"
+        aim = ("Inventory", source, "Read")
+        tap(*aim)
+        find("Equipped · mace")
+        find(travel)
+        reject_visible(source)
+        screenshot("blessing-targets")
+        tap("Close")
+    else:
+        tap("Inventory", blessed, "Close")
     find("MIDGARD.*Turn 0")
     verify_file("viking.zip", fixture)
-    tap("Inventory", scroll, "Read")
-    restart_at(1)
+
+    if args.blessing:
+        tap(*aim, travel)
+        restart_at(1)
+        tap("Inventory")
+        find(blessed)
+        reject_visible(source + ".*")
+        screenshot("blessing-restored")
+        tap("Close")
+        print("OK  Android Blessing cancellation and target after restart", flush=True)
+
+    arrival = 2 if args.blessing else 1
+    tap("Inventory", blessed, "Read")
+    restart_at(arrival)
     screenshot("crossroads-arrival")
     tap("Inventory")
     find("Inventory.*Weight .*")
-    reject_visible(scroll)
+    reject_visible(travel + ".*")
     tap("Close")
-    check_layer(1, (409,))
-    print("OK  Android Traveling cancellation, consumption and Crossroads arrival", flush=True)
+    check_layer(arrival, (409,))
+    print("OK  Android Traveling consumption and Crossroads arrival", flush=True)
 
     if args.crossroads:
         disks = args.crossroads.read_bytes()

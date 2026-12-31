@@ -1,6 +1,4 @@
 using System;
-using System.IO;
-using System.IO.Compression;
 using BSLib;
 using NUnit.Framework;
 using NWR.Creatures;
@@ -154,22 +152,6 @@ namespace NWR.Tests.Guide
             using (new SeededEngine(1329)) QuestAcquisitionTests.Act(game, CreatureAction.caWait, 0);
         }
 
-        // An earlier reload can change which wares arrive during the long
-        // opening wait. Capture actual stock just before the first purchase.
-        // Use a separate slot and keep the route's random stream intact.
-        private static void ExportStart(NWGameSpace game, string path)
-        {
-            const int mobileSlot = 9;
-            using var seed = new SeededEngine(71);
-            game.SaveGame(mobileSlot);
-            using var output = File.Create(path);
-            using var zip = new ZipArchive(output, ZipArchiveMode.Create);
-            foreach (int kind in new[] { NWGameSpace.SAVEFILE_PLAYER, NWGameSpace.SAVEFILE_TERRAINS, NWGameSpace.SAVEFILE_JOURNAL }) {
-                string file = NWGameSpace.GetSaveFile(kind, mobileSlot);
-                zip.CreateEntryFromFile(file, Path.GetFileName(file), CompressionLevel.Fastest);
-            }
-        }
-
         [Test]
         public void Blacksmith_BuysKitAndReturnsWithSummitTreasure()
         {
@@ -203,8 +185,9 @@ namespace NWR.Tests.Guide
                 Assert.AreEqual(2000, hero.Money);
                 using (new SeededEngine(1)) {
                     var pick = VillageShop.FindSupply(game, "PickAxe", 125);
+                    // Capture stock after the opening wait. Reloading earlier can change the refresh.
                     if (Environment.GetEnvironmentVariable("MIDGARD_WASTELAND_START") is string path)
-                        ExportStart(game, path);
+                        SaveLoadScenarios.ExportMobileCheckpoint(game, path);
                     VillageShop.Pay(hero, pick);
                     WaitOutside(game);
                 }
