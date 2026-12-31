@@ -103,6 +103,7 @@ namespace NWR.Tests.Quests
             ReturnWithKnowledge(game);
             TradeAndEscape(game);
             BringArmHome(game);
+            FundCrossingAndDeliver(game);
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }
 
@@ -346,6 +347,9 @@ namespace NWR.Tests.Quests
             Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Potion_Phasing"));
             CheckArm(game);
 
+            // Reloading unrelated generated fields consumes a variable number
+            // of random draws. Start the escape from its own stream.
+            using var escape = new SeededEngine(95);
             // Leave north before the final dose wears off. Heading back
             // toward the western pass exposed the hero to an Elle Giant.
             QuestAcquisitionTests.WalkTo(hero, 44, 10, 80);
@@ -404,6 +408,65 @@ namespace NWR.Tests.Quests
             Assert.IsNull(hero.FindItem("Potion_Phasing"));
             CheckArm(game);
             Console.WriteLine("Returned to village on turn {0}, HP {1}, satiety {2}", turn, hero.HPCur, hero.Satiety);
+        }
+
+        private static void FundCrossingAndDeliver(NWGameSpace game)
+        {
+            using var seed = new SeededEngine(97);
+            var hero = game.Player;
+            var arm = hero.FindItem("DwarvenArm");
+            var village = hero.CurrentField;
+            Assert.IsNull(hero.FindItem("Ring_Ashes"));
+            Assert.IsNull(hero.FindItem("Wand_Stoning"));
+
+            // Forage near the stairs to cover the cave trip and the wait
+            // for affordable heat protection at a village trader.
+            var forest = game.GetField(hero.LayerID, 4, 4);
+            OdinRoute.Walk(hero, forest.GetLayerTileCoords(61, 15), askPassage: true);
+            var herb = QuestAcquisitionTests.CollectAt(hero, "StrangeHerb", 61, 15);
+            QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, herb.UID);
+            Assert.AreEqual(Player.SatietyMax - 1, hero.Satiety);
+            OdinRoute.Walk(hero, forest.GetLayerTileCoords(53, 3));
+            QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtNadir);
+            Assert.AreEqual(GlobalVars.Land_Caves, hero.CurrentField.LandID);
+            var cave = game.GetField(hero.LayerID, 1, 0);
+            OdinRoute.Walk(hero, cave.GetLayerTileCoords(58, 14));
+            var wand = QuestAcquisitionTests.CollectAt(hero, "Wand_Stoning", 58, 14);
+            Assert.AreEqual(1, wand.Count);
+            Console.WriteLine("Collected Stoning on turn " + hero.Turn);
+            OdinRoute.Walk(hero, game.GetField(hero.LayerID, 1, 2).GetLayerTileCoords(61, 8));
+            QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtZenith);
+            Assert.AreSame(forest, hero.CurrentField);
+            OdinRoute.Walk(hero, game.GetField(hero.LayerID, 3, 2).GetLayerTileCoords(49, 15));
+            OdinRoute.Walk(hero, village.GetLayerTileCoords(57, 12), askPassage: true);
+
+            var ashes = VillageShop.FindSupply(game, "Ring_Ashes", 550, wand);
+            var merchant = (NWCreature)village.FindBuilding(hero.PosX, hero.PosY).Holder;
+            Assert.IsFalse(hero.CanBuy(ashes, merchant));
+            Assert.IsTrue(wand.Ware && merchant.CanBuy(wand, hero));
+            Assert.AreEqual(2681, wand.GetTradePrice(merchant, hero));
+            int till = merchant.Money;
+            merchant.Buy(wand, hero, true);
+            Assert.AreSame(village, wand.Owner);
+            Assert.AreEqual(till - 2681, merchant.Money);
+            Assert.AreEqual(2936, hero.Money);
+            VillageShop.Pay(hero, ashes);
+            Assert.AreEqual(1376, hero.Money);
+            Assert.AreSame(arm, hero.FindItem("DwarvenArm"));
+            EitriRouteTests.CrossToTyr(game, arm, ashes);
+
+            int turn = hero.Turn;
+            game.SaveGame(SaveLoadScenarios.TestSlot);
+            game.LoadGame(SaveLoadScenarios.TestSlot);
+            hero = game.Player;
+            FieldPlay.RequireControl(game);
+            Assert.AreEqual(turn, hero.Turn);
+            EitriRouteTests.CheckDelivery(game);
+            Assert.IsNull(hero.FindItem("Wand_Stoning"));
+            Assert.AreEqual(1376, hero.Money);
+            Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Ring_SoulTrapping"));
+            Assert.IsTrue(hero.FindItem("Ring_Invisibility").InUse);
+            Console.WriteLine("Delivered to Tyr on turn {0}, HP {1}, satiety {2}", turn, hero.HPCur, hero.Satiety);
         }
 
         private static void CheckArm(NWGameSpace game)

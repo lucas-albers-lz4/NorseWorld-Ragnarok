@@ -1551,11 +1551,17 @@ the scroll, upgraded anvil, two Phasing doses, both rings and 255 coins.
 The route then selects Levitation with lesson seed 28. On route seed
 95 the Blacksmith enters Nidavellir on turn 3,059 and trades on turn
 3,136. Reload confirms Eitri has the Platinum Anvil and the hero has
-one Dwarven Arm. The hero leaves the Armory and reaches the forest
+one Dwarven Arm. With seed 95 restarted after reload, the hero leaves the Armory and reaches the forest
 on turn 3,185 with both rings and 255 coins. No Phasing remains.
 On return seed 96 the hero detours past the cave entrance to avoid a
 Fire Giant and returns to the village with both rings, 255 coins and
-the arm. Delivery to Tyr remains a separate test.
+the arm.
+
+With seed 97 the Blacksmith eats a Strange Herb and returns to the
+caves for a Stoning wand. Selling it for 2,681 coins funds a Ring of
+Ashes costing 1,560. The hero crosses Bifrost on turn 3,941 and delivers
+the arm on turn 3,963. Reload confirms Tyr owns the arm, the quest is
+complete and the Blacksmith retains both original rings and 1,376 coins.
 
 SHOP-14 builds three Bazaar tool shops in isolation. Each has 75 items.
 Seeds 2 and 69 offer one black gem for 9,600 coins, while seed 91 has
@@ -1592,6 +1598,6 @@ ship survive reload.
 
 1. Reduce dependence on the selected Levitation lesson and Traveling rolls.
 2. Compare black gem prices and availability across generated worlds.
-3. Deliver the generated Blacksmith’s Dwarven Arm to Tyr.
+3. Recover the Knowledge Helm from the Crypt using purchased supplies.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
