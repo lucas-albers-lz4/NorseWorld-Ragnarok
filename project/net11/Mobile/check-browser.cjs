@@ -268,6 +268,26 @@ async function checkDigging(page, fixture, tap) {
     }
     await start();
     const before = await saveDigests(page);
+    const aimPick = () => tap('Inventory', 'pick axe', 'Swing pickaxe');
+    await aimPick();
+    await tap('Close');
+    await atShaft(0);
+    assert.deepEqual(await saveDigests(page), before);
+    await aimPick();
+    await tap('← West');
+    await page.getByText('Turn 1 saved on this device').waitFor({timeout:10000});
+    await atShaft(1);
+    const felled = await saveDigests(page);
+    assert.notDeepEqual(felled[0], before[0]);
+    assert.deepEqual(felled[1], before[1]);
+    await page.reload({waitUntil:'domcontentloaded'});
+    await atShaft(1);
+    await tap('West');
+    await page.getByText('Turn 2', {exact:true}).waitFor({timeout:10000});
+    assert.equal(await page.locator('#position').innerText(), '35, 2');
+    console.log('OK offline pick cancellation, tree felling and movement after reload');
+
+    await start();
     const resume = 'Continue digging down';
     const shortcuts = page.getByRole('button', {name:/^Continue digging /});
     await tap('Actions');

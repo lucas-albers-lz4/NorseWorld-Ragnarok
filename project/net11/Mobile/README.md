@@ -58,6 +58,9 @@ An existing save resumes automatically.
   Cartography, Recall and Time Stop are supported. Unsupported scrolls
   stay in your pack and cost no turn. Reading while confused can have
   dangerous consequences, including a long jump through time.
+- In **Inventory**, choose a pick axe, tap **Swing pickaxe** and choose
+  a direction to clear adjacent terrain. Closing the direction panel
+  cancels for free. A swing takes one turn and leaves you in place.
 - Choose a pick axe or an identified, charged Wand of Tunneling from
   **Inventory**, then **Dig up** or **Dig down**. A wand opens a passage
   in one turn. A pick works one swing at a time. On the same tile, choose
@@ -240,7 +243,8 @@ and run `python3 check-android.py "$serial" "$evidence/stairs" --stairs "$MIDGAR
 The supplied forest save starts on stairs at (37,2). Go down to the
 caves at (15,13) on turn 1, then back up to the forest on turn 2.
 
-With `MIDGARD_DIG_FIXTURE` set, Chrome checks one pick swing per tap via
+With `MIDGARD_DIG_FIXTURE` set, Chrome checks cancellation, felling a tree
+and walking through the opening after reload. It checks one pick swing per tap via
 Actions across an offline reload. It also checks canceling the tool choice
 and the descent warning, opening a shaft with one wand charge, descending
 on turn 2 and attempting to return without a rope after offline reload.

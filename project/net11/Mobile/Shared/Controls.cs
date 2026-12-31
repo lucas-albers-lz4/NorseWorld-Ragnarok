@@ -14,7 +14,7 @@ public enum Command
     Heroes, Create, Spells, Aim, Cast, Shoot, Fire, Talk, Speaker, Topic,
     Inventory, Actions, Character, Menu, Ground, Item, Journal, Help,
     ConfirmRestart, ConfirmLoad, ConfirmSave, Save, Load, Diagnostics, ExportReport, ConfirmExport, ExportSave, Inspect, InspectMap,
-    PickUp, Drop, Equip, Remove, Use, Wait, LandingRow, Land, AimOrb, ConfirmOrb, ConfirmBackfire, UseOrb, DrinkGround, Stairs, Read, ScrollUnavailable, AimGem, UseGem, HoleWarning, Dig
+    PickUp, Drop, Equip, Remove, Use, Wait, LandingRow, Land, AimOrb, ConfirmOrb, ConfirmBackfire, UseOrb, DrinkGround, Stairs, Read, ScrollUnavailable, AimGem, UseGem, HoleWarning, Dig, AimPick
 }
 
 public record Choice(string Label, Command Command, int Id = 0, int Target = -1)
@@ -22,7 +22,7 @@ public record Choice(string Label, Command Command, int Id = 0, int Target = -1)
     public bool OpensPanel => Command is Command.HoleWarning or Command.LandingRow or Command.Inventory or Command.Actions or Command.Character or
         Command.Menu or Command.Ground or Command.Item or Command.Journal or Command.Help or Command.Diagnostics or Command.ConfirmExport or Command.Inspect or Command.InspectMap or
         Command.ConfirmLoad or Command.ConfirmRestart or Command.ConfirmSave or
-        Command.Heroes or Command.Spells or Command.Aim or Command.AimGem or Command.AimOrb or Command.ConfirmOrb or Command.ConfirmBackfire or Command.Shoot or
+        Command.Heroes or Command.Spells or Command.Aim or Command.AimPick or Command.AimGem or Command.AimOrb or Command.ConfirmOrb or Command.ConfirmBackfire or Command.Shoot or
         Command.Talk or Command.Speaker or Command.Topic or Command.ScrollUnavailable;
 }
 public record Panel(string Title, string Text, params Choice[] Choices);
@@ -163,6 +163,7 @@ public sealed partial class Midgard
                 return new(ItemName(selected), info, options.ToArray());
             case Command.ScrollUnavailable:
                 return new("Cannot read", "Reading this scroll isn’t supported here yet. You keep the scroll and your turn.");
+            case Command.AimPick: return AimPick(choice);
             case Command.AimGem:
                 var gem = Items(false).FirstOrDefault(i => i.UID == choice.Id && CanAimGem(i));
                 if (gem == null) return new("Inventory", "You cannot aim this item now.");

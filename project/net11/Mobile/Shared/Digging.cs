@@ -10,8 +10,14 @@ namespace NWR.Mobile;
 
 public sealed partial class Midgard
 {
-    sealed record DigChoice(Item Tool, NWField Field, int X, int Y, int Turn, bool Up)
-        : Choice(Up ? "Dig up" : "Dig down", Command.Dig, Tool.UID, Up ? Directions.DtZenith : Directions.DtNadir);
+    sealed record DigChoice(Item Tool, NWField Field, int X, int Y, int Turn, int Direction, string Text)
+        : Choice(Text, Direction == Directions.DtNone ? Command.AimPick : Command.Dig, Tool.UID, Direction);
+
+    DigChoice DigOption(Item tool, int direction, string label)
+    {
+        var p = game.Player;
+        return new(tool, p.CurrentField, p.PosX, p.PosY, Turn, direction, label);
+    }
 
     bool CanDig(Item item)
     {
@@ -24,9 +30,29 @@ public sealed partial class Midgard
     void AddDigChoices(Item item, List<Choice> options)
     {
         if (!CanDig(item)) return;
+        if (item.CLSID == GlobalVars.iid_PickAxe)
+            options.Add(DigOption(item, Directions.DtNone, "Swing pickaxe"));
+        options.Add(DigOption(item, Directions.DtZenith, "Dig up"));
+        options.Add(DigOption(item, Directions.DtNadir, "Dig down"));
+    }
+
+    bool CurrentDigChoice(DigChoice dig)
+    {
         var p = game.Player;
-        options.Add(new DigChoice(item, p.CurrentField, p.PosX, p.PosY, Turn, true));
-        options.Add(new DigChoice(item, p.CurrentField, p.PosX, p.PosY, Turn, false));
+        return dig.Turn == Turn && dig.Field == p.CurrentField && dig.X == p.PosX && dig.Y == p.PosY &&
+            dig.Tool.UID == dig.Id && dig.Direction == dig.Target && Items(false).Contains(dig.Tool) && CanDig(dig.Tool);
+    }
+
+    Panel AimPick(Choice choice)
+    {
+        if (choice is not DigChoice aim || aim.Direction != Directions.DtNone ||
+            !CurrentDigChoice(aim) || aim.Tool.CLSID != GlobalVars.iid_PickAxe)
+            return new("Inventory", "You cannot swing this tool now.");
+
+        var options = new List<Choice>();
+        for (int i = 0; i < Moves.Length; i++)
+            if (i != 4) options.Add(DigOption(aim.Tool, Moves[i], Labels[i] + "  " + Actions[i]));
+        return new(ItemName(aim.Tool), "Choose a direction for one swing.", options.ToArray());
     }
 
     void AddResumeDigChoices(List<Choice> options)
@@ -39,19 +65,17 @@ public sealed partial class Midgard
         // Leave the tool choice to Inventory when several picks are available.
         var picks = Items(false).Where(i => i.CLSID == GlobalVars.iid_PickAxe && CanDig(i)).Take(2).ToArray();
         if (picks.Length != 1) return;
-        if (down > 0) options.Add(new DigChoice(picks[0], p.CurrentField, p.PosX, p.PosY, Turn, false)
-            { Label = "Continue digging down" });
-        if (up > 0) options.Add(new DigChoice(picks[0], p.CurrentField, p.PosX, p.PosY, Turn, true)
-            { Label = "Continue digging up" });
+        if (down > 0) options.Add(DigOption(picks[0], Directions.DtNadir, "Continue digging down"));
+        if (up > 0) options.Add(DigOption(picks[0], Directions.DtZenith, "Continue digging up"));
     }
 
     bool Dig(Choice choice)
     {
         var p = game.Player;
-        if (choice is not DigChoice dig || dig.Turn != Turn || dig.Field != p.CurrentField ||
-            dig.X != p.PosX || dig.Y != p.PosY || dig.Tool.UID != choice.Id ||
-            choice.Target != (dig.Up ? Directions.DtZenith : Directions.DtNadir) ||
-            !Items(false).Contains(dig.Tool) || !CanDig(dig.Tool)) return false;
+        if (choice is not DigChoice dig || !CurrentDigChoice(dig)) return false;
+        bool vertical = dig.Direction is Directions.DtZenith or Directions.DtNadir;
+        if (!vertical && (dig.Tool.CLSID != GlobalVars.iid_PickAxe ||
+            dig.Direction is < Directions.DtFlatFirst or > Directions.DtFlatLast)) return false;
 
         // The engine validates a shaft only when its own tool prompt is answered.
         // Capture that request synchronously without consuming other targets.
@@ -78,12 +102,13 @@ public sealed partial class Midgard
         // One tap commits one swing. Pausing keeps the job in the checkpoint.
         game.ProcessGameStep(delayForcedTurn: false);
         if (game.IsDigging) game.PauseDigging();
-        if (Dead || p.CurrentField != dig.Field || p.PosX != dig.X || p.PosY != dig.Y) return true;
-        int left = game.DiggingTurnsLeftHere(dig.Up);
+        if (!vertical || Dead || p.CurrentField != dig.Field || p.PosX != dig.X || p.PosY != dig.Y) return true;
+        bool up = dig.Direction == Directions.DtZenith;
+        int left = game.DiggingTurnsLeftHere(up);
         if (left > 0) {
             MovementFeedback = left == 1 ? "One swing left" : $"{left} swings left";
-        } else if (dig.Field.GetTile(dig.X, dig.Y).ForeBase == (dig.Up ? PlaceID.pid_HoleUp : PlaceID.pid_HoleDown)) {
-            MovementFeedback = dig.Up ? "Passage opened above" : "Passage opened below";
+        } else if (dig.Field.GetTile(dig.X, dig.Y).ForeBase == (up ? PlaceID.pid_HoleUp : PlaceID.pid_HoleDown)) {
+            MovementFeedback = up ? "Passage opened above" : "Passage opened below";
         }
         return true;
     }
