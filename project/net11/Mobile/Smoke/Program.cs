@@ -10,6 +10,7 @@ Console.WriteLine($"OK  Decoded {art.Length} classic sprites");
 var folder = Directory.CreateTempSubdirectory("midgard-");
 try {
     byte[] checkpoint;
+    ScrollChecks.Run(Path.Combine(folder.FullName, "scrolls"));
     StairChecks.Run(Path.Combine(folder.FullName, "stairs"));
     InspectionChecks.Run(Path.Combine(folder.FullName, "inspection"));
     await RelocationChecks.Run(Path.Combine(folder.FullName, "relocation"));

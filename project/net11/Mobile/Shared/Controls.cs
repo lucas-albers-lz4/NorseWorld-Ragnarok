@@ -14,7 +14,7 @@ public enum Command
     Heroes, Create, Spells, Aim, Cast, Shoot, Fire, Talk, Speaker, Topic,
     Inventory, Actions, Character, Menu, Ground, Item, Journal, Help,
     ConfirmRestart, ConfirmLoad, ConfirmSave, Save, Load, Diagnostics, ExportReport, ConfirmExport, ExportSave, Inspect, InspectMap,
-    PickUp, Drop, Equip, Remove, Use, Wait, LandingRow, Land, AimOrb, ConfirmOrb, ConfirmBackfire, UseOrb, DrinkGround, Stairs
+    PickUp, Drop, Equip, Remove, Use, Wait, LandingRow, Land, AimOrb, ConfirmOrb, ConfirmBackfire, UseOrb, DrinkGround, Stairs, Read, ScrollUnavailable
 }
 
 public record Choice(string Label, Command Command, int Id = 0, int Target = -1)
@@ -23,7 +23,7 @@ public record Choice(string Label, Command Command, int Id = 0, int Target = -1)
         Command.Menu or Command.Ground or Command.Item or Command.Journal or Command.Help or Command.Diagnostics or Command.ConfirmExport or Command.Inspect or Command.InspectMap or
         Command.ConfirmLoad or Command.ConfirmRestart or Command.ConfirmSave or
         Command.Heroes or Command.Spells or Command.Aim or Command.AimOrb or Command.ConfirmOrb or Command.ConfirmBackfire or Command.Shoot or
-        Command.Talk or Command.Speaker or Command.Topic;
+        Command.Talk or Command.Speaker or Command.Topic or Command.ScrollUnavailable;
 }
 public record Panel(string Title, string Text, params Choice[] Choices);
 
@@ -48,6 +48,21 @@ public sealed partial class Midgard
 
     bool CanDrinkGround(Item item) => game.Player.RestrictedForm && item.Owner == game.Player.CurrentField &&
         item.Entry.Sign == "Potion_Transformation" && item.Location.Equals(game.Player.Location);
+
+    sealed record ReadScroll(Item Scroll, int Turn) : Choice("Read", Command.Read, Scroll.UID);
+
+    bool CanRead(Item item) => Ready && !ChoosingLanding && !game.Player.RestrictedForm &&
+        item.Kind == ItemKind.ik_Scroll && item.EquipmentKind == BodypartType.bp_None &&
+        item.Owner == game.Player && item.Count > 0;
+
+    static bool UntargetedScroll(Item item)
+    {
+        // Empty parameters alone don't guarantee that an effect won't open a modal.
+        if (item.Entry.Effects is not [{ EffID: var id }] ||
+            id is not (EffectID.eid_Cartography or EffectID.eid_Knowledge or
+                       EffectID.eid_Recall or EffectID.eid_TimeStop)) return false;
+        return EffectsData.dbEffects[(int)id].ReqParams.Empty && EffectsData.dbEffectProcs[(int)id].Check == null;
+    }
 
     string ItemName(Item item) => item.GetName(game.Player.Blindness);
     string LoadLabel => $"Weight {game.Player.TotalWeight:0.##} / {game.Player.MaxItemsWeight:0.##}";
@@ -113,11 +128,19 @@ public sealed partial class Midgard
                     if (selected.Entry.Sign == "ImprisoningOrb") options.Add(new("Use orb", Command.AimOrb, choice.Id));
                     if (selected.Kind == ItemKind.ik_Food) options.Add(new("Eat", Command.Use, choice.Id));
                     if (selected.Kind == ItemKind.ik_Potion) options.Add(new("Drink", Command.Use, choice.Id));
+                    // Keep masked scrolls indistinguishable until the player tries to read one.
+                    if (CanRead(selected)) {
+                        if (UntargetedScroll(selected)) options.Add(new ReadScroll(selected, Turn));
+                        else if (p.Blindness || !selected.Identified) options.Add(new("Read", Command.ScrollUnavailable));
+                        else info += "\nReading this scroll isn’t supported here yet.";
+                    }
                     if (p.CanBeUsed(selected)) options.Add(new("Equip", Command.Equip, choice.Id));
                     else if (selected.Equipment) info += "\nCannot equip now. Check your occupied slots.";
                     options.Add(new("Drop", Command.Drop, choice.Id));
                 }
                 return new(ItemName(selected), info, options.ToArray());
+            case Command.ScrollUnavailable:
+                return new("Cannot read", "Reading this scroll isn’t supported here yet. You keep the scroll and your turn.");
             case Command.AimOrb:
                 var orb = Items(false).FirstOrDefault(i => i.UID == choice.Id && i.Entry.Sign == "ImprisoningOrb");
                 if (orb == null) return new("Inventory", "This item is no longer in your pack.");
@@ -230,6 +253,8 @@ public sealed partial class Midgard
             return true;
         }
         CreatureAction? action = choice.Command switch {
+            Command.Read when choice is ReadScroll read && read.Scroll == item && read.Turn == Turn &&
+                CanRead(item) && UntargetedScroll(item) => CreatureAction.caItemUse,
             Command.DrinkGround when CanDrinkGround(item) => CreatureAction.caItemUse,
             Command.PickUp when !p.RestrictedForm && p.CanTake(item, false) => CreatureAction.caItemPickup,
             Command.Use when item.Kind is ItemKind.ik_Food or ItemKind.ik_Potion || HeldRestoration(item) => CreatureAction.caItemUse,
