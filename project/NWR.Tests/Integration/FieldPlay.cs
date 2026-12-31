@@ -394,7 +394,7 @@ namespace NWR.Tests.Integration
         }
 
         public static void ClearAndReturn(NWGameSpace game, NWCreature ally, int limit,
-            bool avoidTraps = false, bool requireXP = true, bool fightFume = false)
+            bool avoidTraps = false, bool requireXP = true, bool fightFume = false, bool useArrows = false)
         {
             Player hero = game.Player;
             int startXP = hero.Experience;
@@ -458,10 +458,11 @@ namespace NWR.Tests.Integration
                         continue;
                     }
                 }
-                if (fightFume && action == CreatureAction.caAttackMelee && target.Entry.Sign == "WeirdFume") {
+                if (action == CreatureAction.caAttackMelee &&
+                    ((useArrows && hero.FindItem("Arrow") != null) || (fightFume && target.Entry.Sign == "WeirdFume"))) {
                     // A flying creature can occupy a tile that stops projectiles.
                     if (!field.IsBarrier(target.PosX, target.PosY)) {
-                        ShootFume(game, target, dir);
+                        ShootArrow(game, target, dir);
                         continue;
                     }
                     action = CreatureAction.caWait;
@@ -577,7 +578,7 @@ namespace NWR.Tests.Integration
         }
 
         // One action per iteration. Recompute the target after changing gear.
-        private static void ShootFume(NWGameSpace game, NWCreature target, int dir)
+        private static void ShootArrow(NWGameSpace game, NWCreature target, int dir)
         {
             var hero = game.Player;
             var bow = hero.FindItem("LongBow");
@@ -601,13 +602,13 @@ namespace NWR.Tests.Integration
             var remaining = hero.FindItem("Arrow");
             Assert.AreEqual(count - 1, remaining == null ? 0 : remaining.Count);
             Assert.AreSame(hero, target.LastAttacker);
-            Console.WriteLine("Shot at WeirdFume on turn {0}, HP {1} to {2} at impact, {3}, arrows left {4}",
-                turn, hp, target.HPCur, target.State, count - 1);
+            Console.WriteLine("Shot at {5} on turn {0}, HP {1} to {2} at impact, {3}, arrows left {4}",
+                turn, hp, target.HPCur, target.State, count - 1, target.Entry.Sign);
             game.ProcessGameStep();
             RequireSurvival(hero, turn);
             Assert.Greater(hero.Turn, turn);
             if (target.State != CreatureState.Dead)
-                Assert.Greater(target.HPCur, 0, "Living WeirdFume after recovery");
+                Assert.Greater(target.HPCur, 0, "Living target after recovery");
         }
 
         // Answer the same item prompt as InventoryWindow. Do not supply a scroll.

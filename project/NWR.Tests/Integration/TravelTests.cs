@@ -1358,7 +1358,7 @@ namespace NWR.Tests.Integration
             Assert.IsFalse(GlobalVars.Debug_Divinity || GlobalVars.Debug_Fury || GlobalVars.Debug_Freeze);
         }
 
-        private static void WalkForest(NWGameSpace game, NWCreature elder)
+        internal static void WalkForest(NWGameSpace game, NWCreature elder)
         {
             var player = game.Player;
             int waits = 0;

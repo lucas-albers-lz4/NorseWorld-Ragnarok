@@ -91,6 +91,57 @@ namespace NWR.Tests.Integration
                 "terrainsLoad(): ok", "journalLoad(): ok");
         }
 
+        [Test]
+        public void SecondArrowPurchase_MergesIntoEquippedStackAndFundsForestFightAfterReload()
+        {
+            using (new SeededEngine(69)) {
+                string snapshot;
+                int total;
+                using (var game = HarnessBootstrap.Init(Root)) {
+                    SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                    game.LoadGame(Slot);
+                    game.SelectHero("Sage", "Archer");
+                    var hero = game.Player;
+                    Assert.IsNull(hero.FindItem("Arrow"));
+                    var first = VillageShop.FindSupply(game, "Arrow", 400);
+                    VillageShop.Pay(hero, first);
+                    VillageShop.Equip(game, first, true);
+                    var second = VillageShop.FindSupply(game, "Arrow", 400);
+                    Assert.AreEqual(first.Bonus, second.Bonus);
+                    total = first.Count + second.Count;
+                    VillageShop.Pay(hero, second, first);
+                    Assert.AreSame(first, hero.FindItem("Arrow"));
+                    Assert.IsTrue(first.InUse);
+                    Assert.AreEqual(total, (int)first.Count);
+                    snapshot = PlayerSnapshot.Describe(hero);
+                    game.SaveGame(Slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = HarnessBootstrap.Init(Root)) {
+                    game.LoadGame(Slot);
+                    CheckLoad();
+                    var hero = game.Player;
+                    Assert.AreEqual(snapshot, PlayerSnapshot.Describe(hero));
+                    Assert.AreEqual(0, hero.GetDebt(Merchant(hero).Name));
+                    Assert.IsTrue(hero.FindItem("Arrow").InUse);
+                    Assert.AreEqual(total, (int)hero.FindItem("Arrow").Count);
+                    VillageShop.Pay(hero, VillageShop.FindSupply(game, "LongBow", 300));
+                    var elder = game.FindCreature(GlobalVars.cid_Oldman);
+                    TravelTests.WalkForest(game, elder);
+                    FieldPlay.ClearAndReturn(game, elder, 500, avoidTraps: true, requireXP: false, useArrows: true);
+                    Assert.IsNull(hero.FindItem("Arrow"));
+                    Assert.Greater(hero.Experience, 0);
+                    var reward = DialogScenarios.OldmanReward(Root);
+                    DialogScenarios.RequireSwords(elder, hero, 1, 0);
+                    Assert.IsTrue(DialogScript.Check(elder, hero, DialogScenarios.RequiredText(reward.ParentNode, "Condition")));
+                    Assert.IsTrue(DialogScript.Check(elder, hero, DialogScenarios.RequiredText(reward, "Condition")));
+                    Assert.IsTrue(DialogScript.Check(elder, hero, DialogScenarios.RequiredText(reward, "Action")));
+                    DialogScenarios.RequireSwords(elder, hero, 0, 1);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
         // Select a real fire wand and Recharging together in the village fixture.
         [Test]
         public void PrepareForFume_ChargedStartingWandSparesScrollAndBowBudget()

@@ -68,7 +68,7 @@ namespace NWR.Tests.Integration
             return FindStock(game, sign, stock => stock.Entry.Sign == sign ? 1 : 0, limit: limit, tradeIn: tradeIn);
         }
 
-        internal static void Pay(Player hero, Item item)
+        internal static void Pay(Player hero, Item item, Item mergeInto = null)
         {
             var field = hero.CurrentField;
             var shop = field.FindBuilding(hero.PosX, hero.PosY);
@@ -84,10 +84,23 @@ namespace NWR.Tests.Integration
             Assert.AreEqual(0, hero.GetDebt(seller.Name));
             Assert.IsTrue(hero.CanTake(item, true));
             Assert.IsTrue(hero.CanBuy(item, seller));
+            // ItemsList.Add disposes an incoming stack after combining it.
+            // Keep identity checks for purchases expected to occupy a new slot.
+            var sign = item.Entry.Sign;
+            int count = item.Count;
+            int previous = mergeInto?.Count ?? 0;
+            if (mergeInto != null) {
+                Assert.GreaterOrEqual(hero.Items.IndexOf(mergeInto), 0);
+                Assert.AreEqual(sign, mergeInto.Entry.Sign);
+                Assert.AreEqual(item.Bonus, mergeInto.Bonus);
+            }
             hero.Buy(item, seller, true);
             Assert.AreEqual(-1, field.Items.IndexOf(item));
-            Assert.AreSame(hero, item.Owner);
-            Assert.GreaterOrEqual(hero.Items.IndexOf(item), 0);
+            var carried = mergeInto ?? item;
+            Assert.AreSame(hero, carried.Owner);
+            Assert.GreaterOrEqual(hero.Items.IndexOf(carried), 0);
+            Assert.AreEqual(previous + count, (int)carried.Count);
+            if (mergeInto != null) Assert.AreEqual(-1, hero.Items.IndexOf(item));
             Assert.AreEqual(price, hero.GetDebt(seller.Name));
             Assert.AreEqual(coins, hero.Money);
             Assert.AreEqual(till, seller.Money);
@@ -96,7 +109,7 @@ namespace NWR.Tests.Integration
             Assert.AreEqual(coins - price, hero.Money);
             Assert.AreEqual(till + price, seller.Money);
             Console.WriteLine("Bought {0} x{1} for {2} at {3} on turn {4}, purse {5}, till {6}",
-                item.Entry.Sign, item.Count, price, shop.ID, hero.Turn, hero.Money, seller.Money);
+                sign, count, price, shop.ID, hero.Turn, hero.Money, seller.Money);
         }
 
         internal static void Equip(NWGameSpace game, Item item, bool wear)
