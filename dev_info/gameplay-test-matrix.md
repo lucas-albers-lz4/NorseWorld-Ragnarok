@@ -1687,6 +1687,15 @@ final homecoming, each reload checks the same four artifact types across
 fields, creatures and containers. A missing relic, a duplicate or a
 stack of two fails the test.
 
+LOST-17 starts a new Viking with 1,000 gold. The Viking pays 60 for
+Mead and 258 for Traveling, drinks the Mead and reads the scroll while
+confused. A selected landing in Asgard lets the Viking drink Curing,
+walk to the stairs and climb into the fortress. From there the route
+uses the same generated supplies as LOST-14. The final reload checks
+the returned relic, the original four artifact types and 682 gold.
+The test selects village generation, shopping and travel rolls. It
+does not supply items, grant abilities or transfer the Viking.
+
 ### Sale against an outstanding purchase
 
 SHOP-15 loads an unpaid Iron Shield purchase and stages three remaining

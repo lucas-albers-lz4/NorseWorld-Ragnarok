@@ -311,6 +311,8 @@ For a separate visible undead melee check, set `MIDGARD_VAMPIRE_FIXTURE`
 to a ZIP path outside the site during Smoke and the Chrome test. This
 stages a Vampire next to the Viking. Chrome cancels for free, confirms
 one attack, checks the combat message and reloads the saved turn.
+Run the same check on a fresh VampireTest emulator with
+`python3 check-android.py "$serial" "$evidence/vampire" --vampire "$MIDGARD_VAMPIRE_FIXTURE"`.
 
 ### Crypt through touch controls
 
