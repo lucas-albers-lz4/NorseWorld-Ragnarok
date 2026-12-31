@@ -76,7 +76,7 @@ the instructions at that revision for historical runs.
 - Six SDK projects under `project/net11` compile both siblings, engine, desktop,
   test runner and fixture harness. C# 13 preserves the existing meaning of
   `field` in property accessors. Keep the original assembly metadata.
-- Use the checked-in Jint, NVorbis and NUnit assemblies. The runtime supplies
+- Use the checked-in Jint and NUnit assemblies. The runtime supplies
   buffers, memory and unsafe helpers. No package upgrade is part of this step.
 - `NWR.Engine/LegacyEncoding.cs` registers legacy code pages before game
   data loads. `NWR/Platform.cs` resolves the desktop ZRLib SDL2,

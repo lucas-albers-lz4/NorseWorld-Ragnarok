@@ -9,6 +9,5 @@
     <Compile Include="Platform.cs" />
     <ProjectReference Include="../NWR.Engine/NWR.Engine.csproj" />
     <Reference Include="Jint" HintPath="$(GameProject)/libs/Jint.dll" />
-    <Reference Include="NVorbis" HintPath="$(GameProject)/libs/NVorbis.dll" />
   </ItemGroup>
 </Project>

@@ -107,7 +107,7 @@ See [dev_info/test-harness.txt](dev_info/test-harness.txt).
 
 ### C# sound (SDL_mixer)
 
-Audio uses **SDL2_mixer** (via ZRLib) and **NVorbis** for OGG sound effects. The .NET 11 runtime supplies the memory and buffer APIs. Install the SDL mixer on Ubuntu with the following command.
+Audio uses **SDL2_mixer** (via ZRLib) for Ogg Vorbis effects. The mixer decodes and resamples each effect once. Install the SDL mixer on Ubuntu with the following command.
 
 ```bash
 sudo apt install libsdl2-mixer-2.0-0

@@ -28,7 +28,7 @@ def digest(path):
 
 
 def vorbis_header(path):
-    # Only screen the identification packet. Playback still requires NVorbis.
+    # Only screen the identification packet. Playback requires SDL2_mixer with Ogg Vorbis support.
     with path.open("rb") as stream:
         header = stream.read(58)
     return (len(header) == 58 and header.startswith(b"OggS\x00\x02")
