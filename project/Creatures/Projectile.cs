@@ -131,7 +131,15 @@ namespace NWR.Creatures
                     NWCreature target = (NWCreature)Map.FindCreature(x, y);
 
                     if (target != null && !target.Equals(Creature)) {
-                        Creature.AttackTo(Kind, target, Weapon, ProjectileItem);
+                        // Decide eligibility before death can move the victim or change the ring.
+                        bool drain = Creature.IsPlayer && ProjectileItem.Entry.Sign == "BlackGem" &&
+                            target.State != CreatureState.Dead && space.SoulRingFor(target) == null;
+                        bool hit = Creature.AttackTo(Kind, target, Weapon, ProjectileItem);
+                        if (drain && hit && target.State == CreatureState.Dead && Creature.State != CreatureState.Dead) {
+                            Creature.HPMax++;
+                            if (Creature.HPCur < Creature.HPMax_Renamed) Creature.HPCur++;
+                            space.ShowText(Creature, BaseLocale.GetStr(RS.rs_BlackGemVitality));
+                        }
                         ProjectileItem.SetPos(x, y);
                         Hit = HIT_BODY;
 

@@ -4,6 +4,18 @@ This page records deliberate choices that affect how people play. **Approved** r
 
 ## Approved
 
+### Thrown black gems [#122](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/122)
+
+When your thrown black gem kills a creature, you gain one permanent
+maximum HP and one current HP up to the effective maximum. This happens
+even if the gem breaks. A miss, a surviving target or Second Life gives
+no reward. The throw uses normal damage, XP and breakage rules.
+
+A worn soul ring takes an eligible soul instead. The normal rules for
+protecting Thokk still apply. If the victim is ineligible for capture,
+you get both HP benefits even while wearing the ring. Rings carried
+loose, bagged or dropped have no effect. This rule covers throws only.
+
 ### Venom [#154](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/154)
 
 Poison resistance prevents a dose from taking hold. Otherwise Venom

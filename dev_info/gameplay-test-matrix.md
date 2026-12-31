@@ -1459,10 +1459,21 @@ has 30 HP, 2,295 satiety and 70 coins. This extension uses seed 80 and
 repairs two more legacy floor item counts before travel. It supplies
 no extra items, money or transfers.
 
+### Wave 83 — Thrown black gem rewards (#122)
+
+ITEM-13 and ITEM-57–59 use supplied gems. A wounded hero at 10/30
+reaches 11/31 on a qualifying kill, then 17/31 after the world step.
+A second kill with the recovered gem raises the maximum to 32. The
+ordinary impact breakage roll is unchanged. Emanon cannot be trapped,
+so the worn ring keeps its prior soul and the hero earns HP. A level 20
+fixture isolates the reward from leveling up. A protected Thokk blocks
+replacement through the current action. The next chosen throw can
+replace her if the ring is still worn. Directed use is unchanged.
+
 ## Next milestones
 
 1. Reduce dependence on the selected Levitation lesson and Traveling rolls.
-2. Recheck thrown black gem rewards against the worn-ring exception (#122).
+2. Measure black gem availability and returns on an earned route.
 3. Compare the Blacksmith route with a generated start that needs no floor item repairs.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.

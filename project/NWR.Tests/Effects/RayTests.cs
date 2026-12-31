@@ -82,12 +82,13 @@ namespace NWR.Tests.Effects
         }
 
         // ITEM-13, #122. Characterize the physical throw separately from
-        // directed use while the life-transfer rule remains undecided.
+        // directed use. A physical kill earns either HP or a soul.
         [Test]
         public void BlackGem_ThrowResolvesOnceWithoutCastingFromTheVictim()
         {
             CheckThrow("FlintKnife", "worn", 5);
             CheckThrow("BlackGem", "worn", 5, breaks: true);
+            CheckThrow("BlackGem", "loose", 5, breaks: true);
             foreach (string position in new[] { "worn", "loose", "bagged", "dropped" })
             foreach (int hp in new[] { 5, 500 })
                 CheckThrow("BlackGem", position, hp);
@@ -145,6 +146,53 @@ namespace NWR.Tests.Effects
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }
 
+        [Test]
+        public void BlackGem_WornRingOnlyDivertsEligibleVictims()
+        {
+            foreach (var scenario in new[] { "daemon", "same soul", "protected", "next action" }) {
+                using var seed = new SeededEngine(59);
+                using var game = Start();
+                var hero = game.Player;
+                var ring = PlaceSoulRing(hero, "worn");
+                if (hero.PrimaryWeapon != null) hero.RemoveItem(hero.PrimaryWeapon);
+                hero.Strength = 34;
+                hero.Luck = 10;
+                hero.Level = 20; // Isolate the gem from Emanon's level-up reward.
+                var enemy = scenario == "daemon"
+                    ? hero.CurrentField.AddCreature(hero.PosX - 3, hero.PosY, game.FindDataEntry("Emanon").GUID)
+                    : Rat(hero, 3);
+                enemy.ArmorClass = 0;
+                enemy.HPCur = 1;
+                if (scenario == "protected" || scenario == "next action") {
+                    var thokk = hero.CurrentField.AddCreature(hero.PosX - 4, hero.PosY, GlobalVars.cid_Thokk);
+                    thokk.Death("", hero);
+                    Assert.IsTrue(game.ThokkRemovalPending);
+                } else {
+                    ring.Bonus = game.FindDataEntry("Rat").GUID;
+                }
+                int soul = ring.Bonus;
+                var gem = TestWorld.SpawnItem(hero, "BlackGem", 1, true);
+                gem.State = ItemState.is_Normal;
+                gem.Bonus = 0;
+                hero.WearItem(gem);
+                hero.HPCur = 10;
+                using (new SeededEngine(61)) {
+                    // Protection lasts through the current action, then expires
+                    // when the player chooses another command with the ring on.
+                    if (scenario == "protected") hero.ShootToDir(Directions.DtWest);
+                    else game.DoPlayerAction(CreatureAction.caAttackShoot, Directions.DtWest);
+                }
+                Assert.AreEqual(CreatureState.Dead, enemy.State, scenario);
+                Assert.AreEqual(scenario == "next action" ? enemy.CLSID : soul, ring.Bonus, scenario);
+                int gain = scenario == "daemon" ? 1 : 0;
+                Assert.AreEqual(30 + gain, hero.HPMax, scenario);
+                Assert.AreEqual(10 + gain, hero.HPCur, scenario);
+                var messages = ((TestHost)GlobalVars.nwrHost).Messages;
+                Assert.AreEqual(gain, messages.FindAll(m => m == BaseLocale.GetStr(RS.rs_BlackGemVitality)).Count);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
         private static void CheckThrow(string sign, string position, int hp, bool breaks = false)
         {
             using (new SeededEngine(59))
@@ -168,6 +216,7 @@ namespace NWR.Tests.Effects
                 hero.HPCur = 10;
                 int turn = hero.Turn, xp = hero.Experience, weaponId = weapon.CLSID;
                 bool killed = hp == 5;
+                int gain = sign == "BlackGem" && killed && position != "worn" ? 1 : 0;
                 int soul = killed && position == "worn" ? rat.CLSID : 0;
                 // Seed 2 breaks the gem only if the pre-breakage roll is preserved.
                 using (new SeededEngine(breaks ? 2 : 61)) {
@@ -179,8 +228,8 @@ namespace NWR.Tests.Effects
                     if (!killed) Assert.AreEqual(307, rat.HPCur);
                     Assert.AreEqual(xp + (killed ? 2 : 0), hero.Experience);
                     Assert.AreEqual(soul, ring.Bonus);
-                    Assert.AreEqual(10, hero.HPCur);
-                    Assert.AreEqual(30, hero.HPMax_Renamed);
+                    Assert.AreEqual(10 + gain, hero.HPCur);
+                    Assert.AreEqual(30 + gain, hero.HPMax_Renamed);
                     Assert.AreSame(breaks ? null : weapon, hero.CurrentField.Items.FindByCLSID(weaponId));
                     if (!breaks) Assert.AreSame(hero.CurrentField, weapon.Owner);
                     Assert.IsNull(hero.PrimaryWeapon);
@@ -192,13 +241,13 @@ namespace NWR.Tests.Effects
                     game.ProcessGameStep();
                 }
                 Assert.AreEqual(turn + 1, hero.Turn);
-                Assert.AreEqual(16, hero.HPCur);
+                Assert.AreEqual(16 + gain, hero.HPCur);
                 game.SaveGame(SaveLoadScenarios.TestSlot);
                 game.LoadGame(SaveLoadScenarios.TestSlot);
                 hero = game.Player;
                 Assert.AreEqual(turn + 1, hero.Turn);
-                Assert.AreEqual(16, hero.HPCur);
-                Assert.AreEqual(30, hero.HPMax_Renamed);
+                Assert.AreEqual(16 + gain, hero.HPCur);
+                Assert.AreEqual(30 + gain, hero.HPMax_Renamed);
                 Assert.AreEqual(xp + (killed ? 2 : 0), hero.Experience);
                 CheckSoulRing(hero, position, soul);
                 Assert.IsNull(hero.FindItem(sign));
@@ -226,6 +275,17 @@ namespace NWR.Tests.Effects
                 hero = game.Player;
                 Assert.AreEqual(1, hero.FindItem(sign).Count);
                 Assert.IsNull(hero.CurrentField.Items.FindByCLSID(weaponId));
+                if (sign == "BlackGem" && position == "loose" && killed) {
+                    var recovered = hero.FindItem(sign);
+                    hero.WearItem(recovered);
+                    var second = hero.CurrentField.AddCreature(hero.PosX + 2, hero.PosY, game.FindDataEntry("Rat").GUID);
+                    second.HPCur = 1;
+                    int before = hero.HPCur;
+                    using (new SeededEngine(61)) game.DoPlayerAction(CreatureAction.caAttackShoot, Directions.DtEast);
+                    Assert.AreEqual(CreatureState.Dead, second.State);
+                    Assert.AreEqual(32, hero.HPMax);
+                    Assert.AreEqual(before + 1, hero.HPCur);
+                }
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
         }

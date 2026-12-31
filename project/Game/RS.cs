@@ -1251,8 +1251,9 @@ namespace NWR.Game
             rs_ThokkCaptured = 1528,
             rs_DrainingWarning = 1529,
             rs_OrbBackfireWarning = 1530,
+            rs_BlackGemVitality = 1531,
 
             rs_First = 1,
-            rs_Last = 1530;
+            rs_Last = 1531;
     }
 }

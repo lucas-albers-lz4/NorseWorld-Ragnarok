@@ -4349,4 +4349,7 @@ You are struck down by an unseen force.</Text>
   <RS ID="1530">
     <Text>Your low morality will pull you into Vanaheim and destroy this orb. Continue?</Text>
   </RS>
+  <RS ID="1531">
+    <Text>The black gem draws life from your victim. Your maximum HP increases by one.</Text>
+  </RS>
 </Texts>

@@ -217,6 +217,7 @@ Separate the seven lost artifacts from the six quest objectives. The equipment t
 | ITEM-56 | 32 | potions powers | Check elapsed time after Insanity ends. | VenomDrinkTests.Venom_InsanityDoesNotRefundElapsedTurns |
 | ITEM-57 | 41,45,48 | combat magic | Miss a heavily armored creature with a black gem. Check the target behind it, health, XP and soul ring. | RayTests.BlackGem_MissStopsAtFirstBodyWithoutDrainingEitherCreature |
 | ITEM-58 | 41,45,48 | combat magic | Prevent a lethal gem hit with Second Life. Check that the gem grants no reward and stops at its target. | RayTests.BlackGem_SecondLifePreventsKillCreditAndDrain |
+| ITEM-59 | 41,45,48 | combat magic equipment | Compare an ineligible daemon with duplicate souls and a protected quest soul after a thrown kill. | RayTests.BlackGem_WornRingOnlyDivertsEligibleVictims |
 | WISH-01 | 36-38,50 | wishes wands | Request a counted multiword stack. Reject trailing unknown text, missing names, zero, overflow and a multi-ring request. | GuideWishTests.WishQuantity_UsesTheEntireStackableItemName |
 | WISH-02 | 37,57-59 | wishes wands quests | Check quest substitutions after reload and try using an empty wand. | QuestAcquisitionTests.WishForQuestItems_SubstitutesPersist_EmptyWandCannotWish |
 | WISH-03 | 37-38,49-50 | wishes wands | Compare 12 green lumps at Luck 11 and 13. Try the singular, plural, blessed and cursed names, a ring bonus and printed wand charges. Check rejection costs and reload. | GuideWishTests.WishModifiers_CompareEnglishNamesAndQuantitiesAcrossLuckBoundary |

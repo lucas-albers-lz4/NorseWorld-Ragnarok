@@ -2484,6 +2484,16 @@ namespace NWR.Game
             return ring != null && ring.InUse ? ring : null;
         }
 
+        // Eligibility is independent of whether Thokk currently protects the ring.
+        internal Item SoulRingFor(NWCreature victim)
+        {
+            if (victim.IsPlayer || victim.CLSID == GlobalVars.cid_Hela ||
+                victim.CurrentField == null || victim.CurrentField != fPlayer.CurrentField)
+                return null;
+            var race = victim.Entry.Race;
+            return race == RaceID.crDefault || race == RaceID.crHuman ? WornSoulRing() : null;
+        }
+
         public void PostDeath(NWCreature creature)
         {
             if (creature == null) {
@@ -2494,14 +2504,11 @@ namespace NWR.Game
                 RaceID race = creature.Entry.Race;
 
                 if (creature.CLSID != GlobalVars.cid_Hela) {
-                    if (!creature.IsPlayer && creature.CurrentField != null && creature.CurrentField == fPlayer.CurrentField &&
-                        (race == RaceID.crDefault || race == RaceID.crHuman)) {
-                        var ring = WornSoulRing();
-                        if (ring != null && ring != fProtectedRing) {
-                            ring.Bonus = creature.CLSID;
-                            if (creature.CLSID == GlobalVars.cid_Thokk) fProtectedRing = ring;
-                            ShowText(fPlayer, BaseLocale.GetStr(fProtectedRing == ring ? RS.rs_ThokkCaptured : RS.rs_NewSoul));
-                        }
+                    var ring = SoulRingFor(creature);
+                    if (ring != null && ring != fProtectedRing) {
+                        ring.Bonus = creature.CLSID;
+                        if (creature.CLSID == GlobalVars.cid_Thokk) fProtectedRing = ring;
+                        ShowText(fPlayer, BaseLocale.GetStr(fProtectedRing == ring ? RS.rs_ThokkCaptured : RS.rs_NewSoul));
                     }
                 } else {
                     NWCreature dummy = (NWCreature)GetField(GlobalVars.Layer_Asgard, 1, 0).Creatures.FindByCLSID(GlobalVars.cid_Balder);
