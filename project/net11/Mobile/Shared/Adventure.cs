@@ -128,8 +128,7 @@ public sealed partial class Midgard
         }
         if (!ext.Valid) return false;
         // Commit mana and a turn only after the player finishes targeting.
-        game.Player.UseSpell((EffectID)choice.Id, ext);
-        if (game.TurnState == TurnState.Wait) game.TurnState = TurnState.Done;
+        game.DoPlayerAction(CreatureAction.caSpellUse, choice.Id, ext);
         game.ProcessGameStep();
         return true;
     }
