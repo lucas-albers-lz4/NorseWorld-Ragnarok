@@ -15,7 +15,8 @@ using static NWR.Tests.Quests.QuestAcquisitionTests;
 namespace NWR.Tests.Quests
 {
     // Reconstruct the outdoor return on slot8. Stage the position, Strength 55, Levitation,
-    // two blessed Time Stops, one Phasing potion and Insulation. Leave the map and actors intact.
+    // two blessed Time Stops, one Phasing potion, Insulation, Recall and Ashes.
+    // Leave the map and actors intact.
     [TestFixture]
     public class CastleApproachTests
     {
@@ -91,6 +92,8 @@ namespace NWR.Tests.Quests
                 hero.SetAbility(AbilityID.Ab_Levitation, 1);
                 for (int i = 0; i < 2; i++)
                     TestWorld.SpawnItem(hero, "Scroll_TimeStop", 1, true).State = ItemState.is_Blessed;
+                TestWorld.SpawnItem(hero, "Scroll_Recall", 1, true).State = ItemState.is_Normal;
+                TestWorld.SpawnItem(hero, "Ring_Ashes", 1, true).State = ItemState.is_Normal;
                 TestWorld.SpawnItem(hero, "Ring_Insulation", 1, true).State = ItemState.is_Normal;
                 TestWorld.SpawnItem(hero, "Potion_Phasing", 1, true).State = ItemState.is_Normal;
                 Act(game, CreatureAction.caMove, Directions.DtEast);
@@ -139,16 +142,18 @@ namespace NWR.Tests.Quests
                 stop = hero.Effects.FindEffectByID(EffectID.eid_TimeStop).Duration;
                 game.SaveGame(Slot);
             }
-            using (var game = TravelTests.Load()) {
+            // Start the existing Gioll stream after loading the border save.
+            // Continue it through Niflheim, Recall, Bifrost and delivery.
+            var atGioll = TravelTests.Load();
+            using var stream = new SeededEngine(65);
+            using (var game = atGioll) {
                 CheckEscape(game);
                 Assert.AreEqual(turn, game.Player.Turn);
                 Assert.AreEqual(hp, game.Player.HPCur);
                 Assert.AreEqual(stop, game.Player.Effects.FindEffectByID(EffectID.eid_TimeStop).Duration);
                 Console.WriteLine("Gioll with Mimming on turn {0}, HP {1}, Time Stop {2}", turn, hp, stop);
 
-                // Keep the earlier trek unseeded. Fix only the new time gate,
-                // melee rolls and staircase landing for the Gioll comparison.
-                using (new SeededEngine(65)) TakeStairsWithMimming(game);
+                TakeStairsWithMimming(game);
                 CheckLanding(game);
                 turn = game.Player.Turn;
                 hp = game.Player.HPCur;
@@ -161,7 +166,87 @@ namespace NWR.Tests.Quests
                 Assert.AreEqual(hp, game.Player.HPCur);
                 Assert.AreEqual(landing, game.Player.Location);
                 Console.WriteLine("Niflheim {0} with Mimming on turn {1}, HP {2}", landing, turn, hp);
+
+                var hero = game.Player;
+                Assert.IsNull(hero.Memory.Find("RecallPos"));
+                Act(game, CreatureAction.caItemUse, hero.FindItem("Scroll_Recall").UID);
+                CheckVillage(game);
+                landing = hero.Location;
+                turn = hero.Turn;
+                Console.WriteLine("Recall to the village at {0} on turn {1}", landing, turn);
+                game.SaveGame(Slot);
             }
+            using (var game = TravelTests.Load()) {
+                CheckVillage(game);
+                Assert.AreEqual(landing, game.Player.Location);
+                Assert.AreEqual(turn, game.Player.Turn);
+                CrossAndDeliver(game);
+                CheckDelivery(game);
+                turn = game.Player.Turn;
+                hp = game.Player.HPCur;
+                game.SaveGame(Slot);
+            }
+            using (var game = TravelTests.Load()) {
+                CheckDelivery(game);
+                Assert.AreEqual(turn, game.Player.Turn);
+                Assert.AreEqual(hp, game.Player.HPCur);
+                Console.WriteLine("Freyr retained Mimming after reload on turn {0}, HP {1}", turn, hp);
+            }
+        }
+
+        private static void CheckVillage(NWGameSpace game)
+        {
+            var hero = game.Player;
+            Assert.AreSame(game.GetField(GlobalVars.Layer_Midgard, 2, 2), hero.CurrentField);
+            Assert.IsNull(hero.FindItem("Scroll_Recall"));
+            Assert.IsFalse(game.BifrostCollapsed);
+            Assert.AreEqual(1, CountItems(hero, "Mimming"));
+            Assert.AreSame(hero.FindItem("Mimming"), hero.PrimaryWeapon);
+            Assert.AreEqual(QuestItemState.Founded, game.CheckQuestItem(GlobalVars.iid_Mimming, GlobalVars.cid_Freyr));
+            Assert.IsFalse(QuestValidationTests.RequireQuest(game, GlobalVars.iid_Mimming).IsComplete);
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
+        private static void CrossAndDeliver(NWGameSpace game)
+        {
+            var hero = game.Player;
+            var sword = hero.PrimaryWeapon;
+            Assert.AreEqual(0, hero.GetAbility(AbilityID.Resist_Heat));
+            Act(game, CreatureAction.caItemWear, hero.FindItem("Ring_Ashes").UID);
+            Assert.Greater(hero.GetAbility(AbilityID.Resist_Heat), 0);
+            var bridge = game.GetField(GlobalVars.Layer_Midgard, 1, 6);
+            OdinRoute.Walk(hero, bridge.GetLayerTileCoords(new ExtPoint(46, 1)));
+            Assert.AreSame(bridge, hero.CurrentField);
+            Assert.IsFalse(game.BifrostCollapsed);
+            Assert.AreSame(sword, hero.PrimaryWeapon);
+            Act(game, CreatureAction.caMove, Directions.DtNorth);
+            Assert.IsTrue(game.BifrostCollapsed);
+            Assert.AreEqual(GlobalVars.Land_Valhalla, hero.CurrentField.LandID);
+            Console.WriteLine("Crossed Bifrost on turn " + hero.Turn);
+
+            var freyr = game.FindCreature(GlobalVars.cid_Freyr);
+            FieldPlay.Approach(game, freyr, 180, () => hero.FindItem("Mimming") == null);
+            if (hero.FindItem("Mimming") != null) Act(game, CreatureAction.caWait, 0);
+            Assert.AreSame(sword, freyr.FindItem("Mimming"));
+        }
+
+        private static void CheckDelivery(NWGameSpace game)
+        {
+            var hero = game.Player;
+            var freyr = game.FindCreature(GlobalVars.cid_Freyr);
+            Assert.AreEqual(CreatureState.Alive, hero.State);
+            Assert.AreEqual(GlobalVars.Land_Valhalla, hero.CurrentField.LandID);
+            Assert.IsTrue(game.BifrostCollapsed);
+            Assert.IsFalse(game.TimeStop);
+            Assert.IsFalse(game.IsRagnarok);
+            Assert.IsNull(hero.FindItem("Mimming"));
+            Assert.AreEqual(1, CountItems(freyr, "Mimming"));
+            Assert.AreSame(freyr, freyr.FindItem("Mimming").Owner);
+            Assert.AreEqual(QuestItemState.Completed, game.CheckQuestItem(GlobalVars.iid_Mimming, GlobalVars.cid_Freyr));
+            var quest = QuestValidationTests.RequireQuest(game, GlobalVars.iid_Mimming);
+            Assert.AreEqual(QuestItemState.Completed, quest.Stage);
+            Assert.IsTrue(quest.IsComplete);
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }
 
         private static void TakeStairsWithMimming(NWGameSpace game)
