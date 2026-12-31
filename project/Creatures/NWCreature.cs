@@ -4340,49 +4340,34 @@ namespace NWR.Creatures
             }
         }
 
+        // Allow a direction picker to check the same equipment as ShootToDir without acting.
+        public bool TryPrepareShot(out Item weapon, out Item projectile, out AttackKind kind, out int error)
+        {
+            weapon = GetItemByEquipmentKind(BodypartType.bp_RHand);
+            projectile = null;
+            kind = AttackKind.Throw;
+            if (InWater) {
+                error = RS.rs_YouCannotThrowUnderwater;
+                return false;
+            }
+            if (weapon != null) projectile = EquippedProjectile(weapon, out kind);
+            if (kind == AttackKind.Shoot && (projectile == null || !projectile.Flags.Contains(ItemFlags.if_Projectile))) {
+                error = RS.rs_NoAmmo;
+                return false;
+            }
+            if (projectile == null) {
+                error = RS.rs_WeaponNotChoosed;
+                return false;
+            }
+            error = 0;
+            return true;
+        }
+
         public void ShootToDir(int dir)
         {
             try {
-                if (InWater) {
-                    if (IsPlayer) {
-                        Space.ShowText(this, BaseLocale.GetStr(RS.rs_YouCannotThrowUnderwater));
-                    }
-                    return;
-                }
-
-                Item weapon = GetItemByEquipmentKind(BodypartType.bp_RHand);
-                ItemFlags wfs = (weapon != null) ? weapon.Flags : new ItemFlags();
-
-                AttackKind kind;
-                Item projectile;
-
-                if (weapon != null) {
-                    if (wfs.Contains(ItemFlags.if_ShootWeapon)) {
-                        /*if (!this.isPlayer()) {
-                         throw new RuntimeException("not implemented");
-                         }*/
-                        kind = AttackKind.Shoot;
-
-                        projectile = GetItemByEquipmentKind(BodypartType.bp_Back);
-                        if (projectile == null) {
-                            Space.ShowText(this, BaseLocale.GetStr(RS.rs_NoAmmo));
-                            return;
-                        } else {
-                            wfs = projectile.Flags;
-                            if (!wfs.Contains(ItemFlags.if_Projectile)) {
-                                Space.ShowText(this, BaseLocale.GetStr(RS.rs_NoAmmo));
-                                return;
-                            }
-                        }
-                    } else if (wfs.Contains(ItemFlags.if_ThrowWeapon)) {
-                        kind = AttackKind.Throw;
-                        projectile = weapon;
-                    } else {
-                        Space.ShowText(this, BaseLocale.GetStr(RS.rs_WeaponNotChoosed));
-                        return;
-                    }
-                } else {
-                    Space.ShowText(this, BaseLocale.GetStr(RS.rs_WeaponNotChoosed));
+                if (!TryPrepareShot(out var weapon, out var projectile, out var kind, out var error)) {
+                    if (!InWater || IsPlayer) Space.ShowText(this, BaseLocale.GetStr(error));
                     return;
                 }
 

@@ -49,6 +49,9 @@ public sealed partial class Midgard
     bool CanDrinkGround(Item item) => game.Player.RestrictedForm && item.Owner == game.Player.CurrentField &&
         item.Entry.Sign == "Potion_Transformation" && item.Location.Equals(game.Player.Location);
 
+    sealed record Shot(Item Weapon, Item Projectile, int Turn, int Direction)
+        : Choice(Labels[Direction] + "  " + Actions[Direction], Command.Fire, Weapon.UID, Direction);
+
     sealed record GemRay(Item Gem, int Turn, int Direction)
         : Choice(Labels[Direction] + "  " + Actions[Direction], Command.UseGem, Gem.UID, Direction);
 
@@ -112,7 +115,13 @@ public sealed partial class Midgard
                 return new("Choose a hero", "Choose a class to generate a new world. Conjurers start with a spell.", options.ToArray());
             case Command.Spells: return Spellbook();
             case Command.Aim: return Aim(choice.Id);
-            case Command.Shoot: return Compass("Shoot", Command.Fire, 0);
+            case Command.Shoot:
+                if (!p.TryPrepareShot(out var weapon, out var projectile, out var kind, out var error))
+                    return new("Shoot", BaseLocale.GetStr(error));
+                for (int i = 0; i < Moves.Length; i++)
+                    if (i != 4) options.Add(new Shot(weapon, projectile, Turn, i));
+                return new(kind == AttackKind.Throw ? "Throw" : "Shoot",
+                    $"Choose a direction for {ItemName(projectile)}.", options.ToArray());
             case Command.Talk: return Neighbors();
             case Command.Speaker: return Conversations(choice.Id);
             case Command.Topic: return Reply(choice);
@@ -240,7 +249,9 @@ public sealed partial class Midgard
         }
         if (choice.Command == Command.Cast) return Cast(choice);
         if (choice.Command == Command.Fire) {
-            if ((uint)choice.Target >= Moves.Length || choice.Target == 4) return false;
+            if (choice is not Shot shot || shot.Turn != Turn || shot.Direction != choice.Target ||
+                !game.Player.TryPrepareShot(out var weapon, out var projectile, out _, out _) ||
+                weapon != shot.Weapon || projectile != shot.Projectile || shot.Id != weapon.UID) return false;
             game.DoPlayerAction(CreatureAction.caAttackShoot, Moves[choice.Target]);
             game.ProcessGameStep(delayForcedTurn: false);
             return true;
