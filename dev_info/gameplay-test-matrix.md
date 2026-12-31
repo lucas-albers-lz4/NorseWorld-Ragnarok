@@ -1689,9 +1689,17 @@ stays unchanged. Before the fix the sale paid 125 cash and left all
 126 owed because the two sides of the trade used different names for
 the smith.
 
+### Returning from an island without the ship
+
+LOST-15 keeps the Blacksmith’s 840-gold Invisibility purchase and
+changes the forest link seed from 1 to 2. The vortex lands at (4, 7).
+Even ignoring occupants, the hero cannot walk to Skidbladnir at (26, 6).
+After reload the hero steps east, then west through the vortex to the
+forest. A second reload confirms both ship and treasure remain at sea.
+The route uses known coordinates and leaves creatures active.
+
 ## Next milestones
 
 1. Compare random river landings and the supplies needed to recover from a poor landing.
-2. Test sea landings away from Skidbladnir and check routes back to the forest.
-3. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
-4. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
+2. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
+3. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.

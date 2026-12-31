@@ -29,17 +29,22 @@ namespace NWR.Tests.Guide
         }
 
         [Test]
-        public void Blacksmith_WalksToForestVortexAndBringsShipAndArtifactHome()
+        public void Blacksmith_WalksToForestVortexAndBringsShipAndArtifactHome() => Voyage(linkSeed: 1, gateX: 5);
+
+        [Test]
+        public void Blacksmith_LandsOnAnotherIslandAndReturnsToForestWithoutShip() => Voyage(linkSeed: 2, gateX: 42);
+
+        private static void Voyage(int linkSeed, int gateX)
         {
             using var seed = new SeededEngine(71);
             using var game = HarnessBootstrap.Init(AppDomain.CurrentDomain.BaseDirectory);
             // Cave builders reseed the RNG. Resume deterministic generation
-            // before linking the forest to a dry landing on the ship's island.
+            // before linking the forest to the ship's island or a separate one.
             var host = (TestHost)GlobalVars.nwrHost;
             int labels = 0;
             SeededEngine links = null;
             host.OnProgressLabel = () => {
-                if (++labels == game.LayersCount) links = new SeededEngine(1);
+                if (++labels == game.LayersCount) links = new SeededEngine(linkSeed);
             };
             try {
                 game.InitBegin();
@@ -54,7 +59,7 @@ namespace NWR.Tests.Guide
             }
             var hero = game.Player;
             var village = hero.CurrentField.Coords.Clone();
-            if (Environment.GetEnvironmentVariable("MIDGARD_SEA_START") is string path)
+            if (linkSeed == 1 && Environment.GetEnvironmentVariable("MIDGARD_SEA_START") is string path)
                 SaveLoadScenarios.ExportMobileCheckpoint(game, path);
             using (new SeededEngine(11)) {
                 var ring = hero.FindItem("Ring_SoulTrapping");
@@ -73,16 +78,20 @@ namespace NWR.Tests.Guide
             var relic = Treasure(sea, out var ship);
             string sign = relic.Entry.Sign;
             Assert.IsNull(hero.FindItem(sign));
-            var gate = forest.FindGate(5, 14);
+            var gate = forest.FindGate(gateX, 14);
             Assert.IsNotNull(gate);
             var landing = gate.TargetPos.Clone();
             var origin = forest.Coords.Clone();
             Assert.AreEqual(PlaceID.pid_Vortex, gate.CLSID);
             Assert.AreEqual(sea.Coords, gate.TargetField);
-            OdinRoute.Walk(hero, forest.GetLayerTileCoords(4, 14), askPassage: true);
+            OdinRoute.Walk(hero, forest.GetLayerTileCoords(gateX - 1, 14), askPassage: true);
             QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtEast);
             Assert.AreSame(sea, hero.CurrentField);
             Assert.AreEqual(gate.TargetPos, hero.Location);
+            if (linkSeed == 2) {
+                RetreatFromIsland(game, ship, sign, gate.Location.Clone());
+                return;
+            }
             QuestAcquisitionTests.WalkTo(hero, ship.PosX, ship.PosY);
             QuestAcquisitionTests.Collect(hero, ship);
             Reach(hero, relic.Location);
@@ -103,6 +112,45 @@ namespace NWR.Tests.Guide
             game.LoadGame(SaveLoadScenarios.TestSlot);
             CheckReturn(game, sign, GlobalVars.Layer_Midgard, village);
             Console.WriteLine("Collected {0} afloat on turn {1}, back in the village on turn {2}", sign, sailing, game.Player.Turn);
+        }
+
+        private static void RetreatFromIsland(NWGameSpace game, Item ship, string sign, ExtPoint forestGate)
+        {
+            var hero = game.Player;
+            var sea = hero.CurrentField;
+            var landing = hero.Location.Clone();
+            Assert.AreEqual(new ExtPoint(4, 7), landing);
+            Assert.AreEqual(new ExtPoint(26, 6), ship.Location);
+            Assert.AreSame(sea, ship.Owner);
+            Assert.IsFalse(hero.InWater);
+            Assert.IsFalse(hero.Sail);
+            Assert.IsFalse(game.TimeStop);
+            // Ignore occupants so even an empty island would not offer a walking route.
+            Assert.AreEqual(Directions.DtNone, FieldPlay.Search(landing, sea.Width, sea.Height,
+                FieldPlay.Order, (x, y) => hero.CanMove(sea, x, y),
+                (x, y) => ship.Location.Equals(x, y) ? 0 : -1, out _));
+
+            int arrived = hero.Turn;
+            game.SaveGame(SaveLoadScenarios.TestSlot);
+            game.LoadGame(SaveLoadScenarios.TestSlot);
+            Assert.AreSame(sea, hero.CurrentField);
+            Assert.AreEqual(landing, hero.Location);
+            Assert.AreEqual(arrived, hero.Turn);
+            QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtEast);
+            Assert.AreEqual(new ExtPoint(5, 7), hero.Location);
+            QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtWest);
+            game.SaveGame(SaveLoadScenarios.TestSlot);
+            game.LoadGame(SaveLoadScenarios.TestSlot);
+            Assert.AreSame(game.GetField(GlobalVars.Layer_Midgard, 4, 4), hero.CurrentField);
+            Assert.AreEqual(forestGate, hero.Location);
+            Assert.AreEqual(arrived + 2, hero.Turn);
+            Assert.IsTrue(hero.FindItem("Ring_Invisibility").InUse);
+            Assert.IsNull(hero.FindItem("Skidbladnir"));
+            Assert.IsNull(hero.FindItem(sign));
+            Assert.IsNotNull(sea.Items.FindByCLSID(GlobalVars.iid_Skidbladnir));
+            Assert.IsNotNull(sea.Items.FindByCLSID(game.FindDataEntry(sign).GUID));
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            Console.WriteLine("Landed on separate island on turn {0}, returned to forest on {1}", arrived, hero.Turn);
         }
 
         private static Gate Exit(NWField sea)
