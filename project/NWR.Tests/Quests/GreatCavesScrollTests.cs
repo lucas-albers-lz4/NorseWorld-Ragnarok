@@ -139,13 +139,53 @@ namespace NWR.Tests.Quests
                 EitriRouteTests.ReadEnchantment(game);
                 game.SaveGame(Slot);
                 game.LoadGame(Slot);
-                Assert.AreEqual(68, game.Player.Money);
-                Assert.AreEqual(1, QuestAcquisitionTests.CountItems(game.Player, "PlatinumAnvil"));
-                Assert.IsNull(game.Player.FindItem("Anvil"));
-                Assert.IsNull(game.Player.FindItem("Scroll_Enchantment"));
-                Assert.AreEqual(1, QuestAcquisitionTests.CountItems(game.Player, "Ring_SoulTrapping"));
-                Assert.AreSame(game.Player, game.Player.FindItem("Ring_SoulTrapping").Owner);
+                hero = game.Player;
+                CheckSmithKit(hero);
+                var anvil = hero.FindItem("PlatinumAnvil");
+                soulRing = hero.FindItem("Ring_SoulTrapping");
+
+                // Reuse the Viking's detour around swordsmen and archmages.
+                // The scroll is carried home without rolling for Levitation.
+                EitriRouteTests.WaitOutPhasing(game);
+                EitriRouteTests.ClimbBackToForest(game);
+                var village = game.GetField(GlobalVars.Layer_Midgard, 2, 2);
+                OdinRoute.Walk(hero, village.GetLayerTileCoords(33, 11), askPassage: true);
+                Assert.AreSame(village, hero.CurrentField);
+                Assert.AreSame(anvil, hero.FindItem("PlatinumAnvil"));
+                Assert.AreSame(soulRing, hero.FindItem("Ring_SoulTrapping"));
+                Assert.IsNotNull(hero.FindItem("Scroll_Knowledge"));
+                int turn = hero.Turn, hp = hero.HPCur;
+                game.SaveGame(Slot);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                game.LoadGame(Slot);
+                hero = game.Player;
+                Assert.AreEqual(GlobalVars.Land_Village, hero.CurrentField.LandID);
+                Assert.AreEqual(turn, hero.Turn);
+                Assert.AreEqual(hp, hero.HPCur);
+                Assert.IsNotNull(hero.FindItem("Scroll_Knowledge"));
+                CheckSmithKit(hero);
+                Console.WriteLine("Smith returned on turn {0} with {1} HP, {2} satiety and {3} coins",
+                    turn, hp, hero.Satiety, hero.Money);
+                VillageShop.Equip(game, hero.FindItem("Ring_SoulTrapping"), true);
+                Assert.IsTrue(hero.FindItem("Ring_Invisibility").InUse);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
+        }
+
+        private static void CheckSmithKit(Player hero)
+        {
+            Assert.AreEqual("Blacksmith", hero.Entry.Sign);
+            Assert.AreEqual(68, hero.Money);
+            Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "PlatinumAnvil"));
+            Assert.AreSame(hero, hero.FindItem("PlatinumAnvil").Owner);
+            Assert.IsNull(hero.FindItem("Anvil"));
+            Assert.IsNull(hero.FindItem("Scroll_Enchantment"));
+            Assert.IsNull(hero.FindItem("Potion_Phasing"));
+            Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Ring_SoulTrapping"));
+            var ring = hero.FindItem("Ring_SoulTrapping");
+            Assert.AreSame(hero, ring.Owner);
+            Assert.IsFalse(ring.InUse);
+            Assert.AreEqual(0, ring.Bonus);
         }
 
         private static void FetchScroll(NWGameSpace game, bool walk)

@@ -355,7 +355,7 @@ namespace NWR.Tests.Quests
             Assert.IsNotNull(hero.Effects.FindEffectByID(EffectID.eid_Phase));
         }
 
-        private static void WaitOutPhasing(NWGameSpace game)
+        internal static void WaitOutPhasing(NWGameSpace game)
         {
             // Let the effect expire on open ground before starting the
             // next walk so the route cannot rely on crossing more rock.
@@ -415,7 +415,7 @@ namespace NWR.Tests.Quests
             Assert.AreEqual(15, hero.PosY);
         }
 
-        private static void ClimbBackToForest(NWGameSpace game)
+        internal static void ClimbBackToForest(NWGameSpace game)
         {
             // The shortest return path in Deep Caves takes the invisible
             // Viking into a lethal fight. Detour around swordsmen and archmages.
