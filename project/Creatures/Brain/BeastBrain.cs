@@ -48,7 +48,7 @@ namespace NWR.Creatures.Brain
         protected override EmitterList Emitters
         {
             get {
-                return (((NWCreature)fSelf).CurrentField).Emitters;
+                return ((NWCreature)fSelf).CurrentField.Emitters;
             }
         }
 
@@ -68,7 +68,7 @@ namespace NWR.Creatures.Brain
                 NWField fld = self.CurrentField;
 
                 fNearKinsfolk = null;
-                fNearKinsfolkDist = AuxUtils.MaxInt;
+                fNearKinsfolkDist = int.MaxValue;
 
                 int num = fld.Creatures.Count;
                 for (int i = 0; i < num; i++) {
@@ -103,15 +103,15 @@ namespace NWR.Creatures.Brain
                     NWTile tile = (NWTile)map.GetTile(self.PosX, self.PosY);
 
                     if (tile.ScentTrail != null) {
-                        int age = (int)tile.ScentAge;
+                        int age = tile.ScentAge;
                         int mx = self.PosX;
                         int my = self.PosY;
 
                         for (int y = self.PosY - 1; y <= self.PosY + 1; y++) {
                             for (int x = self.PosX - 1; x <= self.PosX + 1; x++) {
-                                tile = ((NWTile)map.GetTile(x, y));
-                                if (age < (int)tile.ScentAge) {
-                                    age = (int)tile.ScentAge;
+                                tile = (NWTile)map.GetTile(x, y);
+                                if (age < tile.ScentAge) {
+                                    age = tile.ScentAge;
                                     mx = x;
                                     my = y;
                                 }
@@ -120,7 +120,7 @@ namespace NWR.Creatures.Brain
 
                         StalkGoal goal = (StalkGoal)FindGoalByKind(GoalKind.gk_Stalk);
                         if (goal == null) {
-                            goal = ((StalkGoal)CreateGoal(GoalKind.gk_Stalk));
+                            goal = (StalkGoal)CreateGoal(GoalKind.gk_Stalk);
                         }
                         goal.Position = new ExtPoint(mx, my);
                         goal.Duration = 2;
@@ -153,7 +153,7 @@ namespace NWR.Creatures.Brain
         {
             EnemyChaseGoal chaseGoal = (EnemyChaseGoal)FindGoalByKind(GoalKind.gk_EnemyChase);
             if (chaseGoal == null || !chaseGoal.Enemy.Equals(enemy)) {
-                chaseGoal = ((EnemyChaseGoal)CreateGoal(GoalKind.gk_EnemyChase));
+                chaseGoal = (EnemyChaseGoal)CreateGoal(GoalKind.gk_EnemyChase);
                 chaseGoal.Enemy = enemy;
                 chaseGoal.Risk = risk;
                 chaseGoal.CanMove = canMove;
@@ -164,7 +164,7 @@ namespace NWR.Creatures.Brain
         {
             EnemyEvadeGoal evadeGoal = (EnemyEvadeGoal)FindGoalByKind(GoalKind.gk_EnemyEvade);
             if (evadeGoal == null || !evadeGoal.Enemy.Equals(enemy)) {
-                evadeGoal = ((EnemyEvadeGoal)CreateGoal(GoalKind.gk_EnemyEvade));
+                evadeGoal = (EnemyEvadeGoal)CreateGoal(GoalKind.gk_EnemyEvade);
                 evadeGoal.Enemy = enemy;
                 evadeGoal.Risk = risk;
                 evadeGoal.CanMove = canMove;
@@ -234,14 +234,14 @@ namespace NWR.Creatures.Brain
                 case GoalKind.gk_Escort:
                     {
                         int dist = MathHelper.Distance(fSelf.Location, ((EscortGoal)goal).Position);
-                        goal.Value = ((0.3f + dist / 20.0f));
+                        goal.Value = (0.3f + dist / 20.0f);
                         break;
                     }
 
                 case GoalKind.gk_Flock:
                     goal.Value = 0.22f;
                     if (Flock && !IsLeader) {
-                        goal.Value = ((0.22f + 0.01f * Kinsfolks.Count));
+                        goal.Value = (0.22f + 0.01f * Kinsfolks.Count);
                     }
                     break;
 

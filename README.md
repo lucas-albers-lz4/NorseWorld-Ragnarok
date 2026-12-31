@@ -115,18 +115,11 @@ sudo apt install libsdl2-mixer-2.0-0
 
 Options in-game: **Music** and **Sounds** volume sliders.
 
-Place game audio next to `NWR.dll` at repo root after staging:
+Desktop play includes [323 upstream sound effects](sfx/README.md). The maintainer recommended these effects. The original sources and licenses remain unverified. Keep the notice with the files. No upstream songs are included.
 
-- `sfx/` — sound effects, ambient loops, and land songs (`sfx/songs/*.ogg`; gitignored)
-- The official v0.10.0 soundpak is no longer hosted; use the **Tier C** placeholder pack:
+`./play-cs.sh` fills missing paths with generated placeholders and preserves existing files. Set `NWR_SKIP_SFX_GENERATE=1` to skip this step. See [sound setup and optional local imports](dev_info/sfx-pack.txt).
 
-```bash
-./dev_info/generate-sfx-pack.sh
-```
-
-`play-cs.sh` auto-generates `sfx/` when missing (set `NWR_SKIP_SFX_GENERATE=1` to skip). See [dev_info/sfx-pack.txt](dev_info/sfx-pack.txt).
-
-To preview an authorized local effects pack, run `python3 dev_info/import_sfx.py "/path/to/local/sfx"`. Review the matches and conflicts before adding `--apply`. The importer preserves existing files and music and fills missing effects with generated placeholders. The remake pack’s sources and licenses are unverified. Keep it local. See the [installation, provenance and rollback instructions](dev_info/sfx-pack.txt).
+For fullscreen desktop play, use `./play-cs.sh --normal-play --fullscreen`. The default window remains 800×600.
 
 ## Authors
 

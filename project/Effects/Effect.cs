@@ -30,6 +30,27 @@ using ZRLib.Core;
 
 namespace NWR.Effects
 {
+    public enum EffectAction
+    {
+        ea_Instant,
+        ea_Persistent,
+        ea_EachTurn,
+        ea_RandomTurn,
+        ea_LastTurn
+    }
+
+
+    public enum InvokeMode
+    {
+        im_Use,
+        im_reserved,
+        im_UseBegin,
+        im_UseEnd,
+        im_ItSelf,
+        im_FinAction
+    }
+
+
     public class Effect : GameEntity
     {
         public EffectAction Action;
@@ -135,8 +156,8 @@ namespace NWR.Effects
                 if (exec) {
                     EffectID eid = (EffectID)CLSID;
 
-                    if (this is MapEffect) {
-                        EffectExt ext = ((MapEffect)this).Ext;
+                    if (this is MapEffect effect) {
+                        EffectExt ext = effect.Ext;
                         InvokeEffect(eid, null, Source, mode, EffectAction.ea_Instant, ext);
                     } else {
                         NWCreature creature = (NWCreature)Owner;
@@ -193,7 +214,7 @@ namespace NWR.Effects
             }
             MNXRange r = EffectsData.dbEffects[(int)effectID].Duration;
             float f = StaticData.dbItemStates[(int)state].Factor;
-            return RandomHelper.GetBoundedRnd((int)((long)Math.Round(((double)r.Min * (double)f))), (int)((long)Math.Round(((double)r.Max * (double)f))));
+            return RandomHelper.GetBoundedRnd((int)(long)Math.Round(r.Min * (double)f), (int)(long)Math.Round(r.Max * (double)f));
         }
 
         public static int GetMagnitude(EffectID effectID)
@@ -210,9 +231,7 @@ namespace NWR.Effects
 
             refExt.ReqParams = EffectsData.dbEffects[(int)effectID].ReqParams;
             ICheckProc proc = EffectsData.dbEffectProcs[(int)effectID].Check;
-            if (proc != null) {
-                proc.Invoke(effectID, (NWCreature)creature, source, invokeMode, refExt);
-            }
+            proc?.Invoke(effectID, (NWCreature)creature, source, invokeMode, refExt);
 
             return refExt.Valid;
         }
@@ -234,9 +253,7 @@ namespace NWR.Effects
                 bool valid = (ext == null || ext.Valid);
                 if (valid) {
                     IEffectProc proc = EffectsData.dbEffectProcs[(int)effectID].Proc;
-                    if (proc != null) {
-                        proc.Invoke(effectID, (NWCreature)creature, source, state, invokeMode, ext);
-                    }
+                    proc?.Invoke(effectID, (NWCreature)creature, source, state, invokeMode, ext);
                 }
 
                 if (creature != null) {
@@ -256,8 +273,8 @@ namespace NWR.Effects
                 if (creature != null) {
                     msg = msg + "/" + ((NWCreature)creature).Entry.Sign;
                 }
-                if (source != null && source is Item) {
-                    msg = msg + "/" + ((Item)source).Entry.Sign;
+                if (source != null && source is Item item) {
+                    msg = msg + "/" + item.Entry.Sign;
                 }
                 msg = msg + ", " + ex.Message;
                 Logger.Write(msg);

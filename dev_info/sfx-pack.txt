@@ -2,9 +2,12 @@ Local sound effects on Linux
 ============================
 
 The game looks in sfx/ beside NWR.dll. Run commands from the repository
-root, with the game closed. Keep this directory out of commits and releases.
-The default launcher needs no external pack. When sfx/ is absent, play-cs.sh
-runs the generator unless NWR_SKIP_SFX_GENERATE=1 is set.
+root, with the game closed. The upstream effects and their original notice
+are in sfx/. Keep sfx/README.md with those files. The launcher fills missing
+paths with project placeholders unless NWR_SKIP_SFX_GENERATE=1 is set.
+It leaves existing files and links alone. A linked sfx/ tree is used as-is.
+Private play sessions copy the regular effects and notice, skip links, songs
+and private import logs, and build their own fallback links on launch.
 
 Optional local import (#108)
 ----------------------------
@@ -46,22 +49,23 @@ No network access, download or configuration change is involved.
 Rollback and generated pack
 ---------------------------
 
-Move the entire installed sfx/ aside and put your backup back in its original
-location. If there was no previous tree, let the launcher regenerate one.
-For a single clip, move just that file aside and fill the gap with
+To undo a local import, move the installed sfx/ aside and put your backup
+back in its original location. To restore one bundled clip, first move the
+local copy aside and use git restore --source=HEAD --worktree -- sfx/pack.ogg
+with the appropriate path. To fill gaps with placeholders instead, run
 
   ./dev_info/generate-sfx-pack.sh
 
 This command uses sfx_pack.py, sfx-manifest.json and the project's generated
-master clips. It keeps existing files by default. Add --copy to fill missing
-slots with regular files instead of symlinks. Avoid --force on a mixed tree.
-It deletes the entire sfx/ directory, including user files and import records.
+master clips. Add --copy to fill missing slots with regular files instead of
+symlinks. The old --force flag now warns and preserves existing files.
 
 Provenance and limits
 ---------------------
 
 The remake pack's original sources and licenses could not be verified.
-Keep its notice with the source and do not redistribute the recordings.
+The maintainer recommended using these effects. Keep the notice with
+the files. Only import additional recordings you have permission to use.
 See the original notice and discussion at
 
   https://github.com/Serg-Norseman/NorseWorld-Ragnarok/blob/f46ec658bdbf41f5d6ece4b6371a051ac83abfb2/sfx/README.md
@@ -73,9 +77,9 @@ each planned copy. This records intent even if installation is interrupted.
 Treat these records as private. The tool cannot establish authorization,
 verify full decoding or recognize music disguised as an effect.
 
-The current manifest enumerates 456 effects and 30 song paths. An earlier
-path comparison reported 293 matches among 323 external names, leaving
-163 fallback effects, 30 excluded song targets and 30 unmapped source names.
+Of 323 supplied effects, 293 match the 456 effect paths in the current
+manifest. A clean launcher run fills 163 missing effects and 30 song paths
+with placeholders. The 30 additional supplied files are kept as-is.
 The importer tests use synthetic fixtures only. They make no assessment of
 recording quality or whether every game event has a distinct sound.
 

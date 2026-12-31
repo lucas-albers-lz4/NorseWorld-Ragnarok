@@ -1,6 +1,6 @@
 /*
  *  "NorseWorld: Ragnarok", a roguelike game for PCs.
- *  Copyright (C) 2002-2008, 2014 by Serg V. Zhdanovskih.
+ *  Copyright (C) 2002-2026 by Serg V. Zhdanovskih.
  *
  *  This file is part of "NorseWorld: Ragnarok".
  *
@@ -23,12 +23,19 @@ using ZRLib.Core;
 
 namespace NWR.GUI.Controls
 {
-    public sealed class LBColumnTitles : BaseObject
+    public sealed class LBColumnTitle
+    {
+        public string Text;
+        public int Width;
+    }
+
+
+    public sealed class LBColumnTitles
     {
         private readonly ExtList<LBColumnTitle> fList;
 
-        public INotifyEvent OnChange;
-        public INotifyEvent OnChanging;
+        public event INotifyEvent OnChange;
+        public event INotifyEvent OnChanging;
 
         public int Count
         {
@@ -48,32 +55,17 @@ namespace NWR.GUI.Controls
 
         private void Changed()
         {
-            if (OnChange != null) {
-                OnChange.Invoke(this);
-            }
+            OnChange?.Invoke(this);
         }
 
         private void Changing()
         {
-            if (OnChanging != null) {
-                OnChanging.Invoke(this);
-            }
+            OnChanging?.Invoke(this);
         }
 
         public LBColumnTitles()
         {
             fList = new ExtList<LBColumnTitle>();
-        }
-
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing) {
-                OnChange = null;
-                OnChanging = null;
-                Clear();
-                fList.Dispose();
-            }
-            base.Dispose(disposing);
         }
 
         public int Add(string text, int width)

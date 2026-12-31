@@ -256,7 +256,7 @@ namespace NWR.Universe
         {
             for (int x = r.Left; x <= r.Right; x++) {
                 for (int y = r.Top; y <= r.Bottom; y++) {
-                    NWTile tile = (NWTile)field.GetTile(x, y);
+                    var tile = field.GetTile(x, y);
 
                     ushort bpk = NWField.GetBuildPlaceKind(x, y, r, RuinsMode);
 
@@ -365,7 +365,7 @@ namespace NWR.Universe
                     StreamUtils.WriteByte(stream, (byte)dr.State);
                 }
 
-                int idx = ((Holder == null) ? -1 : ((NWField)Owner).Creatures.IndexOf((NWCreature)Holder));
+                int idx = (Holder == null) ? -1 : ((NWField)Owner).Creatures.IndexOf((NWCreature)Holder);
                 StreamUtils.WriteInt(stream, idx);
             } catch (Exception ex) {
                 Logger.Write("Building.saveToStream(): " + ex.Message);
@@ -424,7 +424,7 @@ namespace NWR.Universe
                     merchant.AddItem(coins);
                     Holder = merchant;
                 } else {
-                    Item coins = (Item)merchant.Items.FindByCLSID(GlobalVars.iid_Coin);
+                    Item coins = merchant.Items.FindByCLSID(GlobalVars.iid_Coin);
                     if (coins != null) {
                         coins.Count = (ushort)RandomHelper.GetBoundedRnd(15000, 25000);
                     }

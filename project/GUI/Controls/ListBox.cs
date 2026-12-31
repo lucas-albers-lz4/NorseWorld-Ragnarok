@@ -300,10 +300,6 @@ namespace NWR.GUI.Controls
         }
 
 
-
-
-
-
         protected override void DoKeyDownEvent(KeyEventArgs eventArgs)
         {
             base.DoKeyDownEvent(eventArgs);
@@ -471,9 +467,7 @@ namespace NWR.GUI.Controls
                 }
             }
 
-            if (OnItemDraw != null) {
-                OnItemDraw.Invoke(this, screen, itemIndex, itemRect);
-            }
+            OnItemDraw?.Invoke(this, screen, itemIndex, itemRect);
         }
 
         protected virtual void DoPaintSubItem(BaseScreen screen, LBItem item, int itemIndex, int subIndex, ExtRect subRect)
@@ -563,9 +557,7 @@ namespace NWR.GUI.Controls
                     DoCheck(fSelIndex);
                 }
             }
-            if (OnItemSelect != null) {
-                OnItemSelect.Invoke(this, Button, Item);
-            }
+            OnItemSelect?.Invoke(this, Button, Item);
         }
 
 
@@ -651,9 +643,9 @@ namespace NWR.GUI.Controls
 
             fMode = MODE_LIST;
             fColumnTitles = new LBColumnTitles();
-            fColumnTitles.OnChange = OnChange;
+            fColumnTitles.OnChange += OnChange;
             fItems = new LBItemList(this, null);
-            fItems.OnChange = OnChange;
+            fItems.OnChange += OnChange;
             fColumns = 1;
             fTopIndex = 0;
             fSelIndex = 0;
@@ -676,11 +668,11 @@ namespace NWR.GUI.Controls
             BaseScreen scr = MainWindow.Screen;
 
             CheckImage = NWResourceManager.LoadImage(scr, "itf/Check.tga", Colors.None);
-            CheckHeight = (int)((int)CheckImage.Height / 3);
-            CheckWidth = (int)CheckImage.Width;
+            CheckHeight = CheckImage.Height / 3;
+            CheckWidth = CheckImage.Width;
 
             TVBtn = NWResourceManager.LoadImage(scr, "itf/TVBtn.tga", Colors.Black);
-            LevelOffset = (int)TVBtn.Width;
+            LevelOffset = TVBtn.Width;
         }
 
         protected override void Dispose(bool disposing)
@@ -691,8 +683,8 @@ namespace NWR.GUI.Controls
                     CheckImage = null;
                 }
 
-                fItems.Dispose();
-                fColumnTitles.Dispose();
+                fItems.OnChange -= OnChange;
+                fColumnTitles.OnChange -= OnChange;
             }
             base.Dispose(disposing);
         }

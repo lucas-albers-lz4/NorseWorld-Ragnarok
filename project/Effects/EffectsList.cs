@@ -113,7 +113,7 @@ namespace NWR.Effects
                                 eff.Duration++;
                             }
 
-                            eff.Magnitude = (int)Math.Round((float)eff.Magnitude * ((float)eff.Duration / (float)oldDuration));
+                            eff.Magnitude = (int)Math.Round(eff.Magnitude * (eff.Duration / (float)oldDuration));
 
                             if (eff.Source == null && eff.Duration == 0) {
                                 // The callback may have shifted this effect to another slot.

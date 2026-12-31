@@ -92,7 +92,7 @@ namespace NWR.GUI
         private void DoCommand(string cmd)
         {
             try {
-                int tokCount = (int)AuxUtils.GetTokensCount(cmd, " ");
+                int tokCount = AuxUtils.GetTokensCount(cmd, " ");
                 string token = AuxUtils.GetToken(cmd, " ", 1).ToLower();
                 Player player = GlobalVars.nwrGame.Player;
                 if (token.Equals("name_gen")) {

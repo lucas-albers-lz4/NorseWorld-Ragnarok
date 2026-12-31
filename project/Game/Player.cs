@@ -22,13 +22,12 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using BSLib;
-using NWR.Game.Types;
 using NWR.Creatures;
 using NWR.Database;
 using NWR.Creatures.Brain;
 using NWR.Effects;
-using NWR.Game;
 using NWR.Game.Ghosts;
+using NWR.Game.Types;
 using NWR.Items;
 using NWR.Universe;
 using ZRLib.Core;
@@ -107,8 +106,8 @@ namespace NWR.Game
             }
             set {
                 if (fSatiety != value) {
-                    if ((int)value > SatietyMax) {
-                        fSatiety = (short)SatietyMax;
+                    if (value > SatietyMax) {
+                        fSatiety = SatietyMax;
                     } else {
                         fSatiety = value;
                     }
@@ -129,7 +128,7 @@ namespace NWR.Game
                 DayTime dayTime = Space.DayTime;
                 int bonus;
                 if (dayTime < DayTime.dt_DayFH || dayTime >= DayTime.dt_Dusk) {
-                    bonus = (int)LightRadius;
+                    bonus = LightRadius;
                 } else {
                     bonus = 0;
                 }
@@ -147,7 +146,7 @@ namespace NWR.Game
                     f = 1f;
                 }
     
-                return (byte)((Math.Round(((int)base.Survey * f))) + bonus);
+                return (byte)((Math.Round(base.Survey * f)) + bonus);
             }
         }
 
@@ -183,7 +182,7 @@ namespace NWR.Game
 
         private void ApplyLightEffect()
         {
-            int rad = (int)LightRadius;
+            int rad = LightRadius;
             if (rad > 0) {
                 CreaturesList crList = CurrentField.Creatures;
                 int num = crList.Count;
@@ -237,9 +236,7 @@ namespace NWR.Game
 
         public void ClearMercenaries()
         {
-            if (fBrain is LeaderBrain) {
-                LeaderBrain leader = ((LeaderBrain)fBrain);
-
+            if (fBrain is LeaderBrain leader) {
                 for (int i = leader.Members.Count - 1; i >= 1; i--) {
                     CreatureEntity member = leader.Members[i];
                     ((NWCreature)member).IsMercenary = false;
@@ -351,7 +348,7 @@ namespace NWR.Game
                         if (fSatiety == 200) {
                             GlobalVars.nwrHost.ShowText(this, BaseLocale.GetStr(RS.rs_YouHungry));
                         } else {
-                            if (fSatiety <= 150 && (int)fSatiety % 50 == 0) {
+                            if (fSatiety <= 150 && fSatiety % 50 == 0) {
                                 UseEffect(EffectID.eid_Swoon, null, InvokeMode.im_ItSelf, null);
                             } else {
                                 if (fSatiety <= 0) {
@@ -615,7 +612,7 @@ namespace NWR.Game
 
             knw = new Knowledge(this);
             knw.ID = entityID;
-            knw.RefsCount = (knw.RefsCount + 1);
+            knw.RefsCount++;
             fMemory.Add(sign, knw);
         }
 
@@ -796,7 +793,7 @@ namespace NWR.Game
         {
             bool res = true;
             if (byMoney) {
-                int hPrice = (int)mercenary.HirePrice;
+                int hPrice = mercenary.HirePrice;
                 if (Money < hPrice) {
                     res = false;
                     GlobalVars.nwrHost.ShowText(GlobalVars.nwrHost, BaseLocale.GetStr(RS.rs_NoMoney));
@@ -811,7 +808,7 @@ namespace NWR.Game
 
                 int dist = MathHelper.Distance(Location, mercenary.Location);
                 ExtPoint pt = GetNearestPlace(3, true);
-                if ((dist > (int)Survey) && (!pt.IsEmpty)) {
+                if ((dist > Survey) && (!pt.IsEmpty)) {
                     mercenary.CheckTile(false);
                     mercenary.SetPos(pt.X, pt.Y);
                     mercenary.CheckTile(true);

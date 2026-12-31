@@ -37,9 +37,8 @@ namespace NWR.Creatures.Brain.Goals
 
         public override void Execute()
         {
-            NWCreature self = (NWCreature)Self;
-
             try {
+                NWCreature self = (NWCreature)Self;
                 Building house = self.FindHouse();
                 if (house == null || Ware == null) {
                     IsComplete = true;

@@ -108,7 +108,7 @@ namespace NWR.GUI
         {
             NWCreature p = GlobalVars.nwrGame.Player;
 
-            Service serv = ((Service)item.Data);
+            Service serv = (Service)item.Data;
             string qst = BaseLocale.GetStr(StaticData.dbDialogServices[(int)serv].QuestionRes);
 
             switch (serv) {

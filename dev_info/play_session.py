@@ -23,6 +23,25 @@ PARTS = ("rgp", "rgt", "rgj")
 LAUNCHER = "./play-cs.sh"
 
 
+def stage_effects(source, destination):
+    """Copy the supplied effects and notice, never a local link or import log."""
+    if source.is_symlink() or not source.is_dir():
+        return
+    for folder, dirs, files in os.walk(source):
+        root = Path(folder)
+        dirs[:] = [d for d in dirs if root == source and d in
+                   {"ambient", "creatures", "effects", "faith", "items"}]
+        for name in files:
+            path = root / name
+            if path.suffix != ".ogg" and path != source / "README.md":
+                continue
+            if path.is_symlink() or not path.is_file():
+                continue
+            target = destination / path.relative_to(source)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, target)
+
+
 def prepare(args):
     session = Path(tempfile.mkdtemp(prefix="nwr-play-"))
     game = session / "game"
@@ -46,6 +65,7 @@ def prepare(args):
         (game / name).parent.mkdir(exist_ok=True)
         shutil.copy2(ROOT / name, game / name)
     shutil.copytree(DEV / "sfx-src", game / "dev_info/sfx-src")
+    stage_effects(ROOT / "sfx", game / "sfx")
     net11.stage(game)
     if args.fixture or args.checkpoint:
         src = args.checkpoint or DEV / "fixtures/save" / args.fixture / "rgame_8.rgp"

@@ -47,9 +47,18 @@
                  }
              }
              base.Dispose(disposing);
+@@ -97,7 +104,7 @@
+         public override void BeginPaint()
+         {
+             if (fRenderPtr != IntPtr.Zero) {
+-                SDL.SDL_SetRenderDrawColor(fRenderPtr, (byte) 100, (byte) 0, (byte) 0, (byte) 0);
++                SDL.SDL_SetRenderDrawColor(fRenderPtr, (byte)(fFull ? 0 : 100), 0, 0, 0);
+                 SDL.SDL_RenderClear(fRenderPtr);
+             }
+         }
 --- a/SDL2System.cs
 +++ b/SDL2System.cs
-@@ -34,13 +34,34 @@
+@@ -34,13 +34,40 @@
          {
              fFrameDuration = 50;
 
@@ -64,12 +73,18 @@
 +                throw new InvalidOperationException(SDL.SDL_GetError());
 +            }
 +            try {
-+                fWinPtr = SDL.SDL_CreateWindow("Win", SDL.SDL_WINDOWPOS_CENTERED, SDL.SDL_WINDOWPOS_CENTERED, width, height, 0);
++                var flags = fullScreen ? SDL.SDL_WindowFlags.SDL_WINDOW_FULLSCREEN_DESKTOP : 0;
++                fWinPtr = SDL.SDL_CreateWindow("Win", SDL.SDL_WINDOWPOS_CENTERED, SDL.SDL_WINDOWPOS_CENTERED, width, height, flags);
 +                if (fWinPtr == IntPtr.Zero) {
 +                    throw new InvalidOperationException(SDL.SDL_GetError());
 +                }
 +                SDL.SDL_StartTextInput();
-+                fScreen = new SDL2Screen(fWinPtr, fullScreen);
++                var screen = new SDL2Screen(fWinPtr, fullScreen);
++                fScreen = screen;
++                // Keep the original aspect ratio and map mouse events to the same logical pixels.
++                if (fullScreen && SDL.SDL_RenderSetLogicalSize(screen.fRenderPtr, width, height) != 0) {
++                    throw new InvalidOperationException(SDL.SDL_GetError());
++                }
 +                fScreen.SetSize(width, height);
 +            } catch {
 +                Dispose();

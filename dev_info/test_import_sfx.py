@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 import import_sfx
+import play_session
 import sfx_pack
 
 
@@ -155,6 +156,41 @@ class LocalEffects(unittest.TestCase):
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(sfx_pack.build_pack(self.root, False, False), 1)
         self.assertEqual(list(self.pack.iterdir()), [])
+
+    def test_private_effects_use_regular_clips_and_keep_notice(self):
+        self.clip("pack.ogg")
+        self.clip("items/Potion_Use.ogg")
+        self.clip("songs/intro.ogg")
+        (self.pack / "README.md").write_bytes(b"notice")
+        (self.pack / ".import-local.json").write_text("private")
+        (self.pack / "creatures").symlink_to(self.masters)
+        (self.pack / "map.ogg").symlink_to(self.masters / "ui_self.ogg")
+        play_session.stage_effects(self.pack, self.out)
+        self.assertEqual(sorted(p.relative_to(self.out).as_posix() for p in self.out.rglob("*")),
+                         ["README.md", "items", "items/Potion_Use.ogg", "pack.ogg"])
+        self.assertEqual((self.out / "README.md").read_bytes(), b"notice")
+        self.assertEqual((self.out / "pack.ogg").read_bytes(), (self.pack / "pack.ogg").read_bytes())
+        linked = self.root / "link"
+        linked.symlink_to(self.pack)
+        play_session.stage_effects(linked, self.root / "other")
+        self.assertFalse((self.root / "other").exists())
+
+    def test_force_and_copy_never_replace_supplied_effects_or_links(self):
+        self.out.mkdir()
+        (self.out / "README.md").write_bytes(b"notice")
+        (self.out / "pack.ogg").write_bytes(b"supplied")
+        (self.out / "items").symlink_to(self.pack)
+        (self.out / "creatures").mkdir()
+        broken = self.out / "creatures/Warrior_Move.ogg"
+        broken.symlink_to("missing")
+        for copy in (True, False):
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(sfx_pack.build_pack(self.root, True, copy), 0)
+            self.assertEqual((self.out / "pack.ogg").read_bytes(), b"supplied")
+            self.assertEqual((self.out / "README.md").read_bytes(), b"notice")
+            self.assertEqual(list(self.pack.iterdir()), [])
+            self.assertEqual(broken.readlink(), Path("missing"))
+            self.assertTrue((self.out / "songs/intro.ogg").is_file())
 
     def test_generator_fills_partial_tree_without_clobbering_import(self):
         clip = self.clip("pack.ogg")

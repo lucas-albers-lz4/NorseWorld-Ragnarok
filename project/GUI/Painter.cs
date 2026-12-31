@@ -48,7 +48,7 @@ namespace NWR.GUI
 
                 int fog = place.FogID;
                 if (fog != PlaceID.pid_Undefined) {
-                    symImages.DrawImage(screen, sx, sy, GetSymImageIndex((ushort)PlaceID.pid_Fog), op);
+                    symImages.DrawImage(screen, sx, sy, GetSymImageIndex(PlaceID.pid_Fog), op);
                 } else {
                     if (fg != PlaceID.pid_Undefined) {
                         bool trap = field.IsTrap(px, py);
@@ -208,7 +208,7 @@ namespace NWR.GUI
             int result;
 
             if (fld.LandID == GlobalVars.Land_Valhalla || fld.LandID == GlobalVars.Land_GodsFortress) {
-                int pbase = (tid);
+                int pbase = tid;
                 int res;
 
                 switch (pbase) {
@@ -283,8 +283,7 @@ namespace NWR.GUI
                 if (@var < 1 || @var > StaticData.dbPlaces[@base].SubsLoaded) {
                     @var = 0;
                 }
-
-                result = result + @var;
+                result += @var;
             }
 
             return result;

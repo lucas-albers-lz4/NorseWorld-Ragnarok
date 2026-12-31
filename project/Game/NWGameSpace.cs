@@ -29,7 +29,6 @@ using NWR.Creatures.Brain.Goals;
 using NWR.Creatures.Specials;
 using NWR.Database;
 using NWR.Effects;
-using NWR.Game;
 using NWR.Game.Ghosts;
 using NWR.Game.Quests;
 using NWR.Game.Story;
@@ -277,8 +276,8 @@ namespace NWR.Game
             int num = GlobalVars.nwrDB.EntriesCount;
             for (int i = 0; i < num; i++) {
                 DataEntry entry = GlobalVars.nwrDB.GetEntry(i);
-                if (entry is VolatileEntry) {
-                    ((VolatileEntry)entry).RuntimeState = VolatileState.None;
+                if (entry is VolatileEntry volatileEntry) {
+                    volatileEntry.RuntimeState = VolatileState.None;
                 }
             }
         }
@@ -603,8 +602,8 @@ namespace NWR.Game
                 int id = StreamUtils.ReadInt(stream);
                 VolatileState ves = (VolatileState)StreamUtils.ReadByte(stream);
                 DataEntry entry = GetDataEntry(id);
-                if (entry is VolatileEntry) {
-                    ((VolatileEntry)entry).RuntimeState = ves;
+                if (entry is VolatileEntry volatileEntry) {
+                    volatileEntry.RuntimeState = ves;
                 }
             }
         }
@@ -616,7 +615,7 @@ namespace NWR.Game
             int num = GlobalVars.nwrDB.EntriesCount;
             for (int i = 0; i < num; i++) {
                 DataEntry entry = GlobalVars.nwrDB.GetEntry(i);
-                if (entry is VolatileEntry && ((VolatileEntry)entry).RuntimeState != VolatileState.None) {
+                if (entry is VolatileEntry volatileEntry && volatileEntry.RuntimeState != VolatileState.None) {
                     count++;
                 }
             }
@@ -626,9 +625,9 @@ namespace NWR.Game
             int num2 = GlobalVars.nwrDB.EntriesCount;
             for (int i = 0; i < num2; i++) {
                 DataEntry entry = GlobalVars.nwrDB.GetEntry(i);
-                if (entry is VolatileEntry && ((VolatileEntry)entry).RuntimeState != VolatileState.None) {
+                if (entry is VolatileEntry volatileEntry && volatileEntry.RuntimeState != VolatileState.None) {
                     StreamUtils.WriteInt(stream, entry.GUID);
-                    StreamUtils.WriteByte(stream, (byte)((VolatileEntry)entry).RuntimeState);
+                    StreamUtils.WriteByte(stream, (byte)volatileEntry.RuntimeState);
                 }
             }
         }
@@ -1261,8 +1260,8 @@ namespace NWR.Game
                                 for (int i = 0; i < num3; i++) {
                                     int id = oldExtincted[i];
                                     DataEntry entry = GetDataEntry(id);
-                                    if (entry is VolatileEntry) {
-                                        ((VolatileEntry)entry).RuntimeState = VolatileState.Extincted;
+                                    if (entry is VolatileEntry volatileEntry) {
+                                        volatileEntry.RuntimeState = VolatileState.Extincted;
                                     }
                                 }
                             } else {
@@ -1544,7 +1543,7 @@ namespace NWR.Game
         public NWField GetField(int layerID, int fX, int fY)
         {
             NWLayer layer = GetLayerByID(layerID);
-            return ((layer == null) ? null : layer.GetField(fX, fY));
+            return layer?.GetField(fX, fY);
         }
 
         public NWLayer GetLayerByID(int aID)
@@ -1564,7 +1563,7 @@ namespace NWR.Game
                 int num = GlobalVars.nwrDB.EntriesCount;
                 for (int k = 0; k < num; k++) {
                     DataEntry entry = GlobalVars.nwrDB.GetEntry(k);
-                    if (entry is VolatileEntry && ((VolatileEntry)entry).RuntimeState == VolatileState.Extincted) {
+                    if (entry is VolatileEntry volatileEntry && volatileEntry.RuntimeState == VolatileState.Extincted) {
                         list.Add(entry.GUID);
                     }
                 }
@@ -1692,8 +1691,8 @@ namespace NWR.Game
             VolatileState result;
 
             DataEntry entry = GetDataEntry(id);
-            if (entry is VolatileEntry) {
-                result = ((VolatileEntry)entry).RuntimeState;
+            if (entry is VolatileEntry volatileEntry) {
+                result = volatileEntry.RuntimeState;
             } else {
                 result = VolatileState.None;
             }
@@ -2567,8 +2566,8 @@ namespace NWR.Game
         public void SetVolatileState(int aID, VolatileState aState)
         {
             DataEntry entry = GetDataEntry(aID);
-            if (entry is VolatileEntry) {
-                ((VolatileEntry)entry).RuntimeState = aState;
+            if (entry is VolatileEntry volatileEntry) {
+                volatileEntry.RuntimeState = aState;
             }
         }
 
@@ -2680,30 +2679,30 @@ namespace NWR.Game
             string result;
 
             if (n_num == Number.nSingle && n_case == Case.cNominative) {
-                if (obj is Item) {
-                    result = ((Item)obj).Entry.Name;
+                if (obj is Item item) {
+                    result = item.Entry.Name;
                 } else {
-                    if (obj is NWCreature) {
-                        result = ((NWCreature)obj).Entry.Name;
+                    if (obj is NWCreature creature) {
+                        result = creature.Entry.Name;
                     } else {
-                        if (obj is DeclinableEntry) {
-                            result = ((DeclinableEntry)obj).Name;
+                        if (obj is DeclinableEntry declinable) {
+                            result = declinable.Name;
                         } else {
-                            result = "";
+                            result = string.Empty;
                         }
                     }
                 }
             } else {
-                if (obj is Item) {
-                    result = ((Item)obj).GetDeclinableName(n_num, n_case, false);
+                if (obj is Item item) {
+                    result = item.GetDeclinableName(n_num, n_case, false);
                 } else {
-                    if (obj is NWCreature) {
-                        result = ((NWCreature)obj).GetDeclinableName(n_num, n_case);
+                    if (obj is NWCreature creature) {
+                        result = creature.GetDeclinableName(n_num, n_case);
                     } else {
-                        if (obj is DeclinableEntry) {
-                            result = ((DeclinableEntry)obj).GetNounDeclension(n_num, n_case);
+                        if (obj is DeclinableEntry declinable) {
+                            result = declinable.GetNounDeclension(n_num, n_case);
                         } else {
-                            result = "";
+                            result = string.Empty;
                         }
                     }
                 }

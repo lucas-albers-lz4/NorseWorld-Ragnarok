@@ -818,7 +818,7 @@ namespace NWR.Game
         public static string MorphCompNoun(string aComp, Case c, Number q, CreatureSex sex, bool animate, bool endingstressed)
         {
             if (string.IsNullOrEmpty(aComp)) {
-                return "";
+                return string.Empty;
             }
 
             try {

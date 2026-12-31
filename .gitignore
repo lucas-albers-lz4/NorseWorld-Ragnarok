@@ -12,7 +12,8 @@
 /project/obj/
 
 /save/
-/sfx/
+# Upstream effects are tracked. Keep generated and local additions private.
+/sfx/**
 /Ragnarok*.*
 /temp/
 /nwr-dist-v0.11.0-win/

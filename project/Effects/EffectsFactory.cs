@@ -97,7 +97,7 @@ namespace NWR.Effects
 
             int num = list.Count;
             for (int i = 0; i < num; i++) {
-                NWCreature cr = (NWCreature)list[i];
+                NWCreature cr = list[i];
                 RaceID race = cr.Entry.Race;
                 if (cr == creature || race == RaceID.crAesir || race == RaceID.crEvilGod || race == RaceID.crDaemon) {
                     continue;
@@ -2926,11 +2926,11 @@ namespace NWR.Effects
                 for (int y = r.Top; y <= r.Bottom; y++) {
                     for (int x = r.Left; x <= r.Right; x++) {
                         if (r.IsBorder(x, y)) {
-                            if (map is NWField) {
-                                UniverseBuilder.Gen_Creature(((NWField)map), id, x, y, false);
+                            if (map is NWField field) {
+                                UniverseBuilder.Gen_Creature(field, id, x, y, false);
                             } else {
-                                if (map is NWLayer) {
-                                    ((NWLayer)map).Gen_Creature(id, x, y, false);
+                                if (map is NWLayer layer) {
+                                    layer.Gen_Creature(id, x, y, false);
                                 }
                             }
                         }
@@ -2979,7 +2979,7 @@ namespace NWR.Effects
 
         public static void e_OcarinaUse(EffectID effectID, NWCreature creature, object source, ItemState state, InvokeMode invokeMode, EffectExt ext)
         {
-            if (source is Item) {
+            if (source is Item item) {
                 bool music = creature.GetAbility(AbilityID.Ab_MusicalAcuity) > 0;
                 if (!music) {
                     GlobalVars.nwrHost.ShowText(GlobalVars.nwrHost, BaseLocale.GetStr(RS.rs_OcarinaTune));
@@ -4844,7 +4844,7 @@ namespace NWR.Effects
             int num = GlobalVars.dbCreatures.Count;
             for (int i = 0; i < num; i++) {
                 DataEntry entry = GlobalVars.nwrDB.GetEntry(GlobalVars.dbCreatures[i]);
-                if (entry is DeclinableEntry && ((DeclinableEntry)entry).HasNounMorpheme(input)) {
+                if (entry is DeclinableEntry declinable && declinable.HasNounMorpheme(input)) {
                     return GlobalVars.dbCreatures[i];
                 }
             }
@@ -5049,7 +5049,7 @@ namespace NWR.Effects
             for (int i = 0; i < num; i++) {
                 int id = GlobalVars.dbItems[i];
                 DataEntry entry = GlobalVars.nwrDB.GetEntry(id);
-                if (entry is DeclinableEntry && ((DeclinableEntry)entry).HasNounMorpheme(str)) {
+                if (entry is DeclinableEntry declinable && declinable.HasNounMorpheme(str)) {
                     return id;
                 }
             }
@@ -5183,9 +5183,7 @@ namespace NWR.Effects
 
         private static string WandRayMsg(EffectID effectID, object source)
         {
-            if (source != null && source is Item) {
-                Item item = (Item)source;
-
+            if (source is Item item) {
                 string tmp = item.Entry.Name;
                 tmp = tmp.Substring(tmp.IndexOf(" ") + 1);
 

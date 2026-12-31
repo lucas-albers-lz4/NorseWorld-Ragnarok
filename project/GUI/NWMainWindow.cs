@@ -125,8 +125,8 @@ namespace NWR.GUI
 
         public int DialogVisibleRefs;
 
-        public NWMainWindow()
-            : base(800, 600)
+        public NWMainWindow(bool fullScreen = false)
+            : base(800, 600, fullScreen)
         {
             Caption = StaticData.Rs_GameName;
             fSoundEngine = new SoundEngine();
@@ -3000,7 +3000,8 @@ namespace NWR.GUI
             }
             InitEnvironment(StaticData.Rs_GameName);
             if (!InstanceExists) {
-                NWMainWindow.Instance = new NWMainWindow();
+                bool fullScreen = Array.IndexOf(args, "--fullscreen") >= 0;
+                NWMainWindow.Instance = new NWMainWindow(fullScreen);
                 NWMainWindow.Instance.Run();
                 NWMainWindow.Instance.Dispose();
             }

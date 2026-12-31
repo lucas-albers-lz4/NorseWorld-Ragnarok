@@ -105,8 +105,8 @@ namespace NWR.Items
             set {
                 if (fIdentified != value) {
                     fIdentified = value;
-                    if (fIdentified && Owner != null && Owner is NWCreature) {
-                        ((NWCreature)Owner).KnowIt(CLSID);
+                    if (fIdentified && Owner is NWCreature creature) {
+                        creature.KnowIt(CLSID);
                     }
                 }
             }
@@ -402,11 +402,7 @@ namespace NWR.Items
         public NWCreature Holder
         {
             get {
-                if (Owner != null && Owner is NWCreature) {
-                    return (NWCreature)Owner;
-                } else {
-                    return null;
-                }
+                return (Owner is NWCreature creature) ? creature : null;
             }
         }
 
@@ -579,15 +575,11 @@ namespace NWR.Items
                             if (value == GlobalVars.iid_Ring_Delusion) {
                                 Bonus = GlobalVars.dbRings[RandomHelper.GetRandom(GlobalVars.dbRings.Count)];
                             } else {
-                                if (value == GlobalVars.iid_SoulTrapping_Ring) {
-                                    Bonus = 0;
-                                } else {
-                                    Bonus = GenBonus();
-                                }
+                                Bonus = GenBonus();
                             }
-                            break;
                         }
-                }
+                        break;
+                    }
             }
         }
 
@@ -909,11 +901,11 @@ namespace NWR.Items
             get {
                 ItemsList result = null;
     
-                if (Owner is NWCreature) {
-                    result = ((NWCreature)Owner).Items;
+                if (Owner is NWCreature creature) {
+                    result = creature.Items;
                 } else {
-                    if (Owner is NWField) {
-                        result = ((NWField)Owner).Items;
+                    if (Owner is NWField field) {
+                        result = field.Items;
                     }
                 }
     
@@ -924,7 +916,7 @@ namespace NWR.Items
         public Item GetSeveral(int aCount)
         {
             Item Result = null;
-            if (Countable && Count != 1 && aCount < (int)Count) {
+            if (Countable && Count != 1 && aCount < Count) {
                 Count = (ushort)(Count - aCount);
                 Result = new Item(fSpace, null);
                 Result.CLSID = CLSID;
@@ -944,7 +936,7 @@ namespace NWR.Items
             NWCreature seller = (NWCreature)((aSeller is NWCreature) ? aSeller : null);
             if (buyer != null && seller != null) {
                 if (seller.IsTrader) {
-                    result = (int)Math.Round((result * 1.2));
+                    result = (int)Math.Round(result * 1.2);
                 } else {
                     if (buyer.IsTrader) {
                         result = (int)((uint)result >> 1);
@@ -1056,7 +1048,7 @@ namespace NWR.Items
             base.LoadFromStream(stream, version);
             CLSID = CLSID;
 
-            Count = (ushort)StreamUtils.ReadWord(stream);
+            Count = StreamUtils.ReadWord(stream);
             if (Container) {
                 Contents.LoadFromStream(stream, version);
             }
@@ -1130,10 +1122,10 @@ namespace NWR.Items
             }
 
             EntityList<Item> list = null;
-            if (owner is NWCreature) {
-                list = ((NWCreature)owner).Items;
-            } else if (owner is NWField) {
-                list = ((NWField)owner).Items;
+            if (owner is NWCreature creature) {
+                list = creature.Items;
+            } else if (owner is NWField field) {
+                list = field.Items;
             } else if (owner is NWLayer) {
                 //list = ((NWLayer) owner).getItems();
             }

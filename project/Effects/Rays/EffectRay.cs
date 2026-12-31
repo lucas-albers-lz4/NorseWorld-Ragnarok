@@ -18,6 +18,7 @@
  *  along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+using BSLib;
 using NWR.Creatures;
 using NWR.Game;
 using NWR.Game.Types;
@@ -60,10 +61,10 @@ namespace NWR.Effects.Rays
 
             int i = Effect.GetMagnitude(effectID);
             EffectTarget target = EffectTarget.et_None;
-            if ((ext.ReqParams.Contains(EffectParams.ep_Direction))) {
+            if (ext.ReqParams.Contains(EffectParams.ep_Direction)) {
                 target = EffectTarget.et_Direction;
             } else {
-                if ((ext.ReqParams.Contains(EffectParams.ep_Creature))) {
+                if (ext.ReqParams.Contains(EffectParams.ep_Creature)) {
                     target = EffectTarget.et_Creature;
                 }
             }

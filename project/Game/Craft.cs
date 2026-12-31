@@ -23,7 +23,6 @@ using System.Collections.Generic;
 using BSLib;
 using NWR.Creatures;
 using NWR.Database;
-using NWR.Game;
 using NWR.Game.Types;
 using NWR.Items;
 using ZRLib.Core;
@@ -132,7 +131,7 @@ namespace NWR.Game
             Item result = null;
 
             try {
-                Item vial = (Item)fPlayer.Items.FindByCLSID(GlobalVars.iid_Vial);
+                Item vial = fPlayer.Items.FindByCLSID(GlobalVars.iid_Vial);
 
                 if (ingredients.Count < 2) {
                     ShowText(BaseLocale.GetStr(RS.rs_IngredientsLack));
@@ -216,7 +215,7 @@ namespace NWR.Game
             int num = ingredients.Count;
             for (int i = 0; i < num; i++) {
                 Item item = ingredients[i];
-                sum = sum + item.Weight;
+                sum += item.Weight;
 
                 if (mat == MaterialKind.mk_None) {
                     mat = item.Material;
@@ -251,7 +250,7 @@ namespace NWR.Game
                 if (itemID == GlobalVars.iid_Ingot) {
                     AddForgeItem(GlobalVars.iid_Ingot, sum, i);
                 } else {
-                    ItemEntry iEntry = (ItemEntry)GlobalVars.nwrDB.GetEntry(itemID);
+                    var iEntry = GlobalVars.nwrDB.GetEntry<ItemEntry>(itemID);
                     AddForgeItem(itemID, iEntry.Weight, i);
                     float rem = ((sum - iEntry.Weight));
                     if (rem > 0f) {

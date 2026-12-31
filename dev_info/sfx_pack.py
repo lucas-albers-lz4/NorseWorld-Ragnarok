@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build Tier C minimal playable sfx/ tree from master clips + manifest."""
+"""Fill missing sound paths from the fallback manifest without replacing existing assets."""
 
 from __future__ import annotations
 
@@ -129,12 +129,18 @@ def build_pack(root: Path, force: bool, copy_mode: bool) -> int:
         print("Refusing to write through a linked sfx/ directory.", file=sys.stderr)
         return 1
 
+    if force:
+        print("--force is obsolete. Existing effects and links will be kept.", file=sys.stderr)
+
     unmapped: list[str] = []
     mapping: dict[str, str] = {}
     for target in sorted(targets):
         master_key = resolve_master(target, manifest)
         if not master_key:
             unmapped.append(target)
+            continue
+        dest = sfx_dir / target
+        if dest.parent.is_symlink() or dest.is_symlink() or dest.exists():
             continue
         mapping[target] = master_key
 
@@ -151,23 +157,19 @@ def build_pack(root: Path, force: bool, copy_mode: bool) -> int:
             print("Run dev_info/sfx-src/generate-masters.sh first.", file=sys.stderr)
             return 1
 
-    if sfx_dir.exists() and force:
-        shutil.rmtree(sfx_dir)
-
     created = 0
     for rel_path, master_key in sorted(mapping.items()):
         dest = sfx_dir / rel_path
-        if dest.parent.is_symlink():
-            print(f"Skipping linked directory: {dest.parent}", file=sys.stderr)
-            continue
-        if dest.is_symlink() or dest.exists():
-            continue
         dest.parent.mkdir(parents=True, exist_ok=True)
         src = master_abs_path(manifest, master_key, dev_info)
-        if copy_mode:
-            shutil.copy2(src, dest)
-        else:
-            dest.symlink_to(src)
+        try:
+            if copy_mode:
+                with src.open("rb") as source, dest.open("xb") as output:
+                    shutil.copyfileobj(source, output)
+            else:
+                dest.symlink_to(src)
+        except FileExistsError:
+            continue  # Another launcher already filled this path.
         created += 1
 
     print(f"Created {created} entries under {sfx_dir} ({'copy' if copy_mode else 'symlink'} mode).")
@@ -176,7 +178,7 @@ def build_pack(root: Path, force: bool, copy_mode: bool) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--force", action="store_true", help="Remove existing sfx/ and rebuild")
+    parser.add_argument("--force", action="store_true", help="Deprecated. Existing files and links are always preserved")
     parser.add_argument("--copy", action="store_true", help="Copy files instead of symlinks")
     parser.add_argument("--list", action="store_true", help="List enumerated target paths and exit")
     args = parser.parse_args()

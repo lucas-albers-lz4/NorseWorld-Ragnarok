@@ -20,6 +20,7 @@
 
 using System.Collections.Generic;
 using System.IO;
+using BSLib;
 using ZRLib.Core;
 
 namespace NWR.Game

@@ -1,6 +1,6 @@
 /*
  *  "NorseWorld: Ragnarok", a roguelike game for PCs.
- *  Copyright (C) 2002-2008, 2014, 2020 by Serg V. Zhdanovskih.
+ *  Copyright (C) 2002-2026 by Serg V. Zhdanovskih.
  *
  *  This file is part of "NorseWorld: Ragnarok".
  *
@@ -37,6 +37,7 @@ using ZRLib.Map;
 namespace NWR.Creatures
 {
     using ItemStates = EnumSet<ItemState>;
+
 
     public class NWCreature : CreatureEntity
     {
@@ -421,9 +422,7 @@ namespace NWR.Creatures
                 fSkills.Dispose();
                 fAbilities.Dispose();
 
-                if (fBody != null) {
-                    fBody.Dispose();
-                }
+                fBody?.Dispose();
             }
             base.Dispose(disposing);
         }
@@ -654,7 +653,7 @@ namespace NWR.Creatures
         public float Leadership
         {
             get {
-                return (((float)(Strength + ArmorClass + Attacks + fSpeed) / 4.0f));
+                return ((Strength + ArmorClass + Attacks + fSpeed) / 4.0f);
             }
         }
 
@@ -675,9 +674,7 @@ namespace NWR.Creatures
                 return fBody;
             }
             set {
-                if (fBody != null) {
-                    fBody.Dispose();
-                }
+                fBody?.Dispose();
                 fBody = value;
             }
         }
@@ -889,22 +886,22 @@ namespace NWR.Creatures
                     temp += (Survey - fEntry.Survey);
     
                     for (var i = AbilityID.Ab_First; i <= AbilityID.Ab_Last; i++) {
-                        temp = temp + (fAbilities.GetValue((int)i) - fEntry.Abilities.GetValue((int)i));
+                        temp += (fAbilities.GetValue((int)i) - fEntry.Abilities.GetValue((int)i));
                     }
     
                     for (var i = SkillID.Sk_First; i <= SkillID.Sk_Last; i++) {
-                        temp = temp + (fSkills.GetValue((int)i) - fEntry.Skills.GetValue((int)i));
+                        temp += (fSkills.GetValue((int)i) - fEntry.Skills.GetValue((int)i));
                     }
     
                     for (int i = 0; i < fItems.Count; i++) {
                         Item item = fItems[i];
-                        temp = temp + item.Price;
+                        temp += item.Price;
                     }
     
-                    float lev = (float)Level;
+                    float lev = Level;
                     float f = (lev / (lev + player.Level));
     
-                    temp = temp * (1.0f + f);
+                    temp *= (1.0f + f);
                 } else {
                     temp = 10000;
                 }
@@ -920,11 +917,11 @@ namespace NWR.Creatures
     
                 Item torch = GetItemByEquipmentKind(BodypartType.bp_LHand);
                 if (torch != null && torch.CLSID == GlobalVars.iid_Torch) {
-                    result = (sbyte)((int)result + torch.Bonus);
+                    result = (sbyte)(result + torch.Bonus);
                 }
                 Effect eLight = fEffects.FindEffectByID(EffectID.eid_Light);
                 if (eLight != null) {
-                    result = (sbyte)((int)result + eLight.Magnitude);
+                    result = (sbyte)(result + eLight.Magnitude);
                 }
     
                 return result;
@@ -1075,7 +1072,7 @@ namespace NWR.Creatures
     
                 int num = fItems.Count;
                 for (int i = 0; i < num; i++) {
-                    result = ((result + fItems[i].Weight));
+                    result += fItems[i].Weight;
                 }
     
                 return result;
@@ -1654,8 +1651,8 @@ namespace NWR.Creatures
                     Brain = new BeastBrain(this);
                 }
 
-                if (fBrain is BeastBrain && (fEntry.Flags.Contains(CreatureFlags.esCohorts))) {
-                    ((BeastBrain)fBrain).Flock = true;
+                if (fBrain is BeastBrain beastBrain && (fEntry.Flags.Contains(CreatureFlags.esCohorts))) {
+                    beastBrain.Flock = true;
                 }
             } catch (Exception ex) {
                 Logger.Write("NWCreature.initBrain(): " + ex.Message);
@@ -1678,7 +1675,7 @@ namespace NWR.Creatures
                     }
                 }
 
-                float res = (((str - 8.0f) * life_recovery * (1.0f + (float)mag / 100.0f)));
+                float res = ((str - 8.0f) * life_recovery * (1.0f + mag / 100.0f));
                 if ((HPCur + (double)res) > HPMax_Renamed) {
                     HPCur = HPMax_Renamed;
                 } else {
@@ -1768,9 +1765,7 @@ namespace NWR.Creatures
         public void LeaveField()
         {
             NWField field = CurrentField;
-            if (field != null) {
-                field.Creatures.Extract(this);
-            }
+            field?.Creatures.Extract(this);
         }
 
         internal void JoinParty()
@@ -2002,7 +1997,7 @@ namespace NWR.Creatures
 
                     if (enemy.State == CreatureState.Dead) {
                         int xp = GetAttackExp(enemy);
-                        Experience = Experience + xp;
+                        Experience += xp;
 
                         KnowIt(enemy.CLSID);
                     }
@@ -2477,8 +2472,7 @@ namespace NWR.Creatures
         public bool IsAvailable(LocatedEntity entity, bool checkLOS)
         {
             bool result;
-            if (entity is NWCreature) {
-                NWCreature cr = (NWCreature)entity;
+            if (entity is NWCreature cr) {
                 result = (LayerID == cr.LayerID && fField.X == cr.fField.X && fField.Y == cr.fField.Y);
                 if (!result) {
                     return result;
@@ -2585,7 +2579,7 @@ namespace NWR.Creatures
 
                 float fDam = 0.0f;
                 if (highestDamage > 0) {
-                    fDam = ((1.0f / (float)highestDamage));
+                    fDam = (1.0f / highestDamage);
                 }
 
                 float highestArmor = 0f;
@@ -2619,7 +2613,7 @@ namespace NWR.Creatures
                             Val = ((1.0f / Val));
                         }
 
-                        float weight = ((fDam * (float)GetWeaponDamage(item) + Val));
+                        float weight = (fDam * GetWeaponDamage(item) + Val);
                         if (weight > bestWeight) {
                             bestWeight = weight;
                             bestWeapon = item;
@@ -2627,7 +2621,7 @@ namespace NWR.Creatures
                     } else {
                         if (item.Kind == ItemKind.ik_Shield && item.GetAttribute(ItemAttribute.ia_Defense) > (double)highestArmor) {
                             bestShield = item;
-                            highestArmor = ((float)item.GetAttribute(ItemAttribute.ia_Defense));
+                            highestArmor = item.GetAttribute(ItemAttribute.ia_Defense);
                         }
                     }
                 }
@@ -2869,9 +2863,7 @@ namespace NWR.Creatures
                             // FIXME: move to goal!
                             DoDefaultAction();
 
-                            if (fBrain != null) {
-                                fBrain.Think();
-                            }
+                            fBrain?.Think();
                         }
                     }
 
@@ -2986,8 +2978,8 @@ namespace NWR.Creatures
                 for (int i = 0; i < num; i++) {
                     GameEntity b = features[i];
 
-                    if (b is Building && Equals(((Building)b).Holder)) {
-                        fHouse = ((Building)b);
+                    if (b is Building building && Equals(building.Holder)) {
+                        fHouse = building;
                         break;
                     }
                 }
@@ -4181,9 +4173,7 @@ namespace NWR.Creatures
                 InitBrain();
 
                 NWBrainEntity brain = (NWBrainEntity)fBrain;
-                if (brain != null) {
-                    brain.LoadFromStream(stream, version);
-                }
+                brain?.LoadFromStream(stream, version);
 
                 if (fBody != null) {
                     ((CustomBody)fBody).LoadFromStream(stream, version);
@@ -4272,9 +4262,7 @@ namespace NWR.Creatures
                 }
 
                 NWBrainEntity brain = (NWBrainEntity)fBrain;
-                if (brain != null) {
-                    brain.SaveToStream(stream, version);
-                }
+                brain?.SaveToStream(stream, version);
 
                 if (fBody != null) {
                     ((CustomBody)fBody).SaveToStream(stream, version);
@@ -4719,7 +4707,7 @@ namespace NWR.Creatures
                 } else {
                     t_af = ((HPCur / t_daf));
                 }
-                float kf = ((1.0f / ((float)kinsfolks * 0.6f + 1.0f)));
+                float kf = (1.0f / (kinsfolks * 0.6f + 1.0f));
                 result = ((s_af / (s_af + t_af) / kf));
             } catch (Exception ex) {
                 result = 0.5f;

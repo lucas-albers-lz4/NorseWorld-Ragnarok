@@ -74,8 +74,7 @@ namespace NWR.GUI
         {
             switch (eventArgs.Key) {
                 case Keys.GK_F1:
-                    if (ActiveControl is ListBox) {
-                        ListBox box = (ListBox)ActiveControl;
+                    if (ActiveControl is ListBox box) {
                         int idx = box.SelIndex;
                         if (idx >= 0 && idx < box.Items.Count) {
                             Item item = (Item)box.Items.GetItem(idx).Data;
@@ -405,7 +404,7 @@ namespace NWR.GUI
 
                                 int num4 = groundItems.Count;
                                 for (int i = 0; i < num4; i++) {
-                                    Item item = (Item)groundItems[i];
+                                    Item item = groundItems[i];
                                     item.Identified = true;
                                     AddListItem(fOutList, item.GetName(blindness) + " (" + Convert.ToString(item.GetTradePrice(player, Collocutor)) + "$)", item, onlyIcons);
                                 }
