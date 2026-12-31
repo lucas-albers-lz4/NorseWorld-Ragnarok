@@ -1734,6 +1734,22 @@ The route uses known positions. The extra 47 turns cost 47 satiety.
 These examples show that Recall works on both banks. They do not
 establish how often either landing occurs or whether Recall is necessary.
 
+### Completing a second delivery in the same world
+
+GOD-48 continues from the reload after Balder’s release. The Viking
+spends the last wish on a glass ocarina. The first performance teaches
+Musical Acuity in Niflheim. The replay checks that each later destination
+appears on the visited lands menu before playing.
+
+At the fortress the Viking blesses Time Stop and six Strength potions.
+Strength rises from 18 to 33. Levitation and Phasing give access to
+Gymir’s castle. With Time Stop active, the starting mace defeats Gymir
+in 47 swings. The Viking recovers Mimming on turn 814, delivers it to
+Freyr on turn 840 and walks back to the village starting square on
+turn 844. Reload checks both deliveries, the spent wand, consumed
+supplies and intact Bifrost. The route uses selected landing rolls,
+a selected Levitation lesson and known supply locations.
+
 ## Next milestones
 
 1. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.

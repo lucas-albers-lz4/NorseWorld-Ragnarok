@@ -537,12 +537,19 @@ namespace NWR.Tests.Quests
             Assert.IsNull(player.FindItem("Potion_Music"));
             Assert.AreEqual(1, player.GetAbility(AbilityID.Ab_MusicalAcuity));
 
+            PlayToVisitedLand(game, instrument, GlobalVars.Land_Valhalla);
+            Console.WriteLine("Glass ocarina returned to Valhalla at {0} on turn {1}", player.Location, player.Turn);
+        }
+
+        internal static void PlayToVisitedLand(NWGameSpace game, Item instrument, int land)
+        {
+            var player = game.Player;
             // The first visit must have unlocked this destination in
             // the same list that SkillsWindow offers for the glass ocarina.
             bool visited = false;
             using (var choices = game.VisitedLands) {
                 for (int i = 0; i < choices.Count; i++) {
-                    if ((int)choices.GetObject(i) == GlobalVars.Land_Valhalla) visited = true;
+                    if ((int)choices.GetObject(i) == land) visited = true;
                 }
             }
             Assert.IsTrue(visited);
@@ -554,13 +561,12 @@ namespace NWR.Tests.Quests
             Assert.IsNotNull(host.PendingTarget);
             Assert.AreEqual(EffectID.eid_OcarinaUse, host.PendingTarget.EffID);
             Assert.AreSame(instrument, host.PendingTarget.Source);
-            host.AnswerLand(GlobalVars.Land_Valhalla);
+            host.AnswerLand(land);
             Assert.IsNull(host.PendingTarget);
             game.ProcessGameStep();
             FieldPlay.RequireSurvival(player, turn);
             Assert.AreEqual(turn + 1, player.Turn);
-            Assert.AreEqual(GlobalVars.Land_Valhalla, player.CurrentField.LandID);
-            Console.WriteLine("Glass ocarina returned to Valhalla at {0} on turn {1}", player.Location, player.Turn);
+            Assert.AreEqual(land, player.CurrentField.LandID);
         }
 
         // Pursue an existing enemy. A bat can fly over tiles where we could

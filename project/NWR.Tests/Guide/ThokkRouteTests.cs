@@ -1,10 +1,14 @@
 using System;
+using System.Collections.Generic;
 using NUnit.Framework;
 using NWR.Creatures;
+using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
+using NWR.Items;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
+using NWR.Tests.Quests;
 using ZRLib.Core;
 using static NWR.Tests.Quests.QuestAcquisitionTests;
 
@@ -74,6 +78,7 @@ namespace NWR.Tests.Guide
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             Console.WriteLine($"Captured Thokk on turn {won}, home on turn {hero.Turn} with {hero.HPCur} HP");
             DeliverSoul(game);
+            DeliverMimmingAndReturn(game);
         }
 
         private static void DeliverSoul(NWGameSpace game)
@@ -140,6 +145,142 @@ namespace NWR.Tests.Guide
             CheckSoulDelivery(game, GlobalVars.cid_Thokk, accepted: true);
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             Console.WriteLine($"Balder free on turn {delivered}, Viking has {game.Player.HPCur} HP");
+        }
+
+        private static void DeliverMimmingAndReturn(NWGameSpace game)
+        {
+            using var route = new SeededEngine(58);
+            var hero = game.Player;
+            var wand = hero.FindItem("Wand_Wishing");
+            Assert.AreEqual(0, hero.GetAbility(AbilityID.Ab_MusicalAcuity));
+            Wish(hero, wand, "glass ocarina", spendTurn: true);
+            Assert.AreEqual(0, wand.Bonus);
+            var instrument = hero.FindItem("GlassOcarina");
+            Act(game, CreatureAction.caItemUse, instrument.UID);
+            // An untrained first performance in Niflheim stays in Niflheim.
+            Assert.AreEqual(GlobalVars.Layer_Niflheim, hero.LayerID);
+            Assert.AreEqual(1, hero.GetAbility(AbilityID.Ab_MusicalAcuity));
+
+            // Select landing rolls but only request lands visited on the Hela route.
+            void Play(int land, int roll)
+            {
+                using var landing = new SeededEngine(roll);
+                PlayToVisitedLand(game, instrument, land);
+            }
+
+            Play(GlobalVars.Land_GodsFortress, 43);
+            PrepareForGymir(game);
+            Play(GlobalVars.Land_Forest, 123);
+            Assert.AreSame(game.GetField(GlobalVars.Layer_Midgard, 4, 4), hero.CurrentField);
+            RecoverMimming(game);
+            Play(GlobalVars.Land_Valhalla, 47);
+            var freyr = game.FindCreature(GlobalVars.cid_Freyr);
+            var sword = hero.FindItem("Mimming");
+            FieldPlay.Approach(game, freyr, 90, () => hero.FindItem("Mimming") == null);
+            // Freyr must have a turn to accept the sword.
+            int waited = hero.Turn;
+            while (game.TimeStop) {
+                Assert.Less(hero.Turn - waited, 80);
+                Act(game, CreatureAction.caWait, 0);
+            }
+            if (hero.FindItem("Mimming") != null) Act(game, CreatureAction.caWait, 0);
+            Assert.AreSame(sword, freyr.FindItem("Mimming"));
+            Console.WriteLine($"Freyr took Mimming on turn {hero.Turn}");
+            Play(GlobalVars.Land_Village, 43);
+            OdinRoute.Walk(hero, hero.CurrentField.GetLayerTileCoords(33, 11), askPassage: true);
+            int returned = hero.Turn;
+            game.SaveGame(10);
+            game.LoadGame(10);
+            hero = game.Player;
+            Assert.AreEqual(returned, hero.Turn);
+            Assert.AreEqual(CreatureState.Alive, hero.State);
+            Assert.AreEqual(GlobalVars.Land_Village, hero.CurrentField.LandID);
+            Assert.IsTrue(hero.Location.Equals(33, 11));
+            Assert.AreEqual(940, hero.Money);
+            Assert.AreEqual(0, hero.FindItem("Wand_Wishing").Bonus);
+            Assert.AreEqual(1, CountItems(hero, "GlassOcarina"));
+            foreach (var sign in new[] { "Scroll_Knowledge", "Scroll_Blessing", "Scroll_TimeStop", "Potion_Phasing", "Potion_Strength" })
+                Assert.IsNull(hero.FindItem(sign), sign);
+            Assert.IsFalse(game.BifrostCollapsed);
+            CheckSoulDelivery(game, GlobalVars.cid_Thokk, accepted: true);
+            freyr = game.FindCreature(GlobalVars.cid_Freyr);
+            Assert.IsNull(hero.FindItem("Mimming"));
+            Assert.AreEqual(1, CountItems(freyr, "Mimming"));
+            Assert.AreSame(freyr, freyr.FindItem("Mimming").Owner);
+            Assert.AreEqual(QuestItemState.Completed, game.CheckQuestItem(GlobalVars.iid_Mimming, GlobalVars.cid_Freyr));
+            Assert.IsTrue(QuestValidationTests.RequireQuest(game, GlobalVars.iid_Mimming).IsComplete);
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            Console.WriteLine($"Home with both deliveries complete on turn {returned}, {hero.HPCur} HP");
+        }
+
+        private static void PrepareForGymir(NWGameSpace game)
+        {
+            var hero = game.Player;
+            var knowledge = CollectAt(hero, "Scroll_Knowledge", 33, 14);
+            var stop = CollectAt(hero, "Scroll_TimeStop", 33, 14);
+            var blessing = CollectAt(hero, "Scroll_Blessing", 35, 14);
+            FieldPlay.UseScrollOn(game, blessing, EffectID.eid_Blessing, stop);
+            Assert.AreEqual(ItemState.is_Blessed, stop.State);
+            // Snapshot the remaining supplies before pickup removes floor entries.
+            var items = hero.CurrentField.Items;
+            var buffs = new List<Item>();
+            var potions = new List<Item>();
+            for (int i = 0; i < items.Count; i++) {
+                if (items[i].Entry.Sign == "Scroll_Blessing") buffs.Add(items[i]);
+                if (items[i].Entry.Sign == "Potion_Strength") potions.Add(items[i]);
+            }
+            foreach (var item in buffs.GetRange(0, 6)) {
+                WalkTo(hero, item.PosX, item.PosY);
+                Collect(hero, item);
+            }
+            WalkTo(hero, 37, 5);
+            WalkTo(hero, 47, 5);
+            CollectAt(hero, "Potion_Phasing", 44, 15);
+            int start = hero.Strength;
+            foreach (var potion in potions.GetRange(0, 6)) {
+                WalkTo(hero, potion.PosX, potion.PosY);
+                Collect(hero, potion);
+                FieldPlay.UseScrollOn(game, hero.FindItem("Scroll_Blessing"), EffectID.eid_Blessing, potion);
+                Assert.AreEqual(ItemState.is_Blessed, potion.State);
+                Act(game, CreatureAction.caItemUse, potion.UID);
+            }
+            Assert.Greater(hero.Strength, start);
+            Console.WriteLine($"Six blessed potions increased Strength from {start} to {hero.Strength}");
+            using (new SeededEngine(28)) Act(game, CreatureAction.caItemUse, knowledge.UID);
+            Assert.AreEqual(1, hero.GetAbility(AbilityID.Ab_Levitation));
+        }
+
+        private static void RecoverMimming(NWGameSpace game)
+        {
+            var hero = game.Player;
+            var castle = game.GetField(GlobalVars.Layer_Midgard, 5, 5);
+            // Save the blessed Time Stop until the approach to Jotenheim.
+            OdinRoute.Walk(hero, hero.CurrentField.GetLayerTileCoords(74, 16));
+            OdinRoute.Walk(hero, game.GetField(GlobalVars.Layer_Midgard, 5, 4).GetLayerTileCoords(28, 16));
+            Act(game, CreatureAction.caItemUse, hero.FindItem("Scroll_TimeStop").UID);
+            OdinRoute.Walk(hero, castle.GetLayerTileCoords(47, 9));
+            Assert.IsTrue(game.TimeStop);
+            Act(game, CreatureAction.caItemUse, hero.FindItem("Potion_Phasing").UID);
+            for (int i = 0; i < 3; i++) Act(game, CreatureAction.caMove, Directions.DtSouth);
+            Assert.IsTrue(hero.Location.Equals(47, 12));
+            int turns = hero.Effects.FindEffectByID(EffectID.eid_Phase).Duration;
+            for (int i = 0; i < turns; i++) Act(game, CreatureAction.caWait, 0);
+            Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Phase));
+            var gymir = game.FindCreature(GlobalVars.cid_Gymir);
+            var sword = gymir.FindItem("Mimming");
+            Assert.AreEqual("Mace", hero.PrimaryWeapon.Entry.Sign);
+            int start = hero.Turn;
+            while (gymir.State == CreatureState.Alive) {
+                Assert.Less(hero.Turn - start, 90);
+                Assert.IsTrue(game.TimeStop);
+                Assert.AreSame(gymir, castle.FindCreature(47, 13));
+                Act(game, CreatureAction.caAttackMelee, Directions.DtSouth);
+            }
+            Assert.AreSame(hero, gymir.LastAttacker);
+            Act(game, CreatureAction.caMove, Directions.DtSouth);
+            Collect(hero, sword);
+            Assert.AreSame(sword, hero.FindItem("Mimming"));
+            Console.WriteLine($"Collected Mimming on turn {hero.Turn} after {hero.Turn - start - 2} swings");
         }
 
         private static void TravelConfused(NWGameSpace game, int roll, int layer)
