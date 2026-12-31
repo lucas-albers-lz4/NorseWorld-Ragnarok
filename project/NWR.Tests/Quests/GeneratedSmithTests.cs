@@ -97,6 +97,7 @@ namespace NWR.Tests.Quests
                 turn, hero.Satiety, quote);
             Assert.GreaterOrEqual(quote + hero.Money, 2 * cost);
             ForageAndFundPhasing(game);
+            EnchantInDeepCaves(game);
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }
 
@@ -183,6 +184,73 @@ namespace NWR.Tests.Quests
             Assert.AreEqual(3, QuestAcquisitionTests.CountItems(hero, "Potion_Phasing"));
             Assert.IsTrue(hero.FindItem("Ring_Invisibility").InUse);
             Console.WriteLine("Funded Phasing on turn {0}, purse {1}, satiety {2}", turn, hero.Money, hero.Satiety);
+        }
+
+        private static void EnchantInDeepCaves(NWGameSpace game)
+        {
+            using var seed = new SeededEngine(93);
+            var hero = game.Player;
+            Assert.IsNull(hero.FindItem("Scroll_Enchantment"));
+            var anvil = hero.FindItem("Anvil");
+            var forest = game.GetField(hero.LayerID, 4, 4);
+            OdinRoute.Walk(hero, forest.GetLayerTileCoords(53, 3), askPassage: true);
+            QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtNadir);
+            Assert.AreEqual(GlobalVars.Land_Caves, hero.CurrentField.LandID);
+            var stairs = game.GetField(hero.LayerID, 0, 0);
+            OdinRoute.Walk(hero, stairs.GetLayerTileCoords(73, 15));
+            QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtNadir);
+            Assert.AreEqual(GlobalVars.Land_DeepCaves, hero.CurrentField.LandID);
+
+            // The shortest attack route runs into a lethal Preden. Wait for
+            // occupied corridors to clear and avoid known traps on every step.
+            using var deepSeed = new SeededEngine(91);
+            var layer = hero.CurrentField.Layer;
+            var deep = layer.GetField(1, 2);
+            var goal = deep.GetLayerTileCoords(67, 0);
+            const int width = StaticData.FieldWidth, height = StaticData.FieldHeight;
+            bool Clear(int x, int y)
+            {
+                var field = layer.GetField(x / width, y / height);
+                int tx = x % width, ty = y % height;
+                return field.FindCreature(tx, ty) == null && !field.IsTrap(tx, ty) && hero.CanMove(field, tx, ty);
+            }
+
+            for (int action = 0; ; action++) {
+                var here = hero.CurrentField.GetLayerTileCoords(hero.Location);
+                Assert.AreEqual(CreatureState.Alive, hero.State);
+                Assert.Less(action, 400, "Deep Caves approach from " + here);
+                if (game.TurnState != TurnState.Wait) {
+                    game.ProcessGameStep(delayForcedTurn: false);
+                    continue;
+                }
+                if (here.Equals(goal)) break;
+                int dir = FieldPlay.Search(here, layer.Width, layer.Height, FieldPlay.Order,
+                    Clear, (x, y) => x == goal.X && y == goal.Y ? 0 : -1, out _);
+                if (dir == Directions.DtNone) QuestAcquisitionTests.Act(game, CreatureAction.caWait, 0);
+                else QuestAcquisitionTests.Act(game, CreatureAction.caMove, dir);
+            }
+            Assert.AreSame(deep, hero.CurrentField);
+            var scroll = QuestAcquisitionTests.CollectAt(hero, "Scroll_Enchantment", 67, 0);
+            Assert.AreEqual(1, scroll.Count);
+            Assert.AreEqual(ItemState.is_Normal, scroll.State);
+            EitriRouteTests.ReadEnchantment(game);
+            Assert.AreSame(anvil, hero.FindItem("PlatinumAnvil"));
+            int turn = hero.Turn;
+            game.SaveGame(SaveLoadScenarios.TestSlot);
+            game.LoadGame(SaveLoadScenarios.TestSlot);
+            hero = game.Player;
+            FieldPlay.RequireControl(game);
+            Assert.AreEqual(turn, hero.Turn);
+            Assert.AreEqual(GlobalVars.Land_DeepCaves, hero.CurrentField.LandID);
+            Assert.IsNull(hero.FindItem("Anvil"));
+            Assert.IsNull(hero.FindItem("Scroll_Enchantment"));
+            Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "PlatinumAnvil"));
+            Assert.AreSame(hero, hero.FindItem("PlatinumAnvil").Owner);
+            Assert.AreEqual(3, QuestAcquisitionTests.CountItems(hero, "Potion_Phasing"));
+            Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Ring_SoulTrapping"));
+            Assert.IsTrue(hero.FindItem("Ring_Invisibility").InUse);
+            Assert.AreEqual(255, hero.Money);
+            Console.WriteLine("Enchanted the anvil on turn {0}, HP {1}, satiety {2}", turn, hero.HPCur, hero.Satiety);
         }
     }
 }
