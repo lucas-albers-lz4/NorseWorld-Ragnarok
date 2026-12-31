@@ -100,6 +100,10 @@ An existing save resumes automatically.
 - **Spells** lists spells allowed by skill and mana. Pick a direction,
   target or Cast. Close before confirming to spend no mana or turns.
 - **Character** shows health, magic, experience, attributes and load.
+  Scroll down for active effects, abilities and skills. As on desktop,
+  effects show names only. Abilities and skills show positive values.
+  Checking the sheet costs no turns, so you can check whether Phase
+  has ended and Time Stop is still active before attacking.
 - Sleep, paralysis and other forced turns advance automatically. Wait for
   control to return. If Locus Mastery asks for a landing, choose a tile or
   use Actions to select coordinates. Closing that picker leaves the choice

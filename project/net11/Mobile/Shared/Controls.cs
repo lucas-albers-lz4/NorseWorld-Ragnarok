@@ -233,10 +233,7 @@ public sealed partial class Midgard
                 return new("Actions", $"Turn {Turn}   ·   {Position}", options.ToArray());
             case Command.Inspect: return Inspect(choice.Id, choice.Target);
             case Command.InspectMap: return InspectMap();
-            case Command.Character:
-                return new($"{p.Name} · {p.Entry.Name}", $"{Health}\nLevel {p.Level}   ·   Experience {p.Experience}\n\n" +
-                    $"Strength {p.Strength}\nDexterity {p.Dexterity}\nConstitution {p.Constitution}\n" +
-                    $"Armor class {p.ArmorClass}\nSpeed {p.Speed}\n\n{LoadLabel}");
+            case Command.Character: return Character();
             case Command.Journal:
                 return new("Recent messages", string.Join("\n\n",
                     ((HeadlessHost)GlobalVars.nwrHost).Messages.TakeLast(12).Reverse()));

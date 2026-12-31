@@ -36,6 +36,8 @@ try {
         return;
     }
     using (new SeededEngine(71))
+        CharacterChecks.Run(Path.Combine(folder.FullName, "character"));
+    using (new SeededEngine(71))
         WishChecks.Run(Path.Combine(folder.FullName, "wish"));
     byte[] checkpoint;
     OcarinaChecks.Run(Path.Combine(folder.FullName, "ocarina"));
