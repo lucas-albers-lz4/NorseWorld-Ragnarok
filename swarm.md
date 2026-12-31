@@ -382,3 +382,17 @@ bdd3d84. Combined mobile smoke passed after #146, including all six starts.
 19 scenarios and 1,000 + 100 sequences (15 and 10070). Evidence in
 ~/.local/state/nwr-validation/wave70. Quota remaining 65%. Next check
 the death screen and recovery on touch clients. No deployment yet.
+
+### Wave 71 — Game over and recovery
+
+Shared death checkpoint checks passed with and without a manual save.
+Offline Chrome at 69e7aa3 and disposable Android 36 DeathTest with the
+same shared code exercised cancellation, loading and creating a new
+Conjurer. Android also resumed the recovered turn after a process stop.
+SHOP-11 checks fresh cave loot and a real sale. Quick start still uses
+the old zero-count loot (#147).
+
+11/11 jobs passed in 124 s, 475 engine methods, 286 linked checks,
+19 scenarios and 1,000 + 100 sequences (15 and 10071). Evidence in
+~/.local/state/nwr-validation/wave71. Quota remaining 64%. Next isolate
+the Quick start fix and investigate forced turns on touch clients.
