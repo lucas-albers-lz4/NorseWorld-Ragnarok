@@ -6,6 +6,7 @@ using NWR.Effects;
 using NWR.Game.Quests;
 using NWR.Game.Types;
 using NWR.Items;
+using NWR.Tests.Guide;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
 using ZRLib.Core;
@@ -49,7 +50,10 @@ namespace NWR.Tests.Quests
             int labels = 0;
             SeededEngine links = null;
             host.OnProgressLabel = () => {
-                if (++labels == game.LayersCount) links = new SeededEngine(91);
+                if (++labels == game.LayersCount) {
+                    CryptRoute.GenerateInhabitants(game);
+                    links = new SeededEngine(91);
+                }
             };
             try {
                 game.InitBegin();
@@ -104,6 +108,7 @@ namespace NWR.Tests.Quests
             TradeAndEscape(game);
             BringArmHome(game);
             FundCrossingAndDeliver(game);
+            CryptRoute.RecoverHelm(game);
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }
 
@@ -237,7 +242,7 @@ namespace NWR.Tests.Quests
             Console.WriteLine("Enchanted the anvil on turn {0}, HP {1}, satiety {2}", turn, hero.HPCur, hero.Satiety);
         }
 
-        private static void WalkDeep(NWGameSpace game, int fx, int fy, int xGoal, int yGoal, bool returning)
+        internal static void WalkDeep(NWGameSpace game, int fx, int fy, int xGoal, int yGoal, bool returning)
         {
             var hero = game.Player;
             var layer = hero.CurrentField.Layer;
@@ -286,6 +291,7 @@ namespace NWR.Tests.Quests
             Assert.IsNotNull(hero.Effects.FindEffectByID(EffectID.eid_Phase));
             EitriRouteTests.WaitOutPhasing(game);
             WalkDeep(game, 0, 0, 26, 7, returning: true);
+            game.SaveGame(CryptRoute.Slot);
             QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtZenith);
             Assert.AreEqual(GlobalVars.Land_Caves, hero.CurrentField.LandID);
             Console.WriteLine("Left Deep Caves on turn " + hero.Turn);

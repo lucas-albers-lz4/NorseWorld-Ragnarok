@@ -1563,6 +1563,20 @@ Ashes costing 1,560. The hero crosses Bifrost on turn 3,941 and delivers
 the arm on turn 3,963. Reload confirms Tyr owns the arm, the quest is
 complete and the Blacksmith retains both original rings and 1,376 coins.
 
+### Crypt recovery with purchased supplies
+
+A separate save before the Deep Caves exit preserves both remaining
+Phasing doses and the Platinum Anvil. On this branch the Blacksmith
+uses one dose, pursues the Vampire that picked up the Knowledge Helm,
+kills it and collects the drop. Reload in Midgard confirms ownership
+of the helm, anvil and last dose. The Tyr delivery stays in its own slot.
+
+The cave builder resets the random stream. For repeatable combat the
+test regenerates the inhabitants of one Crypt field with seed 91
+before gate and artifact placement. The hero follows known coordinates
+and the carrier’s movements. This tests recovery and travel costs,
+without measuring the odds of discovering the route.
+
 SHOP-14 builds three Bazaar tool shops in isolation. Each has 75 items.
 Seeds 2 and 69 offer one black gem for 9,600 coins, while seed 91 has
 none. These examples do not establish a stock rate.
@@ -1598,6 +1612,6 @@ ship survive reload.
 
 1. Reduce dependence on the selected Levitation lesson and Traveling rolls.
 2. Compare black gem prices and availability across generated worlds.
-3. Recover the Knowledge Helm from the Crypt using purchased supplies.
+3. Test a return trip from Slaeter’s Sea by reaching Skidbladnir from the forest without staged travel.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.

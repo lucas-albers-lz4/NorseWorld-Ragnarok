@@ -16,7 +16,7 @@ namespace NWR.Tests.Guide
     [TestFixture]
     public class LostArtifactExitTests
     {
-        private static Item FindArtifact(NWGameSpace game, int land, out NWField source)
+        internal static Item FindArtifact(NWGameSpace game, int land, out NWField source)
         {
             source = null;
             Item found = null;
