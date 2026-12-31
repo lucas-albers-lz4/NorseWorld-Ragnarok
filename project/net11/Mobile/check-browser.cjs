@@ -194,6 +194,39 @@ async function checkDeath(page, fixture, tap, state, manual) {
     await resumeDead();
 }
 
+async function checkStairs(page, fixture, tap) {
+    const bytes = require('node:fs').readFileSync(fixture);
+    await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.getByText('Turn 0', {exact:true}).waitFor();
+    assert.equal(await page.locator('#position').innerText(), '37, 2');
+    const before = await saveDigests(page);
+    await tap('Actions', 'Close');
+    assert.deepEqual(await saveDigests(page), before);
+    // RDatabase layers 405 (Caves) and 401 (Midgard).
+    for (const [turn, action, position, layer] of [
+        [1, 'Go down', '15, 13', 405],
+        [2, 'Go up', '37, 2', 401]
+    ]) {
+        await tap('Actions');
+        const stairs = page.getByRole('button', {name:/^Go (up|down)$/});
+        await stairs.waitFor({timeout:7000});
+        assert.equal(await stairs.innerText(), action);
+        await tap(action);
+        await page.getByText('Turn ' + turn + ' saved on this device').waitFor({timeout:10000});
+        assert.equal(await page.locator('#position').innerText(), position);
+        const saved = await saveDigests(page);
+        assert.deepEqual(saved[1], before[1]);
+        await page.reload({waitUntil:'domcontentloaded'});
+        await page.getByText('Turn ' + turn, {exact:true}).waitFor();
+        assert.equal(await page.locator('#position').innerText(), position);
+        await tap('Menu', 'Diagnostics');
+        assert.match(await exportReport(page), new RegExp('^Layer: ' + layer + '$', 'm'));
+        assert.deepEqual(await saveDigests(page), saved);
+    }
+    console.log('OK offline stairs down to the caves and back to the forest across reloads');
+}
+
 async function prepareOrb(page, fixture, tap) {
     const bytes = require('node:fs').readFileSync(fixture);
     await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
@@ -501,6 +534,8 @@ async function run() {
         }
         console.log('OK named Conjurer, spell and offline resume');
         console.log('OK offline inventory, equipment, restart, manual save and restore');
+        if (process.env.MIDGARD_STAIRS_FIXTURE)
+            await checkStairs(page, process.env.MIDGARD_STAIRS_FIXTURE, tap);
         if (process.env.MIDGARD_TERRAIN_FIXTURE)
             await inspectTerrain(page, process.env.MIDGARD_TERRAIN_FIXTURE);
         if (process.env.MIDGARD_ORB_FIXTURE)
