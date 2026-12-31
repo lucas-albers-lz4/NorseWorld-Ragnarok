@@ -1837,7 +1837,17 @@ Both the status message and Character retain the result on restart.
 The optional turn 1,688 export exercises the last action separately
 from the staged victory and defeat checks.
 
+### Returning from the Crypt through touch controls
+
+The SHOP-12 Blacksmith takes the Deep Caves checkpoint on turn 2,819.
+The generated Vampire carrying the Knowledge Helm is undead. The melee
+menu must include it when adjacent and visible. When it leaves sight,
+the replay waits. The Blacksmith picks up the helm on turn 2,879 and
+returns to Midgard on turn 3,044. Reload preserves the helm, Platinum
+Anvil and one unused Phasing dose. The replay uses selected rolls and
+map knowledge. No items or transfers are supplied.
+
 ## Next milestones
 
-1. Compare the Crypt artifact route with the shared touch controls, including the return trip and a reload.
+1. Check alternate artifact landings and routes back to the village.
 2. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.

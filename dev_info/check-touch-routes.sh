@@ -10,8 +10,9 @@ export MIDGARD_SEA_START="$routes/sea.zip"
 export MIDGARD_SEA_RETREAT_START="$routes/sea-retreat.zip"
 export MIDGARD_WASTELAND_START="$routes/wasteland.zip"
 export MIDGARD_MUSPELHEIM_START="$routes/muspelheim.zip"
+export MIDGARD_CRYPT_START="$routes/deep.zip"
 python3 dev_info/validate_gameplay.py --compact --fixtures \
-    SeaArtifactTests WastelandAccessTests RiverLandingTests MuspelheimRouteTests ThokkRouteTests \
+    SeaArtifactTests WastelandAccessTests RiverLandingTests MuspelheimRouteTests ThokkRouteTests GeneratedSmithTests \
     | sed '/: warning [A-Z][A-Z]*[0-9]/d'
 
 # Use a new process per journey to isolate global game state. Build Smoke once.
@@ -21,6 +22,7 @@ replay() {
     dotnet run --project "$project" -c Release --no-build -- "$@"
 }
 replay --thokk-route
+replay --crypt "$MIDGARD_CRYPT_START"
 replay --muspelheim "$MIDGARD_MUSPELHEIM_START"
 replay --sea "$MIDGARD_SEA_START"
 replay --sea-retreat "$MIDGARD_SEA_RETREAT_START"

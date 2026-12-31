@@ -208,7 +208,7 @@ python3 check-android.py emulator-5556 "$evidence/android"
 ### Run all touch journeys
 
 Run `./dev_info/check-touch-routes.sh` from the repository root to run
-the five engine fixtures and all six shared replays. It builds Smoke once,
+the six engine fixtures and all seven shared replays. It builds Smoke once,
 isolates each replay in its own process and deletes temporary checkpoint
 exports on exit. The river and Wasteland routes share the same starting
 save. This optional check needs neither Chrome nor an Android emulator.
