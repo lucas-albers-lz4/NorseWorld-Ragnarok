@@ -334,7 +334,10 @@ MIDGARD_MUSPELHEIM_START="$route/start.zip" python3 dev_info/validate_gameplay.p
 ```
 
 The test selects the Levitation lesson, gathers fortress supplies, blesses
-Time Stop and wishes for the glass ocarina. It checks that the artifact,
+Time Stop and wishes for the glass ocarina. It plays the same world twice.
+One trip heads straight for the artifact. The other retreats to the village,
+reloads and uses the ocarina's visited lands menu to return to Muspelheim
+at a different landing. Both check that the artifact,
 spell duration and remaining wand charges survive the relevant reloads.
 It uses known item positions. The artifact and trip length vary by world.
 

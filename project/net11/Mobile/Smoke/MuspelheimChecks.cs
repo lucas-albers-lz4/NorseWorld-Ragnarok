@@ -13,6 +13,12 @@ internal static class MuspelheimChecks
 {
     public static void Run(string root, byte[] start)
     {
+        Replay(Path.Combine(root, "direct"), start, revisit: false);
+        Replay(Path.Combine(root, "retreat"), start, revisit: true);
+    }
+
+    static void Replay(string root, byte[] start, bool revisit)
+    {
         using var seed = new SeededEngine(71);
         using var app = new Midgard(root, start);
         using var route = new SeededEngine(69);
@@ -48,7 +54,7 @@ internal static class MuspelheimChecks
         void Play(int destination)
         {
             var choices = app.Open(touch.Option("GlassOcarina", Command.AimOcarina), false).Choices;
-            touch.Commit(choices.Single(c => c.Target == destination));
+            touch.Commit(choices.Single(c => c.Command == Command.PlayOcarina && c.Target == destination));
         }
 
         if (hero.CurrentField != game.GetField(GlobalVars.Layer_GodsFortress, 0, 0) ||
@@ -82,13 +88,36 @@ internal static class MuspelheimChecks
         if (source.LandID != GlobalVars.Land_Muspelheim || hero.GetAbility(AbilityID.Ab_MusicalAcuity) != 1)
             throw new Exception("First Ocarina trip failed");
 
-        var relic = Enumerable.Range(0, source.Items.Count).Select(i => source.Items[i]).Single(item =>
+        Item FindRelic() => Enumerable.Range(0, source.Items.Count).Select(i => source.Items[i]).Single(item =>
             item.Entry.Sign is "Amulet_Ethereality" or "Amulet_Might" or "BlazingCape" or "CrystalGloves" or
             "KnowledgeHelm" or "NorseBoots" or "WarVest");
+        var relic = FindRelic();
         string sign = relic.Entry.Sign;
         int relicId = relic.CLSID;
         var site = relic.Location.Clone();
         Console.WriteLine($"Muspelheim arrival {app.Position} on turn {app.Turn}, {sign} at {site}");
+        if (revisit) {
+            var landing = hero.Location.Clone();
+            Play(GlobalVars.Land_Village);
+            int retreat = app.Turn;
+            var training = hero.GetAbility(AbilityID.Ab_MusicalAcuity);
+            string village = app.Position;
+            app.Restore(app.Checkpoint());
+            hero = game.Player;
+            touch.At(GlobalVars.Land_Village, retreat, village);
+            if (!game.TimeStop || hero.FindItem(sign) != null || hero.GetAbility(AbilityID.Ab_MusicalAcuity) != training || training < 1)
+                throw new Exception("Unexpected treasure or lost Time Stop or training after retreat");
+
+            // Pick the newly visited land from the trained instrument's menu.
+            using (new SeededEngine(43)) Play(GlobalVars.Land_Muspelheim);
+            source = hero.CurrentField;
+            if (source.LandID != GlobalVars.Land_Muspelheim || hero.Location.Equals(landing))
+                throw new Exception("Expected a different landing in Muspelheim");
+            relic = FindRelic();
+            if (relic.Owner != source || relic.Entry.Sign != sign || !site.Equals(relic.Location))
+                throw new Exception("Treasure changed during retreat");
+            Console.WriteLine($"Re-entered Muspelheim at {app.Position} on turn {app.Turn}");
+        }
         while (!hero.Location.Equals(site)) {
             if (!game.TimeStop) throw new Exception("Time Stop expired en route to " + sign);
             Step(FieldPlay.Search(hero.Location, source.Width, source.Height, FieldPlay.Order,
