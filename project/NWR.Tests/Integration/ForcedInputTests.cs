@@ -46,6 +46,47 @@ namespace NWR.Tests.Integration
         }
 
         [Test]
+        public void BlackGem_EscapeIsFreeAndMapClickCommitsOneRay()
+        {
+            using var seed = new SeededEngine(59);
+            using var game = DeathRayQuestTests.PrepareLane(3);
+            var hero = game.Player;
+            var rat = hero.CurrentField.AddCreature(19, 10, game.FindDataEntry("Rat").GUID);
+            rat.HPCur = rat.HPMax = 100;
+            var gem = TestWorld.SpawnItem(hero, "BlackGem", 1, false);
+            gem.State = ItemState.is_Normal;
+            int turn = hero.Turn;
+            game.DoPlayerAction(CreatureAction.caItemUse, gem.UID);
+            var window = AimWest(game, EffectTarget.et_Direction);
+            var type = typeof(NWMainWindow);
+            type.GetField("fMainScreen", Private).SetValue(window, GameScreen.gsMain);
+            type.GetMethod("DoKeyDownEvent", Private).Invoke(window, new object[] {
+                new KeyEventArgs { Key = Keys.GK_ESCAPE }
+            });
+            Assert.IsNull(window.TargetData);
+            game.ProcessGameStep();
+            FieldPlay.RequireControl(game);
+            Assert.AreEqual(turn, hero.Turn);
+            Assert.IsFalse(gem.Identified);
+            Assert.AreEqual(100, rat.HPCur);
+
+            game.DoPlayerAction(CreatureAction.caItemUse, gem.UID);
+            window = AimWest(game, EffectTarget.et_Direction);
+            Assert.AreEqual(TurnState.Wait, game.TurnState);
+            Assert.IsFalse(gem.Identified);
+            Click(window);
+            Assert.IsNull(window.TargetData);
+            Assert.AreEqual(TurnState.Done, game.TurnState);
+            Assert.That(100 - rat.HPCur, Is.InRange(25, 40), "Exactly one hit");
+            Assert.IsTrue(gem.Identified);
+            Assert.AreSame(gem, hero.FindItem("BlackGem"));
+            game.ProcessGameStep();
+            FieldPlay.RequireControl(game);
+            Assert.AreEqual(turn + 1, hero.Turn);
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
+        [Test]
         public void PaidDeathWand_CannotFireUntilParalysisEnds()
         {
             using (new SeededEngine(59))
