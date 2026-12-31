@@ -11,14 +11,14 @@ public enum Command
 {
     Heroes, Create, Spells, Aim, Cast, Shoot, Fire, Talk, Speaker, Topic,
     Inventory, Actions, Character, Menu, Ground, Item, Journal, Help,
-    ConfirmRestart, ConfirmLoad, ConfirmSave, Save, Load,
+    ConfirmRestart, ConfirmLoad, ConfirmSave, Save, Load, Diagnostics, ExportReport,
     PickUp, Drop, Equip, Remove, Use, Wait
 }
 
 public record Choice(string Label, Command Command, int Id = 0, int Target = -1)
 {
     public bool OpensPanel => Command is Command.Inventory or Command.Actions or Command.Character or
-        Command.Menu or Command.Ground or Command.Item or Command.Journal or Command.Help or
+        Command.Menu or Command.Ground or Command.Item or Command.Journal or Command.Help or Command.Diagnostics or
         Command.ConfirmLoad or Command.ConfirmRestart or Command.ConfirmSave or
         Command.Heroes or Command.Spells or Command.Aim or Command.Shoot or
         Command.Talk or Command.Speaker or Command.Topic;
@@ -100,7 +100,11 @@ public sealed partial class Midgard
                 if (hasSave) options.Add(new("Load game", Command.ConfirmLoad));
                 options.Add(new("New game", Command.Heroes));
                 options.Add(new("Help", Command.Help));
+                options.Add(new("Diagnostics", Command.Diagnostics));
                 return new("Game menu", $"Turn {Turn} · " + (hasSave ? "Manual save available" : "No manual save yet"), options.ToArray());
+            case Command.Diagnostics:
+                return new("Diagnostics", "Export a text file with the build, location, character status and recent messages. Messages may include your hero name. Review before sharing. No save is included.",
+                    new Choice("Export report", Command.ExportReport));
             case Command.ConfirmRestart:
                 return new("Start as " + StaticData.dbSysCreatures[choice.Id].Sign + "?",
                     "Enter a name or leave it blank for a random one. Starting replaces the autosave and keeps your manual save.",

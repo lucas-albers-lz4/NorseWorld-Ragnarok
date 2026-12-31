@@ -46,6 +46,19 @@ try {
     using (var route = new Midgard(Path.Combine(folder.FullName, "barriers"))) {
         for (int i = 0; i < 9; i++) route.Act(3);
         Require(route, 9, "25, 11");
+        var diagnostics = route.Open(new("", Command.Menu), true).Choices.Single(c => c.Command == Command.Diagnostics);
+        var export = route.Open(diagnostics, true).Choices.Single();
+        var report = route.DiagnosticReport("Smoke");
+        if (!diagnostics.OpensPanel || export.OpensPanel || export.Command != Command.ExportReport ||
+            !report.Contains("Turn: 9\n") || !report.Contains("Position: 25, 11\n") ||
+            !report.Contains("West · blocked by wall") || !report.Contains(route.Health) ||
+            report.Contains(folder.FullName) || !report.Contains("Recent messages:"))
+            throw new InvalidOperationException("Diagnostic context missing or unsafe");
+        var failure = Midgard.FailureReport("Smoke", new InvalidDataException(folder.FullName));
+        if (failure.Contains(folder.FullName) || !failure.Contains("Error: InvalidDataException"))
+            throw new InvalidOperationException("Failure report leaked private data or omitted error type");
+        Require(route, 9, "25, 11");
+        Console.WriteLine("OK  Local diagnostics and sanitized load failure");
         if (route.MovementFeedback != "West · blocked by wall")
             throw new InvalidOperationException("Missing wall feedback");
         for (int i = 0; i < 3; i++) route.Act(7);

@@ -2,6 +2,50 @@
 const { chromium } = require('playwright-core');
 const assert = require('node:assert/strict');
 
+async function exportReport(page) {
+    const [file] = await Promise.all([
+        page.waitForEvent('download', {timeout:10000}),
+        page.getByRole('button', {name:'Export report', exact:true}).tap({timeout:7000})
+    ]);
+    assert.equal(file.suggestedFilename(), 'midgard-report.txt');
+    const text = require('node:fs').readFileSync(await file.path(), 'utf8');
+    assert.match(text, /^Client: Browser$/m);
+    assert.match(text, /^Build: \S+/m);
+    return text;
+}
+
+function saveDigests(page) {
+    return page.evaluate(() => Promise.all(['current','manual'].map(async slot => {
+        const bytes = await village.load(slot);
+        return bytes && Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)));
+    })));
+}
+
+async function damagedStartup(browser, url) {
+    const context = await browser.newContext({hasTouch:true});
+    try {
+        const page = await context.newPage();
+        await page.goto(url, {waitUntil:'domcontentloaded'});
+        const tap = name => page.getByRole('button', {name, exact:true}).tap();
+        await tap('Quick start · Viking');
+        await tap('Menu');
+        await tap('Save game');
+        await page.getByText('Manual save · Turn 0', {exact:true}).waitFor();
+        await page.evaluate(() => village.store(new TextEncoder().encode('damaged-test-checkpoint')));
+        const before = await saveDigests(page);
+        assert.ok(before[0] && before[1]);
+        await page.reload({waitUntil:'domcontentloaded'});
+        await page.getByRole('alert').waitFor();
+        const text = await exportReport(page);
+        assert.match(text, /^Error: \S+/m);
+        assert.doesNotMatch(text, /damaged-test-checkpoint/);
+        assert.deepEqual(await saveDigests(page), before);
+        console.log('OK startup failure report preserves damaged autosave and valid manual save');
+    } finally {
+        await context.close();
+    }
+}
+
 async function run() {
     const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome' });
     try {
@@ -46,6 +90,22 @@ async function run() {
             await page.waitForFunction(n => document.querySelector('#status')?.innerText ===
                 'Turn ' + n + ' saved on this device', turn, {timeout: 10000});
             await state(turn, turn === 1 ? 33 : 32);
+            if (turn === 1) {
+                const downloads = [];
+                page.on('download', file => downloads.push(file));
+                const before = await saveDigests(page);
+                await tap('Menu', 'Diagnostics', 'Close');
+                await state(1, 33);
+                assert.equal(downloads.length, 0);
+                await tap('Menu', 'Diagnostics');
+                const text = await exportReport(page);
+                for (const line of ['Turn: 1', 'Position: 33, 11', 'Recent messages:'])
+                    assert.ok(text.includes(line), 'Missing report field ' + line);
+                assert.equal(downloads.length, 1);
+                await state(1, 33);
+                assert.deepEqual(await saveDigests(page), before);
+                console.log('OK report cancellation and local download without changing saves');
+            }
             if (turn === 2 || turn === 30) {
                 await context.setOffline(true);
                 await page.setViewportSize({width:844, height:390});
@@ -108,6 +168,7 @@ async function run() {
         }
         console.log('OK named Conjurer, spell and offline resume');
         console.log('OK offline inventory, equipment, restart, manual save and restore');
+        await damagedStartup(browser, page.url());
     } finally {
         await browser.close();
     }

@@ -5,8 +5,8 @@
 @implements IDisposable
 
 <main inert="@(panel != null)">
-    <header><span>ᛟ &nbsp; MIDGARD</span><small id="turn">Turn @(game?.Turn ?? 0)</small></header>
-    @if (game != null)
+    <header><span>ᛟ &nbsp; MIDGARD</span>@if (error == null) { <small id="turn">Turn @(game?.Turn ?? 0)</small> }</header>
+    @if (game != null && error == null)
     {
         <section>
             <div class="stats"><b>@game.Health</b> <span id="position">@game.Position</span></div>
@@ -28,11 +28,16 @@
                     <button disabled="@(busy || error != null)" @onclick="() => Select(choice)">@choice.Label</button>
                 }
             </nav>
-            <small id="status">@(busy ? "Saving…" : !game.Ready ? "No action available" : status)</small>
+            <small id="status">@(busy ? "Saving…" : reportStatus ?? (!game.Ready ? "No action available" : status))</small>
         </aside>
     }
     @if (generating) { <div class="shade" role="status"><article><h2>Creating your world…</h2>Keep this tab open while Midgard takes shape.</article></div> }
-    @if (error != null) { <p role="alert">@error</p> }
+    @if (error != null)
+    {
+        <p role="alert">@error</p>
+        <button @onclick="ExportReport">Export report</button>
+        <small role="status">@reportStatus</small>
+    }
 </main>
 
 @if (panel != null)
@@ -74,7 +79,7 @@
     string heroName = "";
     void Close() { quick = false; panel = null; }
     Midgard? game;
-    string? error;
+    string? error, failureReport, reportStatus;
     bool busy;
     string status = "Viking · Village";
     protected override async Task OnInitializedAsync()
@@ -114,6 +119,12 @@
     async Task Select(Choice choice)
     {
         if (game == null || busy || error != null) return;
+        reportStatus = null;
+        if (choice.Command == Command.ExportReport) {
+            Close();
+            await ExportReport();
+            return;
+        }
         if (choice.OpensPanel) {
             quick = false;
             if (choice.Command == Command.ConfirmRestart) heroName = "";
@@ -134,6 +145,7 @@
     async Task Execute(int index, Choice? choice)
     {
         if (busy || error != null || game == null) return;
+        reportStatus = null;
         if (!game.Ready && choice?.Command is not (Command.Create or Command.Load)) return;
         busy = true;
         try {
@@ -166,8 +178,22 @@
         finally { generating = busy = false; }
     }
 
+    async Task ExportReport()
+    {
+        try {
+            var report = failureReport ?? game!.DiagnosticReport("Browser");
+            await JS.InvokeVoidAsync("village.downloadReport", report);
+            reportStatus = "Report download requested";
+        } catch (Exception) {
+            reportStatus = "Could not download report";
+        }
+    }
+
     void Fail(Exception e)
     {
+        Close();
+        reportStatus = null;
+        failureReport = Midgard.FailureReport("Browser", e);
         error = "Session stopped. " + e.GetBaseException().Message;
         status = "Save unconfirmed";
         Console.Error.WriteLine(e);

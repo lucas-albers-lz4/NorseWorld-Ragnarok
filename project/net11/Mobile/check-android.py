@@ -62,7 +62,7 @@ def screenshot(name):
 
 
 # Never clear, uninstall or overwrite a tester's saved progress.
-if shell("run-as", package, "ls", "files").find("viking.zip") != -1:
+if "files" in shell("run-as", package, "ls").splitlines() and ".zip" in shell("run-as", package, "ls", "files"):
     parser.error("This installation already has a checkpoint. Use a fresh emulator.")
 launch()
 find("Quick start · Viking")
@@ -75,6 +75,18 @@ find("MIDGARD.*Turn 0")
 tap("Wait", "West")
 find("MIDGARD.*Turn 2")
 find("HP 30/30.*32, 11")
+checkpoint = adb("exec-out", "run-as", package, "cat", "files/viking.zip")
+tap("Menu", "Diagnostics", "Close")
+find("MIDGARD.*Turn 2")
+tap("Menu", "Diagnostics", "Export report")
+time.sleep(2)
+if "documentsui" not in shell("dumpsys", "activity", "top"):
+    raise AssertionError("Document picker did not appear")
+shell("input", "keyevent", "BACK")
+find("MIDGARD.*Turn 2")
+if not checkpoint or checkpoint != adb("exec-out", "run-as", package, "cat", "files/viking.zip"):
+    raise AssertionError("Canceling export changed the checkpoint")
+print("OK  Android picker cancellation preserved autosave")
 tap("Menu", "Save game", "Menu", "New game", "Conjurer", "Hero name")
 shell("input", "text", "Astrid")
 if "mInputShown=true" in shell("dumpsys", "input_method"):

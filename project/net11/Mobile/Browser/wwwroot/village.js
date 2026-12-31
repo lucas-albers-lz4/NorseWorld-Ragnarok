@@ -5,6 +5,20 @@ const openSave = new Promise((resolve,reject) => {
   request.onsuccess = () => resolve(request.result);
 });
 window.village = {
+  downloadReport(text) {
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(new Blob([text], {type:"text/plain;charset=utf-8"}));
+    try {
+      link.href = url;
+      link.download = "midgard-report.txt";
+      document.body.append(link);
+      link.click();
+    } finally {
+      link.remove();
+      // Let the browser begin reading the Blob before releasing its URL.
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+  },
   async hasManual() { return !!(await window.village.load("manual")); },
   async load(slot = "current") {
     const db = await openSave;

@@ -17,7 +17,9 @@ public class MainActivity : Activity
     TextView title = null!, stats = null!, message = null!, status = null!;
     Village village = null!;
     readonly List<Button> buttons = [];
-    bool landscape, stopped, generating;
+    bool landscape, generating;
+    const int CreateReport = 1;
+    string? failureReport, pendingReport;
     static readonly Color Amber = Color.Rgb(255, 208, 132);
     static readonly Color Night = Color.Rgb(16, 29, 32);
 
@@ -33,7 +35,15 @@ public class MainActivity : Activity
             if (!resuming) SelectChoice(new("", Command.Heroes), true);
             Refresh(resuming ? "Resumed on this device" : "Viking · Village");
         } catch (Exception e) {
-            SetContentView(Label(e.GetBaseException().Message, 18));
+            game?.Dispose();
+            game = null;
+            failureReport = Midgard.FailureReport("Android", e);
+            var error = new LinearLayout(this) { Orientation = Orientation.Vertical };
+            error.AddView(Label(e.GetBaseException().Message, 18), Weight(false));
+            var export = new Button(this) { Text = "Export report" };
+            export.Click += (_, _) => ExportReport();
+            error.AddView(export);
+            SetContentView(error);
         }
     }
 
@@ -41,6 +51,7 @@ public class MainActivity : Activity
     {
         base.OnConfigurationChanged(config);
         if (game == null) return;
+        if (failureReport != null) return;
         var note = status.Text;
         BuildLayout();
         if (generating) status.Text = note;
@@ -115,7 +126,15 @@ public class MainActivity : Activity
 
     void SelectChoice(Choice choice, bool quick = false)
     {
-        if (game == null || stopped || generating) return;
+        if (game == null || generating) return;
+        if (choice.Command == Command.ExportReport) {
+            ExportReport();
+            return;
+        }
+        if (failureReport != null) {
+            if (choice.Command == Command.Menu) ShowFailure();
+            return;
+        }
         if (choice.OpensPanel) {
             Panel panel;
             try {
@@ -125,12 +144,13 @@ public class MainActivity : Activity
                     Refresh("Saved on this device");
                 }
             } catch (Exception e) {
-                status.Text = e.GetBaseException().Message;
+                if (choice.Command == Command.Topic) StopGame(e);
+                else status.Text = e.GetBaseException().Message;
                 return;
             }
             var dialog = new AlertDialog.Builder(this);
             dialog.SetNegativeButton(quick ? "Quick start · Viking" : choice.Command == Command.Menu ? "Resume" : "Close", (_, _) => { });
-            if (panel.Choices.Length == 0 || choice.Command is Command.ConfirmRestart or Command.ConfirmSave or Command.ConfirmLoad) {
+            if (panel.Choices.Length == 0 || choice.Command is Command.ConfirmRestart or Command.ConfirmSave or Command.ConfirmLoad or Command.Diagnostics) {
                 dialog.SetTitle(panel.Title);
                 dialog.SetMessage(panel.Text);
                 if (choice.Command == Command.ConfirmRestart) {
@@ -161,6 +181,64 @@ public class MainActivity : Activity
         Execute(choice);
     }
 
+    void StopGame(Exception error)
+    {
+        failureReport = Midgard.FailureReport("Android", error);
+        status.Text = "Stopped · " + error.GetBaseException().Message;
+        foreach (var button in buttons) button.Enabled = false;
+        ShowFailure();
+    }
+
+    void ShowFailure()
+    {
+        var dialog = new AlertDialog.Builder(this);
+        dialog.SetTitle("Game stopped");
+        dialog.SetMessage("You can save a text report of the error on this device.");
+        dialog.SetPositiveButton("Export report", (_, _) => ExportReport());
+        dialog.SetNegativeButton("Close", (_, _) => { });
+        dialog.Show();
+    }
+
+    void ExportReport()
+    {
+        try {
+            // Freeze the report before the picker backgrounds the game.
+            pendingReport = failureReport ?? game!.DiagnosticReport("Android");
+            using var intent = new Intent(Intent.ActionCreateDocument);
+            intent.AddCategory(Intent.CategoryOpenable);
+            intent.SetType("text/plain");
+            intent.PutExtra(Intent.ExtraLocalOnly, true);
+            intent.PutExtra(Intent.ExtraTitle, "Midgard-report.txt");
+            StartActivityForResult(intent, CreateReport);
+        } catch (Exception) {
+            pendingReport = null;
+            Toast.MakeText(this, "Could not start report export", ToastLength.Long)?.Show();
+        }
+    }
+
+    protected override async void OnActivityResult(int requestCode, Result resultCode, Intent? data)
+    {
+        base.OnActivityResult(requestCode, resultCode, data);
+        if (requestCode != CreateReport) return;
+        var report = pendingReport;
+        pendingReport = null;
+        if (resultCode == Result.Canceled) return;
+        if (resultCode != Result.Ok || data?.Data is not { Scheme: "content" } uri || report == null) {
+            Toast.MakeText(this, "Report unavailable. Try exporting again.", ToastLength.Long)?.Show();
+            return;
+        }
+        try {
+            var resolver = ContentResolver!;
+            await Task.Run(() => {
+                using var stream = resolver.OpenOutputStream(uri) ?? throw new IOException();
+                stream.Write(System.Text.Encoding.UTF8.GetBytes(report));
+            });
+            Toast.MakeText(this, "Report saved", ToastLength.Short)?.Show();
+        } catch (Exception) {
+            Toast.MakeText(this, "Could not write report. Try another folder.", ToastLength.Long)?.Show();
+        }
+    }
+
     void Save(string path)
     {
         var bytes = game!.Checkpoint();
@@ -174,7 +252,7 @@ public class MainActivity : Activity
     async void Execute(Choice? choice, int index = -1, string name = "")
     {
         var command = choice?.Command;
-        if (generating || stopped || game == null || (!game.Ready && command is not (Command.Create or Command.Load))) return;
+        if (generating || failureReport != null || game == null || (!game.Ready && command is not (Command.Create or Command.Load))) return;
         try {
             if (choice == null) game.Act(index);
             else if (command == Command.Create) {
@@ -197,8 +275,9 @@ public class MainActivity : Activity
                 _ => game.MovementFeedback == "" ? "Saved on this device" : game.MovementFeedback + " · Saved"
             });
         } catch (Exception e) {
-            stopped = true;
-            status.Text = "Stopped · " + e.GetBaseException().Message;
+            if (IsDestroyed) { game?.Dispose(); return; }
+            if (IsFinishing) return;
+            StopGame(e);
         } finally { generating = false; }
     }
 
@@ -210,7 +289,7 @@ public class MainActivity : Activity
         status.Text = note;
         village.SetFrame(game.Render());
         village.Invalidate();
-        foreach (var button in buttons) button.Enabled = !stopped && game.Ready;
+        foreach (var button in buttons) button.Enabled = failureReport == null && game.Ready;
     }
 
     protected override void OnDestroy()
