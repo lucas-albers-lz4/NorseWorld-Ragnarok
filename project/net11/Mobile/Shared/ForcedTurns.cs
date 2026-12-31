@@ -11,9 +11,10 @@ public sealed partial class Midgard
     public void AdvanceForcedTurn()
     {
         if (!ForcedTurnPending) return;
-        var before = (Turn, game.TurnState);
+        // Restoring an Insanity snapshot may also restore the same turn number.
+        var before = (Turn, game.TurnState, game.Player.Prowling);
         game.ProcessGameStep(delayForcedTurn: false);
-        if (ForcedTurnPending && (Turn, game.TurnState) == before)
+        if (ForcedTurnPending && (Turn, game.TurnState, game.Player.Prowling) == before)
             throw new InvalidOperationException("A forced turn failed to advance.");
     }
 }

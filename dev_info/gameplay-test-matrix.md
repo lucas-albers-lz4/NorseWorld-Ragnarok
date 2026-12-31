@@ -1334,6 +1334,24 @@ scroll to make a platinum anvil. The test clears the cave field of
 creatures, places the hero for pickup and trade, and supplies an anvil.
 An old slot 8 scroll worked with zero weight and price. See [#147](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/147).
 
+### Wave 72 • Quick start and forced movement
+
+Only new mobile Quick start games initialize missing floor quantities
+on loot-bearing land outside buildings. Of 777 affected items, 763 are
+singles and 14 are ammo stacks of 2–25. The 1469 positive entries retain
+their quantities. The original fixture and existing checkpoints remain
+unchanged. QuickStartChecks stages the Great Caves location and trader
+and supplies an anvil. After a mobile pickup the Enchantment scroll
+weighs one unit, sells for 3750 or upgrades the anvil after reload.
+
+ITEM-37–40 prevent manual movement during a forced interval and check
+the last automatic step. The shared touch host uses the same scheduler
+without a blocking sleep. The smoke test drinks a paralysis potion and
+shortens a self-targeted Sleep wand to three ticks. Waking occurs on turn
+3 and control returns on turn 4. In a cleared cave, Locus Mastery pauses
+paralysis for a landing and resumes without a second action. Sleep
+prevents a controlled landing. Client scheduling remains under #148.
+
 ## Next milestones
 
 1. Reduce the supplied equipment and Strength needed for Mimming. Compare what can be earned on the journey.
