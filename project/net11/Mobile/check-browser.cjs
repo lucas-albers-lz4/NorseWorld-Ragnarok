@@ -391,8 +391,16 @@ async function checkMagicItem(page, fixture, tap, wish) {
         await resume(1);
         await tap('Inventory');
         await page.getByRole('button', {name:/glass ocarina/i}).waitFor({timeout:7000});
-        await tap('wand of wishing (1)', 'Close');
-        console.log('OK offline wish cancellation, one charge and ocarina after restart');
+        await tap('wand of wishing (1)', 'Make a wish');
+        await input.fill('2 glass ocarina');
+        await tap('Wish');
+        await saved(2);
+        await page.getByText('You have wasted your wish.', {exact:true}).waitFor({timeout:7000});
+        await resume(2);
+        await tap('Inventory');
+        assert.equal(await page.getByRole('button', {name:/glass ocarina/i}).count(), 1);
+        await tap('Close');
+        console.log('OK offline cancellation, successful wish, rejected quantity and reload');
     } else {
         const play = () => tap('Inventory', 'glass ocarina', 'Play ocarina');
         await play();
