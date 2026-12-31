@@ -59,12 +59,13 @@ An existing save resumes automatically.
   Aim ray**. Pick a direction to fire and keep the gem, or close the
   panel for free. **Actions → Shoot** throws the equipped gem instead.
 - In **Inventory**, choose a scroll and tap **Read**. Knowledge,
-  Cartography, Recall, Traveling, Transport, Blessing, Identification, Recharging and
-  Time Stop are supported. Transport takes you to the Bazaar. Reading
+  Cartography, Recall, Traveling, Transport, Blessing, Enchantment,
+  Identification, Recharging and Time Stop are supported. Transport takes you to the Bazaar. Reading
   it on the Bazaar’s layer takes you back to the village.
-  For Blessing, Identification or Recharging, choose another item in your
-  pack or equipped gear. Identification shows the item’s current name
-  until you choose it.
+  For Blessing, Enchantment, Identification or Recharging, choose an
+  item in your pack or equipped gear. Identification keeps unknown
+  names hidden until you choose a target. To make a Platinum Anvil,
+  read Enchantment and select an ordinary anvil.
   Close to cancel for free. Choosing a target spends the scroll and
   one turn, even if the item stays unchanged.
   Ordinary Traveling teleports you locally. Blessed Traveling sends you
@@ -214,7 +215,7 @@ python3 check-android.py emulator-5556 "$evidence/android"
 ### Run all touch journeys
 
 Run `./dev_info/check-touch-routes.sh` from the repository root to run
-the six engine fixtures and all eight shared replays. It builds Smoke once,
+the six engine fixtures and all nine shared replays. It builds Smoke once,
 isolates each replay in its own process and deletes temporary checkpoint
 exports on exit. The river and Wasteland routes share the same starting
 save. This optional check needs neither Chrome nor an Android emulator.
@@ -315,6 +316,19 @@ stages a Vampire next to the Viking. Chrome cancels for free, confirms
 one attack, checks the combat message and reloads the saved turn.
 Run the same check on a fresh VampireTest emulator with
 `python3 check-android.py "$serial" "$evidence/vampire" --vampire "$MIDGARD_VAMPIRE_FIXTURE"`.
+
+### Enchantment in the Deep Caves
+
+Export the turn before the Blacksmith enchants the purchased anvil.
+The replay checks cancellation and rejects a target from before reload.
+The upgrade must take one turn and consume one scroll. After another
+reload the Blacksmith must still own the Platinum Anvil.
+
+```sh
+route=$(mktemp -d)
+MIDGARD_ENCHANT_START="$route/anvil.zip" python3 dev_info/validate_gameplay.py --fixtures GeneratedSmithTests &&
+  dotnet run --project project/net11/Mobile/Smoke --disable-build-servers -- --enchant "$route/anvil.zip"
+```
 
 ### Crypt through touch controls
 

@@ -15,7 +15,7 @@ public sealed partial class Midgard
     ItemScrollPrompt? pendingItemScroll;
 
     static bool IsItemScroll(Item item) =>
-        item.Entry.Effects is [{ EffID: EffectID.eid_Blessing or EffectID.eid_Identify or EffectID.eid_Recharging }];
+        item.Entry.Effects is [{ EffID: EffectID.eid_Blessing or EffectID.eid_Enchantment or EffectID.eid_Identify or EffectID.eid_Recharging }];
 
     bool CurrentItemScroll(ItemScrollPrompt prompt) => prompt.Turn == Turn && game.Player.Items.IndexOf(prompt.Scroll) >= 0 &&
         prompt.Scroll.UID == prompt.Id && CanRead(prompt.Scroll) && IsItemScroll(prompt.Scroll) &&

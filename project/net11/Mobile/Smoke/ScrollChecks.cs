@@ -52,7 +52,7 @@ internal static class ScrollChecks
         var map = Supply("Cartography");
         Supply("TimeStop");
         var knowledge = Supply("Knowledge", false);
-        var target = Supply("Enchantment", false);
+        var target = Supply("Extinction", false);
         var start = app.Checkpoint();
         if (Environment.GetEnvironmentVariable("MIDGARD_SCROLL_FIXTURE") is string path)
             File.WriteAllBytes(path, start);
@@ -66,7 +66,7 @@ internal static class ScrollChecks
             throw new Exception("Unsupported scroll leaked identity or committed a turn");
         target.Identified = true;
         if (Inspect(target).Choices.Any(c => c.Label == "Read"))
-            throw new Exception("Targeted scroll available without a target");
+            throw new Exception("Unsupported scroll unexpectedly readable");
         hero.AddEffect(EffectID.eid_Blindness, ItemState.is_Normal, EffectAction.ea_Persistent, 5, "");
         if (!Read(target).OpensPanel || Read(map).OpensPanel) throw new Exception("Blind reading");
         Consume("Cartography");

@@ -12,6 +12,7 @@ export MIDGARD_WASTELAND_START="$routes/wasteland.zip"
 export MIDGARD_MUSPELHEIM_START="$routes/muspelheim.zip"
 export MIDGARD_MUSPELHEIM_VILLAGE="$routes/village.zip"
 export MIDGARD_CRYPT_START="$routes/deep.zip"
+export MIDGARD_ENCHANT_START="$routes/anvil.zip"
 python3 dev_info/validate_gameplay.py --compact --fixtures \
     SeaArtifactTests WastelandAccessTests RiverLandingTests MuspelheimRouteTests ThokkRouteTests GeneratedSmithTests \
     | sed '/: warning [A-Z][A-Z]*[0-9]/d'
@@ -23,6 +24,7 @@ replay() {
     dotnet run --project "$project" -c Release --no-build -- "$@"
 }
 replay --thokk-route
+replay --enchant "$MIDGARD_ENCHANT_START"
 replay --crypt "$MIDGARD_CRYPT_START"
 replay --muspelheim "$MIDGARD_MUSPELHEIM_START"
 replay --muspelheim-village "$MIDGARD_MUSPELHEIM_VILLAGE"

@@ -14,6 +14,10 @@ try {
         ThokkChecks.Run(Path.Combine(folder.FullName, "thokk"));
         return;
     }
+    if (args is ["--enchant", var anvilStart]) {
+        EnchantmentChecks.Run(Path.Combine(folder.FullName, "enchant"), File.ReadAllBytes(anvilStart));
+        return;
+    }
     if (args is ["--crypt", var deepStart]) {
         CryptChecks.Run(Path.Combine(folder.FullName, "crypt"), File.ReadAllBytes(deepStart));
         return;

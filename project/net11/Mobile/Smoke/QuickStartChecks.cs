@@ -1,5 +1,4 @@
 using NWR.Creatures;
-using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
 using NWR.Items;
@@ -100,12 +99,8 @@ internal static class QuickStartChecks
             throw new Exception("Enchantment sale");
 
         app.Restore(collected);
-        var anvil = TestWorld.SpawnItem(hero, "Anvil", 1, true);
-        var target = new EffectExt();
-        target.SetParam(EffectParams.ep_Item, anvil);
-        hero.UseItem(hero.FindItem(Scroll), target);
-        if (hero.FindItem(Scroll) != null || hero.FindItem("PlatinumAnvil") != anvil)
-            throw new Exception("Restored Enchantment failed to upgrade anvil");
+        TestWorld.SpawnItem(hero, "Anvil", 1, true);
+        EnchantmentChecks.Upgrade(app);
         Console.WriteLine("OK  Viking loot, four lost artifacts, ammo, legacy restore, pickup, sale and Enchantment");
     }
 }

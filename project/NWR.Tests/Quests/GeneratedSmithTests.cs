@@ -227,6 +227,8 @@ namespace NWR.Tests.Quests
             var scroll = QuestAcquisitionTests.CollectAt(hero, "Scroll_Enchantment", 67, 0);
             Assert.AreEqual(1, scroll.Count);
             Assert.AreEqual(ItemState.is_Normal, scroll.State);
+            if (Environment.GetEnvironmentVariable("MIDGARD_ENCHANT_START") is string path)
+                SaveLoadScenarios.ExportMobileCheckpoint(game, path);
             EitriRouteTests.ReadEnchantment(game);
             Assert.AreSame(anvil, hero.FindItem("PlatinumAnvil"));
             int turn = hero.Turn;
