@@ -79,7 +79,20 @@ namespace NWR.Tests.Guide
         {
             using var seed = new SeededEngine(71);
             using var game = HarnessBootstrap.Init(AppDomain.CurrentDomain.BaseDirectory);
-            game.InitBegin();
+            var host = (TestHost)GlobalVars.nwrHost;
+            int index = 0;
+            SeededEngine village = null;
+            host.OnProgressLabel = () => {
+                if (game.GetLayer(index++).EntryID == GlobalVars.Layer_Midgard)
+                    village = new SeededEngine(10);
+            };
+            try {
+                game.InitBegin();
+                Assert.IsNotNull(village);
+            } finally {
+                host.OnProgressLabel = null;
+                village?.Dispose();
+            }
             using (new SeededEngine(69)) {
                 game.SelectHero("Viking", "Collector");
                 game.InitEnd();
@@ -87,9 +100,9 @@ namespace NWR.Tests.Guide
             var hero = game.Player;
             Assert.AreEqual(1000, hero.Money);
             using (new SeededEngine(2))
-                VillageShop.Pay(hero, VillageShop.FindSupply(game, "Potion_Mead", 250));
+                VillageShop.Pay(hero, VillageShop.FindSupply(game, "Potion_Mead", 850));
             using (new SeededEngine(35))
-                VillageShop.Pay(hero, VillageShop.FindSupply(game, "Scroll_Traveling", 350));
+                VillageShop.Pay(hero, VillageShop.FindSupply(game, "Scroll_Traveling", 850));
             Assert.AreEqual(682, hero.Money);
             using (new SeededEngine(58)) {
                 ThokkRouteTests.TravelConfused(game, 393, GlobalVars.Layer_Asgard);
