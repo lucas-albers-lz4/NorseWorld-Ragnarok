@@ -17,6 +17,8 @@ fixtures.add_argument("--terrain", type=Path, help="Run only mountain inspection
 fixtures.add_argument("--death", type=Path, help="Run game-over checks using a dead checkpoint on a fresh DeathTest AVD")
 fixtures.add_argument("--blessing", type=Path, help="Bless Traveling before reading it on a fresh TravelTest AVD")
 fixtures.add_argument("--ocarina", type=Path, help="Play the glass ocarina and return to the Village on a fresh OcarinaTest AVD")
+fixtures.add_argument("--melee", type=Path, help="Confirm a deliberate strike on a fresh ThokkTest AVD")
+parser.add_argument("--thokk", type=Path, help="Check protected soul ring removal with --melee")
 fixtures.add_argument("--wish", type=Path, help="Cancel and submit a wish on a fresh WishTest AVD")
 fixtures.add_argument("--travel", type=Path, help="Read blessed Traveling on a fresh TravelTest AVD")
 parser.add_argument("--crossroads", type=Path, help="Also test the pressed disk and red exit with --travel")
@@ -30,6 +32,8 @@ fixtures.add_argument("--sleep", type=Path, help="Resume a turn-zero sleeping he
 parser.add_argument("--forced-landing", type=Path, help="Also check Locus Mastery during forced turns with --sleep")
 parser.add_argument("--recovery", type=Path, help="Live Viking turn-2 manual save for --death")
 args = parser.parse_args()
+if bool(args.melee) != bool(args.thokk):
+    parser.error("Supply --melee and --thokk together")
 if args.crossroads and not args.travel:
     parser.error("--crossroads requires --travel")
 if args.forced_landing and not args.sleep:
@@ -109,6 +113,16 @@ def reject_visible(pattern):
             raise AssertionError(f"Unexpected control or status {label!r}")
 
 
+def restart_at(turn):
+    find(f"MIDGARD.*Turn {turn}", timeout=30)
+    saved = adb("exec-out", "run-as", package, "cat", "files/viking.zip")
+    shell("am", "force-stop", package)
+    launch()
+    find(f"MIDGARD.*Turn {turn}", timeout=55)
+    verify_file("viking.zip", saved)
+    return saved
+
+
 def require_fixture_device(name):
     if adb("emu", "avd", "name").decode().splitlines()[0] != name:
         parser.error(f"Use a disposable {name} emulator for this fixture")
@@ -125,6 +139,8 @@ def seed(name, data):
 
 if args.ocarina:
     require_fixture_device("OcarinaTest")
+if args.melee:
+    require_fixture_device("ThokkTest")
 if args.wish:
     require_fixture_device("WishTest")
 if args.travel or args.blessing:
@@ -149,6 +165,50 @@ if args.sleep:
 # Never clear, uninstall or overwrite a tester's saved progress.
 if "files" in shell("run-as", package, "ls").splitlines() and ".zip" in shell("run-as", package, "ls", "files"):
     parser.error("This installation already has a checkpoint. Use a fresh emulator.")
+
+if args.melee:
+    before, captured = args.melee.read_bytes(), args.thokk.read_bytes()
+    if not before or not captured:
+        parser.error("Empty melee or Thokk checkpoint")
+    shell("run-as", package, "mkdir", "-p", "files")
+    seed("viking.zip", before)
+    launch()
+    find("MIDGARD.*Turn 186", timeout=55)
+    target = ("Actions", "Melee attack", r".*Thokk · \d+, \d+")
+    tap(*target)
+    find(".*Attacking costs one turn and can hurt allies.*")
+    find("Attack Thokk")
+    screenshot("melee-confirm")
+    tap("Close")
+    find("MIDGARD.*Turn 186")
+    verify_file("viking.zip", before)
+    tap(*target, "Attack Thokk")
+    restart_at(187)
+    screenshot("melee-restored")
+    print("OK  Android melee cancellation and one committed attack after restart", flush=True)
+
+    # The later capture is a separate checkpoint from the seeded shared route.
+    shell("am", "force-stop", package)
+    seed("viking.zip", captured)
+    launch()
+    find("MIDGARD.*Turn 194", timeout=55)
+    prompt = ".*Thokk's soul is in your ring.*"
+    ring = r"ring of soul trapping \(Thokk\)"
+    find(prompt)
+    screenshot("thokk-prompt")
+    tap("Inventory", "Equipped · " + ring, "Close")
+    find("MIDGARD.*Turn 194")
+    find(prompt)
+    verify_file("viking.zip", captured)
+    tap("Inventory", "Equipped · " + ring, "Remove")
+    restart_at(195)
+    reject_visible(prompt)
+    tap("Inventory")
+    find(ring)
+    reject_visible("Equipped · " + ring)
+    screenshot("thokk-packed")
+    print("OK  Android protected removal and packed soul ring after restart")
+    raise SystemExit(0)
 
 if args.wish:
     fixture = args.wish.read_bytes()
@@ -195,15 +255,6 @@ if args.wish:
     raise SystemExit(0)
 
 if args.travel or args.blessing or args.ocarina:
-    def restart_at(turn):
-        find(f"MIDGARD.*Turn {turn}", timeout=30)
-        saved = adb("exec-out", "run-as", package, "cat", "files/viking.zip")
-        shell("am", "force-stop", package)
-        launch()
-        find(f"MIDGARD.*Turn {turn}", timeout=55)
-        verify_file("viking.zip", saved)
-        return saved
-
     def check_layer(turn, layers, land=None):
         # On a fresh emulator the system document picker defaults to Downloads.
         name = "Midgard-report.txt"

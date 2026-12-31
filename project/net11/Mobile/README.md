@@ -213,6 +213,20 @@ variables. It cancels an attack, confirms one attack and reloads. It then
 loads the captured soul, removes the ring and checks its contents offline
 after another reload.
 
+To check both checkpoints on Android, install the debug APK on a fresh
+disposable AVD named `ThokkTest`. Set `serial` to that emulator’s serial
+and run from the repository root after the export above.
+
+```sh
+python3 project/net11/Mobile/check-android.py "$serial" "$route/android" \
+  --melee "$route/melee.zip" --thokk "$route/thokk.zip"
+```
+
+The first check cancels a deliberate attack, confirms it and restarts
+on turn 187. The second loads the capture on turn 194, opens and closes
+the equipped ring without losing the prompt, then removes it. A restart
+on turn 195 must show Thokk in the packed ring.
+
 ### Muspelheim through touch controls
 
 From the repository root, export a Viking at the fortress entrance and
