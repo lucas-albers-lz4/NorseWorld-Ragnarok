@@ -218,7 +218,9 @@ Run `./dev_info/check-touch-routes.sh` from the repository root to run
 the six engine fixtures and all nine shared replays. It builds Smoke once,
 isolates each replay in its own process and deletes temporary checkpoint
 exports on exit. The river and Wasteland routes share the same starting
-save. The village-to-Muspelheim replay compares the relic, final turn
+save. For each return, both drivers buy the same supplies from turn 103
+and compare turn, position, health, gold and satiety after reload.
+The village-to-Muspelheim replay compares the relic, final turn
 and gold with the engine result for that same world after reload.
 The Crypt replay starts both engines from the same earned save and
 compares helm pickup and return turns, gold, health and satiety after reload.
