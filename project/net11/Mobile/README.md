@@ -303,6 +303,25 @@ on turn 187. The second loads the capture on turn 194, opens and closes
 the equipped ring without losing the prompt, then removes it. A restart
 on turn 195 must show Thokk in the packed ring.
 
+### Crypt through touch controls
+
+From the repository root, export the Blacksmith’s Deep Caves save before
+the climb back toward Eitri. The touch replay follows a separate path.
+
+```sh
+route=$(mktemp -d)
+MIDGARD_CRYPT_START="$route/deep.zip" python3 dev_info/validate_gameplay.py --fixtures GeneratedSmithTests &&
+  dotnet run --project project/net11/Mobile/Smoke --disable-build-servers -- --crypt "$route/deep.zip"
+```
+
+The engine test generates the world, buys Phasing and enchants the anvil.
+It seeds the Crypt population before the game places gates and artifacts.
+The replay uses known locations and seeded rolls. It spends one of the two
+remaining Phasing doses and follows the Vampire carrying the Knowledge Helm.
+It waits when the Vampire leaves sight and attacks through the melee menu
+when visible. A reload on the surface verifies the helm, Platinum Anvil
+and final dose. No items or transfers are supplied by the replay.
+
 ### Muspelheim through touch controls
 
 From the repository root, export a Viking at the fortress entrance and

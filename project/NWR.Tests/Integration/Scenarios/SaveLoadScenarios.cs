@@ -17,11 +17,17 @@ namespace NWR.Tests.Integration.Scenarios
             const int mobileSlot = 9;
             using var seed = new SeededEngine(71);
             game.SaveGame(mobileSlot);
+            ExportMobileSlot(mobileSlot, path);
+        }
+
+        // Some routes already have a slot-9 save and must not overwrite it.
+        internal static void ExportMobileSlot(int mobileSlot, string path)
+        {
             using var output = File.Create(path);
             using var zip = new ZipArchive(output, ZipArchiveMode.Create);
             foreach (int kind in new[] { NWGameSpace.SAVEFILE_PLAYER, NWGameSpace.SAVEFILE_TERRAINS, NWGameSpace.SAVEFILE_JOURNAL }) {
                 string file = NWGameSpace.GetSaveFile(kind, mobileSlot);
-                zip.CreateEntryFromFile(file, Path.GetFileName(file), CompressionLevel.Fastest);
+                zip.CreateEntryFromFile(file, "rgame_9" + Path.GetExtension(file), CompressionLevel.Fastest);
             }
         }
 

@@ -14,6 +14,10 @@ try {
         ThokkChecks.Run(Path.Combine(folder.FullName, "thokk"));
         return;
     }
+    if (args is ["--crypt", var deepStart]) {
+        CryptChecks.Run(Path.Combine(folder.FullName, "crypt"), File.ReadAllBytes(deepStart));
+        return;
+    }
     if (args is ["--muspelheim", var fortressStart]) {
         MuspelheimChecks.Run(Path.Combine(folder.FullName, "muspelheim"), File.ReadAllBytes(fortressStart));
         return;

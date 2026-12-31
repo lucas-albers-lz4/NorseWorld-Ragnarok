@@ -18,6 +18,26 @@ namespace NWR.Tests.Integration
             Directions.DtSouthWest, Directions.DtNorthWest, Directions.DtNorth, Directions.DtWest
         };
 
+        internal static int StepThroughCaves(Player hero, ExtPoint goal, bool returning)
+        {
+            var layer = hero.CurrentField.Layer;
+            const int width = StaticData.FieldWidth, height = StaticData.FieldHeight;
+            var here = hero.CurrentField.GetLayerTileCoords(hero.Location);
+            bool Clear(int x, int y)
+            {
+                var field = layer.GetField(x / width, y / height);
+                int tx = x % width, ty = y % height;
+                // Returning, allow distant actors to move out of the way. Check
+                // the next square for occupancy before every actual step.
+                if (field.FindCreature(tx, ty) != null &&
+                    (!returning || Math.Max(Math.Abs(x - here.X), Math.Abs(y - here.Y)) <= 1)) return false;
+                return !field.IsTrap(tx, ty) && hero.CanMove(field, tx, ty);
+            }
+
+            return Search(here, layer.Width, layer.Height, Order, Clear,
+                (x, y) => x == goal.X && y == goal.Y ? 0 : -1, out _);
+        }
+
         private static readonly int[] NorthFirst = {
             Directions.DtNorth, Directions.DtEast, Directions.DtNorthEast, Directions.DtSouthEast,
             Directions.DtSouth, Directions.DtWest, Directions.DtSouthWest, Directions.DtNorthWest

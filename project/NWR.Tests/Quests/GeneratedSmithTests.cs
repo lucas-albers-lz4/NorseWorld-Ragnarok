@@ -252,21 +252,8 @@ namespace NWR.Tests.Quests
             var hero = game.Player;
             var layer = hero.CurrentField.Layer;
             var goal = layer.GetField(fx, fy).GetLayerTileCoords(xGoal, yGoal);
-            const int width = StaticData.FieldWidth, height = StaticData.FieldHeight;
-            var here = hero.CurrentField.GetLayerTileCoords(hero.Location);
-            bool Clear(int x, int y)
-            {
-                var field = layer.GetField(x / width, y / height);
-                int tx = x % width, ty = y % height;
-                // Returning, allow distant actors to move out of the way. Check
-                // the next square for occupancy before every actual step.
-                if (field.FindCreature(tx, ty) != null &&
-                    (!returning || Math.Max(Math.Abs(x - here.X), Math.Abs(y - here.Y)) <= 1)) return false;
-                return !field.IsTrap(tx, ty) && hero.CanMove(field, tx, ty);
-            }
-
             for (int action = 0; ; action++) {
-                here = hero.CurrentField.GetLayerTileCoords(hero.Location);
+                var here = hero.CurrentField.GetLayerTileCoords(hero.Location);
                 Assert.AreEqual(CreatureState.Alive, hero.State);
                 Assert.Less(action, 400, "Deep Caves approach from " + here);
                 if (game.TurnState != TurnState.Wait) {
@@ -274,8 +261,7 @@ namespace NWR.Tests.Quests
                     continue;
                 }
                 if (here.Equals(goal)) break;
-                int dir = FieldPlay.Search(here, layer.Width, layer.Height, FieldPlay.Order,
-                    Clear, (x, y) => x == goal.X && y == goal.Y ? 0 : -1, out _);
+                int dir = FieldPlay.StepThroughCaves(hero, goal, returning);
                 if (dir == Directions.DtNone) QuestAcquisitionTests.Act(game, CreatureAction.caWait, 0);
                 else QuestAcquisitionTests.Act(game, CreatureAction.caMove, dir);
             }
@@ -297,6 +283,8 @@ namespace NWR.Tests.Quests
             EitriRouteTests.WaitOutPhasing(game);
             WalkDeep(game, 0, 0, 26, 7, returning: true);
             game.SaveGame(CryptRoute.Slot);
+            if (Environment.GetEnvironmentVariable("MIDGARD_CRYPT_START") is string path)
+                SaveLoadScenarios.ExportMobileSlot(CryptRoute.Slot, path);
             QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtZenith);
             Assert.AreEqual(GlobalVars.Land_Caves, hero.CurrentField.LandID);
             Console.WriteLine("Left Deep Caves on turn " + hero.Turn);
