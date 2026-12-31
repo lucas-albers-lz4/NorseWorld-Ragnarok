@@ -1,6 +1,15 @@
-# Midgard touch experiment
+# Midgard for Android and web
 
-Browser and native prototypes for [#128](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/128).
+Keep two independently deliverable previews under [#128](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/128).
+The web deliverable is the static Pages tree. Android uses an ARM64 APK
+for phones and an x64 APK for emulator testing. Build from a committed
+revision and record it with each artifact. A web deployment does not update
+the APK. Android installation does not migrate a browser save.
+
+Keep gameplay, action costs and shared controls in the C# engine and
+Shared. Each client owns its input, storage, file export and lifecycle.
+Test shared changes on both clients. A client-only fix can ship after that
+client passes its checks. Keep physical phone acceptance open under #131.
 Both clients use the C# engine at `7074f83d839841fa57267913ed8b91b376a6cb39`
 with one host override for locating data. The desktop default is unchanged.
 Each app unpacks its own copy of the Viking slot 8 fixture and static game
@@ -44,6 +53,12 @@ An existing save resumes automatically.
   New game offers six classes and an optional name. Load game appears
   after a manual save. Both restart and load replace the autosave only.
   Save game asks before overwriting a previous manual save.
+- **Menu → Diagnostics → Export report** writes a local text file through
+  the Android document picker or browser download. It contains the build,
+  location, status, movement feedback and up to 12 recent messages. Review
+  them for names before sharing. A stopped session can export a smaller
+  report with the error type even if the game cannot load. Reports omit
+  save files and stack traces. Nothing is sent automatically.
 
 Browsing costs no turns. Item commands use the engine action loop.
 Manual and automatic saves stay on the current device and browser origin.
@@ -119,7 +134,11 @@ cp check-browser.cjs "$evidence/"
 ```
 
 A single IndexedDB transaction replaces the current checkpoint after an
-action. The service worker caches a versioned application separately.
+action. The transaction checks the revision read at startup and increments
+it on every save to either slot. If a second tab saved first, the stale
+session stops. Reload it to resume the last completed save. Close tabs
+running older builds before upgrading, since they lack this check.
+The service worker caches a versioned application separately.
 The browser build keeps trimming off for this first compatibility check.
 
 ## Native Android

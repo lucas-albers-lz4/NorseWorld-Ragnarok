@@ -98,3 +98,25 @@ Extend the isolated Java comparison one operation at a time with equivalent prec
 - The open CodeQL umbrellas [#73](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/73) and [#81](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/81) have status tables that lag closed child issues. Reconcile separately from the gameplay track.
 - Commit each verified change locally as work progresses. Separate fixes, tests and planning where they can stand alone. Keep generated reports and the local strategy guide PDF out of commits.
 - Leave findings, incomplete checks, exact commands, revisions, and artifacts in the handoff so the next agent can continue without repeating completed work.
+
+## December 31 mobile checkpoint
+
+Maintain separate Android and Pages deliverables on the shared engine.
+See [build and test instructions](project/net11/Mobile/README.md). Android and
+browser workers implemented local diagnostic export, the lead integrated
+the shared report and stale-tab guard, and a third worker reviewed both.
+The previous browser build allowed turn 2 in a stale tab to replace turn 3.
+
+At `9cc8667`, the shared six-class smoke run, staged browser route,
+damaged startup export and stale-tab regression passed. The API 36 x64
+test passed picker cancellation, spellcasting, restart and restore.
+After updating the test APK, exporting to Downloads reported the restored
+turn 2 Viking at (32, 11). Local evidence is under
+`~/.local/state/nwr-validation/midgard36/reports-native` and packages are in
+`~/Downloads/NorseWorld-Midgard-9cc8667`. The ARM64 build is untested on
+hardware. The public Pages preview is still at `58aa461`.
+
+Next under #131, provide a recovery path when the autosave is damaged
+and the manual slot remains usable. Preserve both until explicit player
+confirmation. Keep optional save export separate from diagnostics.
+Continue #133 terrain visibility and the #111 gameplay matrix independently.
