@@ -1962,6 +1962,43 @@ namespace NWR.Game
             fldMidgard44.AddCreature(-1, -1, GlobalVars.cid_Thokk);
         }
 
+        // The seven lost artifacts have no ordinary loot frequency. Draw only
+        // on new worlds, after building terrain, quest items, gates and guards.
+        private void GenLostArtifacts()
+        {
+            var pool = new List<string> {
+                "Amulet_Ethereality", "Amulet_Might", "BlazingCape", "CrystalGloves",
+                "KnowledgeHelm", "NorseBoots", "WarVest"
+            };
+            foreach (int land in new[] { GlobalVars.Land_Crypt, GlobalVars.Land_Wasteland,
+                GlobalVars.Land_SlaeterSea, GlobalVars.Land_Muspelheim }) {
+                NWField field = GetRndFieldByLands(land);
+                var sites = new List<ExtPoint>();
+                for (int y = 0; y < field.Height; y++) {
+                    for (int x = 0; x < field.Width; x++) {
+                        var tile = field.GetTile(x, y);
+                        if (land == GlobalVars.Land_Wasteland) {
+                            // The cone itself is the hiding place. Keep any existing loot.
+                            if (tile.ForeBase != PlaceID.pid_Vulcan) continue;
+                        } else {
+                            if (tile.ForeBase != PlaceID.pid_Undefined) continue;
+                            if (land == GlobalVars.Land_Crypt && tile.BackBase != PlaceID.pid_DungeonFloor) continue;
+                            if (land == GlobalVars.Land_SlaeterSea && tile.BackBase != PlaceID.pid_Water) continue;
+                            if (land == GlobalVars.Land_Muspelheim && tile.BackBase != PlaceID.pid_Grass &&
+                                tile.BackBase != PlaceID.pid_Ground) continue;
+                            if (field.FindItem(x, y) != null || field.FindCreature(x, y) != null) continue;
+                        }
+                        if (field.FindGate(x, y) == null) sites.Add(new ExtPoint(x, y));
+                    }
+                }
+                if (sites.Count == 0) throw new InvalidOperationException("No artifact site in " + field.LandEntry.Sign);
+                var site = RandomHelper.GetRandomItem(sites);
+                int index = RandomHelper.GetRandom(pool.Count);
+                field.AddItem(site.X, site.Y, FindDataEntry(pool[index]).GUID);
+                pool.RemoveAt(index);
+            }
+        }
+
         private void GenWorld()
         {
             try {
@@ -2007,6 +2044,7 @@ namespace NWR.Game
                     GenLink_Caves2_Caves3_3();
 
                     GenGhosts();
+                    GenLostArtifacts();
                 } finally {
                     GlobalVars.nwrHost.ProgressDone();
                 }

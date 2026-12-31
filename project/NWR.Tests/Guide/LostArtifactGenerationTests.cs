@@ -12,12 +12,12 @@ using NWR.Universe;
 
 namespace NWR.Tests.Guide
 {
-    // LOST-04, printed pp. 60–61. Characterize the current remake before
-    // introducing the guide's rule of four distinct artifacts in four lands.
+    // LOST-04, printed pp. 60–61.
+    // One lost artifact per land, drawn without replacement.
     [TestFixture]
     public class LostArtifactGenerationTests
     {
-        private static readonly string[] Lost = {
+        internal static readonly string[] Lost = {
             "Amulet_Ethereality", "Amulet_Might", "BlazingCape", "CrystalGloves",
             "KnowledgeHelm", "NorseBoots", "WarVest"
         };
@@ -86,11 +86,11 @@ namespace NWR.Tests.Guide
             Assert.AreEqual(1, sea);
             // The ocarina description calls Muspelheim "chaos" on the return trip.
             Assert.Greater(muspelheim, 0);
-            Assert.IsEmpty(lost, string.Join(", ", lost));
+            Assert.AreEqual(4, lost.Count, string.Join(", ", lost));
         }
 
         [Test]
-        public void NewWorld_SevenLostArtifactsAbsentFromGroundAndInventories()
+        public void NewWorld_FourLostArtifacts()
         {
             // InitBegin runs all layers and the inter-field placement pass.
             // Some builders reseed BSLib, so these are independent samples,
