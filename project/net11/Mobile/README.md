@@ -39,6 +39,9 @@ An existing save resumes automatically.
 
 ## Touch controls
 
+- Tap a map tile to see its coordinates, visible occupant and terrain.
+  **Actions → Inspect terrain** lists visible occupants for selection.
+  Inspection costs no turn. Fog and undiscovered traps stay hidden.
 - **Inventory** shows equipped gear, pack contents, carrying weight and
   items underfoot. Select an item to equip, remove, drop, eat or drink.
   Remove equipped gear before dropping it.
@@ -53,6 +56,10 @@ An existing save resumes automatically.
   New game offers six classes and an optional name. Load game appears
   after a manual save. Both restart and load replace the autosave only.
   Save game asks before overwriting a previous manual save.
+  If startup cannot load the autosave, choose recovery from a manual save
+  and confirm **Replace autosave**. Canceling or failing to load the manual
+  save leaves both files unchanged. A successful recovery replaces the
+  autosave with the manual checkpoint. Later progress is lost.
 - **Menu → Diagnostics → Export report** writes a local text file through
   the Android document picker or browser download. It contains the build,
   location, status, movement feedback and up to 12 recent messages. Review
@@ -90,6 +97,7 @@ a trained spellcaster. This fixture never ships with the site.
 ```sh
 evidence=$(mktemp -d)
 export MIDGARD_TEST_FIXTURE="$evidence/elder.zip"
+export MIDGARD_RECOVERY_FIXTURE="$evidence/turn2.zip"
 dotnet run --project Smoke --disable-build-servers -- --all-heroes
 ```
 
@@ -101,6 +109,15 @@ the following command with its serial. The test refuses existing saves.
 
 ```sh
 python3 check-android.py emulator-5556 "$evidence/android"
+```
+
+Use a separate, disposable AVD named `RecoveryTest` with a fresh APK
+for destructive fixture injection. This checks map taps in portrait and
+landscape, canceled recovery, two corrupt slots, a valid manual slot and
+a cold restart. The test refuses an existing save.
+
+```sh
+python3 check-android-recovery.py emulator-5556 "$evidence/turn2.zip" "$evidence/recovery"
 ```
 
 For #131, also check startup time, legibility, interruption and recovery

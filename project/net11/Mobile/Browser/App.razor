@@ -160,7 +160,9 @@ else if (panel != null)
     async Task Inspect(MouseEventArgs e)
     {
         if (busy || panel != null || error != null) return;
-        var tile = await JS.InvokeAsync<int[]?>("village.tileAt", e.ClientX, e.ClientY);
+        int[]? tile;
+        try { tile = await JS.InvokeAsync<int[]?>("village.tileAt", e.ClientX, e.ClientY); }
+        catch (JSException) { reportStatus = "Could not inspect map. Try Actions → Inspect terrain."; return; }
         if (tile != null) await Select(new Choice("", Command.Inspect, tile[0], tile[1]));
     }
 
