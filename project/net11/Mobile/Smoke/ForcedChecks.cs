@@ -1,0 +1,58 @@
+using NWR.Effects;
+using NWR.Game;
+using NWR.Game.Types;
+using NWR.Mobile;
+using NWR.Tests.Integration;
+
+internal static class ForcedChecks
+{
+    public static void Run(string root)
+    {
+        using var app = new Midgard(root);
+        var game = GlobalVars.nwrGame;
+        var start = app.Checkpoint();
+
+        // Enter paralysis through the same inventory choice as a touch client.
+        var potion = TestWorld.SpawnItem(game.Player, "Potion_Paralysis", 1, true);
+        potion.State = ItemState.is_Normal;
+        var item = app.Open(new("", Command.Inventory), false).Choices.Single(c => c.Id == potion.UID);
+        var drink = app.Open(item, false).Choices.Single(c => c.Command == Command.Use);
+        if (!app.Perform(drink) || game.Player.FindItem("Potion_Paralysis") != null)
+            throw new Exception("Paralysis potion was not consumed");
+        int remaining = game.Player.Effects.FindEffectByID(EffectID.eid_Paralysis)?.Duration ?? 0;
+        if (remaining is < 2 or > 8) throw new Exception($"Expected one tick of a 3–9 turn potion, got {remaining} left");
+        app.Restore(app.Checkpoint());
+        CheckBlocked(EffectID.eid_Paralysis, 1, remaining);
+
+        // The Sleep wand has no touch targeting yet. Aim it directly at the
+        // hero and shorten the original roll for a repeatable turn-zero save.
+        app.Restore(start);
+        var hero = game.Player;
+        var wand = TestWorld.SpawnItem(hero, "Wand_Sleep", 1, true);
+        wand.State = ItemState.is_Normal;
+        wand.Bonus = 2;
+        var ext = new EffectExt();
+        ext.SetParam(EffectParams.ep_Creature, hero);
+        hero.UseItem(wand, ext);
+        var sleep = hero.Effects.FindEffectByID(EffectID.eid_Sleep);
+        if (wand.Bonus != 1 || sleep == null || sleep.Duration is < 5 or > 25 || game.TurnState != TurnState.Skip)
+            throw new Exception("Self-targeted Sleep did not start forced turns");
+        sleep.Duration = 3;
+        var checkpoint = app.Checkpoint();
+        app.Restore(checkpoint);
+        CheckBlocked(EffectID.eid_Sleep, 0, 3);
+        if (Environment.GetEnvironmentVariable("MIDGARD_SLEEP_FIXTURE") is string path)
+            File.WriteAllBytes(path, checkpoint);
+        // Engine reference: Skip on turns 1 and 2, Done on waking at 3,
+        // then Wait at 4, still at 33, 11 with 30 HP.
+        Console.WriteLine("OK  Forced turns persist through paralysis and sleep reloads");
+
+        void CheckBlocked(EffectID id, int turn, int ticks)
+        {
+            app.Act(3);
+            if (app.Perform(new("", Command.Wait)) || app.Ready || app.Dead || game.TurnState != TurnState.Skip ||
+                app.Turn != turn || app.Position != "33, 11" || game.Player.Effects.FindEffectByID(id)?.Duration != ticks)
+                throw new Exception($"{id} allowed input or lost its timer on reload");
+        }
+    }
+}
