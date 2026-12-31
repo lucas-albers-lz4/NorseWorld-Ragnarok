@@ -1804,7 +1804,23 @@ leaves Bifrost intact. Reload on turn 1,466 confirms five deliveries,
 68 HP and 1,090 gold. Neither crossing Bifrost nor sounding Gjall is
 required for this delivery.
 
+### Recovering Gjall and winning after six deliveries
+
+GOD-48 continues from the village on turn 1,466. The Viking takes a
+Death wand from the fortress and levitates over the water in Mimer’s
+Well. Moving around the rocks opens a diagonal shot at Aspenth. One
+charge kills him on turn 1,566. The Viking picks up Gjall and leaves
+the well without sounding it.
+
+One fortress wish buys a ring of ashes for the crossing of Bifrost.
+Heimdall accepts Gjall on turn 1,693 and the battle begins. Slot 15
+preserves all six deliveries, 1,090 gold, eight Death charges and
+three wishes. After 26 more turns the engine reports victory with the
+Viking alive and all five attackers destroyed. The route uses selected
+rolls and map knowledge. It demonstrates a possible win, without
+estimating how often a player will win.
+
 ## Next milestones
 
-1. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
+1. Repeat the complete delivery route through touch controls and verify the result after a restart.
 2. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
