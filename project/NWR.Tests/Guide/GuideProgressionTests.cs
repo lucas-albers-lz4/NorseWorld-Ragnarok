@@ -166,6 +166,51 @@ namespace NWR.Tests.Guide
         }
 
         [Test]
+        public void Conjurer_FortressLessonsAndMagicPotionsEnableIllusorySelfAfterReload()
+        {
+            using (new SeededEngine(69)) {
+                using (var game = HarnessBootstrap.Init(Root)) {
+                    game.InitBegin();
+                    game.SelectHero("Conjurer", "Student");
+                    game.InitEnd();
+                    var hero = game.Player;
+                    Assert.AreEqual(1, hero.GetSkill(SkillID.Sk_Spellcasting));
+                    // Stage travel and the two Knowledge rolls, never skill or MP.
+                    hero.TransferTo(GlobalVars.Layer_GodsFortress, 0, 0, 40, 11,
+                        StaticData.MapArea, true, false);
+                    for (int skill = 2; skill <= 3; skill++) {
+                        ReadFortressKnowledge(game, lessonSeed: 52);
+                        Assert.AreEqual(skill, hero.GetSkill(SkillID.Sk_Spellcasting));
+                        Assert.AreEqual(5, hero.MPMax);
+                        Assert.AreEqual(5, hero.MPCur);
+                    }
+                    SupplyAndDrink(game, "Potion_RaiseMagic");
+                    Assert.AreEqual(6, hero.MPMax);
+                    Assert.AreEqual(5, hero.MPCur);
+                    SupplyAndDrink(game, "Potion_RestoreMagic");
+                    Assert.AreEqual(6, hero.MPCur);
+                    game.SaveGame(Slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = Load()) {
+                    var hero = game.Player;
+                    Assert.AreEqual("Conjurer", hero.Entry.Sign);
+                    Assert.AreEqual(3, hero.GetSkill(SkillID.Sk_Spellcasting));
+                    Assert.AreEqual(6, hero.MPMax);
+                    Assert.AreEqual(6, hero.MPCur);
+                    var creatures = hero.CurrentField.Creatures;
+                    int before = creatures.Count;
+                    QuestAcquisitionTests.Act(game, CreatureAction.caSpellUse, (int)EffectID.eid_IllusorySelf);
+                    Assert.AreEqual(0, hero.MPCur);
+                    Assert.AreEqual(before + 1, creatures.Count);
+                    Assert.IsTrue(creatures[before].Illusion);
+                    Assert.AreEqual(hero.CLSID, creatures[before].CLSID);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
+        [Test]
         public void KnowledgeTwice_VikingLearnsSwimmingAndEntersWellAfterReload()
         {
             using (new SeededEngine(69)) {
