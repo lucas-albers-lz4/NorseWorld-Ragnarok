@@ -512,8 +512,10 @@ Famine, Draining and Ashes (#125)
 ---------------------------------
 At Strength 8, start at 55/60 HP and 1,000 satiety. Compare five waits
 while wearing each ring with two after removal. Famine costs ten extra
-satiety per worn wait. Draining takes 1–3 current HP. Maximum HP stays
-at 60. Ashes provides a neutral control. ITEM-14 tests C# reloads.
+satiety per worn wait. Java Draining takes 1–3 current HP per turn and keeps
+a maximum of 60. C# stays at 55/59 on all five worn turns, then 55/60
+immediately on removal. The next reduction would be on worn turn six.
+Ashes provides a neutral control. ITEM-14 tests C# reloads.
 
 Disruption horn (G15)
 ---------------------

@@ -133,11 +133,11 @@ The headless Java helper loads classes from the v0.11 release JAR.
 Current checks include
 
   1. Compare the language databases and dialog XML byte for byte.
-     After #136 the C# English and Russian descriptions for entry 360
-     describe local deaths and the chance to remove the ring. The
+     In English and Russian, #136 changed entry 360 for local soul
+     trapping and #125 changed entry 370 for reversible maximum HP loss. The
      comparison accepts only the reviewed SHA-256 pairs for these two
-     files. Before updating either pair, substitute the Java description
-     for that entry and compare all remaining bytes against v0.11.
+     files. Before updating either pair, substitute the Java descriptions
+     for both entries and compare all remaining bytes against v0.11.
      For #141, only the Oldman request, acceptance and clearance lines
      differ from the pinned Russian dialogue. All conditions and actions
      are byte-identical. Review all three strings and both file hashes
