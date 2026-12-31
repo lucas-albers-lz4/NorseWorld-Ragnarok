@@ -366,6 +366,47 @@ async function checkDigging(page, fixture, tap) {
     console.log('OK offline wand digging, canceled descent and no-rope climb refusal after reload');
 }
 
+async function checkThokk(page, tap, encounter, captured) {
+    async function resume(turn, file) {
+        if (file) {
+            const bytes = require('node:fs').readFileSync(file);
+            await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
+        }
+        await page.reload({waitUntil:'domcontentloaded'});
+        await page.getByText('Turn ' + turn, {exact:true}).waitFor();
+    }
+    const saved = turn => page.getByText('Turn ' + turn + ' saved on this device').waitFor({timeout:12000});
+    await resume(186, encounter);
+    const before = await saveDigests(page);
+    const aim = () => tap('Actions', 'Melee attack', '↘ Thokk · 61, 4');
+    await aim();
+    await tap('Close');
+    assert.deepEqual(await saveDigests(page), before);
+    assert.equal(await page.locator('#turn').innerText(), 'Turn 186');
+    await aim();
+    await tap('Attack Thokk');
+    await saved(187);
+    await resume(187);
+
+    // Use the route's actual kill checkpoint. Combat rolls after restarting
+    // the browser need not match the seeded harness.
+    await resume(194, captured);
+    const prompt = page.getByText(/Thokk's soul is in your ring/);
+    await prompt.waitFor();
+    await tap('Inventory');
+    await page.getByRole('button', {name:/^Equipped · .*ring of soul trapping.*Thokk/i}).tap();
+    await tap('Remove');
+    await saved(195);
+    await resume(195);
+    assert.equal(await prompt.count(), 0);
+    await tap('Inventory');
+    await page.getByRole('button', {name:/^ring of soul trapping.*Thokk/i}).tap();
+    await page.getByRole('button', {name:'Equip', exact:true}).waitFor();
+    await tap('Close');
+    assert.deepEqual((await saveDigests(page))[1], before[1]);
+    console.log('OK offline deliberate attack, free cancellation and protected ring removal after reload');
+}
+
 async function checkMagicItem(page, fixture, tap, wish) {
     const bytes = require('node:fs').readFileSync(fixture);
     await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
@@ -920,6 +961,8 @@ async function run() {
         }
         console.log('OK named Conjurer, spell and offline resume');
         console.log('OK offline inventory, equipment, restart, manual save and restore');
+        if (process.env.MIDGARD_MELEE_FIXTURE || process.env.MIDGARD_THOKK_FIXTURE)
+            await checkThokk(page, tap, process.env.MIDGARD_MELEE_FIXTURE, process.env.MIDGARD_THOKK_FIXTURE);
         if (process.env.MIDGARD_WISH_FIXTURE)
             await checkMagicItem(page, process.env.MIDGARD_WISH_FIXTURE, tap, true);
         if (process.env.MIDGARD_OCARINA_FIXTURE)

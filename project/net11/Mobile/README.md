@@ -208,6 +208,11 @@ prompt active. It then removes the ring, walks home and checks that a
 second reload preserves one unequipped ring holding Thokk’s soul.
 This stops before the exchange with Hela.
 
+Pass both checkpoint paths to the browser test using the same environment
+variables. It cancels an attack, confirms one attack and reloads. It then
+loads the captured soul, removes the ring and checks its contents offline
+after another reload.
+
 ### Muspelheim through touch controls
 
 From the repository root, export a Viking at the fortress entrance and
