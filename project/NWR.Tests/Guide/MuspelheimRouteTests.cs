@@ -82,15 +82,18 @@ namespace NWR.Tests.Guide
             var host = (TestHost)GlobalVars.nwrHost;
             int index = 0;
             SeededEngine village = null;
+            SeededEngine links = null;
             host.OnProgressLabel = () => {
                 if (game.GetLayer(index++).EntryID == GlobalVars.Layer_Midgard)
                     village = new SeededEngine(10);
+                if (index == game.LayersCount) links = new SeededEngine(91);
             };
             try {
                 game.InitBegin();
                 Assert.IsNotNull(village);
             } finally {
                 host.OnProgressLabel = null;
+                links?.Dispose();
                 village?.Dispose();
             }
             using (new SeededEngine(69)) {
