@@ -40,11 +40,26 @@ namespace NWR.Items
         private bool fIdentified;
         // Keep the original one-byte worn flag (0/1) for ordinary items.
         // Cancellation silences ability bonuses only for the current wear.
-        private enum WearState : byte { Loose = 0, Worn = 1, AbilityCanceled = 2 }
+        private enum WearState : byte { Loose = 0, Worn = 1, AbilityCanceled = 2, Draining = 3 }
         private WearState fWearState;
         private float fWeight;
         private const int QuickeningLifetime = 300;
         private int fWornTurns;
+        internal int DrainingTicks { get; private set; }
+
+        internal void TickDraining(NWCreature wearer)
+        {
+            if (!InUse || Owner != wearer || Entry.Sign != "Ring_Draining") return;
+            if (DrainingTicks < int.MaxValue) DrainingTicks++;
+            wearer.ClampDrainedHealth();
+            if (DrainingTicks == 1 && wearer.IsPlayer)
+                wearer.Space.ShowText(wearer, BaseLocale.GetStr(RS.rs_DrainingWarning));
+        }
+
+        internal void ResumeDraining(int ticks)
+        {
+            if (InUse && Entry.Sign == "Ring_Draining") DrainingTicks = ticks;
+        }
 
         public int Bonus;
         public ushort Count;
@@ -104,6 +119,7 @@ namespace NWR.Items
             if (!InUse) return;
             bool canceled = fWearState == WearState.AbilityCanceled;
             fWearState = WearState.Loose;
+            DrainingTicks = 0;
             ApplyEffects(wearer, InvokeMode.im_UseEnd, null, skipAbility: canceled);
         }
 
@@ -180,6 +196,7 @@ namespace NWR.Items
         {
             bool canceled = fWearState == WearState.AbilityCanceled;
             fWearState = equipped ? WearState.Worn : WearState.Loose;
+            DrainingTicks = 0;
             var creature = Owner as NWCreature;
             if (creature == null) return;
 
@@ -517,6 +534,7 @@ namespace NWR.Items
             set {
                 base.CLSID = value;
                 fWornTurns = 0;
+                DrainingTicks = 0;
                 fEntry = ((ItemEntry)GlobalVars.nwrDB.GetEntry(value));
     
                 fWeight = fEntry.Weight;
@@ -1048,6 +1066,15 @@ namespace NWR.Items
             // NWCreature restores AC, including worn torso bonuses. Rebuild
             // speed modifiers and item-sourced effects here.
             byte wear = StreamUtils.ReadByte(stream);
+            // Legacy worn rings have no counter and start at their first tick.
+            if (wear == (byte)WearState.Draining) {
+                if (Entry.Sign != "Ring_Draining" || Count != 1 || !(Owner is NWCreature))
+                    throw new InvalidDataException("Invalid draining ring");
+                int ticks = stream.ReadInt32();
+                if (ticks <= 0) throw new InvalidDataException("Invalid draining ring ticks");
+                DrainingTicks = ticks;
+                wear = (byte)WearState.Worn;
+            }
             if (wear > (byte)WearState.AbilityCanceled) throw new InvalidDataException("Invalid item wear state");
             fWearState = (WearState)wear;
             if (InUse && Owner is NWCreature && !IsRestorationWand) {
@@ -1071,7 +1098,12 @@ namespace NWR.Items
                 StreamUtils.WriteInt(stream, Bonus);
                 StreamUtils.WriteBoolean(stream, fIdentified);
                 StreamUtils.WriteByte(stream, (byte)State);
-                StreamUtils.WriteByte(stream, (byte)fWearState);
+                if (DrainingTicks > 0) {
+                    StreamUtils.WriteByte(stream, (byte)WearState.Draining);
+                    stream.Write(DrainingTicks);
+                } else {
+                    StreamUtils.WriteByte(stream, (byte)fWearState);
+                }
                 StreamUtils.WriteFloat(stream, fWeight);
                 if (Entry.Sign == "Amulet_Quickening" && stream is SaveWriter writer) writer.Wear.Add(fWornTurns);
             } catch (Exception ex) {

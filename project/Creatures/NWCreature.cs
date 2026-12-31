@@ -82,8 +82,9 @@ namespace NWR.Creatures
         public int DBMin;
         public ushort Dexterity;
         public byte Hear;
+        private int fNormalMaxHP;
         public int HPCur;
-        public int HPMax_Renamed;
+
         public int LastDir;
         public int Level;
         public int Luck;
@@ -260,8 +261,8 @@ namespace NWR.Creatures
                 Hear = entry.Hear;
                 Smell = entry.Smell;
                 ArmorClass = (int)entry.AC;
-                HPMax_Renamed = RandomHelper.GetBoundedRnd((int)entry.MinHP, (int)entry.MaxHP);
-                HPCur = HPMax_Renamed;
+                fNormalMaxHP = RandomHelper.GetBoundedRnd((int)entry.MinHP, (int)entry.MaxHP);
+                HPCur = fNormalMaxHP;
                 DBMin = (int)entry.MinDB;
                 DBMax = (int)entry.MaxDB;
                 Perception = entry.Perception;
@@ -347,8 +348,10 @@ namespace NWR.Creatures
             Hear = (byte)Math.Max(0, Hear + next.Hear - old.Hear);
             Smell = (byte)Math.Max(0, Smell + next.Smell - old.Smell);
             Perception = (byte)Math.Max(0, Perception + next.Perception - old.Perception);
-            HPCur = Math.Max(1, (int)Math.Round((double)HPCur * hpMax / HPMax_Renamed));
-            HPMax_Renamed = hpMax;
+            int oldMax = HPMax_Renamed;
+            fNormalMaxHP = hpMax;
+            HPCur = Math.Max(1, (int)Math.Round((double)HPCur * HPMax_Renamed / oldMax));
+            ClampDrainedHealth();
             CLSID = next.GUID;
         }
 
@@ -366,7 +369,7 @@ namespace NWR.Creatures
             Luck = source.Luck;
             Constitution = source.Constitution;
             ArmorClass = source.ArmorClass;
-            HPMax_Renamed = source.HPMax_Renamed;
+            fNormalMaxHP = source.HPMax;
             HPCur = source.HPCur;
             fIsTrader = false;
             fName = source.fName;
@@ -794,7 +797,7 @@ namespace NWR.Creatures
                     fExperience = value;
                     if (fExperience >= GetNextLevelExp()) {
                         Level++;
-                        HPMax_Renamed += RandomHelper.GetBoundedRnd(7, 11);
+                        fNormalMaxHP += RandomHelper.GetBoundedRnd(7, 11);
                         HPCur = HPMax_Renamed;
     
                         if (IsPlayer) {
@@ -1299,10 +1302,42 @@ namespace NWR.Creatures
             }
         }
 
+        // Existing combat, recovery and display code reads the effective maximum.
+        // Keep each ring's full contribution even when the combined loss is capped.
+        public int HPMax_Renamed
+        {
+            get {
+                int normal = fNormalMaxHP;
+                if (normal <= 1) return normal;
+                int loss = 0;
+                for (int i = 0; i < fItems.Count; i++) {
+                    int ticks = fItems[i].DrainingTicks;
+                    if (ticks == 0) continue;
+                    loss += 1 + (ticks - 1) / 5;
+                    if (loss >= normal / 2) return normal - normal / 2;
+                }
+                return normal - loss;
+            }
+            set { fNormalMaxHP = value; }
+        }
+
+        // Some sources normally grant temporary HP above the maximum.
+        // Preserve that behavior unless a draining ring is active.
+        internal void ClampDrainedHealth()
+        {
+            for (int i = 0; i < fItems.Count; i++) {
+                if (fItems[i].DrainingTicks == 0) continue;
+                HPCur = Math.Min(HPCur, Math.Max(1, HPMax_Renamed));
+                return;
+            }
+        }
+
+        // Permanent gains, losses and form changes operate on the normal maximum.
         public int HPMax
         {
+            get { return fNormalMaxHP; }
             set {
-                HPMax_Renamed = value;
+                fNormalMaxHP = value;
                 if (HPCur > HPMax_Renamed) {
                     HPCur = HPMax_Renamed;
                 }
@@ -1766,6 +1801,7 @@ namespace NWR.Creatures
                         Space.ShowText(this, BaseLocale.GetStr(RS.rs_YouAbsorbEnergy));
                     }
                     HPCur += damage;
+                    ClampDrainedHealth();
                 } else {
                     if (IsPlayer && damage > 0) Space.PauseDigging();
                     int newHP = HPCur - damage;
@@ -3900,12 +3936,24 @@ namespace NWR.Creatures
                 var neck = IsPlayer ? GetItemByEquipmentKind(BodypartType.bp_Neck) : null;
                 int effect = neck == null ? -1 : Effects.EffectBySource(neck);
                 int magnitude = effect < 0 ? 0 : Effects[effect].Magnitude;
+                // Insanity reloads a snapshot. Rings worn throughout retain their
+                // independent clocks in inventory order, like the neck amulet.
+                var drains = new Queue<int>();
+                for (int i = 0; i < fItems.Count; i++) {
+                    Item item = fItems[i];
+                    if (item.InUse && item.Entry.Sign == "Ring_Draining") drains.Enqueue(item.DrainingTicks);
+                }
                 using (var memStream = new MemoryStream(ProwlImage))
                 using (var reader = new Item.SaveReader(memStream)) {
                     fRestoringProwlImage = true;
                     try {
                         LoadFromStream(reader, NWGameSpace.RGF_Version);
                         reader.ReadWear(null);
+                        for (int i = 0; i < fItems.Count && drains.Count > 0; i++) {
+                            Item item = fItems[i];
+                            if (item.InUse && item.Entry.Sign == "Ring_Draining") item.ResumeDraining(drains.Dequeue());
+                        }
+                        ClampDrainedHealth();
                         if (neck != null) {
                             GetItemByEquipmentKind(BodypartType.bp_Neck)?.ResumeQuickening((Player)this, neck, magnitude);
                         }
@@ -4039,7 +4087,7 @@ namespace NWR.Creatures
                 Constitution = StreamUtils.ReadInt(stream);
                 ArmorClass = StreamUtils.ReadInt(stream);
                 fDamageBase = StreamUtils.ReadInt(stream);
-                HPMax_Renamed = StreamUtils.ReadInt(stream);
+                fNormalMaxHP = StreamUtils.ReadInt(stream);
                 HPCur = StreamUtils.ReadInt(stream);
                 MPMax = StreamUtils.ReadInt(stream);
                 MPCur = StreamUtils.ReadInt(stream);
@@ -4056,6 +4104,7 @@ namespace NWR.Creatures
                 SpeedMod = 0; // Rebuild from equipment even when reusing this creature.
                 fItems.LoadFromStream(stream, version);
                 ArmorClass += WornTorsoBonus();
+                ClampDrainedHealth();
                 int num2 = fItems.Count;
                 for (int i = 0; i < num2; i++) {
                     fItems[i].Owner = this;
@@ -4157,7 +4206,7 @@ namespace NWR.Creatures
                 StreamUtils.WriteInt(stream, Constitution);
                 StreamUtils.WriteInt(stream, ArmorClass - WornTorsoBonus());
                 StreamUtils.WriteInt(stream, fDamageBase);
-                StreamUtils.WriteInt(stream, HPMax_Renamed);
+                StreamUtils.WriteInt(stream, fNormalMaxHP);
                 StreamUtils.WriteInt(stream, HPCur);
                 StreamUtils.WriteInt(stream, MPMax);
                 StreamUtils.WriteInt(stream, MPCur);
@@ -4390,7 +4439,7 @@ namespace NWR.Creatures
             Hear = target.Hear;
             Smell = target.Smell;
             ArmorClass = target.ArmorClass;
-            HPMax_Renamed = target.HPMax_Renamed;
+            fNormalMaxHP = target.HPMax;
             HPCur = target.HPCur;
             DBMin = target.DBMin;
             DBMax = target.DBMax;

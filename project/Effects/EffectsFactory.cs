@@ -634,7 +634,7 @@ namespace NWR.Effects
             switch (state) {
                 case ItemState.is_Normal:
                     if (creature.HPCur == creature.HPMax_Renamed) {
-                        creature.HPMax = creature.HPMax_Renamed + 1;
+                        creature.HPMax += 1;
                         creature.HPCur = creature.HPMax_Renamed;
                     } else {
                         creature.HPCur += RandomHelper.GetBoundedRnd(1, creature.HPMax_Renamed - creature.HPCur);
@@ -644,7 +644,7 @@ namespace NWR.Effects
 
                 case ItemState.is_Blessed:
                     if (creature.HPCur == creature.HPMax_Renamed) {
-                        creature.HPMax = creature.HPMax_Renamed + RandomHelper.GetBoundedRnd(4, 7);
+                        creature.HPMax += RandomHelper.GetBoundedRnd(4, 7);
                         creature.HPCur = creature.HPMax_Renamed;
                     } else {
                         creature.HPCur = creature.HPMax_Renamed;
@@ -910,7 +910,7 @@ namespace NWR.Effects
                     creature.DoneEffect(effectID, source);
                     break;
                 case InvokeMode.im_ItSelf:
-                    creature.ApplyDamage(RandomHelper.GetBoundedRnd(1, 3), DamageKind.Physical, null, BaseLocale.GetStr(RS.rs_DrainedByRing));
+                    if (source is Item ring) ring.TickDraining(creature);
                     break;
             }
         }
@@ -1095,6 +1095,7 @@ namespace NWR.Effects
             }
 
             creature.HPCur = creature.HPMax_Renamed + cnt;
+            creature.ClampDrainedHealth();
             if (creature.HPCur <= 0) {
                 creature.Death(BaseLocale.GetStr(RS.rs_Shriveled), null);
             }
@@ -1385,10 +1386,10 @@ namespace NWR.Effects
                 if (state != ItemState.is_Normal) {
                     if (state != ItemState.is_Blessed) {
                         if (state == ItemState.is_Cursed) {
-                            creature.HPMax = creature.HPMax_Renamed - val;
+                            creature.HPMax -= val;
                         }
                     } else {
-                        creature.HPMax = creature.HPMax_Renamed + val;
+                        creature.HPMax += val;
                     }
                 } else {
                     GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_YouveDamagedByFire));
@@ -1781,7 +1782,7 @@ namespace NWR.Effects
                     } else if (deadSign.Equals("Wight")) {
                         // check-ok
                         GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_YouFeelHalfDead));
-                        creature.HPMax = creature.HPMax_Renamed / 2;
+                        creature.HPMax /= 2;
                         creature.HPCur = creature.HPMax_Renamed;
                         if (creature.HPCur <= 1) {
                             creature.Death(BaseLocale.GetStr(RS.rs_Starved), null);
@@ -2052,7 +2053,7 @@ namespace NWR.Effects
         {
             AuxUtils.ExStub("msg-none");
             AuxUtils.ExStub("green mushroom");
-            creature.HPMax = creature.HPMax_Renamed + 1;
+            creature.HPMax += 1;
             GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_YouveBecomeMoreRobust));
         }
 
@@ -2815,7 +2816,7 @@ namespace NWR.Effects
                 case EffectID.eid_Shadow_Touch:
                     {
                         AuxUtils.ExStub(" вытягивают Ваш максимум hit point'ов 1 ед.");
-                        enemy.HPMax = enemy.HPMax_Renamed - 1;
+                        enemy.HPMax--;
                         enemy.ApplyDamage(1, DamageKind.Physical, null, "");
                         break;
                     }

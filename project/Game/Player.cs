@@ -1030,10 +1030,10 @@ namespace NWR.Game
             var next = RandomHelper.GetRandomItem(choices);
             if (!HasPotionForm) {
                 fOriginalForm = CLSID;
-                fOriginalHealth = HPMax_Renamed;
-                fFormHealth = HPMax_Renamed;
+                fOriginalHealth = HPMax;
+                fFormHealth = HPMax;
             }
-            int earned = HPMax_Renamed - fFormHealth;
+            int earned = HPMax - fFormHealth;
             fFormHealth = RandomHelper.GetBoundedRnd(next.MinHP, next.MaxHP);
             ChangePhysique(next, Math.Max(1, fFormHealth + earned));
             Space.ShowText(this, BaseLocale.Format(RS.rs_YouShallNowBeKnownAsXX, new object[] { Name, Race }));
@@ -1042,7 +1042,7 @@ namespace NWR.Game
         internal void RestorePotionForm()
         {
             var original = (CreatureEntry)GlobalVars.nwrDB.GetEntry(fOriginalForm);
-            ChangePhysique(original, Math.Max(1, fOriginalHealth + HPMax_Renamed - fFormHealth));
+            ChangePhysique(original, Math.Max(1, fOriginalHealth + HPMax - fFormHealth));
             fOriginalForm = -1;
             Space.ShowText(this, BaseLocale.GetStr(RS.rs_OldSelfAgain));
         }
@@ -1075,7 +1075,7 @@ namespace NWR.Game
         {
             if (!CanRestorePotionOrigin(id) || Array.IndexOf(PotionForms, Entry.Sign) < 0 ||
                     originalHealth < 1 || formHealth < Entry.MinHP || formHealth > Entry.MaxHP ||
-                    HPMax_Renamed < 1 || (long)originalHealth + HPMax_Renamed - formHealth > int.MaxValue ||
+                    HPMax < 1 || (long)originalHealth + HPMax - formHealth > int.MaxValue ||
                     (!Entry.Flags.Contains(CreatureFlags.esUseItems) &&
                      (HeldRestoration == null || HeldRestoration.Bonus <= 0 ||
                       Body.GetOccupiedPart(HeldRestoration) == null))) {
