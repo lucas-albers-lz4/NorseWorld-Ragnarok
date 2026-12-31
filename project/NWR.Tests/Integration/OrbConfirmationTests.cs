@@ -67,6 +67,80 @@ namespace NWR.Tests.Integration
         }
 
         [Test]
+        public void ActiveVampire_ClickBanishesAndUndeadCasterCanConfirmBackfire()
+        {
+            foreach (bool backfire in new[] { false, true })
+            using (new SeededEngine(75))
+            using (var game = DeathRayQuestTests.PrepareLane(3)) {
+                var hero = game.Player;
+                var origin = hero.CurrentField;
+                if (backfire) hero.InitEx(game.FindDataEntry("Shade").GUID, true, false);
+                var casterState = backfire ? CreatureState.Undead : CreatureState.Alive;
+                Assert.AreEqual(casterState, hero.State);
+                var vampire = origin.AddCreature(19, 10, game.FindDataEntry("Vampire").GUID);
+                Assert.AreEqual(CreatureState.Undead, vampire.State);
+                var orb = GiveOrb(hero, (sbyte)(backfire ? -10 : -9));
+
+                var confirm = Aim(game, orb, vampire, backfire);
+                if (backfire) {
+                    Assert.AreEqual(TurnState.Wait, game.TurnState);
+                    Assert.AreSame(origin, vampire.CurrentField);
+                    Assert.AreSame(origin, hero.CurrentField);
+                    Assert.AreSame(orb, hero.FindItem(Orb));
+                    confirm();
+                }
+                var prison = game.GetField(GlobalVars.Layer_Vanaheim, 0, 0);
+                Assert.AreEqual(TurnState.Done, game.TurnState);
+                Assert.AreSame(prison, vampire.CurrentField);
+                Assert.AreSame(vampire, prison.FindCreature(vampire.PosX, vampire.PosY));
+                Assert.AreEqual(CreatureState.Undead, vampire.State);
+                Assert.AreSame(backfire ? prison : origin, hero.CurrentField);
+                Assert.AreSame(hero, hero.CurrentField.FindCreature(hero.PosX, hero.PosY));
+                Assert.AreEqual(casterState, hero.State);
+                Assert.AreSame(backfire ? null : orb, hero.FindItem(Orb));
+                game.ProcessGameStep();
+                Assert.AreEqual(1, hero.Turn);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
+        public void DeadTarget_StaleConfirmationAndEngineSelectionAreFree()
+        {
+            foreach (bool desktop in new[] { true, false })
+            using (new SeededEngine(75))
+            using (var game = DeathRayQuestTests.PrepareLane(3)) {
+                var hero = game.Player;
+                var origin = hero.CurrentField;
+                var vampire = origin.AddCreature(19, 10, game.FindDataEntry("Vampire").GUID);
+                var orb = GiveOrb(hero, -10);
+                bool identified = orb.Identified;
+                Action commit;
+                if (desktop) commit = Aim(game, orb, vampire, true);
+                else {
+                    game.DoPlayerAction(CreatureAction.caItemUse, orb.UID);
+                    var host = (TestHost)GlobalVars.nwrHost;
+                    Assert.AreSame(orb, host.PendingTarget.Source);
+                    commit = () => host.AnswerCreatureTarget(vampire);
+                }
+
+                vampire.Death("Died while targeting", null);
+                Assert.AreEqual(CreatureState.Dead, vampire.State);
+                commit();
+                Assert.AreEqual(TurnState.Wait, game.TurnState);
+                game.ProcessGameStep();
+                Assert.AreEqual(0, hero.Turn);
+                Assert.AreSame(origin, hero.CurrentField);
+                Assert.AreSame(origin, vampire.CurrentField);
+                Assert.AreEqual(CreatureState.Dead, vampire.State);
+                Assert.AreSame(orb, hero.FindItem(Orb));
+                Assert.AreEqual(identified, orb.Identified);
+                Assert.IsNull(hero.Memory.Find("OrbDeparture"));
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
         public void Backfire_DeclineIsFreeAndAcceptanceCommitsOnce()
         {
             using (new SeededEngine(75))
