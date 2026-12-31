@@ -28,32 +28,6 @@ namespace NWR.Tests.Integration
             return step;
         }
 
-        private static readonly int[] NorthFirst = {
-            Directions.DtNorth, Directions.DtEast, Directions.DtNorthEast, Directions.DtSouthEast,
-            Directions.DtSouth, Directions.DtWest, Directions.DtSouthWest, Directions.DtNorthWest
-        };
-
-        // Occupied tiles are valid here. A movement command may spend the turn in melee.
-        public static int StepToPit(Player hero)
-        {
-            int unused;
-            return Search(hero, NorthFirst, true, (x, y) =>
-                hero.CurrentField.GetTile(x, y).ForeBase == PlaceID.pid_SmallPit ? 0 : -1, out unused);
-        }
-
-        private static int Search(Player hero, int[] order, bool allowCombat,
-            Func<int, int, int> rank, out int best, bool avoidTraps = false, bool allowWait = false)
-        {
-            var field = hero.CurrentField;
-            int step = Search(hero.Location, StaticData.FieldWidth, StaticData.FieldHeight, order,
-                (x, y) => (allowCombat || field.FindCreature(x, y) == null) &&
-                    (!avoidTraps || !field.IsTrap(x, y)) && hero.CanMove(field, x, y),
-                rank, out best);
-            if (!allowWait && step == Directions.DtNone)
-                throw new InvalidOperationException("No reachable target on turn " + hero.Turn);
-            return step;
-        }
-
         public static void CrossToHalls(NWGameSpace game)
         {
             int start = game.Player.Turn;
@@ -75,17 +49,7 @@ namespace NWR.Tests.Integration
                 Assert.Less(hero.Turn - start, 100, "Crossroads");
                 var disk = field.GetTile(hero.PosX, hero.PosY);
                 Assert.AreEqual(PlaceID.pid_cr_Disk_Pressed, disk.ForeBase);
-                int unused;
-                int dir = Search(hero.Location, StaticData.FieldWidth, StaticData.FieldHeight, order,
-                    (x, y) => {
-                        var tile = field.GetTile(x, y);
-                        return (tile.ForeBase == PlaceID.pid_cr_Disk || exitColor(tile.BackBase)) && hero.CanMove(field, x, y);
-                    }, (x, y) => {
-                        var tile = field.GetTile(x, y);
-                        if (tile.ForeBase == PlaceID.pid_cr_Disk || tile.ForeBase == PlaceID.pid_cr_Disk_Pressed)
-                            return -1;
-                        return exitColor(tile.BackBase) ? 0 : -1;
-                    }, out unused);
+                int dir = StepAcrossDisks(hero, order, exitColor);
                 Assert.AreNotEqual(Directions.DtNone, dir, "No route across the disks");
                 int turn = hero.Turn;
                 game.DoPlayerAction(CreatureAction.caMove, dir);

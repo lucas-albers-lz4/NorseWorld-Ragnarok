@@ -12,7 +12,7 @@ using ZRLib.Core;
 
 // Like ThokkRouteTests, use complete map and NPC knowledge to choose each
 // direction. Only the same actions available to both touch clients advance play.
-internal sealed class ThokkChecks(Midgard app)
+internal sealed partial class ThokkChecks(Midgard app)
 {
     public static void Run(string root)
     {
@@ -207,7 +207,7 @@ internal sealed class ThokkChecks(Midgard app)
         DeliverMimming();
     }
 
-    void CheckDelivery(int turn, bool returned = false)
+    void CheckDelivery(int turn, bool returned = false, int coins = 940)
     {
         int id = GlobalVars.iid_SoulTrapping_Ring;
         var hela = game.FindCreature(GlobalVars.cid_Hela);
@@ -216,7 +216,7 @@ internal sealed class ThokkChecks(Midgard app)
             .Single(q => q.ArtefactID == id);
         var ring = Enumerable.Range(0, hela.Items.Count).Select(i => hela.Items[i]).Single(i => i.CLSID == id);
         if (!app.Ready || (!returned && hero.CurrentField != hela.CurrentField) || app.Turn != turn || hero.Confused ||
-            hero.Money != 940 || hero.FindItem("Wand_Wishing")?.Bonus != (returned ? 0 : 1) || hero.Items.FindByCLSID(id) != null ||
+            hero.Money != coins || hero.FindItem("Wand_Wishing")?.Bonus != (returned ? 0 : 1) || hero.Items.FindByCLSID(id) != null ||
             ring.Count != 1 || ring.Owner != hela || ring.Bonus != GlobalVars.cid_Thokk ||
             !quest.IsComplete || quest.Stage != QuestItemState.Completed ||
             game.CheckQuestItem(id, GlobalVars.cid_Hela) != QuestItemState.Completed ||
@@ -259,7 +259,7 @@ internal sealed class ThokkChecks(Midgard app)
         if (hero.FindItem("Mimming") != null) touch.Move(4);
         if (freyr.FindItem("Mimming") != sword) throw new Exception("Freyr did not receive Mimming");
         Console.WriteLine($"Freyr accepted Mimming on turn {app.Turn}");
-        ReturnHome(armDelivered: false);
+        ReturnHome(deliveries: 2);
         DeliverArm();
     }
 
@@ -276,22 +276,23 @@ internal sealed class ThokkChecks(Midgard app)
         }
     }
 
-    void ReturnHome(bool armDelivered)
+    void ReturnHome(int deliveries)
     {
         using (new SeededEngine(43)) Play(GlobalVars.Land_Village);
         Overland(2, 2, 33, 11);
         int returned = app.Turn;
-        AtHome(returned, armDelivered);
+        AtHome(returned, deliveries);
         app.Restore(app.Checkpoint());
-        AtHome(returned, armDelivered);
+        AtHome(returned, deliveries);
         Console.WriteLine($"OK  Returned home on turn {returned} with all exchanges intact after reload");
     }
 
-    void AtHome(int returned, bool armDelivered)
+    void AtHome(int returned, int deliveries)
     {
         touch.At(GlobalVars.Land_Village, returned, "33, 11");
-        if (armDelivered) CheckTrade();
-        CheckDelivery(returned, returned: true);
+        if (deliveries >= 3) CheckTrade();
+        if (deliveries >= 4) CheckHammer();
+        CheckDelivery(returned, returned: true, coins: deliveries >= 4 ? 1090 : 940);
         var freyr = game.FindCreature(GlobalVars.cid_Freyr);
         int id = GlobalVars.iid_Mimming;
         var sword = Enumerable.Range(0, freyr.Items.Count).Select(i => freyr.Items[i]).Single(i => i.CLSID == id);
@@ -380,7 +381,8 @@ internal sealed class ThokkChecks(Midgard app)
         if (arm.Owner == hero) touch.Move(4);
         if (tyr.FindItem("DwarvenArm") != arm) throw new Exception("Tyr did not receive the traded arm");
         Console.WriteLine($"Tyr accepted the Dwarven Arm on turn {app.Turn}");
-        ReturnHome(armDelivered: true);
+        ReturnHome(deliveries: 3);
+        DeliverHammer();
     }
 
     Item Exchange(Item payment)

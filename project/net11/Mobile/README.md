@@ -240,9 +240,17 @@ On a third trip, the Viking collects two Recharging scrolls from the
 fortress and uses the empty wand to wish for a platinum anvil and a ring
 of invisibility, recharging once before each wish. The Viking phases
 through the Armory wall, trades the anvil for Eitri’s Dwarven Arm and
-delivers it to Tyr in Valhalla. The final village reload checks all three
-quests and who owns each traded item. The test supplies no items or
-transfers.
+delivers it to Tyr in Valhalla. The next village reload checks all three
+quests and who owns each traded item.
+
+The fourth trip uses Transport to reach the Bazaar. Selling Enchantment
+funds three Eyes of Sertrud. Four fortress recharges supply two wishes
+for Eyes and two for Invulnerability. The replay pins the blessed Traveling
+landing and crosses the white exit to Grynr Halls. After filling two pits
+it reloads, checks the three remaining pits, and fills them to recover
+Mjollnir. Thor equips the hammer in Valhalla. The Viking cures Fever and
+returns home with 1,090 gold. All four deliveries must survive reload.
+The test supplies no items or transfers.
 
 Pass both checkpoint paths to the browser test using the same environment
 variables. It cancels an attack, confirms one attack and reloads. It then
