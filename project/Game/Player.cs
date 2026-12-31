@@ -1019,7 +1019,11 @@ namespace NWR.Game
             } else {
                 for (int i = 0; i < prison.Creatures.Count; i++) {
                     var other = prison.Creatures[i];
-                    if (other == this || other.State == CreatureState.Dead || other.Mercenary) continue;
+                    if (other == this) continue;
+                    // Let PrepareFieldTurn collect the dead here before switching
+                    // fields. Leaving now would strand them in the active list.
+                    if (other.State == CreatureState.Dead) return;
+                    if (other.Mercenary) continue;
                     // As for digging, chaotic reactions are unsafe and would reroll every turn.
                     if (other.Alignment.GetLC() == AlignmentEx.am_Mask_Chaotic || other.IsEnemy(this)) return;
                 }
