@@ -15,6 +15,7 @@ fixtures.add_argument("--orb", type=Path, help="Run only orb targeting on a fres
 fixtures.add_argument("--locus", type=Path, help="Run only Locus Mastery targeting on a fresh LocusTest AVD")
 fixtures.add_argument("--terrain", type=Path, help="Run only mountain inspection using this checkpoint on a fresh Wave58Test AVD")
 fixtures.add_argument("--death", type=Path, help="Run game-over checks using a dead checkpoint on a fresh DeathTest AVD")
+fixtures.add_argument("--dig", type=Path, help="Dig and descend without a rope on a fresh DigTest AVD")
 fixtures.add_argument("--gem", type=Path, help="Cancel and fire a black gem on a fresh GemTest AVD")
 fixtures.add_argument("--scroll", type=Path, help="Cancel and read Recall on a fresh ScrollTest AVD")
 fixtures.add_argument("--stairs", type=Path, help="Descend and return on a fresh StairsTest AVD")
@@ -102,6 +103,8 @@ def seed(name, data):
     verify_file(name, data)
 
 
+if args.dig:
+    require_fixture_device("DigTest")
 if args.gem:
     require_fixture_device("GemTest")
 if args.scroll:
@@ -116,6 +119,57 @@ if args.sleep:
 # Never clear, uninstall or overwrite a tester's saved progress.
 if "files" in shell("run-as", package, "ls").splitlines() and ".zip" in shell("run-as", package, "ls", "files"):
     parser.error("This installation already has a checkpoint. Use a fresh emulator.")
+
+if args.dig:
+    fixture = args.dig.read_bytes()
+    if not fixture:
+        parser.error("Empty digging fixture")
+    shell("run-as", package, "mkdir", "-p", "files")
+    seed("viking.zip", fixture)
+    launch()
+    find("MIDGARD.*Turn 0", timeout=55)
+    find("HP .*36, 2")
+    wand = r"wand of tunneling \(2\)"
+    tap("Inventory", wand)
+    find("Dig down")
+    tap("Close")
+    find("MIDGARD.*Turn 0")
+    verify_file("viking.zip", fixture)
+
+    tap("Inventory", wand, "Dig down")
+    find("Passage opened below · Saved", timeout=30)
+    find("MIDGARD.*Turn 1")
+    find("HP .*36, 2")
+    screenshot("shaft-opened")
+    opened = adb("exec-out", "run-as", package, "cat", "files/viking.zip")
+    if not opened or opened == fixture:
+        raise AssertionError("Digging did not update the checkpoint")
+    tap("Inventory", r"wand of tunneling \(1\)", "Close")
+    tap("Actions", "Go down")
+    find(r"Go down\?.*cannot climb back up.*")
+    screenshot("shaft-warning")
+    tap("Close")
+    find("MIDGARD.*Turn 1")
+    verify_file("viking.zip", opened)
+
+    tap("Actions", "Go down", "Descend anyway")
+    find("MIDGARD.*Turn 2", timeout=30)
+    find("HP .*36, 2")
+    descended = adb("exec-out", "run-as", package, "cat", "files/viking.zip")
+    if not descended or descended == opened:
+        raise AssertionError("Descent did not update the checkpoint")
+    shell("am", "force-stop", package)
+    launch()
+    find("MIDGARD.*Turn 2", timeout=55)
+    find("HP .*36, 2")
+    tap("Actions", "Go up")
+    find(r"No Lazlul's rope\.")
+    screenshot("shaft-no-rope")
+    tap("Close")
+    find("MIDGARD.*Turn 2")
+    verify_file("viking.zip", descended)
+    print("OK  Android wand digging, canceled descent and no-rope climb refusal after restart")
+    raise SystemExit(0)
 
 if args.gem:
     fixture = args.gem.read_bytes()
