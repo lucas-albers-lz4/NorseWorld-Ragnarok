@@ -130,7 +130,12 @@ Scope
 The headless Java helper loads classes from the v0.11 release JAR.
 Current checks include
 
-  1. Static parity: language DB / dialog XML byte-identical vs Java dist
+  1. Compare the language databases and dialog XML byte for byte.
+     After #136 the C# English and Russian descriptions for entry 360
+     describe local deaths and the chance to remove the ring. The
+     comparison accepts only the reviewed SHA-256 pairs for these two
+     files. Before updating either pair, substitute the Java description
+     for that entry and compare all remaining bytes against v0.11.
   2. Save-format parity: Java RGF_Version + RGP/RGT signs via DumpJavaConstants
   3. Turn eligibility on fresh NWCreature instances in Java and C# with
      no world. Add persistent effects (duration 1, magnitude 1) directly.

@@ -111,7 +111,17 @@ namespace NWR.Tests.Integration.Scenarios
             }
             string detail = "sha256 cs=" + csHash.Substring(0, 12) + " java=" + javaHash.Substring(0, 12) +
                 " bytes " + csLen + "/" + javaLen;
-            if (critical) {
+            // #136 changes only the description of the soul ring (entry 360).
+            // Pin both files so even a second description edit fails comparison.
+            if ((name == "en_db.xml" &&
+                csHash == "a854d466b250df187419ad7347ccbcaf4bf09bf7dbbff4a3589b440d3d9f0d7c" &&
+                javaHash == "22d82990a1ac10aea53cd06dbdebe1dbed3b962acc00d25c63e40dc76b631e91") ||
+                (name == "ru_db.xml" &&
+                csHash == "c95663990252f0a0c5422000feba7a9b5ff2017c621cd484f13298eb4f2a15e1" &&
+                javaHash == "36f78e0ffa9e9c664991f68186639edf958ac066d20ba31a4cc508671eb5ad16")) {
+                checks.Add(DiffCheck.Pass("lang:" + name,
+                    "KNOWN_DIFF " + detail + " (soul trapping, entry 360, #136)"));
+            } else if (critical) {
                 checks.Add(DiffCheck.Fail("lang:" + name, detail));
             } else {
                 checks.Add(DiffCheck.Pass("lang:" + name,
