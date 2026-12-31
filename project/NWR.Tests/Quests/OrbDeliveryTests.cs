@@ -1,4 +1,5 @@
 using System;
+using BSLib;
 using NUnit.Framework;
 using NWR.Creatures;
 using NWR.Effects;
@@ -36,6 +37,141 @@ namespace NWR.Tests.Quests
             game.ProcessGameStep();
             Assert.AreEqual(turn + 1, hero.Turn);
             Assert.AreEqual(CreatureState.Alive, hero.State);
+        }
+
+        private static void Defeat(NWGameSpace game, NWCreature foe)
+        {
+            var hero = game.Player;
+            for (int hit = 0; hit < 40 && foe.State != CreatureState.Dead; hit++) {
+                if (!hero.IsNear(foe.Location)) FieldPlay.Approach(game, foe, 90);
+                Assert.AreSame(foe, hero.CurrentField.FindCreature(foe.PosX, foe.PosY));
+                Act(game, CreatureAction.caAttackMelee,
+                    Directions.GetDirByCoords(hero.PosX, hero.PosY, foe.PosX, foe.PosY));
+            }
+            Assert.AreEqual(CreatureState.Dead, foe.State);
+            Assert.AreSame(hero, foe.LastAttacker);
+        }
+
+        [Test]
+        public void Thokk_ResistsOrbAndRemainsAvailableForSoulCaptureAfterReload()
+        {
+            using var seed = new SeededEngine(70);
+            SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", Slot);
+            using (var game = TravelTests.Load()) {
+                var hero = game.Player;
+                var orb = TestWorld.SpawnItem(hero, Orb, 1, true);
+                orb.State = ItemState.is_Normal;
+                hero.AddEffect(EffectID.eid_Invulnerable, ItemState.is_Normal, EffectAction.ea_Persistent, 100, "");
+                Act(game, CreatureAction.caWait, 0);
+                var thokk = game.FindCreature(GlobalVars.cid_Thokk);
+                Assert.IsNotNull(thokk);
+                Assert.AreSame(thokk, TestWorld.PlaceCreatureNearPlayer(game, GlobalVars.cid_Thokk));
+                hero.Morality = -10;
+                UseOrb(game, thokk);
+                CollectionAssert.Contains(((TestHost)GlobalVars.nwrHost).Messages,
+                    BaseLocale.GetStr(RS.rs_TooMightyAndDoesntSubjectedToIt));
+                Assert.AreEqual(GlobalVars.Land_Village, hero.CurrentField.LandID);
+                Assert.AreSame(hero.CurrentField, thokk.CurrentField);
+                Assert.AreSame(orb, hero.FindItem(Orb));
+                Assert.IsNull(game.GetField(GlobalVars.Layer_Vanaheim, 0, 0).Creatures.FindByCLSID(GlobalVars.cid_Thokk));
+                game.SaveGame(Slot);
+            }
+            using (var game = TravelTests.Load()) {
+                var hero = game.Player;
+                var thokk = game.FindCreature(GlobalVars.cid_Thokk);
+                Assert.AreSame(hero.CurrentField, thokk.CurrentField);
+                var ring = hero.FindItem("Ring_SoulTrapping");
+                Assert.AreEqual(0, ring.Bonus);
+                Act(game, CreatureAction.caItemWear, ring.UID);
+                Defeat(game, thokk);
+                Assert.AreEqual(GlobalVars.cid_Thokk, ring.Bonus);
+                Act(game, CreatureAction.caItemRemove, ring.UID);
+                game.SaveGame(Slot);
+            }
+            using (var game = TravelTests.Load()) {
+                var ring = game.Player.FindItem("Ring_SoulTrapping");
+                Assert.AreEqual(GlobalVars.cid_Thokk, ring.Bonus);
+                Assert.AreSame(game.Player, ring.Owner);
+                Assert.IsFalse(ring.InUse);
+                Assert.IsNull(game.FindCreature(GlobalVars.cid_Thokk));
+                Assert.AreSame(game.Player, game.Player.FindItem(Orb).Owner);
+            }
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
+        // Record the disputed destination, morality reset and Orb retention.
+        // Only their persistence and correct inventory ownership are invariants.
+        private static (int layer, ExtPoint field, ExtPoint tile, int morality, int orbs) Snapshot(Player hero)
+        {
+            int orbs = CountItems(hero, Orb);
+            Assert.LessOrEqual(orbs, 1);
+            if (orbs != 0) Assert.AreSame(hero, hero.FindItem(Orb).Owner);
+            Assert.AreSame(hero, hero.FindItem("Ring_SoulTrapping").Owner);
+            var field = hero.CurrentField;
+            Assert.AreSame(hero, field.FindCreature(hero.PosX, hero.PosY));
+            return (hero.LayerID, field.Coords, hero.Location, hero.Morality, orbs);
+        }
+
+        [Test]
+        public void Vanaheim_LastPrisonerDefeatedReleasesHeroAfterVoluntaryEntryOrBackfire()
+        {
+            foreach (bool backfire in new[] { false, true }) {
+                using var seed = new SeededEngine(70);
+                SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", Slot);
+                (int, ExtPoint, ExtPoint, int, int) saved;
+                using (var game = TravelTests.Load()) {
+                    var hero = game.Player;
+                    // Start outside Midgard to distinguish a homecoming from returning to the origin.
+                    var origin = game.GetField(GlobalVars.Layer_Svartalfheim3, 1, 2);
+                    TestWorld.ClearCreatures(origin);
+                    origin.FillBackground(PlaceID.pid_Floor);
+                    origin.FillForeground(PlaceID.pid_Undefined);
+                    hero.TransferTo(GlobalVars.Layer_Svartalfheim3, 1, 2, 10, 10, StaticData.MapArea, true, false);
+                    Assert.AreSame(origin, hero.CurrentField);
+                    TestWorld.SpawnItem(hero, Orb, 1, true).State = ItemState.is_Normal;
+                    Act(game, CreatureAction.caWait, 0);
+                    var rat = origin.AddCreature(11, 10, game.FindDataEntry("Rat").GUID);
+                    var prison = game.GetField(GlobalVars.Layer_Vanaheim, 0, 0);
+                    // Slot 8 already has 44 inhabitants. Isolate the final prisoner.
+                    TestWorld.ClearCreatures(prison);
+                    hero.Morality = (sbyte)(backfire ? -10 : 100);
+                    UseOrb(game, rat);
+                    Assert.AreSame(prison, rat.CurrentField);
+                    Assert.AreSame(backfire ? prison : origin, hero.CurrentField);
+                    if (!backfire) UseOrb(game, hero);
+                    Assert.AreSame(prison, hero.CurrentField);
+                    Assert.AreEqual(2, prison.Creatures.Count);
+                    saved = Snapshot(hero);
+                    Console.WriteLine("Backfire={0} from {1}, morality {2}, orbs {3}, entry messages {4}", backfire,
+                        origin.LandEntry.Sign, hero.Morality, CountItems(hero, Orb),
+                        string.Join(" / ", ((TestHost)GlobalVars.nwrHost).Messages));
+                    game.SaveGame(Slot);
+                }
+                using (var game = TravelTests.Load()) {
+                    var hero = game.Player;
+                    Assert.AreEqual(saved, Snapshot(hero));
+                    var prison = game.GetField(GlobalVars.Layer_Vanaheim, 0, 0);
+                    Assert.AreSame(prison, hero.CurrentField);
+                    Assert.AreEqual(2, prison.Creatures.Count);
+                    var rat = (NWCreature)prison.Creatures.FindByCLSID(game.FindDataEntry("Rat").GUID);
+                    Assert.IsNotNull(rat);
+                    var messages = ((TestHost)GlobalVars.nwrHost).Messages;
+                    messages.Clear();
+                    Defeat(game, rat);
+                    if (hero.CurrentField == prison) Act(game, CreatureAction.caWait, 0);
+                    Assert.AreNotSame(prison, hero.CurrentField);
+                    Assert.AreEqual(0, prison.Creatures.Count);
+                    CollectionAssert.Contains(messages, BaseLocale.GetStr(RS.rs_VanaheimIsEmpty));
+                    saved = Snapshot(hero);
+                    Console.WriteLine("Return to {0}, turn {1}, morality {2}, orbs {3}", hero.CurrentField.LandEntry.Sign,
+                        hero.Turn, hero.Morality, CountItems(hero, Orb));
+                    game.SaveGame(Slot);
+                }
+                using (var game = TravelTests.Load()) {
+                    Assert.AreEqual(saved, Snapshot(game.Player));
+                }
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
         }
 
         private static NWCreature CheckDelivery(NWGameSpace game, bool delivered)
