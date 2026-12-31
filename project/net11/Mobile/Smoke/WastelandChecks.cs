@@ -15,7 +15,7 @@ internal static class WastelandChecks
         touch.At(GlobalVars.Land_Village, 103, "48, 8");
         if (hero.Money != 2000 || hero.Entry.Sign != "Blacksmith") throw new Exception("Expected a Blacksmith with the full starting purse");
         TravelKitReplay.Shop(dir => touch.Move(dir == Directions.DtNone ? 4 :
-            4 + Directions.Data[dir].DX + 3 * Directions.Data[dir].DY), touch.Buy);
+            4 + Directions.Data[dir].DX + 3 * Directions.Data[dir].DY), (sign, price) => touch.Buy(sign, price));
         touch.At(GlobalVars.Land_Village, 115, "54, 11");
         var travel = hero.FindItem("Scroll_Traveling");
         var targets = app.Open(touch.Option("Scroll_Blessing", Command.AimItemScroll), false);
