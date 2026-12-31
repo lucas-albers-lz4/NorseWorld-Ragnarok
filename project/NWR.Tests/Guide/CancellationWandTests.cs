@@ -64,6 +64,22 @@ namespace NWR.Tests.Guide
             Assert.IsNotNull(hero.Effects.FindEffectByID(EffectID.eid_Immortal));
         }
 
+        private static void GuardFiresWest(NWGameSpace game)
+        {
+            var hero = game.Player;
+            var guard = (NWCreature)hero.CurrentField.FindCreature(hero.PosX + 1, hero.PosY);
+            Assert.AreEqual(GlobalVars.cid_Guardsman, guard.CLSID);
+            var wand = Item.CreateItem(guard, game.FindDataEntry(Wand).GUID, true);
+            wand.State = ItemState.is_Normal;
+            wand.Bonus = 2;
+            using (var aim = new EffectExt()) {
+                aim.ReqParams = new EffectParams(EffectParams.ep_Direction);
+                aim.SetParam(EffectParams.ep_Direction, Directions.DtWest);
+                guard.UseItem(wand, aim);
+            }
+            Assert.AreEqual(1, wand.Bonus);
+        }
+
         private static void CheckHero(bool incoming)
         {
             SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", Slot);
@@ -84,17 +100,7 @@ namespace NWR.Tests.Guide
                 hero.WearItem(Supply(hero, "Ring_Ashes"));
                 Assert.AreEqual(1, hero.GetAbility(AbilityID.Resist_Heat));
                 if (incoming) {
-                    var guard = (NWCreature)hero.CurrentField.FindCreature(hero.PosX + 1, hero.PosY);
-                    Assert.AreEqual(GlobalVars.cid_Guardsman, guard.CLSID);
-                    var wand = Item.CreateItem(guard, game.FindDataEntry(Wand).GUID, true);
-                    wand.State = ItemState.is_Normal;
-                    wand.Bonus = 2;
-                    using (var aim = new EffectExt()) {
-                        aim.ReqParams = new EffectParams(EffectParams.ep_Direction);
-                        aim.SetParam(EffectParams.ep_Direction, Directions.DtWest);
-                        guard.UseItem(wand, aim);
-                    }
-                    Assert.AreEqual(1, wand.Bonus);
+                    GuardFiresWest(game);
                 } else {
                     Fire(game, Directions.GetDirByCoords(hero.PosX, hero.PosY, hero.PosX, hero.PosY));
                 }
@@ -114,7 +120,7 @@ namespace NWR.Tests.Guide
                 Assert.AreEqual(incoming ? 0 : 1, hero.GetAbility(AbilityID.Resist_Heat));
                 hero.RemoveItem(ring);
                 Assert.IsFalse(ring.InUse);
-                Assert.AreEqual(incoming ? -1 : 0, hero.GetAbility(AbilityID.Resist_Heat));
+                Assert.AreEqual(0, hero.GetAbility(AbilityID.Resist_Heat));
                 Powers(hero, incoming, true, armor + 1);
                 hero.RemoveItem(hero.FindItem("SilverMantle"));
                 Powers(hero, incoming, false, armor);
@@ -124,13 +130,60 @@ namespace NWR.Tests.Guide
             using (var game = TravelTests.Load()) {
                 var hero = game.Player;
                 Powers(hero, incoming, false, armor);
-                Assert.AreEqual(incoming ? -1 : 0, hero.GetAbility(AbilityID.Resist_Heat));
+                Assert.AreEqual(0, hero.GetAbility(AbilityID.Resist_Heat));
                 hero.WearItem(hero.FindItem("SilverMantle"));
                 Powers(hero, incoming, true, armor + 1);
                 hero.WearItem(hero.FindItem("Ring_Ashes"));
-                Assert.AreEqual(incoming ? 0 : 1, hero.GetAbility(AbilityID.Resist_Heat));
-                Assert.AreEqual(incoming, hero.HasAffect(EffectID.eid_Fire));
+                Assert.AreEqual(1, hero.GetAbility(AbilityID.Resist_Heat));
+                Assert.IsFalse(hero.HasAffect(EffectID.eid_Fire));
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        // #135. A canceled ring and a newly activated one can look identical.
+        // A clamp at zero would still steal the newer sources on removal.
+        [Test]
+        public void Cancellation_StackedRingsDoNotSubtractNewResistanceAfterReload()
+        {
+            using (new SeededEngine(135)) {
+                SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", Slot);
+                using (var game = TravelTests.Load()) {
+                    var hero = game.Player;
+                    var first = Supply(hero, "Ring_Ashes");
+                    var second = Supply(hero, "Ring_Ashes");
+                    hero.WearItem(first);
+                    hero.WearItem(second);
+                    Assert.AreEqual(2, hero.GetAbility(AbilityID.Resist_Heat));
+                    GuardFiresWest(game);
+                    GuardFiresWest(game);
+                    Assert.AreEqual(0, hero.GetAbility(AbilityID.Resist_Heat));
+                    hero.SetAbility(AbilityID.Resist_Heat, 1);
+                    hero.RemoveItem(first);
+                    Assert.AreEqual(1, hero.GetAbility(AbilityID.Resist_Heat));
+                    hero.WearItem(first);
+                    Assert.AreEqual(2, hero.GetAbility(AbilityID.Resist_Heat));
+                    game.SaveGame(Slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = TravelTests.Load()) {
+                    var hero = game.Player;
+                    Assert.AreEqual(2, hero.GetAbility(AbilityID.Resist_Heat));
+                    var first = hero.FindItem("Ring_Ashes");
+                    Item second = null;
+                    for (int i = 0; i < hero.Items.Count; i++) {
+                        var item = hero.Items[i];
+                        if (item != first && item.CLSID == first.CLSID) second = item;
+                    }
+                    Assert.IsNotNull(second);
+                    Assert.IsTrue(first.InUse && second.InUse);
+                    hero.RemoveItem(second);
+                    Assert.AreEqual(2, hero.GetAbility(AbilityID.Resist_Heat));
+                    hero.RemoveItem(first);
+                    Assert.AreEqual(1, hero.GetAbility(AbilityID.Resist_Heat));
+                    hero.WearItem(second);
+                    Assert.AreEqual(2, hero.GetAbility(AbilityID.Resist_Heat));
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
             }
         }
 

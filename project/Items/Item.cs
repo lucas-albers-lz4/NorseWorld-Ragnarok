@@ -38,7 +38,10 @@ namespace NWR.Items
         private EntityList<LocatedEntity> fContents;
         private ItemEntry fEntry;
         private bool fIdentified;
-        private bool fInUse;
+        // Keep the original one-byte worn flag (0/1) for ordinary items.
+        // Cancellation silences ability bonuses only for the current wear.
+        private enum WearState : byte { Loose = 0, Worn = 1, AbilityCanceled = 2 }
+        private WearState fWearState;
         private float fWeight;
         private const int QuickeningLifetime = 300;
         private int fWornTurns;
@@ -98,9 +101,10 @@ namespace NWR.Items
         // sourced abilities before the creature merges the new form's skills.
         internal void DetachForPolymorph(NWCreature wearer)
         {
-            if (!fInUse) return;
-            fInUse = false;
-            ApplyEffects(wearer, InvokeMode.im_UseEnd, null);
+            if (!InUse) return;
+            bool canceled = fWearState == WearState.AbilityCanceled;
+            fWearState = WearState.Loose;
+            ApplyEffects(wearer, InvokeMode.im_UseEnd, null, skipAbility: canceled);
         }
 
         internal void TickQuickening(Player wearer)
@@ -145,13 +149,20 @@ namespace NWR.Items
             }
         }
 
+        internal void CancelAbilityBonus()
+        {
+            if (InUse && fEntry.Effects != null &&
+                Array.Exists(fEntry.Effects, effect => effect.EffID == EffectID.eid_ChangeAbility))
+                fWearState = WearState.AbilityCanceled;
+        }
+
         public bool InUse
         {
             get {
-                return fInUse;
+                return fWearState != WearState.Loose;
             }
             set {
-                if (fInUse == value) return;
+                if (InUse == value) return;
                 if (!value && State == ItemState.is_Cursed) {
                     Space.ShowText(Owner, BaseLocale.GetStr(RS.rs_HexedItemsDoNotRemove));
                     return;
@@ -162,12 +173,13 @@ namespace NWR.Items
 
         internal void UnequipForDrop()
         {
-            if (fInUse) SetEquipped(false);
+            if (InUse) SetEquipped(false);
         }
 
         private void SetEquipped(bool equipped)
         {
-            fInUse = equipped;
+            bool canceled = fWearState == WearState.AbilityCanceled;
+            fWearState = equipped ? WearState.Worn : WearState.Loose;
             var creature = Owner as NWCreature;
             if (creature == null) return;
 
@@ -182,7 +194,7 @@ namespace NWR.Items
             creature.SpeedMod += sign * GetAttribute(ItemAttribute.ia_Mdf_Speed);
             creature.Attacks += sign * GetAttribute(ItemAttribute.ia_Mdf_Attacks);
             creature.ToHit += sign * GetAttribute(ItemAttribute.ia_Mdf_ToHit);
-            ApplyEffects(creature, equipped ? InvokeMode.im_UseBegin : InvokeMode.im_UseEnd, null);
+            ApplyEffects(creature, equipped ? InvokeMode.im_UseBegin : InvokeMode.im_UseEnd, null, skipAbility: canceled);
         }
 
         /// 
@@ -561,7 +573,7 @@ namespace NWR.Items
             }
         }
 
-        public void ApplyEffects(CreatureEntity target, InvokeMode invokeMode, EffectExt extData, bool projectileImpact = false)
+        public void ApplyEffects(CreatureEntity target, InvokeMode invokeMode, EffectExt extData, bool projectileImpact = false, bool skipAbility = false)
         {
             try {
                 ItemEntry.EffectEntry[] effects = fEntry.Effects;
@@ -572,6 +584,7 @@ namespace NWR.Items
                 int num = effects.Length;
                 for (int i = 0; i < num; i++) {
                     ItemEntry.EffectEntry eff = fEntry.Effects[i];
+                    if (skipAbility && eff.EffID == EffectID.eid_ChangeAbility) continue;
 
                     if (eff.EffID == EffectID.eid_BlackGemUse &&
                         (projectileImpact || invokeMode != InvokeMode.im_Use)) {
@@ -1029,11 +1042,11 @@ namespace NWR.Items
             State = (ItemState)StreamUtils.ReadByte(stream);
             // The creature stream already includes equipment bonuses. Only
             // speed modifiers and item-sourced effects need rebuilding.
-            fInUse = StreamUtils.ReadBoolean(stream);
-            if (fInUse && Owner is NWCreature && !IsRestorationWand) {
+            fWearState = (WearState)StreamUtils.ReadByte(stream);
+            if (InUse && Owner is NWCreature && !IsRestorationWand) {
                 var creature = (NWCreature)Owner;
                 creature.SpeedMod += GetAttribute(ItemAttribute.ia_Mdf_Speed);
-                ApplyEffects(creature, InvokeMode.im_UseBegin, null);
+                ApplyEffects(creature, InvokeMode.im_UseBegin, null, skipAbility: fWearState == WearState.AbilityCanceled);
             }
             fWeight = StreamUtils.ReadFloat(stream);
             if (Entry.Sign == "Amulet_Quickening" && stream is SaveReader reader) reader.Amulets.Add(this);
@@ -1051,7 +1064,7 @@ namespace NWR.Items
                 StreamUtils.WriteInt(stream, Bonus);
                 StreamUtils.WriteBoolean(stream, fIdentified);
                 StreamUtils.WriteByte(stream, (byte)State);
-                StreamUtils.WriteBoolean(stream, fInUse);
+                StreamUtils.WriteByte(stream, (byte)fWearState);
                 StreamUtils.WriteFloat(stream, fWeight);
                 if (Entry.Sign == "Amulet_Quickening" && stream is SaveWriter writer) writer.Wear.Add(fWornTurns);
             } catch (Exception ex) {

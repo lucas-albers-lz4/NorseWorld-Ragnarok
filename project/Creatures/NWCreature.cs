@@ -595,6 +595,8 @@ namespace NWR.Creatures
 
         public void ClearAbilities()
         {
+            // Removing a canceled item must not spend a later source's bonus.
+            for (int i = 0; i < fItems.Count; i++) fItems[i].CancelAbilityBonus();
             fAbilities.Clear();
         }
 
