@@ -13,7 +13,8 @@ internal static class GemChecks
         var gem = TestWorld.SpawnItem(hero, "BlackGem", 1, true);
         gem.State = ItemState.is_Normal;
         hero.HPCur = 10;
-        var rat = hero.CurrentField.AddCreature(30, 11, game.FindDataEntry("Rat").GUID);
+        // The ray starts one tile west and can roll just one more tile of range.
+        var rat = hero.CurrentField.AddCreature(31, 11, game.FindDataEntry("Rat").GUID);
         rat.HPCur = rat.HPMax = 100;
         Choice Aim()
         {
@@ -35,7 +36,7 @@ internal static class GemChecks
         app.Restore(start);
         if (app.Perform(west)) throw new Exception("Stale gem choice after reload");
         gem = game.Player.FindItem("BlackGem");
-        rat = (NWR.Creatures.NWCreature)game.Player.CurrentField.FindCreature(30, 11);
+        rat = (NWR.Creatures.NWCreature)game.Player.CurrentField.FindCreature(31, 11);
         west = Aim();
         if (!app.Perform(west) || app.Perform(west) || app.Turn != 1 || rat.HPCur is < 60 or > 75 ||
             game.Player.HPCur != 30 || game.Player.FindItem("BlackGem") != gem)
