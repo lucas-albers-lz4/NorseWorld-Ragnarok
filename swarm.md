@@ -163,3 +163,24 @@ A confused Extinction reading now handles an empty list. See #134 and #135
 for the restraint warning and cancellation penalty. Before implementing
 Death ray changes, reconcile the pending choices in #136 and update the
 [gameplay policy](dev_info/gameplay-rules.md) with the final decisions.
+
+### Wave 55 — Death and quest credit
+
+The soul, equipment and melee workers handled #137, #135 and #134 in
+independent worktrees. The lead integrated #136 and the guide evidence.
+Review added rejection of unknown wear bytes. The first run exposed XP
+healing and bystanders in a test lane. The corrected run on `edc8084`
+passed all 11 jobs on .NET 11.0.101 and the pinned libraries, with 414
+engine tests, 19 scenarios, 138 differential checks including known
+differences, 220 linked methods and 1,000 + 100 sequences. All nine seeded
+battle rows matched the prior run. The ten SDL routes passed. No mobile
+deployment. Quota remaining was 82%.
+
+```sh
+python3 dev_info/validate_gameplay.py --compact --all-heroes --extra-fuzz-seed 10055
+python3 dev_info/guide_cases.py --report /tmp/nwr-validation-7kprjhso/headless.log
+```
+
+Continue G23 and the other offensive rays. #136 retains the open
+reflected-credit question. #138 is deferred. The guide register on
+master remains unchanged until publication.
