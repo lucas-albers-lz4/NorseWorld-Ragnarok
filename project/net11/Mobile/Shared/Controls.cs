@@ -14,7 +14,7 @@ public enum Command
     Heroes, Create, Spells, Aim, Cast, Shoot, Fire, Talk, Speaker, Topic,
     Inventory, Actions, Character, Menu, Ground, Item, Journal, Help,
     ConfirmRestart, ConfirmLoad, ConfirmSave, Save, Load, Diagnostics, ExportReport, ConfirmExport, ExportSave, Inspect, InspectMap,
-    PickUp, Drop, Equip, Remove, Use, Wait, LandingRow, Land, AimOrb, ConfirmOrb, ConfirmBackfire, UseOrb, DrinkGround, Stairs, Read, ScrollUnavailable, AimGem, UseGem, HoleWarning, Dig, AimPick, Buy, Sell, Pay, AimShip, LaunchShip, AimBlessing, Bless, EnterWish, Wish, AimOcarina, PlayOcarina
+    PickUp, Drop, Equip, Remove, Use, Wait, LandingRow, Land, AimOrb, ConfirmOrb, ConfirmBackfire, UseOrb, DrinkGround, Stairs, Read, ScrollUnavailable, AimGem, UseGem, HoleWarning, Dig, AimPick, Buy, Sell, Pay, AimShip, LaunchShip, AimBlessing, Bless, EnterWish, Wish, AimOcarina, PlayOcarina, Melee, ConfirmMelee, Attack
 }
 
 public record Choice(string Label, Command Command, int Id = 0, int Target = -1)
@@ -23,7 +23,7 @@ public record Choice(string Label, Command Command, int Id = 0, int Target = -1)
         Command.Menu or Command.Ground or Command.Item or Command.Journal or Command.Help or Command.Diagnostics or Command.ConfirmExport or Command.Inspect or Command.InspectMap or
         Command.ConfirmLoad or Command.ConfirmRestart or Command.ConfirmSave or
         Command.Heroes or Command.Spells or Command.Aim or Command.AimShip or Command.AimPick or Command.AimGem or Command.AimOrb or Command.ConfirmOrb or Command.ConfirmBackfire or Command.Shoot or
-        Command.Talk or Command.Speaker or Command.Topic or Command.ScrollUnavailable or Command.AimBlessing or Command.EnterWish or Command.AimOcarina;
+        Command.Talk or Command.Speaker or Command.Topic or Command.ScrollUnavailable or Command.AimBlessing or Command.EnterWish or Command.AimOcarina or Command.Melee or Command.ConfirmMelee;
 }
 public record Panel(string Title, string Text, params Choice[] Choices);
 
@@ -112,6 +112,7 @@ public sealed partial class Midgard
         pendingBlessing = null;
         pendingWish = null;
         pendingOcarina = null;
+        pendingAttack = null;
         pendingDescent = null;
         if (choice.Command != Command.Topic) replies.Clear();
         if (Dead && choice.Command is not (Command.Menu or Command.ConfirmLoad or Command.ConfirmExport
@@ -134,6 +135,8 @@ public sealed partial class Midgard
                     if (i != 4) options.Add(new Shot(weapon, projectile, Turn, i));
                 return new(kind == AttackKind.Throw ? "Throw" : "Shoot",
                     $"Choose a direction for {ItemName(projectile)}.", options.ToArray());
+            case Command.Melee: return Melee();
+            case Command.ConfirmMelee: return ConfirmMelee(choice);
             case Command.Talk: return Neighbors();
             case Command.Speaker: return Conversations(choice.Id);
             case Command.Topic: return Reply(choice);
@@ -224,7 +227,7 @@ public sealed partial class Midgard
             case Command.Actions:
                 if (CurrentStairs() is { } stairs) options.Add(stairs);
                 AddResumeDigChoices(options);
-                options.AddRange([new("Talk", Command.Talk), new("Shoot", Command.Shoot),
+                options.AddRange([new("Talk", Command.Talk), new("Shoot", Command.Shoot), new("Melee attack", Command.Melee),
                     new("Inspect terrain", Command.InspectMap), new(CurrentShop() != null ? "Shop" : "Pick up", Command.Ground),
                     new("Wait one turn", Command.Wait), new("Recent messages", Command.Journal)]);
                 return new("Actions", $"Turn {Turn}   ·   {Position}", options.ToArray());
@@ -279,6 +282,7 @@ public sealed partial class Midgard
         if (choice.Command == Command.LaunchShip) return LaunchShip(choice);
         if (choice.Command == Command.Wish) return MakeWish(choice, input);
         if (choice.Command == Command.PlayOcarina) return PlayOcarina(choice);
+        if (choice.Command == Command.Attack) return Attack(choice);
         if (choice.Command == Command.Dig) return Dig(choice);
         if (choice.Command == Command.Stairs) {
             var move = CurrentStairs();

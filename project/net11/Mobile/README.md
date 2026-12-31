@@ -89,6 +89,10 @@ An existing save resumes automatically.
   **Go up**. Before a descent without a way back, choose **Descend
   anyway** or close the warning for free. To climb a hole, fly,
   levitate or carry Lazlul’s rope outside a bag. Wells are separate.
+- **Actions → Melee attack** lets you deliberately strike a visible
+  adjacent creature, including a neutral one. Select the creature, then
+  confirm by name. Close either panel to cancel for free. Moving into a
+  creature still follows the normal combat and passage rules.
 - **Actions** offers pickup, shooting, conversation, waiting and recent
   messages. Stand adjacent to a visible speaker, select Talk and choose
   a topic. Replies can change quest state and are saved automatically.
