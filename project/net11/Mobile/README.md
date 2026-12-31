@@ -63,6 +63,12 @@ An existing save resumes automatically.
   to the Crossroads. Move between disks with the usual controls. Unsupported scrolls
   stay in your pack and cost no turn. Reading while confused can have
   dangerous consequences, including a long jump through time.
+- Select an identified, charged wand of wishing in **Inventory** and
+  tap **Make a wish**. Type an item name and choose **Wish**. Closing
+  before submission is free. A failed wish still uses a charge and turn.
+- Choose **Play ocarina** on the glass ocarina. Without Musical Acuity,
+  confirm with **Play anyway** to travel without picking the destination.
+  Once trained, choose a land you have visited.
 - In a shop, open **Actions → Shop** to see prices. Buying on credit
   closes the doors. Choose **Pay** to settle as much as you can. The
   doors reopen when you owe that merchant nothing. Selling from
@@ -153,6 +159,8 @@ export MIDGARD_ORB_FIXTURE="$evidence/orb.zip"
 export MIDGARD_BACKFIRE_FIXTURE="$evidence/backfire.zip"
 export MIDGARD_STAIRS_FIXTURE="$evidence/stairs.zip"
 export MIDGARD_GEM_FIXTURE="$evidence/gem.zip"
+export MIDGARD_WISH_FIXTURE="$evidence/wish.zip"
+export MIDGARD_OCARINA_FIXTURE="$evidence/ocarina.zip"
 export MIDGARD_SHOP_FIXTURE="$evidence/shop.zip"
 export MIDGARD_BLESSING_FIXTURE="$evidence/blessing.zip"
 export MIDGARD_TRAVEL_FIXTURE="$evidence/travel.zip"

@@ -366,6 +366,55 @@ async function checkDigging(page, fixture, tap) {
     console.log('OK offline wand digging, canceled descent and no-rope climb refusal after reload');
 }
 
+async function checkMagicItem(page, fixture, tap, wish) {
+    const bytes = require('node:fs').readFileSync(fixture);
+    await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
+    async function resume(turn) {
+        await page.reload({waitUntil:'domcontentloaded'});
+        await page.getByText('Turn ' + turn, {exact:true}).waitFor();
+    }
+    const saved = turn => page.getByText('Turn ' + turn + ' saved on this device').waitFor({timeout:12000});
+    await resume(wish ? 0 : 1);
+    const before = await saveDigests(page);
+    if (wish) {
+        const input = page.getByRole('textbox', {name:'Item name'});
+        const enter = () => tap('Inventory', 'wand of wishing (2)', 'Make a wish');
+        await enter();
+        await input.fill('glass ocarina');
+        await tap('Close');
+        assert.deepEqual(await saveDigests(page), before);
+        await enter();
+        assert.equal(await input.inputValue(), '');
+        await input.fill('glass ocarina');
+        await tap('Wish');
+        await saved(1);
+        await resume(1);
+        await tap('Inventory');
+        await page.getByRole('button', {name:/glass ocarina/i}).waitFor({timeout:7000});
+        await tap('wand of wishing (1)', 'Close');
+        console.log('OK offline wish cancellation, one charge and ocarina after restart');
+    } else {
+        const play = () => tap('Inventory', 'glass ocarina', 'Play ocarina');
+        await play();
+        await tap('Close');
+        assert.deepEqual(await saveDigests(page), before);
+        await play();
+        await tap('Play anyway');
+        await saved(2);
+        await resume(2);
+        await tap('Menu', 'Diagnostics');
+        assert.match(await exportReport(page), /^Layer: 411$/m);
+        await play();
+        await tap('Village');
+        await saved(3);
+        await resume(3);
+        await tap('Menu', 'Diagnostics');
+        assert.match(await exportReport(page), /^Layer: 401$/m);
+        console.log('OK offline untrained ocarina and return to Village after learning Music');
+    }
+    assert.deepEqual((await saveDigests(page))[1], before[1]);
+}
+
 async function checkShop(page, fixture, tap) {
     const bytes = require('node:fs').readFileSync(fixture);
     await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
@@ -863,6 +912,10 @@ async function run() {
         }
         console.log('OK named Conjurer, spell and offline resume');
         console.log('OK offline inventory, equipment, restart, manual save and restore');
+        if (process.env.MIDGARD_WISH_FIXTURE)
+            await checkMagicItem(page, process.env.MIDGARD_WISH_FIXTURE, tap, true);
+        if (process.env.MIDGARD_OCARINA_FIXTURE)
+            await checkMagicItem(page, process.env.MIDGARD_OCARINA_FIXTURE, tap, false);
         if (process.env.MIDGARD_SHOP_FIXTURE)
             await checkShop(page, process.env.MIDGARD_SHOP_FIXTURE, tap);
         if (process.env.MIDGARD_GEM_FIXTURE)
