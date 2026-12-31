@@ -17,19 +17,17 @@ namespace NWR.Tests.Guide
         private const string Eye = "Amulet_SertrudEye";
 
         [Test]
-        public void Viking_BuysFiveEyesWithoutWishing()
+        public void Viking_BuysFiveEyesWithoutWishing() => PurchaseEyes(useVillage: false);
+
+        [Test]
+        public void Viking_BuysThreeVillageEyesAndTwoBazaarEyes() => PurchaseEyes(useVillage: true);
+
+        private static void PurchaseEyes(bool useVillage)
         {
             using var seed = new SeededEngine(71);
             using var game = HarnessBootstrap.Init(AppDomain.CurrentDomain.BaseDirectory);
-            MuspelheimRouteTests.ReachFortress(game, bazaarSeed: 40);
+            MuspelheimRouteTests.ReachFortress(game, bazaarSeed: useVillage ? 2 : 40);
             var hero = game.Player;
-            // The Bazaar does not restock. This world rolled all five Eyes.
-            var field = game.GetField(GlobalVars.Layer_Svartalfheim3, 2, 2);
-            var shop = field.FindBuilding(11, 3);
-            var merchant = (NWCreature)shop.Holder;
-            var eyes = Enumerable.Range(0, field.Items.Count).Select(i => field.Items[i])
-                .Where(i => i.Entry.Sign == Eye).ToArray();
-            Assert.AreEqual(5, eyes.Length);
             Assert.AreEqual(0, CountItems(hero, Eye));
             using var route = new SeededEngine(69);
             void Take(string sign)
@@ -48,23 +46,64 @@ namespace NWR.Tests.Guide
             Take("Scroll_Traveling");
             Take("Potion_Curing");
             Take("Scroll_Recall");
-            Act(game, CreatureAction.caItemUse, hero.FindItem("Scroll_Recall").UID);
+            void SellScrolls(NWCreature merchant)
+            {
+                int coins = hero.Money;
+                for (int i = 0; i < 2 && hero.FindItem(sale) is Item scroll; i++) {
+                    Assert.IsTrue(scroll.Ware);
+                    Assert.IsTrue(merchant.CanBuy(scroll, hero));
+                    merchant.Buy(scroll, hero, true);
+                }
+                Assert.IsNull(hero.FindItem(sale));
+                Assert.AreEqual(coins + 7500, hero.Money);
+            }
+
+            // The Bazaar does not restock. In the two-Eye world, Recall
+            // near the village Conjurer and wait outside for two refreshes.
+            void Recall() => Act(game, CreatureAction.caItemUse, hero.FindItem("Scroll_Recall").UID);
+            if (useVillage) {
+                using (new SeededEngine(493)) Recall();
+            } else Recall();
             Assert.AreEqual(GlobalVars.Land_Village, hero.CurrentField.LandID);
-            using (new SeededEngine(2))
+            if (useVillage) {
+                var shopkeeper = (NWCreature)hero.CurrentField.FindBuilding(hero.PosX, hero.PosY).Holder;
+                SellScrolls(shopkeeper);
+                VillageShop.Pay(hero, VillageShop.FindSupply(game, Eye, 0));
+                void ReloadAfterPurchase(int bought)
+                {
+                    int turn = hero.Turn;
+                    game.SaveGame(SaveLoadScenarios.TestSlot);
+                    game.LoadGame(SaveLoadScenarios.TestSlot);
+                    hero = game.Player;
+                    FieldPlay.RequireControl(game);
+                    Assert.AreEqual(turn, hero.Turn);
+                    Assert.AreEqual(bought, CountItems(hero, Eye));
+                    Assert.AreEqual(8182 - 1200 * bought, hero.Money);
+                }
+                ReloadAfterPurchase(1);
+                foreach (var (refresh, count) in new[] { (15, 2), (91, 3) }) {
+                    Assert.IsNull(hero.CurrentField.Items.FindByCLSID(game.FindDataEntry(Eye).GUID));
+                    using (new SeededEngine(refresh))
+                        VillageShop.Pay(hero, VillageShop.FindSupply(game, Eye, 575));
+                    ReloadAfterPurchase(count);
+                }
+            }
+            using (new SeededEngine(useVillage ? 58 : 2))
                 VillageShop.Pay(hero, VillageShop.FindSupply(game, "Potion_Mead", 850));
+            var field = game.GetField(GlobalVars.Layer_Svartalfheim3, 2, 2);
+            var shop = field.FindBuilding(11, 3);
+            var merchant = (NWCreature)shop.Holder;
+            var eyes = Enumerable.Range(0, field.Items.Count).Select(i => field.Items[i])
+                .Where(i => i.Entry.Sign == Eye).ToArray();
+            Assert.AreEqual(useVillage ? 2 : 5, eyes.Length);
             ThokkRouteTests.TravelConfused(game, 126, GlobalVars.Layer_Svartalfheim3);
             Assert.AreSame(field, hero.CurrentField);
-            Assert.AreEqual(622, hero.Money);
+            Assert.AreEqual(useVillage ? 4522 : 622, hero.Money);
             Act(game, CreatureAction.caItemUse, hero.FindItem("Potion_Curing").UID);
             WalkTo(hero, 11, 3, 100);
             Assert.AreSame(shop, field.FindBuilding(hero.PosX, hero.PosY));
-            for (int i = 0; i < 2 && hero.FindItem(sale) is Item scroll; i++) {
-                Assert.IsTrue(scroll.Ware);
-                Assert.IsTrue(merchant.CanBuy(scroll, hero));
-                merchant.Buy(scroll, hero, true);
-            }
-            Assert.IsNull(hero.FindItem(sale));
-            Assert.AreEqual(8122, hero.Money);
+            if (!useVillage) SellScrolls(merchant);
+            Assert.AreEqual(useVillage ? 4522 : 8122, hero.Money);
             foreach (var eye in eyes) {
                 Assert.AreEqual(1200, eye.GetTradePrice(hero, merchant));
                 VillageShop.Pay(hero, eye);
