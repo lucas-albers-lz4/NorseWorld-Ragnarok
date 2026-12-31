@@ -255,6 +255,57 @@ async function checkScroll(page, fixture, tap, state) {
     console.log('OK offline scroll cancellation, Recall travel, masked names and consumption across reload');
 }
 
+async function checkDigging(page, fixture, tap) {
+    const bytes = require('node:fs').readFileSync(fixture);
+    await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
+    async function atShaft(turn) {
+        await page.getByText('Turn ' + turn, {exact:true}).waitFor();
+        assert.equal(await page.locator('#position').innerText(), '36, 2');
+    }
+    await page.reload({waitUntil:'domcontentloaded'});
+    await atShaft(0);
+    const before = await saveDigests(page);
+    const wand = 'wand of tunneling (2)';
+    await tap('Inventory', wand);
+    await page.getByRole('button', {name:'Dig down', exact:true}).waitFor();
+    await tap('Close');
+    await atShaft(0);
+    assert.deepEqual(await saveDigests(page), before);
+
+    await tap('Inventory', wand, 'Dig down');
+    await page.getByText('Passage opened below · Saved', {exact:true}).waitFor({timeout:10000});
+    await atShaft(1);
+    const opened = await saveDigests(page);
+    assert.notDeepEqual(opened[0], before[0]);
+    assert.deepEqual(opened[1], before[1]);
+    await tap('Inventory', 'wand of tunneling (1)', 'Close');
+    await tap('Actions', 'Go down');
+    const warning = page.getByRole('dialog', {name:'Go down?', exact:true});
+    await warning.getByText(/cannot climb back up/i).waitFor();
+    await tap('Close');
+    await atShaft(1);
+    assert.deepEqual(await saveDigests(page), opened);
+
+    await tap('Actions', 'Go down', 'Descend anyway');
+    await page.getByText('Turn 2 saved on this device').waitFor({timeout:10000});
+    await atShaft(2);
+    const descended = await saveDigests(page);
+    assert.notDeepEqual(descended[0], opened[0]);
+    assert.deepEqual(descended[1], before[1]);
+    await page.reload({waitUntil:'domcontentloaded'});
+    await atShaft(2);
+    await tap('Actions', 'Go up');
+    const blocked = page.getByRole('dialog', {name:'Go up', exact:true});
+    await blocked.getByText(/No Lazlul's rope/i).waitFor();
+    assert.equal(await blocked.getByRole('button').count(), 1);
+    await tap('Close');
+    await atShaft(2);
+    await tap('Menu', 'Diagnostics');
+    assert.match(await exportReport(page), /^Layer: 405$/m);
+    assert.deepEqual(await saveDigests(page), descended);
+    console.log('OK offline wand digging, canceled descent and no-rope climb refusal after reload');
+}
+
 async function checkStairs(page, fixture, tap) {
     const bytes = require('node:fs').readFileSync(fixture);
     await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
@@ -599,6 +650,8 @@ async function run() {
             await checkGem(page, process.env.MIDGARD_GEM_FIXTURE, tap, state);
         if (process.env.MIDGARD_SCROLL_FIXTURE)
             await checkScroll(page, process.env.MIDGARD_SCROLL_FIXTURE, tap, state);
+        if (process.env.MIDGARD_DIG_FIXTURE)
+            await checkDigging(page, process.env.MIDGARD_DIG_FIXTURE, tap);
         if (process.env.MIDGARD_STAIRS_FIXTURE)
             await checkStairs(page, process.env.MIDGARD_STAIRS_FIXTURE, tap);
         if (process.env.MIDGARD_TERRAIN_FIXTURE)
