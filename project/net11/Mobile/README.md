@@ -56,6 +56,9 @@ An existing save resumes automatically.
   New game offers six classes and an optional name. Load game appears
   after a manual save. Both restart and load replace the autosave only.
   Save game asks before overwriting a previous manual save.
+  **Export manual save** copies the manual slot to a ZIP file. It excludes
+  later autosaved turns. Keep it private since the character and journal
+  are included. The clients do not yet import external backups.
   If startup cannot load the autosave, choose recovery from a manual save
   and confirm **Replace autosave**. Canceling or failing to load the manual
   save leaves both files unchanged. A successful recovery replaces the

@@ -169,6 +169,8 @@ Separate the seven lost artifacts from the six quest objectives. The equipment t
 | WAND-06 | 34-39 | wands powers | Hasten a recruited guard and two hostile controls. One charge and one turn each. Only Hastening resistance blocks Speedup. Check allegiance, reload and expiry. | RayTests.Hastening_SpendsChargeAndPreservesAllegianceThroughReloadAndExpiry |
 | WAND-07 | 30,33,47 | wands scrolls remedies | Reload with one tick of Confusion from mead. Read Recharging now, wait one turn first or drink a second dose. Check both wands and the unused cure. | RechargingTests.Mead_OneWaitAtExpirySparesTheWandsWithoutCuring |
 | WAND-08 | 2-3,35 | wands combat powers | Compare ordinary, resistant, reflecting and absorbing rats. Only resistance protects the first rat. Verify the caster, second rat, tree cover and charge cost. | DeathRayTests.DeathWand_ResistsButDoesNotReflectOrAbsorb_ContinuesUntilTree |
+| WAND-09 | 34-35,47 | wands powers equipment | Compare self and enemy cancellation. Check intrinsic abilities, learned skills, silver mantle bonuses and special attacks before and after removal and reload. | Next |
+| SCROLL-01 | 27-29 | scrolls powers saves | Read Extinction for an ordinary species, a protected creature and the hero’s own species. Check survivors, later generation, costs and persistence. | Next |
 
 ## Routes, traps, trade and quest outcomes
 

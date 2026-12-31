@@ -27,7 +27,7 @@ The source is Boyd and Vawter’s *Ragnarok Strategy Guide*. Use printed pages t
 
 ## Test groups
 
-Continue with G17 unless a more urgent case fits the current route. G01–G24 correspond to the issue checklist. The last column points to related cases or tickets to inspect first. Those references may cover only the control. Add new groups as the chapter review uncovers them.
+Continue with G18 unless a more urgent case fits the current route. G01–G24 correspond to the issue checklist. The last column points to related cases or tickets to inspect first. Those references may cover only the control. Add new groups as the chapter review uncovers them.
 
 ### Progression and irreversible outcomes
 
@@ -59,14 +59,14 @@ Continue with G17 unless a more urgent case fits the current route. G01–G24 co
 
 | ID | Pages | Comparison | Status | Starting points |
 |---|---|---|---|---|
-| G17 | 2–3, 34–39 | **Ray defenses.** Send identical rays at normal, resistant, reflecting and absorbing targets. Check the caster, target, next creature, blocking terrain and charge consumption. Start with a Death ray bounce. | Tested | WAND-08 checks two targets, tree cover and charge cost. Death bypasses reflection and absorption. Resistance spares its bearer. |
-| G18 | 34–35, 47 | **Cancellation.** Compare self and enemy targets. Track innate powers, silver mantle bonuses and special attacks after removal and reload. | Planned | — |
+| G17 | 2–3, 34–39 | **Ray defenses.** Send identical rays at normal, resistant, reflecting and absorbing targets. Check the caster, target, next creature, blocking terrain and charge consumption. Start with a Death ray bounce. | Verified | WAND-08 checks two targets, tree cover and charge cost. Death bypasses reflection and absorption. Resistance spares its bearer. |
+| G18 | 34–35, 47 | **Cancellation.** Compare self and enemy targets. Track innate powers, silver mantle bonuses and special attacks after removal and reload. | Planned | WAND-09 |
 | G19 | 33, 47–48 | **Spell outcomes.** Test Infravision through darkness, Reflect across consecutive rays, Entomb against blocked tiles and Draw Life with weapon or glove controls. Check the actual effect separately from MP spending. | Decision needed | [SPELL-04 to SPELL-08](strategy-guide-tests.md) cover all four costs and outcomes. Effects still need a rule under [#91](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/91) |
-| G20 | 27–29 | **Extinction.** Choose an ordinary species, a protected one and the hero’s own species in throwaway worlds. Check existing creatures and later generation after reload. | Planned | — |
+| G20 | 27–29 | **Extinction.** Choose an ordinary species, a protected one and the hero’s own species in throwaway worlds. Check existing creatures and later generation after reload. | Planned | SCROLL-01 |
 | G21 | 31, 58 | **Cartography.** Compare normal, blessed and cursed scrolls. Check known terrain and trap visibility independently across field transitions. | Verified | [LAND-14 and LAND-15](strategy-guide-tests.md) and [Java](fixtures/ab/README.txt). Only blessing reveals hidden traps. A curse erases distant terrain memory but preserves discovery flags. In C# a confused reader still maps this field. |
 | G22 | 34, 47–48 | **Borrowed abilities.** Compare a learned skill with one supplied by a creature form. Restore the hero and test each source independently. | Verified | [SKILL-05 and FORM-03](guide-cases.md). Crush damaged a rat after reload. Restoration removed Crush. Learned Diagnosis still reported HP. Each skill cost one turn and no MP. |
 | G23 | 52, 60–61 | **Artifact access.** Use fixed seeds for the Crypt, Wasteland, Slaeter’s Sea and Chaos. Record uniqueness, safe approach and an actual escape carrying the artifact. | Planned | LOST-04, LAND-10 to LAND-12 |
-| G24 | 62–64 | **Recovery and isolation.** Compare free and occupied hands when grabbed or trapped. Run a ghost level separately from a clean world and verify the original save stays intact. | Partial | TRAP-04 and TRAP-37 to TRAP-38 cover staged obstacles, a phase trap and two melee attackers. No creature hold occurs, so release is unverified (#134). [TRAP-05 to TRAP-07](strategy-guide-tests.md) cover generation, reload, removal, malformed lists and the untouched starting slot. See [save compatibility](test-harness.txt). |
+| G24 | 62–64 | **Recovery and isolation.** Compare free and occupied hands when grabbed or trapped. Run a ghost level separately from a clean world and verify the original save stays intact. | Defect | TRAP-04 and TRAP-37 to TRAP-38 cover staged obstacles, a phase trap and two melee attackers. No creature hold occurs, so release is unverified ([#134](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/134)). [TRAP-05 to TRAP-07](strategy-guide-tests.md) cover generation, reload, removal, malformed lists and the untouched starting slot. See [save compatibility](test-harness.txt). |
 
 ## Chapter review
 
@@ -210,7 +210,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 9 | Rashok | `Rashok` | Unreviewed | — |
 | 9 | Rat | `Rat` | Unreviewed | — |
 | 9 | Raven | `Raven` | Unreviewed | — |
-| 9 | Red ooze | `RedOoze` | Unreviewed | — |
+| 9 | Red ooze | `RedOoze` | Defect | TRAP-37 reproduces the misleading restraint warning in #134. |
 | 9 | Retchweed | `Retchweed` | Unreviewed | — |
 | 9 | Roc | `Roc` | Unreviewed | — |
 | 9 | Rodent | Check name | Unreviewed | — |
@@ -567,7 +567,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 34 | Ice | `Wand_Ice` | Unreviewed | — |
 | 34 | Cancellation | `Wand_Cancellation` | Planned | G18 |
 | 35 | Evocation | `Wand_Evocation` | Unreviewed | — |
-| 35 | Death | `Wand_Death` | Planned | G17 |
+| 35 | Death | `Wand_Death` | Verified | WAND-08, G17 |
 | 36 | Hastening | `Wand_Hastening` | Unreviewed | WAND-06 |
 | 36 | Polymorph | `Wand_Polymorph` | Unreviewed | FORM-01 to FORM-03, FORM-09 |
 | 36 | Wands | `Wand_Wands` | Unreviewed | — |
