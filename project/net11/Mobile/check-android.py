@@ -29,6 +29,7 @@ fixtures.add_argument("--dig", type=Path, help="Swing a pick and dig a shaft on 
 fixtures.add_argument("--outcomes", type=Path, nargs=2, metavar=("VICTORY", "DEFEAT"),
                       help="Resolve and restore both battles on a fresh OutcomeTest AVD")
 fixtures.add_argument("--gjall", type=Path, help="Cancel and sound Gjall on a fresh GjallTest AVD")
+fixtures.add_argument("--death-wand", type=Path, help="Cancel and fire the last charge on a fresh DeathWandTest AVD")
 fixtures.add_argument("--gem", type=Path, help="Cancel and fire a black gem on a fresh GemTest AVD")
 fixtures.add_argument("--scroll", type=Path, help="Cancel and read Recall on a fresh ScrollTest AVD")
 fixtures.add_argument("--stairs", type=Path, help="Descend and return on a fresh StairsTest AVD")
@@ -163,6 +164,8 @@ if args.outcomes:
     require_fixture_device("OutcomeTest")
 if args.gjall:
     require_fixture_device("GjallTest")
+if args.death_wand:
+    require_fixture_device("DeathWandTest")
 if args.gem:
     require_fixture_device("GemTest")
 if args.scroll:
@@ -688,6 +691,49 @@ if args.gjall:
     find("MIDGARD.*Turn 1")
     verify_file("viking.zip", saved)
     print("OK  Android Gjall cancellation, confirmed battle and retained horn after restart")
+    raise SystemExit(0)
+
+if args.death_wand:
+    fixture = args.death_wand.read_bytes()
+    if not fixture:
+        parser.error("Empty Death wand fixture")
+    shell("run-as", package, "mkdir", "-p", "files")
+    seed("viking.zip", fixture)
+    launch()
+    find("MIDGARD.*Turn 0", timeout=55)
+    initial = find(r"HP 30/30\s+MP 0/0\s+33, 11", return_label=True)
+    aim = ("Inventory", r"wand of death \(1\)", "Aim wand")
+    west = r"←\s+West"
+    tap(*aim)
+    find(".*ray can reflect back at you.*")
+    find(west)
+    screenshot("death-wand-aim")
+    tap("Close")
+    find("MIDGARD.*Turn 0")
+    find(re.escape(initial))
+    verify_file("viking.zip", fixture)
+
+    tap(*aim, west)
+    find("MIDGARD.*Turn 1", timeout=30)
+    # A kill can raise level and health. Compare against this shot's actual result.
+    stats = find(r"HP \d+/\d+\s+MP \d+/\d+\s+33, 11", return_label=True)
+    tap("Character")
+    sheet = find(r"HP .*Level \d+\s+·\s+Experience \d+.*", return_label=True)
+    tap("Close")
+    saved = restart_at(1)
+    if not saved or saved == fixture:
+        raise AssertionError("Death wand did not update the checkpoint")
+    find(re.escape(stats))
+    tap("Character")
+    find(re.escape(sheet))
+    tap("Close", "Inventory", r"wand of death \(0\)")
+    find("Drop")
+    reject_visible("Aim wand")
+    screenshot("death-wand-empty")
+    tap("Close")
+    find("MIDGARD.*Turn 1")
+    verify_file("viking.zip", saved)
+    print("OK  Android Death wand cancellation, final shot and empty wand after restart", stats, sheet.splitlines()[1])
     raise SystemExit(0)
 
 if args.gem:

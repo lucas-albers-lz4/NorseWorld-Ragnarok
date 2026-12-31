@@ -560,6 +560,8 @@ Set `MIDGARD_DEATH_WAND_FIXTURE` during Smoke and Chrome to check free
 cancellation, the last charge and the restored status after firing west.
 The shot can award experience, so compare the saved stats with those
 immediately after firing.
+On a fresh DeathWandTest emulator, use
+`python3 check-android.py "$serial" "$evidence/wand" --death-wand "$MIDGARD_DEATH_WAND_FIXTURE"`.
 
 With `MIDGARD_GEM_FIXTURE` set, Chrome checks free cancellation and a
 single westward ray. The hero heals from 10 to 30 HP and retains the gem
