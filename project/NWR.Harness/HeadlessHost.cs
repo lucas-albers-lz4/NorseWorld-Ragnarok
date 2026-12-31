@@ -66,7 +66,8 @@ namespace NWR.Harness
         public bool ShowNPCDialog(NWCreature collocutor) { return false; }
         public void ShowInventory(NWCreature collocutor) { }
         public void HideInventory() { }
-        public void ShowInput(string caption, IInputAcceptProc acceptProc) { }
+        public Action<string, IInputAcceptProc> InputRequested { get; set; }
+        public void ShowInput(string caption, IInputAcceptProc acceptProc) => InputRequested?.Invoke(caption, acceptProc);
 
         public bool AutoPickup { get; set; }
         public bool CircularFOV { get; set; }

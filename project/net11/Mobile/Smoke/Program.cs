@@ -18,6 +18,8 @@ try {
         WastelandChecks.Run(Path.Combine(folder.FullName, "wasteland"), File.ReadAllBytes(start));
         return;
     }
+    using (new SeededEngine(71))
+        WishChecks.Run(Path.Combine(folder.FullName, "wish"));
     byte[] checkpoint;
     using (new SeededEngine(110))
         BlessingChecks.Run(Path.Combine(folder.FullName, "blessing"));

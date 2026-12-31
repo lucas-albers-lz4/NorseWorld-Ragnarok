@@ -79,10 +79,14 @@ else if (panel != null)
             {
                 <input placeholder="Hero name" aria-label="Hero name" autocomplete="off" maxlength="20" @bind="heroName" @bind:event="oninput" />
             }
+            else if (panel.Choices.FirstOrDefault()?.Command == Command.Wish)
+            {
+                <input placeholder="Item name" aria-label="Item name" autocomplete="off" @bind="wishText" @bind:event="oninput" />
+            }
             <div class="options">
                 @foreach (var choice in panel.Choices)
                 {
-                    <button aria-label="@choice.Label" disabled="@busy" @onclick="() => Select(choice)">
+                    <button aria-label="@choice.Label" disabled="@(busy || (choice.Command == Command.Wish && string.IsNullOrWhiteSpace(wishText)))" @onclick="() => Select(choice)">
                         @if (ChoosingHero)
                         {
                             <canvas id="hero-@choice.Id" width="32" height="30" aria-hidden="true"></canvas>
@@ -105,6 +109,7 @@ else if (panel != null)
     Panel? panel;
     bool hasSave, quick, generating, canRecover, confirmingRecovery;
     string heroName = "";
+    string wishText = "";
     void Close() { quick = false; panel = null; }
     Midgard? game;
     string? error, failureReport, reportStatus;
@@ -230,6 +235,7 @@ else if (panel != null)
         if (choice.OpensPanel) {
             quick = false;
             if (choice.Command == Command.ConfirmRestart) heroName = "";
+            if (choice.Command == Command.EnterWish) wishText = "";
             try {
                 panel = game.Open(choice, hasSave);
                 if (choice.Command == Command.Topic) {
@@ -266,7 +272,7 @@ else if (panel != null)
                 hasSave = true;
                 status = $"Manual save · Turn {game.Turn}";
                 return;
-            } else if (!game.Perform(choice)) {
+            } else if (!game.Perform(choice, wishText)) {
                 status = "Action unavailable";
                 return;
             }

@@ -206,15 +206,16 @@ public class MainActivity : Activity
             }
             var dialog = new AlertDialog.Builder(this);
             dialog.SetNegativeButton(quick ? "Quick start · Viking" : choice.Command == Command.Menu && !gameOver ? "Resume" : "Close", (_, _) => { });
-            if (panel.Choices.Length == 0 || choice.Command is Command.ConfirmRestart or Command.ConfirmSave or Command.ConfirmLoad or Command.ConfirmExport or Command.Diagnostics) {
+            if (panel.Choices.Length == 0 || choice.Command is Command.EnterWish or Command.ConfirmRestart or Command.ConfirmSave or Command.ConfirmLoad or Command.ConfirmExport or Command.Diagnostics) {
                 dialog.SetTitle(panel.Title);
                 dialog.SetMessage(panel.Text);
-                if (choice.Command == Command.ConfirmRestart) {
-                    var input = new EditText(this) { Hint = "Hero name" };
+                if (panel.Choices.Length == 1 && choice.Command is Command.ConfirmRestart or Command.EnterWish) {
+                    bool wish = choice.Command == Command.EnterWish;
+                    var input = new EditText(this) { Hint = wish ? "Item name" : "Hero name" };
                     input.SetSingleLine(true);
-                    input.SetFilters([new Android.Text.InputFilterLengthFilter(20)]);
+                    if (!wish) input.SetFilters([new Android.Text.InputFilterLengthFilter(20)]);
                     dialog.SetView(input);
-                    dialog.SetPositiveButton("Start new game", (_, _) => Execute(panel.Choices[0], name: input.Text ?? ""));
+                    dialog.SetPositiveButton(panel.Choices[0].Label, (_, _) => Execute(panel.Choices[0], name: input.Text ?? ""));
                 } else if (panel.Choices.Length == 1)
                     dialog.SetPositiveButton(panel.Choices[0].Label, (_, _) => SelectChoice(panel.Choices[0]));
             } else {
@@ -338,7 +339,7 @@ public class MainActivity : Activity
                 if (IsDestroyed) { game.Dispose(); return; }
             }
             else if (command == Command.Load) game.Restore(File.ReadAllBytes(Manual));
-            else if (command != Command.Save && !game.Perform(choice)) {
+            else if (command != Command.Save && !game.Perform(choice, name)) {
                 Refresh("Action unavailable");
                 return;
             }
