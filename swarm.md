@@ -216,3 +216,24 @@ Slinn and Elle giant. See #140 for the Locus Mastery discrepancy.
 Only CLASS-02 and BUILD-04 remain in the current comparison queue.
 They need the training mechanism in #101. Continue #133 while those
 decisions are pending. Quota remaining was 80%.
+
+### Wave 58 — occupied terrain on both clients (#133)
+
+Map sprites keep their proportions and leave room for the mountain peak.
+The original Halcyon left 3/37 snow pixels, the first trial 2/37 and
+the lower placement 26/37. Restoring the lost outline left 18/37 and
+separated the wing from the rock. Portrait artwork is unchanged.
+All six shared mobile starts, the release browser checks and separate
+Android smoke and terrain checks passed. Android lost its emulator
+connection during the combined test. On a fresh test AVD, waiting for
+the map between taps also removed an inspection race. See the
+[mobile instructions](project/net11/Mobile/README.md) and local
+screenshots in ~/.local/state/nwr-validation/wave58. The creature is
+still small in landscape. Tap to read both names.
+
+All ten SDL jobs and 433 engine tests passed, including all 240 linked
+guide methods. The runner was terminated during fuzz. Repeating Tier C
+on the same build passed 19 scenarios, 138 Java comparisons and 1,000
+sequences, followed by 100 on seed 10058. See headless.log, resume.log
+and fuzz-10058.log under /tmp/nwr-validation-63qzwt9x. Quota remaining
+was 78%. Next compare Gioll access, ranged attacks and restocking.
