@@ -58,6 +58,25 @@ namespace NWR.Tests.Integration
             return Directions.DtNone;
         }
 
+        // Use layer coordinates to plan across field edges, but check each tile on
+        // its own field just as MoveTo does. The driver knows even undiscovered traps.
+        public static int ForestStep(Player hero, NWCreature elder, bool askPassage)
+        {
+            var layer = hero.CurrentField.Layer;
+            var start = hero.CurrentField.GetLayerTileCoords(hero.Location);
+            var goal = elder.CurrentField.GetLayerTileCoords(elder.Location);
+            int unused;
+            return Search(start, layer.Width, layer.Height, Order, (x, y) => {
+                var field = layer.GetField(x / StaticData.FieldWidth, y / StaticData.FieldHeight);
+                if (field.LandID != GlobalVars.Land_Forest && field.LandID != GlobalVars.Land_Village) return false;
+                int tx = x % StaticData.FieldWidth, ty = y % StaticData.FieldHeight;
+                bool canYield = askPassage && field == hero.CurrentField && field.LandID == GlobalVars.Land_Village;
+                return (canYield || field.FindCreature(tx, ty) == null) && !field.IsTrap(tx, ty) && hero.CanMove(field, tx, ty);
+            }, (x, y) => Math.Abs(goal.X - x) <= 1 && Math.Abs(goal.Y - y) <= 1 &&
+                x / StaticData.FieldWidth == elder.Field.X && y / StaticData.FieldHeight == elder.Field.Y ? 0 : -1,
+                out unused);
+        }
+
         internal static int StepTowards(Player hero, ExtPoint goal, Func<int, int, int> fallback = null!,
             bool askPassage = false)
         {

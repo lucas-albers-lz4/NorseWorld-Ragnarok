@@ -215,7 +215,13 @@ attack and inventory action uses the shared touch controls. After a reload,
 it checks that inspecting terrain and opening the ring leave the removal
 prompt active. It then removes the ring, walks home and checks that a
 second reload preserves one unequipped ring holding Thokk’s soul.
-This stops before the exchange with Hela.
+The same Viking then buys mead, defeats a Kobold for a Traveling scroll
+and reaches the fortress in Asgard. The replay pins shop and combat rolls
+and both confused travel destinations. It collects the fortress wand,
+spends three wishes on protection and mead and takes Thokk’s soul to Hela.
+After another reload, the test verifies that Hela owns the ring, Balder
+is back in Asgard and the quest is complete. No items or transfers are
+supplied by the test.
 
 Pass both checkpoint paths to the browser test using the same environment
 variables. It cancels an attack, confirms one attack and reloads. It then
