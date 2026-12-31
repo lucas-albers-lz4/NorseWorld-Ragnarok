@@ -1865,6 +1865,19 @@ returns to Midgard. Two runs reached the surface on turns 3,011 and
 Anvil and one unused Phasing dose. The replay uses selected rolls and
 map knowledge. No items or transfers are supplied.
 
+### Buying five Eyes without wishes
+
+SHOP-16 selects a Bazaar with five Eyes of Sertrud in stock. The Viking
+reaches the fortress as in LOST-17, takes two Enchantment scrolls,
+Traveling, Curing and Recall, and returns to the village. Another Mead
+and confused Traveling lead to the Bazaar with 622 gold. Selling the
+two scrolls for 7,500 pays for five Eyes at 1,200 each.
+
+Reload checks all five Eyes, 2,122 gold, no debt, no Eyes left on the
+shop floor and the soul ring still equipped. This proves acquisition
+in a favorable world. It does not prove a safe exit from the Bazaar
+or guarantee sufficient stock in other worlds.
+
 ## Next milestones
 
 1. Check alternate artifact landings and routes back to the village.

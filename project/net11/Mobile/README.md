@@ -535,6 +535,8 @@ Set `MIDGARD_IDENTIFY_FIXTURE` to a ZIP path outside the site for Smoke
 and the offline Chrome check. Cancel once, identify the masked wand,
 reload and wish for a ring of invisibility. After another reload the
 ring should be in the pack and the wand should have one charge left.
+On a fresh IdentifyTest emulator, run
+`python3 check-android.py "$serial" "$evidence/identify" --identify "$MIDGARD_IDENTIFY_FIXTURE"`.
 
 Set `MIDGARD_RECHARGE_FIXTURE` for the offline Chrome check. Read the scroll of
 Recharging, close the picker without spending a turn, then read it again
