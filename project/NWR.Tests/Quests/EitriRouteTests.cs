@@ -559,6 +559,12 @@ namespace NWR.Tests.Quests
             VillageShop.Pay(hero, ashes);
             Assert.AreEqual(348, hero.Money);
             Console.WriteLine("Bought Ashes on turn {0}, money {1}", hero.Turn, hero.Money);
+            CrossToTyr(game, arm, ashes);
+        }
+
+        internal static void CrossToTyr(NWGameSpace game, Item arm, Item ashes)
+        {
+            var hero = game.Player;
             Assert.AreEqual(0, hero.GetAbility(AbilityID.Resist_Heat));
             VillageShop.Equip(game, ashes, true);
             Assert.Greater(hero.GetAbility(AbilityID.Resist_Heat), 0);
@@ -580,7 +586,7 @@ namespace NWR.Tests.Quests
             CheckDelivery(game);
         }
 
-        private static void CheckDelivery(NWGameSpace game)
+        internal static void CheckDelivery(NWGameSpace game)
         {
             var hero = game.Player;
             var tyr = game.FindCreature(GlobalVars.cid_Tyr);

@@ -9,6 +9,7 @@ using NWR.Game.Types;
 using NWR.Items;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
+using NWR.Universe;
 using ZRLib.Core;
 
 namespace NWR.Tests.Quests
@@ -128,17 +129,10 @@ namespace NWR.Tests.Quests
                 var hero = game.Player;
                 Assert.AreEqual(2000, hero.Money);
                 // Slot 8 predates generated floor quantities. Apply Quick start's
-                // GenCount repair to this existing wand only, before any travel.
-                var cave = game.GetField(GlobalVars.Layer_Svartalfheim1, 1, 0);
-                var wand = (Item)cave.Items.FindByCLSID(game.FindDataEntry("Wand_Annihilation").GUID);
-                Assert.AreSame(cave, wand.Owner);
-                Assert.AreEqual(new ExtPoint(12, 6), wand.Location);
-                Assert.IsNull(cave.FindBuilding(12, 6));
-                Assert.AreEqual(7, wand.Bonus);
-                Assert.AreEqual(0, wand.Count);
-                Assert.AreEqual(0, wand.Price);
-                wand.GenCount();
-                Assert.AreEqual(1, wand.Count);
+                // GenCount repair to the three existing drops used for the route.
+                RepairDrop(game, GlobalVars.Layer_Svartalfheim1, 1, 0, 12, 6, "Wand_Annihilation", 7);
+                RepairDrop(game, GlobalVars.Layer_Svartalfheim1, 1, 2, 20, 3, "Wand_Fire", 14);
+                RepairDrop(game, GlobalVars.Layer_Midgard, 2, 1, 64, 16, "StrangeHerb", 0);
                 VillageShop.Pay(hero, VillageShop.FindSupply(game, "Anvil", 32));
                 var soulRing = hero.FindItem("Ring_SoulTrapping");
                 if (soulRing.InUse) VillageShop.Equip(game, soulRing, false);
@@ -185,6 +179,21 @@ namespace NWR.Tests.Quests
                 FundArmoryTrip(game);
             }
             CompleteArmoryTrip();
+            DeliverSmithArm();
+        }
+
+        private static void RepairDrop(NWGameSpace game, int layer, int fx, int fy, int x, int y, string sign, int bonus)
+        {
+            var field = game.GetField(layer, fx, fy);
+            var item = (Item)field.Items.FindByCLSID(game.FindDataEntry(sign).GUID);
+            Assert.AreSame(field, item.Owner);
+            Assert.AreEqual(new ExtPoint(x, y), item.Location);
+            Assert.IsNull(field.FindBuilding(x, y));
+            Assert.AreEqual(bonus, item.Bonus);
+            Assert.AreEqual(0, item.Count);
+            Assert.AreEqual(0, item.Price);
+            item.GenCount();
+            Assert.AreEqual(1, item.Count);
         }
 
         private static void CompleteArmoryTrip()
@@ -223,6 +232,75 @@ namespace NWR.Tests.Quests
             Console.WriteLine("Smith brought the Arm home on turn {0} with {1} HP and {2} satiety",
                 turn, hero.HPCur, hero.Satiety);
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
+        private static void DeliverSmithArm()
+        {
+            using var seed = new SeededEngine(80);
+            using var game = TravelTests.Load();
+            var hero = game.Player;
+            var village = hero.CurrentField;
+
+            // Wait in the village through the hunger swoon before foraging.
+            for (int i = 0; i < 11; i++) QuestAcquisitionTests.Act(game, CreatureAction.caWait, 0);
+            Assert.AreEqual(150, hero.Satiety);
+            Assert.AreEqual(TurnState.Skip, game.TurnState);
+            for (int i = 0; i < 64 && game.TurnState != TurnState.Wait; i++)
+                game.ProcessGameStep(delayForcedTurn: false);
+            FieldPlay.RequireControl(game);
+            var forest = game.GetField(hero.LayerID, 2, 1);
+            OdinRoute.Walk(hero, forest.GetLayerTileCoords(64, 16), askPassage: true);
+            var herb = QuestAcquisitionTests.CollectAt(hero, "StrangeHerb", 64, 16);
+            QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, herb.UID);
+            Assert.AreEqual(Player.SatietyMax - 1, hero.Satiety);
+            Assert.IsNull(hero.FindItem("StrangeHerb"));
+
+            var stairs = game.GetField(hero.LayerID, 4, 4);
+            OdinRoute.Walk(hero, stairs.GetLayerTileCoords(37, 2), askPassage: true);
+            QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtNadir);
+            var cave = game.GetField(GlobalVars.Layer_Svartalfheim1, 1, 2);
+            Assert.AreSame(cave, hero.CurrentField);
+            var wand = QuestAcquisitionTests.CollectAt(hero, "Wand_Fire", 20, 3);
+            Assert.AreEqual(14, wand.Bonus);
+            OdinRoute.Walk(hero, cave.GetLayerTileCoords(15, 13));
+            QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtZenith);
+            OdinRoute.Walk(hero, village.GetLayerTileCoords(33, 11), askPassage: true);
+
+            for (int i = 0; i < village.Features.Count; i++) {
+                if (!(village.Features[i] is Building shop) || shop.ID != BuildingID.bid_AlchemistShop) continue;
+                for (int step = 0; step < 90 && !shop.Area.Contains(hero.PosX, hero.PosY); step++)
+                    FieldPlay.StepToShop(game, shop, true);
+                break;
+            }
+            var counter = village.FindBuilding(hero.PosX, hero.PosY);
+            Assert.AreEqual(BuildingID.bid_AlchemistShop, counter.ID);
+            var merchant = (NWCreature)counter.Holder;
+            Assert.AreEqual(386, hero.Money);
+            foreach (var item in new[] { wand, hero.FindItem("Potion_Curing") }) {
+                Assert.IsTrue(item.Ware && merchant.CanBuy(item, hero));
+                int price = item.GetTradePrice(merchant, hero), coins = hero.Money, till = merchant.Money;
+                merchant.Buy(item, hero, true);
+                Assert.AreEqual(coins + price, hero.Money);
+                Assert.AreEqual(till - price, merchant.Money);
+                Assert.AreSame(village, item.Owner);
+            }
+            Assert.AreEqual(1630, hero.Money);
+            var ashes = VillageShop.FindSupply(game, "Ring_Ashes", 450);
+            VillageShop.Pay(hero, ashes);
+            Assert.AreEqual(70, hero.Money);
+            VillageShop.Equip(game, hero.FindItem("Ring_SoulTrapping"), false);
+            EitriRouteTests.CrossToTyr(game, hero.FindItem("DwarvenArm"), ashes);
+            int turn = hero.Turn;
+            game.SaveGame(Slot);
+            game.LoadGame(Slot);
+            hero = game.Player;
+            Assert.AreEqual(turn, hero.Turn);
+            EitriRouteTests.CheckDelivery(game);
+            Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Ring_SoulTrapping"));
+            Assert.IsFalse(hero.FindItem("Ring_SoulTrapping").InUse);
+            Assert.IsTrue(hero.FindItem("Ring_Invisibility").InUse);
+            Console.WriteLine("Smith delivered the Arm to Tyr on turn {0} with {1} HP and {2} satiety",
+                turn, hero.HPCur, hero.Satiety);
         }
 
         private static void FundArmoryTrip(NWGameSpace game)
