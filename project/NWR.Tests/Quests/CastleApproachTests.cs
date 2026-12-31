@@ -82,6 +82,8 @@ namespace NWR.Tests.Quests
         public void LevitationCrossesMountain_OnePotionCrossesCastleWallAndBackAfterReload()
         {
             SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", Slot);
+            // Control roaming enemies as well as the later guardian encounters.
+            using var stream = new SeededEngine(65);
             int phase, stop, turn, hp;
             ExtPoint landing;
             using (var game = TravelTests.Load()) {
@@ -142,11 +144,7 @@ namespace NWR.Tests.Quests
                 stop = hero.Effects.FindEffectByID(EffectID.eid_TimeStop).Duration;
                 game.SaveGame(Slot);
             }
-            // Start the existing Gioll stream after loading the border save.
-            // Continue it through Niflheim, Recall, Bifrost and delivery.
-            var atGioll = TravelTests.Load();
-            using var stream = new SeededEngine(65);
-            using (var game = atGioll) {
+            using (var game = TravelTests.Load()) {
                 CheckEscape(game);
                 Assert.AreEqual(turn, game.Player.Turn);
                 Assert.AreEqual(hp, game.Player.HPCur);
