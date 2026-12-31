@@ -396,3 +396,17 @@ the old zero-count loot (#147).
 19 scenarios and 1,000 + 100 sequences (15 and 10071). Evidence in
 ~/.local/state/nwr-validation/wave71. Quota remaining 64%. Next isolate
 the Quick start fix and investigate forced turns on touch clients.
+
+### Wave 72 — Quick start and forced turns
+
+Repair missing floor quantities on new Viking Quick starts only (#147).
+Reject manual movement during forced turns and preserve both orders of
+Insanity overlap (#149). The shared touch scheduler now exposes
+ForcedTurnPending and AdvanceForcedTurn without a blocking desktop delay.
+Shared Smoke passed for all starts, real paralysis, three-tick sleep,
+a pending landing, Insanity and the repaired loot. Wire both clients
+next under #148. Leave orb policy #145 open.
+
+11/11 jobs passed in 124 s, 479 engine methods, 290 linked checks,
+19 scenarios and 1,000 + 100 sequences (15 and 10072). Evidence in
+~/.local/state/nwr-validation/wave72. Quota remaining 63%.
