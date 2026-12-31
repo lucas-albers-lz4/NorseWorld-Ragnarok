@@ -312,3 +312,11 @@ GOD-42 reaches Niflheim. FOE-24 confirms the live reward condition.
 All ten SDL runs, 457 engine methods, 268 guide methods, 19 scenarios
 and 1,000 + 100 sequences (15 and 10065) passed. See the matrix for
 assists and ~/.local/state/nwr-validation/wave65 for logs. Quota 71%.
+
+### Wave 66 — Continuous Armory route, Freyr and the Orb
+
+GOD-44, GOD-46, GOD-42 and FOE-25 passed. All ten SDL jobs, 459 engine
+methods, 270 guide methods, 19 scenarios and 1,000 + 100 sequences
+(15 and 10066) passed. Logs in ~/.local/state/nwr-validation/wave66.
+Quota remaining 70%. Owner approved #141 drive out or defeat. Make wave
+67 a focused bug-fix pass, then integrate clear fixes as regressions appear.
