@@ -22,11 +22,14 @@ namespace NWR.Tests.Guide
         [Test]
         public void Viking_BuysThreeVillageEyesAndTwoBazaarEyes() => PurchaseEyes(useVillage: true);
 
-        private static void PurchaseEyes(bool useVillage)
+        [Test]
+        public void Viking_ReturnsWithFiveEyesUsingFortressTransport() => PurchaseEyes(useVillage: false, transport: true);
+
+        private static void PurchaseEyes(bool useVillage, bool transport = false)
         {
             using var seed = new SeededEngine(71);
             using var game = HarnessBootstrap.Init(AppDomain.CurrentDomain.BaseDirectory);
-            string export = useVillage ? "MIDGARD_EYES_MIXED" : "MIDGARD_EYES";
+            string export = transport ? "MIDGARD_EYES_TRANSPORT" : useVillage ? "MIDGARD_EYES_MIXED" : "MIDGARD_EYES";
             MuspelheimRouteTests.ReachFortress(game, bazaarSeed: useVillage ? 2 : 40, exportVariable: export + "_START");
             var hero = game.Player;
             Assert.AreEqual(0, CountItems(hero, Eye));
@@ -44,6 +47,10 @@ namespace NWR.Tests.Guide
             Take(sale);
             Take(sale);
             Assert.AreEqual(2, CountItems(hero, sale));
+            const string passage = "Scroll_Transport";
+            // The Bazaar shield kills a reader of Recall. Reserve the fortress
+            // Transport for the return and use confused Traveling to enter.
+            if (transport) Take(passage);
             Take("Scroll_Traveling");
             Take("Potion_Curing");
             Take("Scroll_Recall");
@@ -124,9 +131,27 @@ namespace NWR.Tests.Guide
             Assert.AreEqual(2122, hero.Money);
             Assert.AreEqual(5, CountItems(hero, Eye));
             Assert.IsTrue(hero.FindItem("Ring_SoulTrapping").InUse);
-            if (Environment.GetEnvironmentVariable(export + "_RESULT") is string path)
-                System.IO.File.WriteAllText(path, $"{CountItems(hero, Eye)} {turn} {hero.Money}");
             Console.WriteLine("Reloaded in the Bazaar with five purchased Eyes on turn " + turn);
+            if (transport) {
+                Assert.AreEqual(1, CountItems(hero, passage));
+                Act(game, CreatureAction.caItemUse, hero.FindItem(passage).UID);
+                Assert.AreEqual(turn + 1, hero.Turn);
+                string snapshot = PlayerSnapshot.Describe(hero);
+                game.SaveGame(SaveLoadScenarios.TestSlot);
+                game.LoadGame(SaveLoadScenarios.TestSlot);
+                hero = game.Player;
+                FieldPlay.RequireControl(game);
+                Assert.AreEqual(snapshot, PlayerSnapshot.Describe(hero));
+                Assert.AreEqual(GlobalVars.Land_Village, hero.CurrentField.LandID);
+                Assert.AreEqual(0, hero.GetDebt(seller));
+                Assert.IsNull(hero.FindItem(passage));
+                Assert.IsTrue(hero.FindItem("Ring_SoulTrapping").InUse);
+                Assert.AreEqual(2122, hero.Money);
+                Assert.AreEqual(5, CountItems(hero, Eye));
+                Console.WriteLine("Returned to the village on turn " + hero.Turn);
+            }
+            if (Environment.GetEnvironmentVariable(export + "_RESULT") is string path)
+                System.IO.File.WriteAllText(path, $"{CountItems(hero, Eye)} {hero.Turn} {hero.Money}");
         }
     }
 }
