@@ -23,6 +23,7 @@ try {
         GemChecks.Run(Path.Combine(folder.FullName, "gem"));
     using (new SeededEngine(88))
         MovementChecks.Run(Path.Combine(folder.FullName, "movement"));
+    TravelChecks.Run(Path.Combine(folder.FullName, "travel"));
     // A long time jump must not change the NPC rolls in later route tests.
     using (new SeededEngine(85))
         await ScrollChecks.Run(Path.Combine(folder.FullName, "scrolls"));

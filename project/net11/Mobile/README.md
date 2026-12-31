@@ -55,7 +55,9 @@ An existing save resumes automatically.
   Aim ray**. Pick a direction to fire and keep the gem, or close the
   panel for free. **Actions → Shoot** throws the equipped gem instead.
 - In **Inventory**, choose a scroll and tap **Read**. Knowledge,
-  Cartography, Recall and Time Stop are supported. Unsupported scrolls
+  Cartography, Recall, Traveling and Time Stop are supported.
+  Ordinary Traveling teleports you locally. Blessed Traveling sends you
+  to the Crossroads. Move between disks with the usual controls. Unsupported scrolls
   stay in your pack and cost no turn. Reading while confused can have
   dangerous consequences, including a long jump through time.
 - In a shop, open **Actions → Shop** to see prices. Buying on credit
@@ -150,6 +152,8 @@ export MIDGARD_BACKFIRE_FIXTURE="$evidence/backfire.zip"
 export MIDGARD_STAIRS_FIXTURE="$evidence/stairs.zip"
 export MIDGARD_GEM_FIXTURE="$evidence/gem.zip"
 export MIDGARD_SHOP_FIXTURE="$evidence/shop.zip"
+export MIDGARD_TRAVEL_FIXTURE="$evidence/travel.zip"
+export MIDGARD_CROSSROADS_FIXTURE="$evidence/crossroads.zip"
 export MIDGARD_SAIL_FIXTURE="$evidence/sail.zip"
 export MIDGARD_DIG_FIXTURE="$evidence/dig.zip"
 export MIDGARD_SCROLL_FIXTURE="$evidence/scroll.zip"

@@ -418,6 +418,48 @@ async function checkShop(page, fixture, tap) {
     console.log('OK offline turn-zero shop purchase, stale tab, sale credit and payment across reloads');
 }
 
+async function checkTravel(page, fixture, tap, disks) {
+    const bytes = require('node:fs').readFileSync(fixture);
+    await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
+    const reload = async turn => {
+        await page.reload({waitUntil:'domcontentloaded'});
+        await page.getByText('Turn ' + turn, {exact:true}).waitFor();
+    };
+    const saved = turn => page.getByText('Turn ' + turn + ' saved on this device').waitFor({timeout:15000});
+    await reload(disks ? 25 : 0);
+    const before = await saveDigests(page);
+    if (disks) {
+        assert.equal(await page.locator('#position').innerText(), '37, 7');
+        await tap('Northwest');
+        await saved(26);
+        await reload(26);
+        assert.equal(await page.locator('#position').innerText(), '36, 6');
+        await tap('Northwest');
+        await saved(27);
+        await reload(27);
+        await tap('Menu', 'Diagnostics');
+        // The red exit can lead to Muspelheim or the Wasteland.
+        assert.match(await exportReport(page), /^Layer: 41[12]$/m);
+    } else {
+        const scroll = 'scroll of traveling';
+        await tap('Inventory', scroll, 'Close');
+        assert.deepEqual(await saveDigests(page), before);
+        await tap('Inventory', scroll, 'Read');
+        await saved(1);
+        await reload(1);
+        await tap('Inventory');
+        const pack = page.getByRole('dialog', {name:'Inventory'});
+        await pack.waitFor();
+        assert.doesNotMatch(await pack.innerText(), /scroll of traveling/i);
+        await tap('Close', 'Menu', 'Diagnostics');
+        assert.match(await exportReport(page), /^Layer: 409$/m);
+    }
+    const after = await saveDigests(page);
+    assert.notDeepEqual(after[0], before[0]);
+    assert.deepEqual(after[1], before[1]);
+    console.log(disks ? 'OK offline disk restart and red exit' : 'OK offline Traveling cancellation and Crossroads arrival');
+}
+
 async function checkSailing(page, fixture, tap) {
     const bytes = require('node:fs').readFileSync(fixture);
     await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
@@ -804,6 +846,10 @@ async function run() {
             await checkScroll(page, process.env.MIDGARD_SCROLL_FIXTURE, tap, state);
         if (process.env.MIDGARD_DIG_FIXTURE)
             await checkDigging(page, process.env.MIDGARD_DIG_FIXTURE, tap);
+        if (process.env.MIDGARD_TRAVEL_FIXTURE)
+            await checkTravel(page, process.env.MIDGARD_TRAVEL_FIXTURE, tap, false);
+        if (process.env.MIDGARD_CROSSROADS_FIXTURE)
+            await checkTravel(page, process.env.MIDGARD_CROSSROADS_FIXTURE, tap, true);
         if (process.env.MIDGARD_SAIL_FIXTURE)
             await checkSailing(page, process.env.MIDGARD_SAIL_FIXTURE, tap);
         if (process.env.MIDGARD_STAIRS_FIXTURE)
