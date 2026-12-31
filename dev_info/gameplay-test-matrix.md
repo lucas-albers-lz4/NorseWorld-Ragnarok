@@ -1791,6 +1791,19 @@ FOE-36 check that the fatal attack receives credit. A hit survived
 through Second Life or an ordinary wound preserves earlier credit.
 On touch devices the killer’s name appears in Recent messages.
 
+### Taking Gungnir to Odin after Thor’s delivery
+
+In GOD-48 the Viking collects one more Phasing potion from the fortress
+and plays the ocarina to the Bazaar. A selected landing at (3, 8) and
+a selected potion duration allow 18 steps west into the Temple. After
+the three sacrifices, the Viking picks up Gungnir without active
+Invulnerability. The route uses no additional wishes.
+
+Odin accepts the spear on turn 1,462. Playing back to the village
+leaves Bifrost intact. Reload on turn 1,466 confirms five deliveries,
+68 HP and 1,090 gold. Neither crossing Bifrost nor sounding Gjall is
+required for this delivery.
+
 ## Next milestones
 
 1. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.

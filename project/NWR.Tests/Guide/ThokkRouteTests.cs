@@ -81,6 +81,7 @@ namespace NWR.Tests.Guide
             DeliverMimmingAndReturn(game);
             DeliverArmAndReturn(game);
             DeliverHammerAndReturn(game);
+            DeliverSpearAndReturn(game);
         }
 
         private static void DeliverSoul(NWGameSpace game)
@@ -326,9 +327,15 @@ namespace NWR.Tests.Guide
             Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Fever));
 
             ReturnHomeAndReload(game, 13, coins: 1090);
+            CheckHammerDelivery(game);
+            Console.WriteLine($"Home with four deliveries complete on turn {game.Player.Turn}, {game.Player.HPCur} HP");
+        }
+
+        private static void CheckHammerDelivery(NWGameSpace game)
+        {
             CheckArmDelivery(game);
-            hero = game.Player;
-            thor = game.FindCreature(GlobalVars.cid_Thor);
+            var hero = game.Player;
+            var thor = game.FindCreature(GlobalVars.cid_Thor);
             Assert.AreEqual(1, CountItems(thor, "Mjollnir"));
             Assert.AreSame(thor, thor.FindItem("Mjollnir").Owner);
             Assert.AreEqual(QuestItemState.Completed, game.CheckQuestItem(GlobalVars.iid_Mjollnir, GlobalVars.cid_Thor));
@@ -336,7 +343,47 @@ namespace NWR.Tests.Guide
             foreach (string sign in new[] { "Mjollnir", "Amulet_SertrudEye", "Scroll_Transport", "Scroll_Traveling", "Potion_Curing", "Potion_Invulnerability" })
                 Assert.IsNull(hero.FindItem(sign), sign);
             Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Fever));
-            Console.WriteLine($"Home with four deliveries complete on turn {hero.Turn}, {hero.HPCur} HP");
+        }
+
+        private static void DeliverSpearAndReturn(NWGameSpace game)
+        {
+            using var route = new SeededEngine(58);
+            var hero = game.Player;
+            Play(game, GlobalVars.Land_GodsFortress, 43);
+            WalkTo(hero, 37, 5);
+            WalkTo(hero, 47, 5);
+            CollectAt(hero, "Potion_Phasing", 47, 14);
+
+            // Reverse the Temple escape route through the Bazaar's west wall.
+            Play(game, GlobalVars.Land_Bazaar, 11);
+            Assert.IsTrue(hero.Location.Equals(3, 8));
+            using (new SeededEngine(10)) EitriRouteTests.DrinkPhasing(game);
+            for (int step = 0; step < 18; step++)
+                Act(game, CreatureAction.caMove, Directions.DtWest);
+            Assert.AreSame(game.GetField(GlobalVars.Layer_Svartalfheim3, 1, 2), hero.CurrentField);
+            Assert.IsTrue(hero.Location.Equals(61, 8));
+            Assert.AreEqual(PlaceID.pid_Undefined, hero.CurrentField.GetTile(61, 8).ForeBase);
+            Assert.IsNotNull(hero.Effects.FindEffectByID(EffectID.eid_Phase));
+
+            SacrificeRouteTests.Resolve(game, GlobalVars.cid_Ketill, RS.rs_Ketill_DrownHim, false);
+            SacrificeRouteTests.Resolve(game, GlobalVars.cid_Agnar, RS.rs_Agnar_KickOutStump, false);
+            SacrificeRouteTests.Resolve(game, GlobalVars.cid_Haddingr, RS.rs_Haddingr_TwistSpear, true);
+            var spear = CollectAt(hero, "Gungnir", hero.PosX, hero.PosY);
+            Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Phase));
+            Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Invulnerable));
+            OdinRoute.CheckSpear(game, delivered: false, crossedBridge: false);
+
+            Play(game, GlobalVars.Land_Valhalla, 47);
+            var odin = game.FindCreature(GlobalVars.cid_Odin);
+            FieldPlay.Approach(game, odin, 90, () => spear.Owner == odin, allowOccupied: true);
+            if (spear.Owner == hero) Act(game, CreatureAction.caWait, 0);
+            Assert.AreSame(odin, spear.Owner);
+            Console.WriteLine($"Odin took Gungnir on turn {hero.Turn}");
+
+            ReturnHomeAndReload(game, 14, coins: 1090);
+            CheckHammerDelivery(game);
+            OdinRoute.CheckSpear(game, delivered: true, crossedBridge: false);
+            Console.WriteLine($"Home with five deliveries complete on turn {game.Player.Turn}, {game.Player.HPCur} HP");
         }
 
         // Select landing rolls, requesting only lands already visited.

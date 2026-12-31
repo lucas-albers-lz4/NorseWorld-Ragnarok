@@ -333,6 +333,11 @@ namespace NWR.Tests.Integration
 
         private static void CheckSpear(NWGameSpace game, bool delivered)
         {
+            CheckSpear(game, delivered, crossedBridge: delivered);
+        }
+
+        internal static void CheckSpear(NWGameSpace game, bool delivered, bool crossedBridge)
+        {
             var hero = game.Player;
             var god = game.FindCreature(GlobalVars.cid_Odin);
             Assert.AreEqual(CreatureState.Alive, hero.State);
@@ -343,7 +348,7 @@ namespace NWR.Tests.Integration
             Assert.AreEqual(GlobalVars.cid_Odin, quest.DeityID);
             Assert.AreEqual(stage, quest.Stage);
             Assert.AreEqual(delivered, quest.IsComplete);
-            Assert.AreEqual(delivered, game.BifrostCollapsed);
+            Assert.AreEqual(crossedBridge, game.BifrostCollapsed);
             Assert.AreEqual(stage, game.CheckQuestItem(GlobalVars.iid_Gungnir, GlobalVars.cid_Odin));
             Assert.AreEqual(delivered ? 0 : 1, CountItems(hero, "Gungnir"));
             Assert.AreEqual(delivered ? 1 : 0, CountItems(god, "Gungnir"));
