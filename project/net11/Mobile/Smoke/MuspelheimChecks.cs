@@ -1,0 +1,117 @@
+using NWR.Effects;
+using NWR.Game;
+using NWR.Game.Types;
+using NWR.Items;
+using NWR.Mobile;
+using NWR.Tests.Integration;
+using NWR.Tests.Integration.Scenarios;
+using ZRLib.Core;
+
+// Start at the same staged fortress approach as MuspelheimRouteTests.
+// Use the actual floor stock and choose the Levitation lesson by seed.
+internal static class MuspelheimChecks
+{
+    public static void Run(string root, byte[] start)
+    {
+        using var seed = new SeededEngine(71);
+        using var app = new Midgard(root, start);
+        using var route = new SeededEngine(69);
+        var touch = new TouchRoute(app);
+        var game = GlobalVars.nwrGame;
+        var hero = game.Player;
+
+        void Step(int dir)
+        {
+            if (dir == Directions.DtNone) throw new Exception("No path from " + app.Position);
+            touch.Move(4 + Directions.Data[dir].DX + 3 * Directions.Data[dir].DY);
+        }
+
+        void Collect(Item item)
+        {
+            touch.Commit(touch.Ground().Choices.Single(c => c.Command == Command.PickUp && c.Id == item.UID));
+            if (item.Owner != hero) throw new Exception("Failed to collect " + item.Entry.Sign);
+        }
+
+        Item Take(string sign)
+        {
+            var item = (Item)hero.CurrentField.Items.FindByCLSID(game.FindDataEntry(sign).GUID);
+            int turn = app.Turn;
+            while (!hero.Location.Equals(item.Location)) {
+                var step = hero.GetStep(item.Location);
+                if (step.IsEmpty || app.Turn - turn >= 90) throw new Exception("Cannot reach " + sign);
+                Step(Directions.GetDirByCoords(hero.PosX, hero.PosY, step.X, step.Y));
+            }
+            Collect(item);
+            return item;
+        }
+
+        void Play(int destination)
+        {
+            var choices = app.Open(touch.Option("GlassOcarina", Command.AimOcarina), false).Choices;
+            touch.Commit(choices.Single(c => c.Target == destination));
+        }
+
+        if (hero.CurrentField != game.GetField(GlobalVars.Layer_GodsFortress, 0, 0) ||
+            app.Turn != 0 || app.Position != "40, 11" || hero.Entry.Sign != "Viking" ||
+            hero.HasMovement(Movements.mkFly) || hero.FindItem("GlassOcarina") != null)
+            throw new Exception("Expected the Viking at the fortress approach");
+        Take("Scroll_Knowledge");
+        using (new SeededEngine(28)) touch.Commit(touch.Option("Scroll_Knowledge", Command.Read));
+        if (!hero.HasMovement(Movements.mkFly)) throw new Exception("Missing Levitation lesson");
+        var stop = Take("Scroll_TimeStop");
+        Take("Scroll_Blessing");
+        var targets = app.Open(touch.Option("Scroll_Blessing", Command.AimBlessing), false);
+        touch.Commit(targets.Choices.Single(c => c.Command == Command.Bless && c.Target == stop.UID));
+        if (stop.State != ItemState.is_Blessed) throw new Exception("Time Stop was not blessed");
+        Take("Scroll_Recall");
+        var wand = Take("Wand_Wishing");
+        int before = app.Turn, charges = wand.Bonus;
+        var wish = app.Open(touch.Option("Wand_Wishing", Command.EnterWish), false);
+        if (!app.Perform(wish.Choices.Single(c => c.Command == Command.Wish), "glass ocarina") ||
+            app.Turn != before + 1 || wand.Bonus != charges - 1 || hero.FindItem("GlassOcarina")?.Owner != hero)
+            throw new Exception("Expected one charged wish for a Glass Ocarina");
+        touch.Commit(touch.Option("Scroll_Recall", Command.Read));
+        if (hero.CurrentField.LandID != GlobalVars.Land_Village) throw new Exception("Recall failed");
+        touch.Commit(touch.Option("Scroll_TimeStop", Command.Read));
+        if (!game.TimeStop || hero.GetAbility(AbilityID.Ab_MusicalAcuity) != 0 ||
+            hero.FindItem("Scroll_Knowledge") != null || hero.FindItem("Scroll_Blessing") != null ||
+            hero.FindItem("Scroll_Recall") != null || hero.FindItem("Scroll_TimeStop") != null)
+            throw new Exception("Expected an untrained musician with Time Stop");
+        Play(-1);
+        var source = hero.CurrentField;
+        if (source.LandID != GlobalVars.Land_Muspelheim || hero.GetAbility(AbilityID.Ab_MusicalAcuity) != 1)
+            throw new Exception("First Ocarina trip failed");
+
+        var relic = Enumerable.Range(0, source.Items.Count).Select(i => source.Items[i]).Single(item =>
+            item.Entry.Sign is "Amulet_Ethereality" or "Amulet_Might" or "BlazingCape" or "CrystalGloves" or
+            "KnowledgeHelm" or "NorseBoots" or "WarVest");
+        string sign = relic.Entry.Sign;
+        int relicId = relic.CLSID;
+        var site = relic.Location.Clone();
+        Console.WriteLine($"Muspelheim arrival {app.Position} on turn {app.Turn}, {sign} at {site}");
+        while (!hero.Location.Equals(site)) {
+            if (!game.TimeStop) throw new Exception("Time Stop expired en route to " + sign);
+            Step(FieldPlay.Search(hero.Location, source.Width, source.Height, FieldPlay.Order,
+                (x, y) => hero.CanMove(source, x, y) && source.FindCreature(x, y) == null,
+                (x, y) => site.Equals(x, y) ? 0 : -1, out _));
+        }
+        Collect(relic);
+        int collected = app.Turn;
+        var duration = hero.Effects.FindEffectByID(EffectID.eid_TimeStop).Duration;
+        app.Restore(app.Checkpoint());
+        hero = game.Player;
+        source = hero.CurrentField;
+        if (!game.TimeStop || hero.Effects.FindEffectByID(EffectID.eid_TimeStop).Duration != duration ||
+            app.Turn != collected || !hero.Location.Equals(site) || source.LandID != GlobalVars.Land_Muspelheim ||
+            hero.FindItem(sign)?.Owner != hero || source.Items.FindByCLSID(relicId) != null)
+            throw new Exception("Treasure or Time Stop changed on reload");
+        Play(GlobalVars.Land_Village);
+        app.Restore(app.Checkpoint());
+        hero = game.Player;
+        if (!app.Ready || hero.CurrentField.LandID != GlobalVars.Land_Village || app.Turn != collected + 1 ||
+            hero.FindItem(sign)?.Owner != hero || hero.FindItem(sign).Count != 1 ||
+            hero.FindItem("GlassOcarina")?.Count != 1 || hero.FindItem("Wand_Wishing")?.Bonus != charges - 1)
+            throw new Exception("Return with Ocarina and treasure did not survive reload");
+        Console.WriteLine($"OK  Returned with {sign} on turn {app.Turn}");
+    }
+}

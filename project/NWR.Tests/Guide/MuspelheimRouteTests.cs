@@ -20,6 +20,8 @@ namespace NWR.Tests.Guide
             // Stage only the fortress approach. Use its generated floor stock
             // and select the Levitation lesson from the Knowledge scroll.
             hero.TransferTo(GlobalVars.Layer_GodsFortress, 0, 0, 40, 11, StaticData.MapArea, true, false);
+            if (Environment.GetEnvironmentVariable("MIDGARD_MUSPELHEIM_START") is string path)
+                SaveLoadScenarios.ExportMobileCheckpoint(game, path);
             Item Take(string sign)
             {
                 var item = (Item)hero.CurrentField.Items.FindByCLSID(game.FindDataEntry(sign).GUID);
