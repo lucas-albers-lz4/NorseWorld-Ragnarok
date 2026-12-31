@@ -221,6 +221,15 @@ namespace NWR.Tests.Guide
                 West(8);
                 CheckPosition(7);
                 Assert.AreEqual(PlaceID.pid_PitTrap, pit.ForeBase);
+                // Walking back in is a fresh fall, even after discovering the pit.
+                messages.Clear();
+                QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtEast);
+                CheckPosition(8);
+                Assert.AreEqual(0, PitCount());
+                QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtEast);
+                CheckPosition(9);
+                Assert.AreEqual(1, PitCount());
+                Assert.AreEqual(1, messages.FindAll(m => m == BaseLocale.GetStr(RS.rs_YouFallIntoPit)).Count);
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
         }
