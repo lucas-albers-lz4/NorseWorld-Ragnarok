@@ -47,6 +47,16 @@ internal static class Sprites
             int sy = top + (2 * y + 1) * h / (2 * dh);
             result[(dy + y) * Width + dx + x] = original[sy * Width + sx];
         }
+        // Downsampling can drop the original one-pixel ink around a wing
+        // or limb. Restore that edge to separate similar creature and terrain colors.
+        if (scale < 1) {
+            var inked = (int[])result.Clone();
+            for (int i = Width; i < result.Length - Width; i++)
+                if (result[i] == 0 && (result[i - 1] != 0 || result[i + 1] != 0 ||
+                    result[i - Width] != 0 || result[i + Width] != 0))
+                    inked[i] = unchecked((int)0xff000000);
+            return inked;
+        }
         return result;
     }
 
