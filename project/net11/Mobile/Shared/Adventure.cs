@@ -25,6 +25,7 @@ public sealed partial class Midgard
         replies.Clear();
         game.Dispose();
         game = HarnessBootstrap.Init(root);
+        game.Journal.RequireCompleteFile = true;
         MovementFeedback = "";
         GlobalVars.nwrHost.GameState = GameState.gsWorldGen;
         try {

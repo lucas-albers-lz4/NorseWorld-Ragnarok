@@ -32,6 +32,7 @@ public sealed partial class Midgard : IDisposable
             input.CopyTo(output);
         }
         game = HarnessBootstrap.Init(root);
+        game.Journal.RequireCompleteFile = true;
         try { Restore(checkpoint); }
         catch { game.Dispose(); throw; }
     }

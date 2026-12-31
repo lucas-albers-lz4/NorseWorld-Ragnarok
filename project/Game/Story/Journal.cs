@@ -34,6 +34,10 @@ namespace NWR.Game.Story
     {
         public static readonly FileHeader RSJ_Header = new FileHeader(new char[]{ 'R', 'S', 'J' }, new FileVersion(1, 0));
 
+        // Standalone desktop journals are optional. A mobile checkpoint
+        // must load and save all three components before replacing a slot.
+        public bool RequireCompleteFile { get; set; }
+
         private List<JournalItem> fMessages;
         private AttributeList fEnemies;
 
@@ -106,13 +110,17 @@ namespace NWR.Game.Story
             try {
                 Clear();
 
-                if (File.Exists(fileName)) {
+                if (RequireCompleteFile || File.Exists(fileName)) {
                     FileStream fs = new FileStream(fileName, FileMode.Open);
                     using (var dis = new BinaryReader(fs)) {
                         FileHeader header = new FileHeader();
                         header.Read(dis);
                         
+                        if (RequireCompleteFile && new string(header.Sign) != "RSJ")
+                            throw new InvalidDataException("Invalid journal signature");
                         int cnt = StreamUtils.ReadInt(dis);
+                        if (RequireCompleteFile && cnt < 0)
+                            throw new InvalidDataException("Invalid journal count");
                         for (int i = 0; i < cnt; i++) {
                             JournalItem m = new JournalItem();
                             m.LoadFromStream(dis, header.Version);
@@ -122,11 +130,13 @@ namespace NWR.Game.Story
                         if (dis.BaseStream.Length - dis.BaseStream.Position == 0) {
                             Logger.Write("journalLoad(): ok");
                         } else {
+                            if (RequireCompleteFile)
+                                throw new InvalidDataException("Trailing data in journal");
                             Logger.Write("journalLoad(): fail");
                         }
                     }
                 }
-            } catch (Exception ex) {
+            } catch (Exception ex) when (!RequireCompleteFile) {
                 Logger.Write("Journal.load(): " + ex.Message);
             }
         }
@@ -146,7 +156,7 @@ namespace NWR.Game.Story
                     }
                 }
                 Logger.Write("journalSave(): ok");
-            } catch (Exception ex) {
+            } catch (Exception ex) when (!RequireCompleteFile) {
                 Logger.Write("Journal.save(): " + ex.Message);
             }
         }
