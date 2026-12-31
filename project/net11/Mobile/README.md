@@ -216,7 +216,7 @@ python3 check-android.py emulator-5556 "$evidence/android"
 ### Run all touch journeys
 
 Run `./dev_info/check-touch-routes.sh` from the repository root to run
-the seven engine fixtures and all eleven shared replays. It builds Smoke once,
+the seven engine fixtures and all twelve shared replays. It builds Smoke once,
 isolates each replay in its own process and deletes temporary checkpoint
 exports on exit. The river and Wasteland routes share the same starting
 save. For each return, both drivers buy the same supplies from turn 103
@@ -365,7 +365,7 @@ and final dose. No items or transfers are supplied by the replay.
 ### Buying five Eyes of Sertrud through touch controls
 
 Each replay starts with the same generated Viking as its engine test.
-Both use map and stock knowledge, seeded travel and shop refreshes.
+All three use map and stock knowledge, seeded travel and shop refreshes.
 The Viking collects two Enchantment scrolls in the fortress and sells
 them for 7,500 gold. No wishes, items or transfers are supplied.
 
@@ -376,8 +376,12 @@ them for 7,500 gold. No wishes, items or transfers are supplied.
   exit to open. Touch opens it on payment, so the replay carries 1,200 gold
   of debt through the first reload, waits those six turns and then pays.
   It checks the balance and doors before and after settlement.
+* `--eyes-transport` takes the fortress Transport scroll and saves it
+  for the trip home. Buy five Eyes in the Bazaar and reload there.
+  Read Transport to reach the village and reload again. Recall is lethal
+  inside the Bazaar.
 
-The replays stop in the Bazaar. They check the equipped soul ring, settled
+The first two routes end in the Bazaar. All check the equipped soul ring, settled
 debt and five Eyes after reload. The result files compare the Eye count,
 turn and remaining gold with the engine. Run from the repository root.
 
@@ -386,9 +390,11 @@ turn and remaining gold with the engine. Run from the repository root.
   route=$(mktemp -d)
   export MIDGARD_EYES_START="$route/eyes.zip" MIDGARD_EYES_RESULT="$route/eyes.txt"
   export MIDGARD_EYES_MIXED_START="$route/mixed.zip" MIDGARD_EYES_MIXED_RESULT="$route/mixed.txt"
+  export MIDGARD_EYES_TRANSPORT_START="$route/transport.zip" MIDGARD_EYES_TRANSPORT_RESULT="$route/transport.txt"
   python3 dev_info/validate_gameplay.py --fixtures EyeAcquisitionTests &&
     dotnet run --project project/net11/Mobile/Smoke -c Release -- --eyes "$MIDGARD_EYES_START" &&
-    dotnet run --project project/net11/Mobile/Smoke -c Release --no-build -- --eyes-mixed "$MIDGARD_EYES_MIXED_START"
+    dotnet run --project project/net11/Mobile/Smoke -c Release --no-build -- --eyes-mixed "$MIDGARD_EYES_MIXED_START" &&
+    dotnet run --project project/net11/Mobile/Smoke -c Release --no-build -- --eyes-transport "$MIDGARD_EYES_TRANSPORT_START"
 )
 ```
 

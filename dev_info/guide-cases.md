@@ -396,6 +396,7 @@ For each location compare preparation, safe arrival, the objective and an escape
 | SHOP-16 | 18,50-52,58 | shops equipment quests travel saves | In a generated Bazaar stocking five Eyes, sell two fortress Enchantment scrolls, pay for all five Eyes without wishing and verify the purse, debt and remaining stock after reload. | EyeAcquisitionTests.Viking_BuysFiveEyesWithoutWishing |
 | SHOP-17 | 18,50-52,58 | shops equipment quests travel saves | When the Bazaar holds two Eyes, buy three in the village through shop refreshes. Reload after each purchase, then buy the last two in the Bazaar. Verify five Eyes, remaining cash and Bazaar debt after reload. | EyeAcquisitionTests.Viking_BuysThreeVillageEyesAndTwoBazaarEyes |
 | SHOP-18 | 50-52 | shops equipment | Let the smith return to the shop while the hero owes 300 for a shield. Both intact exits must close again before the hero moves. Settle the debt and verify both doors open. | ShopTests.UnpaidShield_ReturningSmithEntersWithoutUnlockingEitherExit |
+| SHOP-19 | 18,50-52,58 | shops scrolls quests travel saves | Reserve a fortress Transport scroll for the return trip. Buy five Eyes in the Bazaar, reload, read Transport and verify all five Eyes, gold and cleared debt back in the village after another reload. | EyeAcquisitionTests.Viking_ReturnsWithFiveEyesUsingFortressTransport |
 
 ## Discoverable combinations
 

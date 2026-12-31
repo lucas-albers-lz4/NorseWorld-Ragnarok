@@ -21,6 +21,8 @@ export MIDGARD_EYES_START="$routes/eyes.zip"
 export MIDGARD_EYES_RESULT="$routes/eyes.txt"
 export MIDGARD_EYES_MIXED_START="$routes/mixed.zip"
 export MIDGARD_EYES_MIXED_RESULT="$routes/mixed.txt"
+export MIDGARD_EYES_TRANSPORT_START="$routes/transport.zip"
+export MIDGARD_EYES_TRANSPORT_RESULT="$routes/transport.txt"
 export MIDGARD_ENCHANT_START="$routes/anvil.zip"
 python3 dev_info/validate_gameplay.py --compact --fixtures \
     EyeAcquisitionTests SeaArtifactTests WastelandAccessTests RiverLandingTests MuspelheimRouteTests ThokkRouteTests GeneratedSmithTests \
@@ -43,3 +45,4 @@ replay --wasteland "$MIDGARD_WASTELAND_START"
 replay --river "$MIDGARD_WASTELAND_START"
 replay --eyes "$MIDGARD_EYES_START"
 replay --eyes-mixed "$MIDGARD_EYES_MIXED_START"
+replay --eyes-transport "$MIDGARD_EYES_TRANSPORT_START"
