@@ -1496,6 +1496,14 @@ ITEM-12 and ITEM-60–61 cover inventory aiming, actual HP loss, the
 effective cap, soul eligibility and reload. Desktop Escape spends no
 turn. A map click fires once. The throw remains covered under #122.
 
+### Wave 87 — Conjurer spellbook (#91)
+
+The shared mobile smoke test stages exact skill and MP thresholds for
+Draw Life, Infravision, Reflect and Entomb. Opening the target panel is
+free. Losing either requirement hides the choice and invalidates an
+already selected cast. A valid cast spends its listed MP and one turn.
+These checks do not establish natural spell acquisition.
+
 ## Next milestones
 
 1. Reduce dependence on the selected Levitation lesson and Traveling rolls.
