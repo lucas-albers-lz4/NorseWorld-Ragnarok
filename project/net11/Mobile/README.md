@@ -46,6 +46,9 @@ An existing save resumes automatically.
   Remove equipped gear before dropping it. For an Orb of imprisoning,
   choose **Use orb** and a visible creature. **Yourself** asks before you
   enter Vanaheim. Close the prompt to cancel without spending a turn.
+  As an Ice Dragon, select the equipped Wand of Restoration and tap
+  **Use wand** to change back. If a Transformation potion lies on your
+  tile, **Actions → Pick up** also offers **Drink** for that potion.
 - **Actions** offers pickup, shooting, conversation, waiting and recent
   messages. Stand adjacent to a visible speaker, select Talk and choose
   a topic. Replies can change quest state and are saved automatically.

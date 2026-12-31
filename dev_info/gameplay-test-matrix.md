@@ -1364,7 +1364,19 @@ Insanity moved the hero south while unconscious or halted by cursed
 Time Stop before #150. The hero now stays put and hunger and effect
 timers continue. Shorten the Insanity duration for recovery checks.
 At 151 satiety, overlapping Hurtle and Swoon reached Done on turn 12
-and accepted input on turn 13. An early movement message still needs review.
+and accepted input on turn 13. Wave 74 checks the recovery notice.
+
+### Wave 74 • recovery and targeting
+
+ITEM-44–47 stage simultaneous and staggered expirations, hunger on the
+last automatic step and a one-tick fatal poison. Announce movement once
+when control returns. This does not verify longer venom timers (#154).
+ITEM-48–49 call the desktop handlers without a live display. Keep a paid
+Death wand target during paralysis and allow a Locus Mastery landing.
+The shared touch test supplies a charged Restoration wand, a spare potion
+and excludes both giants for the initial Ice Dragon roll. Restore giant
+eligibility before reloading. Either spend one charge to return to Viking
+or drink Transformation on the ground to become a giant.
 
 ## Next milestones
 

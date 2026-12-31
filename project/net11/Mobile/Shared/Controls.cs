@@ -13,7 +13,7 @@ public enum Command
     Heroes, Create, Spells, Aim, Cast, Shoot, Fire, Talk, Speaker, Topic,
     Inventory, Actions, Character, Menu, Ground, Item, Journal, Help,
     ConfirmRestart, ConfirmLoad, ConfirmSave, Save, Load, Diagnostics, ExportReport, ConfirmExport, ExportSave, Inspect, InspectMap,
-    PickUp, Drop, Equip, Remove, Use, Wait, LandingRow, Land, AimOrb, ConfirmOrb, UseOrb
+    PickUp, Drop, Equip, Remove, Use, Wait, LandingRow, Land, AimOrb, ConfirmOrb, UseOrb, DrinkGround
 }
 
 public record Choice(string Label, Command Command, int Id = 0, int Target = -1)
@@ -44,6 +44,9 @@ public sealed partial class Midgard
     }
 
     static bool HeldRestoration(Item item) => item.InUse && item.Entry.Sign == "Wand_Restoration";
+
+    bool CanDrinkGround(Item item) => game.Player.RestrictedForm && item.Owner == game.Player.CurrentField &&
+        item.Entry.Sign == "Potion_Transformation" && item.Location.Equals(game.Player.Location);
 
     string ItemName(Item item) => item.GetName(game.Player.Blindness);
     string LoadLabel => $"Weight {game.Player.TotalWeight:0.##} / {game.Player.MaxItemsWeight:0.##}";
@@ -102,8 +105,12 @@ public sealed partial class Midgard
                 return new("Enter Vanaheim?", "You will be sent to the same place as the prisoners.",
                     new Choice("Enter Vanaheim", Command.UseOrb, choice.Id, p.UID));
             case Command.Ground:
-                foreach (var item in Items(true))
-                    options.Add(new("Pick up · " + ItemName(item), Command.PickUp, item.UID));
+                foreach (var item in Items(true)) {
+                    if (CanDrinkGround(item)) options.Add(new("Drink · " + ItemName(item), Command.DrinkGround, item.UID));
+                    else if (!p.RestrictedForm) options.Add(new("Pick up · " + ItemName(item), Command.PickUp, item.UID));
+                }
+                if (p.RestrictedForm && options.Count == 0)
+                    return new("On the ground", "This form cannot pick up items. Use the wand in Inventory to change back.");
                 return new("On the ground", options.Count == 0 ? "Nothing here to pick up." : LoadLabel, options.ToArray());
             case Command.Actions:
                 return new("Actions", $"Turn {Turn}   ·   {Position}", new("Talk", Command.Talk), new("Shoot", Command.Shoot), new("Inspect terrain", Command.InspectMap), new("Pick up", Command.Ground),
@@ -162,7 +169,7 @@ public sealed partial class Midgard
             return true;
         }
         if (choice.Command == Command.Wait) { Act(4); return true; }
-        var item = Items(choice.Command == Command.PickUp).FirstOrDefault(i => i.UID == choice.Id);
+        var item = Items(choice.Command is Command.PickUp or Command.DrinkGround).FirstOrDefault(i => i.UID == choice.Id);
         if (item == null) return false;
         var p = game.Player;
         if (choice.Command == Command.UseOrb) {
@@ -176,7 +183,8 @@ public sealed partial class Midgard
             return true;
         }
         CreatureAction? action = choice.Command switch {
-            Command.PickUp when p.CanTake(item, false) => CreatureAction.caItemPickup,
+            Command.DrinkGround when CanDrinkGround(item) => CreatureAction.caItemUse,
+            Command.PickUp when !p.RestrictedForm && p.CanTake(item, false) => CreatureAction.caItemPickup,
             Command.Use when item.Kind is ItemKind.ik_Food or ItemKind.ik_Potion || HeldRestoration(item) => CreatureAction.caItemUse,
             Command.Drop when !(item.Equipment && item.InUse) => CreatureAction.caItemDrop,
             Command.Equip when p.CanBeUsed(item) => CreatureAction.caItemWear,

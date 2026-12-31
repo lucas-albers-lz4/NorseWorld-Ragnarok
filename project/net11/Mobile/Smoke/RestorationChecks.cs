@@ -41,6 +41,18 @@ internal static class RestorationChecks
         if (Environment.GetEnvironmentVariable("MIDGARD_RESTORATION_FIXTURE") is string path)
             File.WriteAllBytes(path, checkpoint);
         app.Restore(checkpoint);
+        var floor = app.Open(new("", Command.Ground), false);
+        var drink = floor.Choices.Single(c => c.Command == Command.DrinkGround);
+        if (floor.Choices.Length != 1 || app.Perform(drink with { Command = Command.PickUp }) ||
+            app.Perform(drink with { Id = -1 }) || app.Turn != 2)
+            throw new Exception("Restricted form accepted an invalid floor action");
+        if (!app.Perform(drink) || game.Player.Entry.Sign is not ("FireGiant" or "HillGiant") ||
+            app.Turn != 3 || app.Perform(drink) || app.Turn != 3)
+            throw new Exception("Ground potion failed to transform the Ice Dragon exactly once");
+        app.Restore(app.Checkpoint());
+        if (game.Player.Entry.Sign is not ("FireGiant" or "HillGiant") || app.Turn != 3)
+            throw new Exception("Ground transformation did not persist");
+        app.Restore(checkpoint);
         wand = game.Player.FindItem("Wand_Restoration");
         var choices = Options(wand.UID);
         if (choices.Length != 1 || choices[0].Command != Command.Use ||

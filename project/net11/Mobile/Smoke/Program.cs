@@ -16,6 +16,7 @@ try {
     OrbChecks.Run(Path.Combine(folder.FullName, "orb"));
     QuickStartChecks.Run(Path.Combine(folder.FullName, "loot"));
     await ForcedChecks.Run(Path.Combine(folder.FullName, "forced"));
+    RestorationChecks.Run(Path.Combine(folder.FullName, "restoration"));
     DrainingChecks.Run(Path.Combine(folder.FullName, "draining"));
     TradeChecks.Run(Path.Combine(folder.FullName, "trade"));
     TerrainChecks.Run(Path.Combine(folder.FullName, "terrain"));
