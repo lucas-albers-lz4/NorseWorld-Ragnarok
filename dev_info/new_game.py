@@ -143,9 +143,19 @@ def use_speed_potion(command, before):
 SPELL_ROW = "70:22:66:34"  # First spell's label, left of the cursor.
 
 
-def spells(command, capture=True):
+def spells(command, pixels, capture=True):
     command("key s", False)
-    return command("right 145 44", capture)  # Spellcasting
+    frame = command("right 145 44", capture)  # Spellcasting
+    if not capture:
+        return None
+    # A map redraw can still be on screen even after the log prompts for a spell.
+    # Wait for the menu frame independently of the row, which is empty at zero MP.
+    for attempt in range(6):
+        if attempt:
+            frame = command("shot")
+        if pixels(frame, "4:2:100:17")[:12] == bytes.fromhex("988b5d877e54786f49988b5d"):
+            return frame
+    raise RuntimeError("Spell menu border never appeared")
 
 
 def restore_mana(command, before, spell_row, pixels):
@@ -166,7 +176,7 @@ def restore_mana(command, before, spell_row, pixels):
             any(item["sign"] == "Potion_RestoreMagic" for item in restored["items"])):
         raise RuntimeError("Expected Restore Magic consumed in one turn with full MP and no marker change")
 
-    if pixels(spells(command), SPELL_ROW) != spell_row:
+    if pixels(spells(command, pixels), SPELL_ROW) != spell_row:
         raise RuntimeError("Set Recall did not reappear after Restore Magic")
     command("right 145 44")
     _, cast = inventory_checkpoint(command, "Conjurer")
@@ -207,7 +217,7 @@ def run(driver, hero, pixels):
         if "recall" in initial or initial["mp"] != 5:
             raise RuntimeError("Expected an unmarked Conjurer with full mana")
         for remaining in range(initial["mp"], 0, -1):
-            menu = spells(command, capture=remaining == 1)
+            menu = spells(command, pixels, capture=remaining == 1)
             command("right 145 44", False)  # Set Recall
             turn += 1
         spell_row = pixels(menu, SPELL_ROW)
@@ -252,7 +262,7 @@ def run(driver, hero, pixels):
     command("relaunch")
     command(f"load {slot}")
     if hero == "Conjurer":
-        if any(pixels(spells(command), SPELL_ROW)):
+        if any(pixels(spells(command, pixels), SPELL_ROW)):
             raise RuntimeError("Expected an empty spell row at zero MP")
         command("right 145 44")  # Attempt the old row, then dismiss the empty menu.
         command("key Escape")
