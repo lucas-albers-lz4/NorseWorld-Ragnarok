@@ -78,6 +78,23 @@ internal static class RelocationChecks
         app.Restore(app.Checkpoint());
         if (app.ChoosingLanding || !app.Ready || app.Position != "11, 9" || app.Turn != turn)
             throw new Exception("Resolved landing did not survive reload");
+        // A forced turn can request a landing while the hero is paralyzed.
+        // Keep that prompt until answered and resume the same effect clock.
+        hero.AddEffect(EffectID.eid_Paralysis, ItemState.is_Normal, EffectAction.ea_Persistent, 3, "");
+        hero.AddEffect(EffectID.eid_Relocation, ItemState.is_Normal, EffectAction.ea_EachTurn, 1, "");
+        app.Restore(app.Checkpoint());
+        if (!app.ForcedTurnPending) throw new Exception("Missing forced paralysis");
+        app.AdvanceForcedTurn();
+        if (!app.ChoosingLanding || app.ForcedTurnPending || app.Ready || app.Turn != turn + 1)
+            throw new Exception("Paralysis advanced through a landing prompt");
+        app.AdvanceForcedTurn();
+        if (app.Turn != turn + 1 || !app.Perform(new("", Command.Land, 12, 9)) ||
+            app.Position != "12, 9" || !app.ForcedTurnPending)
+            throw new Exception("Landing failed to resume paralysis");
+        while (app.ForcedTurnPending && app.Turn < turn + 6) app.AdvanceForcedTurn();
+        if (!app.Ready || app.Turn != turn + 4 || app.Position != "12, 9")
+            throw new Exception($"Unexpected end of paralysis at {app.Turn} and {app.Position}");
+        Console.WriteLine("OK  Locus Mastery pauses and resumes forced paralysis");
         Console.WriteLine("OK  Locus Mastery automatic Armory jump, cave targeting and resolved save");
     }
 }

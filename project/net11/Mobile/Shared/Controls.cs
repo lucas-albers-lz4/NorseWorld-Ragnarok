@@ -147,15 +147,15 @@ public sealed partial class Midgard
 
     public bool Perform(Choice choice)
     {
-        if (!Ready) return false;
         if (ChoosingLanding) return Land(choice);
+        if (!Ready) return false;
         if (choice.Command == Command.Land) return false;
         MovementFeedback = "";
         if (choice.Command == Command.Cast) return Cast(choice);
         if (choice.Command == Command.Fire) {
             if ((uint)choice.Target >= Moves.Length || choice.Target == 4) return false;
             game.DoPlayerAction(CreatureAction.caAttackShoot, Moves[choice.Target]);
-            game.ProcessGameStep();
+            game.ProcessGameStep(delayForcedTurn: false);
             return true;
         }
         if (choice.Command == Command.Wait) { Act(4); return true; }
@@ -169,7 +169,7 @@ public sealed partial class Midgard
             var ext = new EffectExt();
             ext.SetParam(EffectParams.ep_Creature, target);
             game.DoPlayerAction(CreatureAction.caItemUse, item.UID, ext);
-            game.ProcessGameStep();
+            game.ProcessGameStep(delayForcedTurn: false);
             return true;
         }
         CreatureAction? action = choice.Command switch {
@@ -182,7 +182,7 @@ public sealed partial class Midgard
         };
         if (action == null) return false;
         game.DoPlayerAction(action.Value, item.UID);
-        game.ProcessGameStep();
+        game.ProcessGameStep(delayForcedTurn: false);
         return true;
     }
 }

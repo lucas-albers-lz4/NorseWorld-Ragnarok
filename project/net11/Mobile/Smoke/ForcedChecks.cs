@@ -23,6 +23,7 @@ internal static class ForcedChecks
         if (remaining is < 2 or > 8) throw new Exception($"Expected one tick of a 3–9 turn potion, got {remaining} left");
         app.Restore(app.Checkpoint());
         CheckBlocked(EffectID.eid_Paralysis, 1, remaining);
+        Finish(remaining);
 
         // The Sleep wand has no touch targeting yet. Aim it directly at the
         // hero and shorten the original roll for a repeatable turn-zero save.
@@ -45,7 +46,34 @@ internal static class ForcedChecks
             File.WriteAllBytes(path, checkpoint);
         // Engine reference: Skip on turns 1 and 2, Done on waking at 3,
         // then Wait at 4, still at 33, 11 with 30 HP.
+        Finish(3);
+        app.Restore(app.Checkpoint());
+        if (!app.Ready || app.Turn != 4) throw new Exception("Wake-up did not persist");
+        hero.UseEffect(EffectID.eid_Insanity, null, InvokeMode.im_ItSelf, null);
+        hero.Effects.FindEffectByID(EffectID.eid_Prowling).Duration = 3;
+        for (int i = 0; i < 4; i++) {
+            if (!app.ForcedTurnPending || app.Ready) throw new Exception("Early Insanity recovery");
+            app.AdvanceForcedTurn();
+        }
+        if (hero.Prowling || !app.Ready) throw new Exception("Insanity did not return control");
+        app.Restore(app.Checkpoint());
         Console.WriteLine("OK  Forced turns persist through paralysis and sleep reloads");
+
+        void Finish(int ticks)
+        {
+            int before = app.Turn;
+            for (int i = 0; i < ticks; i++) {
+                if (!app.ForcedTurnPending || game.TurnState != TurnState.Skip)
+                    throw new Exception("Missing forced tick");
+                app.AdvanceForcedTurn();
+            }
+            if (app.Ready || !app.ForcedTurnPending || game.TurnState != TurnState.Done)
+                throw new Exception("Missing wake-up step");
+            app.AdvanceForcedTurn();
+            app.AdvanceForcedTurn(); // Idle polling must not spend another turn.
+            if (!app.Ready || app.Turn != before + ticks + 1 || app.Position != "33, 11")
+                throw new Exception("Wake-up timing differs from desktop");
+        }
 
         void CheckBlocked(EffectID id, int turn, int ticks)
         {

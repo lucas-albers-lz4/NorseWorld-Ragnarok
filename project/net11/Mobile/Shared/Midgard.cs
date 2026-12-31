@@ -66,6 +66,7 @@ public sealed partial class Midgard : IDisposable
     public string Position => $"{game.Player.PosX}, {game.Player.PosY}";
     public string Message => Dead ? "You have died. Open Menu to load a save or start a new game." :
         ChoosingLanding ? "Locus Mastery · Tap a tile or open Actions for coordinates." :
+        ForcedTurnPending ? "Waiting for control to return…" :
         Ready && game.ThokkRemovalPending ? BaseLocale.GetStr(RS.rs_ThokkCaptured) :
         ((HeadlessHost)GlobalVars.nwrHost).Messages.LastOrDefault() ?? "Explore the village.";
     public bool Ready => game.TurnState == TurnState.Wait && game.Player.State == CreatureState.Alive;
@@ -80,7 +81,7 @@ public sealed partial class Midgard : IDisposable
         var before = (player.CurrentField, player.PosX, player.PosY);
         if (index == 4) game.DoPlayerAction(CreatureAction.caWait, 0);
         else game.DoPlayerAction(CreatureAction.caMove, Moves[index]);
-        game.ProcessGameStep();
+        game.ProcessGameStep(delayForcedTurn: false);
         if (index == 4 || before != (player.CurrentField, player.PosX, player.PosY)) return;
 
         // Only describe terrain the player can already see on the map.

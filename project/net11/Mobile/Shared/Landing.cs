@@ -8,7 +8,7 @@ namespace NWR.Mobile;
 public sealed partial class Midgard
 {
     TargetObj? landing;
-    public bool ChoosingLanding => landing != null && Ready;
+    public bool ChoosingLanding => landing != null && !Dead;
 
     void RequestLanding(EffectID effect, object source, InvokeMode mode, EffectExt ext)
     {

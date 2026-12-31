@@ -14,6 +14,7 @@ try {
     RelocationChecks.Run(Path.Combine(folder.FullName, "relocation"));
     SoulChecks.Run(Path.Combine(folder.FullName, "soul"));
     OrbChecks.Run(Path.Combine(folder.FullName, "orb"));
+    ForcedChecks.Run(Path.Combine(folder.FullName, "forced"));
     DrainingChecks.Run(Path.Combine(folder.FullName, "draining"));
     TradeChecks.Run(Path.Combine(folder.FullName, "trade"));
     TerrainChecks.Run(Path.Combine(folder.FullName, "terrain"));
