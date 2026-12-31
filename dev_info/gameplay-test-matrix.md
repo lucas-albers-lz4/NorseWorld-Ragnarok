@@ -1525,13 +1525,16 @@ A return to the pit after escape still triggers a fresh fall.
 
 ### Generated Blacksmith supplies
 
-SHOP-12 uses seeds 71, 69 and 11 for the world, start and shopping.
+SHOP-12 uses seeds 71, 91, 69 and 11 for world generation, forest links,
+the starting kit and shopping.
 The Blacksmith buys the anvil, Invisibility and Phasing by turn 967
 without moving or repairing items. Reload preserves both rings and 68
 coins. Four Fire wands on the first cave layer quote 2,272 coins, enough
-for two more doses. Retrieval and sale are still unverified.
+for two more doses. The Blacksmith eats a forest herb, collects one four-charge
+Fire wand on turn 1,229 and sells it on turn 1,446. The 284 coins
+raise the purse to 352 after reload. Three wands remain uncollected.
 
-### fortress scrolls and the Bazaar black gem
+### Fortress scrolls and the Bazaar black gem
 
 SHOP-13 starts from slot 8. The Viking sells three Enchantments for
 11,250 coins and pays 9,600 for a black gem. Aiming after reload kills
@@ -1542,10 +1545,18 @@ With no new seed for Knowledge, the three fortress scrolls teach
 Ironworking, Animation and Golem Creation. The Viking can still return
 to the village after reload. This route does not cross the mountain.
 
+### Throwing a purchased black gem
+
+ITEM-62 follows the Bazaar route with six extra Strength potions.
+From the same arrival in Grynr Halls, a throw against a Fire Dragon
+earns 55 XP and raises 21/50 HP to 22/51 before ordinary recovery.
+The Viking picks the gem back up. The alternate throw misses and
+breaks the gem without a reward.
+
 ## Next milestones
 
 1. Reduce dependence on the selected Levitation lesson and Traveling rolls.
-2. Measure black gem availability and returns on an earned route.
-3. Compare the Blacksmith route with a generated start that needs no floor item repairs.
+2. Compare black gem prices and availability across generated worlds.
+3. Recover additional saleable loot to finance the generated Blacksmith’s two remaining Phasing doses.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
