@@ -34,7 +34,41 @@ def run(label, command, directory, workdir):
     return True
 
 
-def headless(directory, fixtures, extra_seed=None):
+def parallel_headless(directory, game):
+    """Split whole Tier B fixtures and run Tier C separately on the same build."""
+    names = subprocess.check_output([*net11.test_command(), "--list-fixtures"],
+                                    cwd=game, text=True).splitlines()
+    if not names or len(set(names)) != len(names):
+        raise RuntimeError("Expected distinct fixture class names from NWR.Tests")
+
+    # Clone before any worker mutates the saves, reports or Java scratch files.
+    # Keep the read-only Java distribution symlink. run-tests.sh supplies a
+    # private TMPDIR to each fixture group for fixed-name journal/ghost files.
+    jobs = []
+    groups = min(3, len(names))
+    for i in range(groups):
+        session = Path(tempfile.mkdtemp(prefix="nwr-play-", dir=directory))
+        clone = shutil.copytree(game, session / "game", symlinks=True)
+        jobs.append((f"tier-b-{i + 1}", ["./dev_info/run-tests.sh", "--fixtures", *names[i::groups]], clone))
+    jobs.append(("tier-c", ["env", f"TMPDIR={game.parent}", *net11.test_command(), "--all"], game))
+
+    with ThreadPoolExecutor(max_workers=len(jobs)) as pool:
+        futures = [pool.submit(run, label, command, directory, cwd) for label, command, cwd in jobs]
+    # Retain all diagnostics even when a different group fails.
+    passed = all(future.result() for future in futures)
+    with (directory / "headless.log").open("wb") as combined:
+        for label, _, _ in jobs:
+            if label == "tier-c":
+                combined.write(b"Tier C: integration scenarios (--all) ...\n")
+            with (directory / (label + ".log")).open("rb") as part:
+                shutil.copyfileobj(part, combined)
+            combined.write(b"\n")
+        if passed:
+            combined.write(b"All tests passed.\n")
+    return passed
+
+
+def headless(directory, fixtures, extra_seed=None, parallel=False):
     game = prepare(argparse.Namespace(fixture=None, checkpoint=None))
     for name in ("fixtures", "ab"):
         shutil.copytree(DEV / name, game / "dev_info" / name, ignore=shutil.ignore_patterns("*.class"))
@@ -46,7 +80,10 @@ def headless(directory, fixtures, extra_seed=None):
     if not (ROOT / ref / "Ragnarok.jar").is_file():
         raise RuntimeError("Run ./dev_info/fetch-java-dist.sh first")
     (game / ref).symlink_to(ROOT / ref, target_is_directory=True)
-    passed = run("headless", ["./dev_info/run-tests.sh"], directory, game)
+    if parallel:
+        passed = parallel_headless(directory, game)
+    else:
+        passed = run("headless", ["./dev_info/run-tests.sh"], directory, game)
     if not passed or extra_seed is None:
         return passed
 
@@ -141,6 +178,8 @@ def compact_sessions(directory):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--parallel-headless", action="store_true",
+                        help="run the full engine suite in three isolated fixture groups plus Tier C")
     parser.add_argument("--compact", action="store_true",
                         help="discard private builds, assets and raw audio only if every job passes")
     parser.add_argument("--all-heroes", action="store_true", help="play each of the six classes instead of Viking alone")
@@ -176,6 +215,8 @@ def main():
                args.scout_odin_no_wish or args.river_odin_no_wish or args.discover_odin_no_wish or args.discover_odin)
     if (args.headless_only or args.fixtures or sources) and args.all_heroes:
         parser.error("--all-heroes requires the GUI tests")
+    if args.parallel_headless and (args.gui_only or args.fixtures or sources):
+        parser.error("--parallel-headless requires the full engine suite")
     if args.extra_fuzz_seed is not None:
         if args.gui_only or args.fixtures or sources:
             parser.error("--extra-fuzz-seed requires the full engine suite")
@@ -222,7 +263,7 @@ def main():
     with ThreadPoolExecutor(max_workers=2) as gui, ThreadPoolExecutor(max_workers=1) as engine:
         jobs = {}
         if not args.gui_only:
-            jobs[engine.submit(headless, directory, args.fixtures, args.extra_fuzz_seed)] = "headless"
+            jobs[engine.submit(headless, directory, args.fixtures, args.extra_fuzz_seed, args.parallel_headless)] = "headless"
         if not (args.headless_only or args.fixtures):
             script = [sys.executable, str(DEV / "play_session.py")]
             cases = {"midgard": ["--midgard"], "oldman": ["--oldman"], "temple": ["--temple"], "shops": ["--shops"]}
