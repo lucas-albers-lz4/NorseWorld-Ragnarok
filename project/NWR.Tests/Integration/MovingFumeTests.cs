@@ -17,7 +17,29 @@ namespace NWR.Tests.Integration
         [Test]
         public void SameConjurer_ComparesIceWithPaidRestockAgainstMovingFume()
         {
-            string checkpoint;
+            string checkpoint = Prepare();
+            Replay(checkpoint, restock: false, walk: 0, pursuit: 37, volleyHP: 9, arrowsLeft: 0);
+            Replay(checkpoint, restock: true, walk: 0, pursuit: 47, volleyHP: 9, arrowsLeft: 1);
+        }
+
+        [Test]
+        public void WalkFromSmithy_EasternFumeExtraArrowsSpareIce()
+        {
+            string checkpoint = Prepare((69, 8));
+            Replay(checkpoint, restock: false, walk: 84, pursuit: 87, volleyHP: 9, arrowsLeft: 0);
+            Replay(checkpoint, restock: true, walk: 82, pursuit: 123, volleyHP: 10, arrowsLeft: 6);
+        }
+
+        [Test]
+        public void WalkFromSmithy_WesternFumeStillNeedsIceAfterRestock()
+        {
+            string checkpoint = Prepare((14, 11));
+            Replay(checkpoint, restock: false, walk: 84, pursuit: 57, volleyHP: 11, arrowsLeft: 0);
+            Replay(checkpoint, restock: true, walk: 96, pursuit: 70, volleyHP: 8, arrowsLeft: 0);
+        }
+
+        private static string Prepare((int x, int y)? forestSite = null)
+        {
             using (new SeededEngine(69)) {
                 SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
                 using var game = TravelTests.Load();
@@ -33,22 +55,34 @@ namespace NWR.Tests.Integration
 
                 // Isolate the encounter before saving. Neither actor is frozen.
                 var elder = game.FindCreature(GlobalVars.cid_Oldman);
-                var field = game.GetField(GlobalVars.Layer_Midgard, 4, 4);
-                field.Creatures.Clear();
-                field.Items.Clear();
-                field.FillBackground(PlaceID.pid_Grass);
-                field.FillForeground(PlaceID.pid_Undefined);
-                elder.TransferTo(GlobalVars.Layer_Midgard, 4, 4, 21, 10, StaticData.MapArea, true, false);
-                field.AddCreature(12, 10, game.FindDataEntry("WeirdFume").GUID);
-                checkpoint = PlayerSnapshot.Describe(hero);
+                if (forestSite.HasValue) {
+                    // Slot 8 has no Fume here. Replace Oldman's enemies with one
+                    // on a former enemy tile. Keep his location, neutral actors,
+                    // trees, traps, items and the route from the village intact.
+                    var field = elder.CurrentField;
+                    var site = forestSite.Value;
+                    for (int i = field.Creatures.Count - 1; i >= 0; i--) {
+                        var other = field.Creatures[i];
+                        if (other != elder && elder.IsEnemy(other)) field.Creatures.Delete(i);
+                    }
+                    field.AddCreature(site.x, site.y, game.FindDataEntry("WeirdFume").GUID);
+                } else {
+                    var field = game.GetField(GlobalVars.Layer_Midgard, 4, 4);
+                    field.Creatures.Clear();
+                    field.Items.Clear();
+                    field.FillBackground(PlaceID.pid_Grass);
+                    field.FillForeground(PlaceID.pid_Undefined);
+                    elder.TransferTo(GlobalVars.Layer_Midgard, 4, 4, 21, 10, StaticData.MapArea, true, false);
+                    field.AddCreature(12, 10, game.FindDataEntry("WeirdFume").GUID);
+                }
+                string checkpoint = PlayerSnapshot.Describe(hero);
                 game.SaveGame(Slot);
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                return checkpoint;
             }
-            Replay(checkpoint, restock: false);
-            Replay(checkpoint, restock: true);
         }
 
-        private static void Replay(string checkpoint, bool restock)
+        private static void Replay(string checkpoint, bool restock, int walk, int pursuit, int volleyHP, int arrowsLeft)
         {
             using var seed = new SeededEngine(1);
             using var game = TravelTests.Load();
@@ -72,9 +106,24 @@ namespace NWR.Tests.Integration
             Assert.AreEqual(16, fume.HPCur);
             Assert.IsFalse(elder.FieldCleared);
             int elderHP = elder.HPCur;
-            // Skip overland travel and reset combat rolls so both approaches
-            // have the same opening shots despite different restock waits.
-            hero.TransferTo(GlobalVars.Layer_Midgard, 4, 4, 20, 10, StaticData.MapArea, true, false);
+            var reward = DialogScenarios.OldmanReward(Root);
+            if (walk > 0) {
+                Assert.AreEqual(GlobalVars.Land_Village, hero.CurrentField.LandID);
+                Console.WriteLine("Leaving smithy on turn {0} for Fume at {1}", departure, fume.Location);
+                using (new SeededEngine(69)) TravelTests.WalkForest(game, elder);
+                Assert.AreEqual(walk, hero.Turn - departure, "Travel to Oldman");
+                Assert.AreEqual(GlobalVars.Land_Forest, hero.CurrentField.LandID);
+                Assert.AreSame(elder.CurrentField, hero.CurrentField);
+                Assert.IsTrue(hero.IsNear(elder.Location));
+                Assert.AreEqual(CreatureState.Alive, fume.State);
+                Assert.AreEqual(16, fume.HPCur);
+                Assert.IsFalse(DialogScript.Check(elder, hero, DialogScenarios.RequiredText(reward, "Condition")),
+                    "DemonBane was available before the pursuit");
+                Console.WriteLine("Met Oldman on turn {0} with {1} HP, Fume at {2}", hero.Turn, hero.HPCur, fume.Location);
+            } else {
+                hero.TransferTo(GlobalVars.Layer_Midgard, 4, 4, 20, 10, StaticData.MapArea, true, false);
+            }
+            int meeting = hero.Turn;
             var previous = FieldPlay.AfterAction;
             int ammo = arrows.Count, hpAfterVolley = -1;
             var origin = fume.Location.Clone();
@@ -88,20 +137,20 @@ namespace NWR.Tests.Integration
                     }
                 };
                 using (new SeededEngine(69))
-                    FieldPlay.ClearAndReturn(game, elder, 100, avoidTraps: true, requireXP: false, fightFume: true);
+                    FieldPlay.ClearAndReturn(game, elder, 150, avoidTraps: true, requireXP: false, fightFume: true);
             } finally {
                 FieldPlay.AfterAction = previous;
             }
             Assert.IsTrue(moved);
-            Assert.AreEqual(9, hpAfterVolley);
-            Assert.AreEqual(CreatureState.Dead, fume.State);
+            Assert.AreEqual(volleyHP, hpAfterVolley, "Fume HP after 16 arrows");
+            Assert.AreEqual(CreatureState.Dead, fume.State, "A clear field alone does not prove a kill");
             Assert.AreSame(hero, fume.LastAttacker);
-            Assert.AreEqual(restock ? 47 : 37, hero.Turn - departure);
+            Assert.AreEqual(pursuit, hero.Turn - meeting, "Pursuit, fight and return");
             Assert.AreEqual(20, hero.HPCur);
-            Assert.AreEqual(restock ? 4 : 0, hero.Experience);
+            Assert.AreEqual(arrowsLeft > 0 ? 4 : 0, hero.Experience);
             int remaining = hero.FindItem("Arrow")?.Count ?? 0;
-            Assert.AreEqual(restock ? 1 : 0, remaining);
-            Assert.AreEqual(restock ? 12 : 9, ice.Bonus);
+            Assert.AreEqual(arrowsLeft, remaining);
+            Assert.AreEqual(arrowsLeft > 0 ? 12 : 9, ice.Bonus);
             Assert.AreEqual(elderHP, elder.HPCur);
             Assert.IsTrue(hero.IsNear(elder.Location));
             Assert.IsTrue(elder.FieldCleared);
@@ -109,7 +158,6 @@ namespace NWR.Tests.Integration
                 restock ? "Restock" : "Ice", departure - start, hero.Turn, hero.HPCur, hero.Experience,
                 remaining, ammo, ice.Bonus, hero.Money);
 
-            var reward = DialogScenarios.OldmanReward(Root);
             DialogScenarios.RequireSwords(elder, hero, 1, 0);
             Assert.IsTrue(DialogScript.Check(elder, hero, DialogScenarios.RequiredText(reward.ParentNode, "Condition")));
             Assert.IsTrue(DialogScript.Check(elder, hero, DialogScenarios.RequiredText(reward, "Condition")));
