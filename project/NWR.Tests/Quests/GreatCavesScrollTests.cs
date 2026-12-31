@@ -109,8 +109,40 @@ namespace NWR.Tests.Quests
                 VillageShop.Pay(hero, VillageShop.FindSupply(game, "Ring_Invisibility", 80));
                 VillageShop.Pay(hero, VillageShop.FindSupply(game, "Potion_Phasing", 475));
                 VillageShop.Equip(game, hero.FindItem("Ring_Invisibility"), true);
+                QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, hero.FindItem("FoodRation").UID);
                 FetchScroll(game, walk: true);
                 Assert.AreEqual(80, game.Player.Money);
+                Assert.AreEqual(1, QuestAcquisitionTests.CountItems(game.Player, "Ring_SoulTrapping"));
+                Assert.AreSame(game.Player, game.Player.FindItem("Ring_SoulTrapping").Owner);
+            }
+        }
+
+        [Test]
+        public void Blacksmith_BuysAndEnchantsAnvilWithoutSellingSoulRing()
+        {
+            SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", Slot);
+            using (new SeededEngine(11))
+            using (var game = TravelTests.Load()) {
+                using (new SeededEngine(69)) game.SelectHero("Blacksmith", "Smith");
+                var hero = game.Player;
+                Assert.AreEqual(2000, hero.Money);
+                VillageShop.Pay(hero, VillageShop.FindSupply(game, "Anvil", 32));
+                var soulRing = hero.FindItem("Ring_SoulTrapping");
+                if (soulRing.InUse) VillageShop.Equip(game, soulRing, false);
+                VillageShop.Pay(hero, VillageShop.FindSupply(game, "Potion_Phasing", 475));
+                VillageShop.Pay(hero, VillageShop.FindSupply(game, "Ring_Invisibility", 180));
+                VillageShop.Equip(game, hero.FindItem("Ring_Invisibility"), true);
+                // Selected departure timing. Leaving immediately or waiting twice
+                // ran into a lethal swordsman on the way to the Great Caves.
+                for (int i = 0; i < 3; i++) QuestAcquisitionTests.Act(game, CreatureAction.caWait, 0);
+                FetchScroll(game, walk: true);
+                EitriRouteTests.ReadEnchantment(game);
+                game.SaveGame(Slot);
+                game.LoadGame(Slot);
+                Assert.AreEqual(68, game.Player.Money);
+                Assert.AreEqual(1, QuestAcquisitionTests.CountItems(game.Player, "PlatinumAnvil"));
+                Assert.IsNull(game.Player.FindItem("Anvil"));
+                Assert.IsNull(game.Player.FindItem("Scroll_Enchantment"));
                 Assert.AreEqual(1, QuestAcquisitionTests.CountItems(game.Player, "Ring_SoulTrapping"));
                 Assert.AreSame(game.Player, game.Player.FindItem("Ring_SoulTrapping").Owner);
             }
@@ -126,7 +158,6 @@ namespace NWR.Tests.Quests
             Assert.IsNull(hero.FindItem("Scroll_Enchantment"));
 
             if (walk) {
-                QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, hero.FindItem("FoodRation").UID);
                 EitriRouteTests.DescendToGreatCaves(game);
             } else {
                 // Stage just the long transfer to the Deep Caves. Use the

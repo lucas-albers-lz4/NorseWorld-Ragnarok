@@ -256,7 +256,7 @@ namespace NWR.Tests.Quests
             }
         }
 
-        private static void ReadEnchantment(NWGameSpace game)
+        internal static void ReadEnchantment(NWGameSpace game)
         {
             var hero = game.Player;
             var host = (TestHost)GlobalVars.nwrHost;
