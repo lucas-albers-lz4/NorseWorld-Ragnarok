@@ -2960,10 +2960,10 @@ namespace NWR.GUI
             bool completed = false;
 
             bool Current() => game == fGameSpace && game.TurnState == TurnState.Wait &&
-                fTargetData == null && game.Player == player && player.State == CreatureState.Alive &&
+                fTargetData == null && game.Player == player && player.State != CreatureState.Dead &&
                 player.Turn == turn && player.CurrentField == field && player.Location.Equals(origin) &&
                 player.CanReachTool(orb) && field.FindCreature(tile.X, tile.Y) == victim &&
-                victim.State == CreatureState.Alive;
+                victim.State != CreatureState.Dead;
 
             void Commit()
             {

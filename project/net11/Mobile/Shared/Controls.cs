@@ -205,14 +205,14 @@ public sealed partial class Midgard
             case Command.AimOrb:
                 var orb = Items(false).FirstOrDefault(i => i.UID == choice.Id && i.Entry.Sign == "ImprisoningOrb");
                 if (orb == null) return new("Inventory", "This item is no longer in your pack.");
-                foreach (var c in Visible(false))
+                foreach (var c in Visible(false, includeUndead: true))
                     options.Add(new(LocationLabel(c), EffectsFactory.OrbBackfires(p, c)
                         ? Command.ConfirmBackfire : Command.UseOrb, orb.UID, c.UID));
                 options.Add(new("Yourself", Command.ConfirmOrb, orb.UID));
                 return new(ItemName(orb), "Choose whom to banish", options.ToArray());
             case Command.ConfirmBackfire:
                 var source = Items(false).FirstOrDefault(i => i.UID == choice.Id && i.Entry.Sign == "ImprisoningOrb");
-                var victim = Visible(false).FirstOrDefault(c => c.UID == choice.Target);
+                var victim = Visible(false, includeUndead: true).FirstOrDefault(c => c.UID == choice.Target);
                 if (source == null || victim == null || !EffectsFactory.OrbBackfires(p, victim))
                     return new("Imprisoning Orb", "Select the orb and target again.");
                 warning = new RiskyBanishment(source, victim, Turn);
@@ -330,7 +330,7 @@ public sealed partial class Midgard
         }
         if (choice.Command == Command.UseOrb) {
             if (item.Entry.Sign != "ImprisoningOrb") return false;
-            var target = choice.Target == p.UID ? p : Visible(false).FirstOrDefault(c => c.UID == choice.Target);
+            var target = choice.Target == p.UID ? p : Visible(false, includeUndead: true).FirstOrDefault(c => c.UID == choice.Target);
             if (target == null) return false;
             bool risky = EffectsFactory.OrbBackfires(p, target);
             if (choice is RiskyBanishment accepted) {

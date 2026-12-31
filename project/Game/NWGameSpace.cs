@@ -1030,7 +1030,7 @@ namespace NWR.Game
                                 return;
                             }
                             var victim = actionTarget.GetParam(EffectParams.ep_Creature) as NWCreature;
-                            if (victim == null || victim.State != CreatureState.Alive || victim.CurrentField != fld ||
+                            if (victim == null || victim.State == CreatureState.Dead || victim.CurrentField != fld ||
                                 fld.FindCreature(victim.PosX, victim.PosY) != victim) return;
                         }
                         bool pick = item.CLSID == GlobalVars.iid_PickAxe;

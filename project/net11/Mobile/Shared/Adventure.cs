@@ -101,7 +101,7 @@ public sealed partial class Midgard
         if (ext.Valid) return new(title, $"Cost · {rec.MPReq} MP", new Choice("Cast", Command.Cast, id));
         if (ext.IsRequire(EffectParams.ep_Direction)) return Compass(title, Command.Cast, id);
         if (ext.IsRequire(EffectParams.ep_Creature)) {
-            var targets = Visible(false).Select(c => new Choice(LocationLabel(c), Command.Cast, id, c.UID)).ToArray();
+            var targets = Visible(false, includeUndead: true).Select(c => new Choice(LocationLabel(c), Command.Cast, id, c.UID)).ToArray();
             return new(title, targets.Length == 0 ? "No visible targets." : "Choose a creature", targets);
         }
         if (ext.IsRequire(EffectParams.ep_Item))
@@ -118,7 +118,7 @@ public sealed partial class Midgard
             if ((uint)target >= Moves.Length || target == 4) return false;
             ext.SetParam(EffectParams.ep_Direction, Moves[target]);
         } else if (ext.IsRequire(EffectParams.ep_Creature)) {
-            var c = Visible(false).FirstOrDefault(c => c.UID == target);
+            var c = Visible(false, includeUndead: true).FirstOrDefault(c => c.UID == target);
             if (c == null) return false;
             ext.SetParam(EffectParams.ep_Creature, c);
         } else if (ext.IsRequire(EffectParams.ep_Item)) {
