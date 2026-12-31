@@ -20,6 +20,7 @@ fixtures.add_argument("--ocarina", type=Path, help="Play the glass ocarina and r
 fixtures.add_argument("--vampire", type=Path, help="Cancel and attack visible undead on a fresh VampireTest AVD")
 fixtures.add_argument("--melee", type=Path, help="Confirm a deliberate strike on a fresh ThokkTest AVD")
 parser.add_argument("--thokk", type=Path, help="Check protected soul ring removal with --melee")
+fixtures.add_argument("--enchant", type=Path, help="Enchant the Blacksmith's anvil on a fresh EnchantTest AVD")
 fixtures.add_argument("--identify", type=Path, help="Identify a masked wand and make a wish on a fresh IdentifyTest AVD")
 fixtures.add_argument("--recharge", type=Path, help="Recharge an empty wand on a fresh RechargeTest AVD")
 fixtures.add_argument("--wish", type=Path, help="Cancel and submit a wish on a fresh WishTest AVD")
@@ -152,6 +153,8 @@ if args.vampire:
     require_fixture_device("VampireTest")
 if args.melee:
     require_fixture_device("ThokkTest")
+if args.enchant:
+    require_fixture_device("EnchantTest")
 if args.identify:
     require_fixture_device("IdentifyTest")
 if args.recharge:
@@ -263,6 +266,44 @@ if args.melee:
     reject_visible("Equipped · " + ring)
     screenshot("thokk-packed")
     print("OK  Android protected removal and packed soul ring after restart")
+    raise SystemExit(0)
+
+if args.enchant:
+    fixture = args.enchant.read_bytes()
+    if not fixture:
+        parser.error("Empty Deep Caves fixture")
+    shell("run-as", package, "mkdir", "-p", "files")
+    seed("viking.zip", fixture)
+    launch()
+    title = find(r"MIDGARD.*Turn \d+", timeout=55, return_label=True)
+    turn = int(title.split()[-1])
+    find(r"HP .*67, 0")
+    # The Blacksmith picked up one scroll. Its unidentified appearance varies.
+    scroll = r"(?:.+ scroll|scroll of enchantment)"
+    aim = ("Inventory", scroll, "Read")
+    tap(*aim)
+    find("anvil")
+    reject_visible("platinum anvil")
+    screenshot("enchant-targets")
+    tap("Close")
+    find(re.escape(title))
+    verify_file("viking.zip", fixture)
+
+    tap(*aim, "anvil")
+    find(f"MIDGARD.*Turn {turn + 1}", timeout=30)
+    stats = find(r"HP .*67, 0", return_label=True)
+    saved = restart_at(turn + 1)
+    if not saved or saved == fixture:
+        raise AssertionError("Enchantment did not update the checkpoint")
+    find(re.escape(stats))
+    tap("Inventory")
+    find("platinum anvil")
+    reject_visible("anvil|" + scroll)
+    screenshot("enchant-restored")
+    tap("Close")
+    find(f"MIDGARD.*Turn {turn + 1}")
+    verify_file("viking.zip", saved)
+    print(f"OK  Android Enchantment cancellation and Platinum Anvil on turn {turn + 1} after restart")
     raise SystemExit(0)
 
 if args.identify:
