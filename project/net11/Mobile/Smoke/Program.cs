@@ -13,6 +13,7 @@ try {
     InspectionChecks.Run(Path.Combine(folder.FullName, "inspection"));
     RelocationChecks.Run(Path.Combine(folder.FullName, "relocation"));
     SoulChecks.Run(Path.Combine(folder.FullName, "soul"));
+    DrainingChecks.Run(Path.Combine(folder.FullName, "draining"));
     TradeChecks.Run(Path.Combine(folder.FullName, "trade"));
     TerrainChecks.Run(Path.Combine(folder.FullName, "terrain"));
     AdventureChecks.Run(Path.Combine(folder.FullName, "adventure"), args.Contains("--all-heroes"));
