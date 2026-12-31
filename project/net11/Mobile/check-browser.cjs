@@ -438,26 +438,26 @@ async function checkThokk(page, tap, encounter, captured) {
     console.log('OK offline deliberate attack, free cancellation and protected ring removal after reload');
 }
 
-async function checkOutcome(page, fixture, tap, result) {
+async function checkOutcome(page, fixture, tap, result, start = 0) {
     const bytes = require('node:fs').readFileSync(fixture);
     await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
     const message = page.locator('section p[role=status]');
     await page.reload({waitUntil:'domcontentloaded'});
-    await page.getByText('Turn 0', {exact:true}).waitFor();
+    await page.getByText('Turn ' + start, {exact:true}).waitFor();
     assert.doesNotMatch(await message.innerText(), /^(Victory|Defeat) · /);
     await tap('Wait');
-    await page.getByText('Turn 1 saved on this device').waitFor({timeout:12000});
+    await page.getByText('Turn ' + (start + 1) + ' saved on this device').waitFor({timeout:12000});
     const recorded = await message.innerText();
     assert.ok(recorded.startsWith(result + ' · Ragnarok'), recorded);
     await page.reload({waitUntil:'domcontentloaded'});
-    await page.getByText('Turn 1', {exact:true}).waitFor();
+    await page.getByText('Turn ' + (start + 1), {exact:true}).waitFor();
     assert.equal(await message.innerText(), recorded);
     await tap('Character');
     assert.equal((await page.locator('.details').innerText()).split('\n')[0], recorded);
-    await page.screenshot({path:'ragnarok-' + result.toLowerCase() + '.png'});
+    await page.screenshot({path:(start ? 'earned-ragnarok-' : 'ragnarok-') + result.toLowerCase() + '.png'});
     await tap('Close');
-    assert.equal(await page.locator('#turn').innerText(), 'Turn 1');
-    console.log('OK offline Ragnarok', result, 'in status and Character after reload');
+    assert.equal(await page.locator('#turn').innerText(), 'Turn ' + (start + 1));
+    console.log('OK offline Ragnarok', result, 'on turn', start + 1, 'in status and Character after reload');
 }
 
 async function checkMagicItem(page, fixture, tap, action) {
@@ -1056,6 +1056,8 @@ async function run() {
             await checkMagicItem(page, process.env.MIDGARD_RECHARGE_FIXTURE, tap, 'recharge');
         if (process.env.MIDGARD_VICTORY_FIXTURE)
             await checkOutcome(page, process.env.MIDGARD_VICTORY_FIXTURE, tap, 'Victory');
+        if (process.env.MIDGARD_EARNED_VICTORY_FIXTURE)
+            await checkOutcome(page, process.env.MIDGARD_EARNED_VICTORY_FIXTURE, tap, 'Victory', 1688);
         if (process.env.MIDGARD_DEFEAT_FIXTURE)
             await checkOutcome(page, process.env.MIDGARD_DEFEAT_FIXTURE, tap, 'Defeat');
         if (process.env.MIDGARD_WISH_FIXTURE)
