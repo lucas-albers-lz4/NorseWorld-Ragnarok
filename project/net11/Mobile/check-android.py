@@ -26,6 +26,8 @@ parser.add_argument("--crossroads", type=Path, help="Also test the pressed disk 
 fixtures.add_argument("--shop", type=Path, help="Buy, sell and settle shop credit on a fresh ShopTest AVD")
 fixtures.add_argument("--sail", type=Path, help="Launch Skidbladnir and return to shore on a fresh SailTest AVD")
 fixtures.add_argument("--dig", type=Path, help="Swing a pick and dig a shaft on a fresh DigTest AVD")
+fixtures.add_argument("--outcomes", type=Path, nargs=2, metavar=("VICTORY", "DEFEAT"),
+                      help="Resolve and restore both battles on a fresh OutcomeTest AVD")
 fixtures.add_argument("--gjall", type=Path, help="Cancel and sound Gjall on a fresh GjallTest AVD")
 fixtures.add_argument("--gem", type=Path, help="Cancel and fire a black gem on a fresh GemTest AVD")
 fixtures.add_argument("--scroll", type=Path, help="Cancel and read Recall on a fresh ScrollTest AVD")
@@ -63,7 +65,7 @@ def launch():
     shell("am", "start", "-W", "-n", component)
 
 
-def find(pattern, timeout=15, rotation=None, *, picker=False):
+def find(pattern, timeout=15, rotation=None, *, picker=False, return_label=False):
     deadline = time.monotonic() + timeout
     labels = []
     while time.monotonic() < deadline:
@@ -81,6 +83,8 @@ def find(pattern, timeout=15, rotation=None, *, picker=False):
             label = node.get("content-desc") or node.get("text") or node.get("hint") or ""
             labels.append(label)
             if re.fullmatch(pattern, label, re.I | re.S):
+                if return_label:
+                    return label
                 return [int(n) for n in re.findall(r"\d+", node.get("bounds"))]
     screenshot("failure")
     raise AssertionError(f"Expected {pattern!r}, saw {labels!r}")
@@ -155,6 +159,8 @@ if args.sail:
     require_fixture_device("SailTest")
 if args.dig:
     require_fixture_device("DigTest")
+if args.outcomes:
+    require_fixture_device("OutcomeTest")
 if args.gjall:
     require_fixture_device("GjallTest")
 if args.gem:
@@ -624,6 +630,34 @@ if args.dig:
     find("MIDGARD.*Turn 2")
     verify_file("viking.zip", descended)
     print("OK  Android wand digging, canceled descent and no-rope climb refusal after restart")
+    raise SystemExit(0)
+
+if args.outcomes:
+    victory, defeat = [path.read_bytes() for path in args.outcomes]
+    if not victory or not defeat:
+        parser.error("Empty outcome fixture")
+    shell("run-as", package, "mkdir", "-p", "files")
+    for fixture, result in ((victory, "Victory"), (defeat, "Defeat")):
+        seed("viking.zip", fixture)
+        launch()
+        title = find(r"MIDGARD.*Turn \d+", timeout=55, return_label=True)
+        turn = int(title.split()[-1])
+        reject_visible(r"(Victory|Defeat) · .*")
+        tap("Wait")
+        find(f"MIDGARD.*Turn {turn + 1}", timeout=30)
+        recorded = find(result + r" · Ragnarok.+", return_label=True)
+        saved = restart_at(turn + 1)
+        if not saved or saved == fixture:
+            raise AssertionError(f"{result} did not update the checkpoint")
+        find(re.escape(recorded))
+        tap("Character")
+        find(re.escape(recorded) + r"\n.*")
+        screenshot("ragnarok-" + result.lower())
+        tap("Close")
+        find(f"MIDGARD.*Turn {turn + 1}")
+        verify_file("viking.zip", saved)
+        print(f"OK  Android Ragnarok {result} on turn {turn + 1} in status and Character after restart", flush=True)
+        shell("am", "force-stop", package)
     raise SystemExit(0)
 
 if args.gjall:
