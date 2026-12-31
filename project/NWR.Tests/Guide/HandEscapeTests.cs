@@ -88,30 +88,46 @@ namespace NWR.Tests.Guide
             }
         }
 
-        [Test]
-        public void RedOozeAndRoc_MeleeDoesNotEstablishAGrabWithEitherHandSetup()
+        private static void CheckMelee(string sign, bool occupied, bool hit)
         {
-            // The ooze warns about a hold, but both grasp/release and the Roc's
-            // carry attack are stubs. This is a negative control, not a release.
-            foreach (bool occupied in new[] { false, true })
-            foreach (string sign in new[] { "RedOoze", "Roc" })
             using (new SeededEngine(58))
             using (var game = Start(occupied)) {
                 var hero = game.Player;
                 var foe = hero.CurrentField.AddCreature(11, 10, game.FindDataEntry(sign).GUID);
-                foe.ToHit = 150;
+                foe.ToHit = hit ? 150 : 0;
                 foe.DBMin = foe.DBMax = 8;
                 int hp = hero.HPCur;
+                int turn = hero.Turn;
                 var messages = ((TestHost)GlobalVars.nwrHost).Messages;
                 messages.Clear();
                 using (new SeededEngine(1))
-                    Assert.IsTrue(foe.AttackTo(AttackKind.Melee, hero, null, null), sign);
-                Assert.Less(hero.HPCur, hp, sign);
-                if (sign == "RedOoze")
-                    CollectionAssert.Contains(messages, BaseLocale.GetStr(RS.rs_YouCannotBreakFree));
+                    Assert.AreEqual(hit, foe.AttackTo(AttackKind.Melee, hero, null, null), sign);
+                if (hit) Assert.Less(hero.HPCur, hp, sign);
+                else Assert.AreEqual(hp, hero.HPCur, sign);
+                Assert.AreEqual(turn, hero.Turn, sign);
                 CheckHands(hero, occupied);
                 WalkAway(game, occupied);
+                CollectionAssert.DoesNotContain(messages, BaseLocale.GetStr(RS.rs_YouCannotBreakFree));
             }
+        }
+
+        [Test]
+        public void RedOoze_HitAndMissAllowImmediateMovementWithoutAFalseHoldWarning()
+        {
+            // AttackSpecialEffect runs before the hit roll. Neither outcome
+            // currently applies a restraint, regardless of the hero's equipment.
+            foreach (bool occupied in new[] { false, true }) {
+                CheckMelee("RedOoze", occupied, true);
+                CheckMelee("RedOoze", occupied, false);
+            }
+        }
+
+        [Test]
+        public void Roc_MeleeDoesNotEstablishAGrabWithEitherHandSetup()
+        {
+            // The Roc's carry attack remains a stub. No release is needed.
+            foreach (bool occupied in new[] { false, true })
+                CheckMelee("Roc", occupied, true);
         }
 
         [Test]

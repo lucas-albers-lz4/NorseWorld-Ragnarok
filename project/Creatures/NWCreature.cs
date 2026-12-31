@@ -2158,7 +2158,6 @@ namespace NWR.Creatures
                     AuxUtils.ExStub(" engulfs your head! ");
                 } else if (sign.Equals("RedOoze")) {
                     AuxUtils.ExStub("The %s is consumed.");
-                    Space.ShowText(enemy, BaseLocale.GetStr(RS.rs_YouCannotBreakFree));
                     AuxUtils.ExStub("rs_YourFleshBeginsToMelt      = 1094;");
                     AuxUtils.ExStub("rs_YouEscapeGrasp             = 1095;");
                     AuxUtils.ExStub("rs_YouAwakeDisoriented        = 1096;");
