@@ -14,7 +14,7 @@ public enum Command
     Heroes, Create, Spells, Aim, Cast, Shoot, Fire, Talk, Speaker, Topic,
     Inventory, Actions, Character, Menu, Ground, Item, Journal, Help,
     ConfirmRestart, ConfirmLoad, ConfirmSave, Save, Load, Diagnostics, ExportReport, ConfirmExport, ExportSave, Inspect, InspectMap,
-    PickUp, Drop, Equip, Remove, Use, Wait, LandingRow, Land, AimOrb, ConfirmOrb, ConfirmBackfire, UseOrb, DrinkGround, Stairs, Read, ScrollUnavailable, AimGem, UseGem, HoleWarning, Dig, AimPick, Buy, Sell, Pay, AimShip, LaunchShip, AimItemScroll, ApplyItemScroll, EnterWish, Wish, AimOcarina, PlayOcarina, Melee, ConfirmMelee, Attack, ConfirmGjall, SoundGjall
+    PickUp, Drop, Equip, Remove, Use, Wait, LandingRow, Land, AimOrb, ConfirmOrb, ConfirmBackfire, UseOrb, DrinkGround, Stairs, Read, ScrollUnavailable, AimGem, UseGem, HoleWarning, Dig, AimPick, Buy, Sell, Pay, AimShip, LaunchShip, AimItemScroll, ApplyItemScroll, EnterWish, Wish, AimOcarina, PlayOcarina, Melee, ConfirmMelee, Attack, ConfirmGjall, SoundGjall, AimDeath, FireDeath
 }
 
 public record Choice(string Label, Command Command, int Id = 0, int Target = -1)
@@ -22,7 +22,7 @@ public record Choice(string Label, Command Command, int Id = 0, int Target = -1)
     public bool OpensPanel => Command is Command.HoleWarning or Command.LandingRow or Command.Inventory or Command.Actions or Command.Character or
         Command.Menu or Command.Ground or Command.Item or Command.Journal or Command.Help or Command.Diagnostics or Command.ConfirmExport or Command.Inspect or Command.InspectMap or
         Command.ConfirmLoad or Command.ConfirmRestart or Command.ConfirmSave or
-        Command.Heroes or Command.Spells or Command.Aim or Command.AimShip or Command.AimPick or Command.AimGem or Command.AimOrb or Command.ConfirmOrb or Command.ConfirmBackfire or Command.Shoot or
+        Command.Heroes or Command.Spells or Command.Aim or Command.AimShip or Command.AimPick or Command.AimDeath or Command.AimGem or Command.AimOrb or Command.ConfirmOrb or Command.ConfirmBackfire or Command.Shoot or
         Command.Talk or Command.Speaker or Command.Topic or Command.ScrollUnavailable or Command.AimItemScroll or Command.EnterWish or Command.AimOcarina or Command.Melee or Command.ConfirmMelee or Command.ConfirmGjall;
 }
 public record Panel(string Title, string Text, params Choice[] Choices);
@@ -94,9 +94,14 @@ public sealed partial class Midgard
     {
         var p = game.Player;
         var field = p.CurrentField;
-        if (!Ready || ChoosingLanding || field.FindGate(p.PosX, p.PosY) is not Gate gate ||
-            !p.Movements.HasIntersect(Movements.mkWalk, Movements.mkFly)) return null;
+        if (!Ready || ChoosingLanding || !p.Movements.HasIntersect(Movements.mkWalk, Movements.mkFly)) return null;
+        // The well has one surface entrance and no matching gate below.
+        if (p.LayerID == GlobalVars.Layer_MimerWell)
+            return game.MimerWellEntrance is Gate entrance ? new(entrance, Turn, true) : null;
+        if (field.FindGate(p.PosX, p.PosY) is not Gate gate) return null;
         return field.GetTile(p.PosX, p.PosY).ForeBase switch {
+            PlaceID.pid_Well when field.LandID == GlobalVars.Land_MimerRealm &&
+                gate.TargetLayer == GlobalVars.Layer_MimerWell => new(gate, Turn, false),
             PlaceID.pid_HoleUp => new(gate, Turn, true, true, !p.CanClimbHole),
             PlaceID.pid_HoleDown => new(gate, Turn, false, true, !p.CanClimbHole),
             PlaceID.pid_StairsUp or PlaceID.pid_GStairsUp => new(gate, Turn, true),
@@ -114,6 +119,7 @@ public sealed partial class Midgard
         pendingOcarina = null;
         pendingAttack = null;
         pendingHorn = null;
+        pendingDeath = null;
         pendingDescent = null;
         if (choice.Command != Command.Topic) replies.Clear();
         if (Dead && choice.Command is not (Command.Menu or Command.ConfirmLoad or Command.ConfirmExport
@@ -153,6 +159,7 @@ public sealed partial class Midgard
                 var selected = Items(false).FirstOrDefault(i => i.UID == choice.Id);
                 if (selected == null) return new("Inventory", "This item is no longer in your pack.");
                 string info = $"Weight {selected.Weight:0.##}   ·   {LoadLabel}";
+                if (DeathOption(selected) is { } wand) options.Add(wand);
                 if (CanAimGem(selected)) options.Add(new("Aim ray", Command.AimGem, choice.Id));
                 if (ActiveShip(selected)) return new(ItemName(selected), info + "\nSailing. Move onto land to disembark.");
                 if (ShipOption(selected) is { } ship) options.Add(ship);
@@ -188,6 +195,7 @@ public sealed partial class Midgard
             case Command.AimShip: return AimShip(choice);
             case Command.AimOcarina: return AimOcarina(choice);
             case Command.AimPick: return AimPick(choice);
+            case Command.AimDeath: return AimDeath(choice);
             case Command.AimGem:
                 var gem = Items(false).FirstOrDefault(i => i.UID == choice.Id && CanAimGem(i));
                 if (gem == null) return new("Inventory", "You cannot aim this item now.");
@@ -282,6 +290,7 @@ public sealed partial class Midgard
         if (choice.Command == Command.LaunchShip) return LaunchShip(choice);
         if (choice.Command == Command.Wish) return MakeWish(choice, input);
         if (choice.Command == Command.PlayOcarina) return PlayOcarina(choice);
+        if (choice.Command == Command.FireDeath) return FireDeath(choice);
         if (choice.Command == Command.SoundGjall) return SoundGjall(choice);
         if (choice.Command == Command.Attack) return Attack(choice);
         if (choice.Command == Command.Dig) return Dig(choice);
