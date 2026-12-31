@@ -259,7 +259,9 @@ and sells for 40. Paying the remaining 56 leaves 1,944 gold.
 
 Set `MIDGARD_SAIL_FIXTURE` to check launching, cargo pickup, offline
 reload at sea and return to shore. The fixture stages the approach
-and a Knowledge helm and clears creatures from the sea.
+and a Knowledge helm and clears creatures from the sea. For Android
+use a fresh disposable `SailTest` emulator with the debug APK and run
+`python3 check-android.py "$serial" "$evidence/sail" --sail "$MIDGARD_SAIL_FIXTURE"`.
 
 With `MIDGARD_DIG_FIXTURE` set, Chrome checks cancellation, felling a tree
 and walking through the opening after reload. It checks one pick swing per tap via

@@ -15,6 +15,7 @@ fixtures.add_argument("--orb", type=Path, help="Run only orb targeting on a fres
 fixtures.add_argument("--locus", type=Path, help="Run only Locus Mastery targeting on a fresh LocusTest AVD")
 fixtures.add_argument("--terrain", type=Path, help="Run only mountain inspection using this checkpoint on a fresh Wave58Test AVD")
 fixtures.add_argument("--death", type=Path, help="Run game-over checks using a dead checkpoint on a fresh DeathTest AVD")
+fixtures.add_argument("--sail", type=Path, help="Launch Skidbladnir and return to shore on a fresh SailTest AVD")
 fixtures.add_argument("--dig", type=Path, help="Swing a pick and dig a shaft on a fresh DigTest AVD")
 fixtures.add_argument("--gem", type=Path, help="Cancel and fire a black gem on a fresh GemTest AVD")
 fixtures.add_argument("--scroll", type=Path, help="Cancel and read Recall on a fresh ScrollTest AVD")
@@ -103,6 +104,8 @@ def seed(name, data):
     verify_file(name, data)
 
 
+if args.sail:
+    require_fixture_device("SailTest")
 if args.dig:
     require_fixture_device("DigTest")
 if args.gem:
@@ -119,6 +122,60 @@ if args.sleep:
 # Never clear, uninstall or overwrite a tester's saved progress.
 if "files" in shell("run-as", package, "ls").splitlines() and ".zip" in shell("run-as", package, "ls", "files"):
     parser.error("This installation already has a checkpoint. Use a fresh emulator.")
+
+if args.sail:
+    fixture = args.sail.read_bytes()
+    if not fixture:
+        parser.error("Empty sailing fixture")
+    shell("run-as", package, "mkdir", "-p", "files")
+    seed("viking.zip", fixture)
+    launch()
+    find("MIDGARD.*Turn 1", timeout=55)
+    find("HP .*26, 6")
+    aim = ("Inventory", "Skidbladnir", "Launch ship")
+    southeast = r"↘\s+Southeast"
+    tap(*aim)
+    find(southeast)
+    screenshot("ship-aim")
+    tap("Close")
+    find("MIDGARD.*Turn 1")
+    verify_file("viking.zip", fixture)
+
+    tap(*aim, southeast)
+    find("MIDGARD.*Turn 2", timeout=30)
+    find("HP .*27, 7")
+    tap("East")
+    find("MIDGARD.*Turn 3")
+    find("HP .*28, 7")
+    tap("Actions", "Pick up", "Pick up · Knowledge helm")
+    find("MIDGARD.*Turn 4")
+    afloat = adb("exec-out", "run-as", package, "cat", "files/viking.zip")
+    if not afloat or afloat == fixture:
+        raise AssertionError("No sailing checkpoint")
+    shell("am", "force-stop", package)
+    launch()
+    find("MIDGARD.*Turn 4", timeout=55)
+    find("HP .*28, 7")
+    verify_file("viking.zip", afloat)
+    tap("Inventory")
+    find("Knowledge helm")
+    tap("Skidbladnir")
+    find(r".*Sailing\. Move onto land to disembark\.")
+    reject_visible("Drop|Launch ship")
+    screenshot("ship-afloat")
+    tap("Close", "West")
+    find("MIDGARD.*Turn 5")
+    find("HP .*27, 7")
+    tap("Northwest")
+    find("MIDGARD.*Turn 6")
+    find("HP .*26, 6")
+    tap("Inventory")
+    find("Knowledge helm")
+    tap("Skidbladnir")
+    find("Launch ship")
+    screenshot("ship-ashore")
+    print("OK  Android ship cancellation, launch, cargo after restart and landing")
+    raise SystemExit(0)
 
 if args.dig:
     fixture = args.dig.read_bytes()
