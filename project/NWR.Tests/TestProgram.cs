@@ -9,6 +9,10 @@ namespace NWR.Tests
     {
         public static int Main(string[] args)
         {
+            if (args.Length == 1 && args[0] == "--sdl-lifetime") {
+                return SdlLifetimeProbe.Run();
+            }
+
             HashSet<string> fixtures = null;
             if (args.Length > 0 && args[0] == "--fixtures") {
                 if (args.Length == 1) {

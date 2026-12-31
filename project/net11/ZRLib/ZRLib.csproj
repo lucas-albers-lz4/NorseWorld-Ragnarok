@@ -1,6 +1,37 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <SdlSource>$(SiblingRoot)/ZRLib/ZRLib/Engine/SDL2</SdlSource>
+  </PropertyGroup>
   <ItemGroup>
     <Compile Include="$(SiblingRoot)/ZRLib/ZRLib/**/*.cs" Exclude="$(SiblingRoot)/ZRLib/ZRLib/obj/**;$(SiblingRoot)/ZRLib/ZRLib/bin/**" />
+    <SdlOriginal Include="$(SdlSource)/SDL2Screen.cs"
+                 CrlfHash="8d412abc8c60beb6aa3a5649a6d437b5b721e21eb37d9cabfe927fc8b1fd8c80"
+                 LfHash="b899e35b4111b7554e353b2f6af441376bda79c658fb30a1f5d0ef5a06e1eddb" />
+    <SdlOriginal Include="$(SdlSource)/SDL2System.cs"
+                 CrlfHash="8f08b2133169ee48b1c604558775479ac4cca027d0d57a64092a9ddb83a8f38f"
+                 LfHash="55f6dff753cac4ae7c94178d6f6b4a7d41a5d19946195dba46556dc15f3f995f" />
+    <Compile Remove="@(SdlOriginal)" />
     <ProjectReference Include="../BSLib/BSLib.csproj" />
   </ItemGroup>
+
+  <!-- #112. Patch only private build copies of ZRLib ea2d16d. Retire when
+       upstream no longer mixes a window surface with a renderer. -->
+  <Target Name="PatchSdlLifetime" BeforeTargets="CoreCompile"
+          Inputs="@(SdlOriginal);sdl-lifetime.patch;$(MSBuildProjectFullPath)"
+          Outputs="$(IntermediateOutputPath)sdl/SDL2Screen.cs;$(IntermediateOutputPath)sdl/SDL2System.cs">
+    <GetFileHash Files="@(SdlOriginal)">
+      <Output TaskParameter="Items" ItemName="SdlChecked" />
+    </GetFileHash>
+    <Error Condition="'%(SdlChecked.FileHash)' != '%(SdlChecked.CrlfHash)' and '%(SdlChecked.FileHash)' != '%(SdlChecked.LfHash)'"
+           Text="Review sdl-lifetime.patch for changed ZRLib source %(SdlChecked.Identity) before building." />
+    <Copy SourceFiles="@(SdlOriginal)" DestinationFolder="$(IntermediateOutputPath)sdl/staging">
+      <Output TaskParameter="CopiedFiles" ItemName="SdlStaged" />
+    </Copy>
+    <Exec WorkingDirectory="$(IntermediateOutputPath)sdl/staging"
+          Command="git apply --no-index --ignore-space-change &quot;$(MSBuildProjectDirectory)/sdl-lifetime.patch&quot;" />
+    <Move SourceFiles="@(SdlStaged)" DestinationFolder="$(IntermediateOutputPath)sdl" />
+    <ItemGroup>
+      <Compile Include="@(SdlOriginal->'$(IntermediateOutputPath)sdl/%(Filename)%(Extension)')" />
+    </ItemGroup>
+  </Target>
 </Project>
