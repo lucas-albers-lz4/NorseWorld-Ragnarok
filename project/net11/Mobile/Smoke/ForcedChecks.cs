@@ -6,7 +6,7 @@ using NWR.Tests.Integration;
 
 internal static class ForcedChecks
 {
-    public static void Run(string root)
+    public static async Task Run(string root)
     {
         using var app = new Midgard(root);
         var game = GlobalVars.nwrGame;
@@ -46,16 +46,24 @@ internal static class ForcedChecks
             File.WriteAllBytes(path, checkpoint);
         // Engine reference: Skip on turns 1 and 2, Done on waking at 3,
         // then Wait at 4, still at 33, 11 with 30 HP.
-        Finish(3);
+        int frames = 0;
+        if (await app.ResolveForcedTurnsAsync(() => frames++, () => frames == 2) ||
+            app.Turn != 1 || !app.ForcedTurnPending)
+            throw new Exception("Interrupted sleep continued after cancellation");
+        app.Restore(checkpoint);
+        frames = 0;
+        if (!await app.ResolveForcedTurnsAsync(() => {
+            if (frames++ >= 4 || app.Perform(new("", Command.Wait)))
+                throw new Exception("Gameplay input during forced sleep");
+        }, () => false) || frames != 4 || app.Turn != 4 || !app.Ready || app.Position != "33, 11")
+            throw new Exception("Sleep did not resume from the last complete checkpoint");
         app.Restore(app.Checkpoint());
         if (!app.Ready || app.Turn != 4) throw new Exception("Wake-up did not persist");
         hero.UseEffect(EffectID.eid_Insanity, null, InvokeMode.im_ItSelf, null);
         hero.Effects.FindEffectByID(EffectID.eid_Prowling).Duration = 3;
-        for (int i = 0; i < 4; i++) {
-            if (!app.ForcedTurnPending || app.Ready) throw new Exception("Early Insanity recovery");
-            app.AdvanceForcedTurn();
-        }
-        if (hero.Prowling || !app.Ready) throw new Exception("Insanity did not return control");
+        frames = 0;
+        if (!await app.ResolveForcedTurnsAsync(() => frames++, () => frames > 4) ||
+            frames != 4 || hero.Prowling || !app.Ready) throw new Exception("Insanity did not return control");
         app.Restore(app.Checkpoint());
         Console.WriteLine("OK  Forced turns persist through paralysis and sleep reloads");
 

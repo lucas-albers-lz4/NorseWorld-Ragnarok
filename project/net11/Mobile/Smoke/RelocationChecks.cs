@@ -7,7 +7,7 @@ using ZRLib.Core;
 
 internal static class RelocationChecks
 {
-    public static void Run(string root)
+    public static async Task Run(string root)
     {
         using var app = new Midgard(root);
         var game = GlobalVars.nwrGame;
@@ -84,14 +84,19 @@ internal static class RelocationChecks
         hero.AddEffect(EffectID.eid_Relocation, ItemState.is_Normal, EffectAction.ea_EachTurn, 1, "");
         app.Restore(app.Checkpoint());
         if (!app.ForcedTurnPending) throw new Exception("Missing forced paralysis");
-        app.AdvanceForcedTurn();
+        int frames = 0;
+        if (Environment.GetEnvironmentVariable("MIDGARD_FORCED_LANDING_FIXTURE") is string sleepPath)
+            File.WriteAllBytes(sleepPath, app.Checkpoint());
+        if (!await app.ResolveForcedTurnsAsync(() => frames++, () => frames > 1) || frames != 1)
+            throw new Exception("Failed to stop at the first landing prompt");
         if (!app.ChoosingLanding || app.ForcedTurnPending || app.Ready || app.Turn != turn + 1)
             throw new Exception("Paralysis advanced through a landing prompt");
         app.AdvanceForcedTurn();
         if (app.Turn != turn + 1 || !app.Perform(new("", Command.Land, 12, 9)) ||
             app.Position != "12, 9" || !app.ForcedTurnPending)
             throw new Exception("Landing failed to resume paralysis");
-        while (app.ForcedTurnPending && app.Turn < turn + 6) app.AdvanceForcedTurn();
+        if (!await app.ResolveForcedTurnsAsync(() => frames++, () => frames > 4) || frames != 4)
+            throw new Exception("Failed to resume remaining paralysis");
         if (!app.Ready || app.Turn != turn + 4 || app.Position != "12, 9")
             throw new Exception($"Unexpected end of paralysis at {app.Turn} and {app.Position}");
         Console.WriteLine("OK  Locus Mastery pauses and resumes forced paralysis");

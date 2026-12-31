@@ -11,11 +11,11 @@ var folder = Directory.CreateTempSubdirectory("midgard-");
 try {
     byte[] checkpoint;
     InspectionChecks.Run(Path.Combine(folder.FullName, "inspection"));
-    RelocationChecks.Run(Path.Combine(folder.FullName, "relocation"));
+    await RelocationChecks.Run(Path.Combine(folder.FullName, "relocation"));
     SoulChecks.Run(Path.Combine(folder.FullName, "soul"));
     OrbChecks.Run(Path.Combine(folder.FullName, "orb"));
     QuickStartChecks.Run(Path.Combine(folder.FullName, "loot"));
-    ForcedChecks.Run(Path.Combine(folder.FullName, "forced"));
+    await ForcedChecks.Run(Path.Combine(folder.FullName, "forced"));
     DrainingChecks.Run(Path.Combine(folder.FullName, "draining"));
     TradeChecks.Run(Path.Combine(folder.FullName, "trade"));
     TerrainChecks.Run(Path.Combine(folder.FullName, "terrain"));
