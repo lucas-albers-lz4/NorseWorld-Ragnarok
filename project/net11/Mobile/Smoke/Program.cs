@@ -98,6 +98,8 @@ try {
         checkpoint = game.Checkpoint();
         if (Environment.GetEnvironmentVariable("MIDGARD_RECOVERY_FIXTURE") is string path) File.WriteAllBytes(path, checkpoint);
     }
+    // Keep wandering villagers off the route while checking wall and fence feedback.
+    using (new SeededEngine(57))
     using (var route = new Midgard(Path.Combine(folder.FullName, "barriers"))) {
         for (int i = 0; i < 9; i++) route.Act(3);
         Require(route, 9, "25, 11");
