@@ -9,6 +9,7 @@ import xml.etree.ElementTree as ET
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("serial", help="emulator serial from adb devices")
 parser.add_argument("evidence", type=Path)
+parser.add_argument("--terrain", type=Path, help="Run only mountain inspection using this checkpoint on a fresh Wave58Test AVD")
 args = parser.parse_args()
 if not re.fullmatch(r"emulator-\d+", args.serial):
     parser.error("Use a disposable Android emulator")
@@ -16,8 +17,8 @@ args.evidence.mkdir(exist_ok=True, parents=True)
 package = "org.norseworld.midgard.prototype"
 
 
-def adb(*parts):
-    return subprocess.check_output(["adb", "-s", args.serial, *parts], timeout=45)
+def adb(*parts, data=None):
+    return subprocess.check_output(["adb", "-s", args.serial, *parts], input=data, timeout=45)
 
 
 def shell(*parts):
@@ -31,12 +32,14 @@ def launch():
     shell("am", "start", "-W", "-n", component)
 
 
-def find(pattern, timeout=15):
+def find(pattern, timeout=15, rotation=None):
     deadline = time.monotonic() + timeout
     labels = []
     while time.monotonic() < deadline:
         shell("uiautomator", "dump", "/sdcard/midgard-test.xml")
         root = ET.fromstring(adb("exec-out", "cat", "/sdcard/midgard-test.xml"))
+        if rotation is not None and root.get("rotation") != str(rotation):
+            continue
         labels = []
         for node in root.iter("node"):
             if node.get("package") != package:
@@ -61,9 +64,45 @@ def screenshot(name):
     (args.evidence / (name + ".png")).write_bytes(adb("exec-out", "screencap", "-p"))
 
 
+def require_terrain_device():
+    if adb("emu", "avd", "name").decode().splitlines()[0] != "Wave58Test":
+        parser.error("Use a disposable Wave58Test emulator for terrain checks")
+
+
 # Never clear, uninstall or overwrite a tester's saved progress.
 if "files" in shell("run-as", package, "ls").splitlines() and ".zip" in shell("run-as", package, "ls", "files"):
     parser.error("This installation already has a checkpoint. Use a fresh emulator.")
+if args.terrain:
+    require_terrain_device()
+    fixture = args.terrain.read_bytes()
+    shell("run-as", package, "mkdir", "-p", "files")
+    adb("shell", "-T", "run-as", package, "dd", "of=files/viking.zip", "bs=65536", data=fixture)
+    launch()
+    previous = shell("wm", "user-rotation").split()
+    try:
+        for rotation, orientation in [(0, "portrait"), (1, "landscape")]:
+            shell("wm", "user-rotation", "lock", str(rotation))
+            left, top, right, bottom = find("Map · Inspect terrain", timeout=45, rotation=rotation)
+            find("HP .*10, 10")
+            screenshot(orientation)
+            # The 11x9 bitmap is centered and letterboxed inside the map view.
+            x, y = (left + right) // 2, (top + bottom) // 2
+            scale = min((right - left) / 352, (bottom - top) / 270)
+            for offset, subject in [(0, "halcyon"), (-1, "mountain")]:
+                shell("input", "tap", str(x + round(offset * 32 * scale)), str(y - round(30 * scale)))
+                find(f"Terrain · {10 + offset}, 9")
+                find(".*halcyon.*mountain.*" if offset == 0 else "mountain.*")
+                screenshot(orientation + "-" + subject)
+                tap("Close")
+                find("Map · Inspect terrain")
+            find("MIDGARD.*Turn 0")
+            if adb("exec-out", "run-as", package, "cat", "files/viking.zip") != fixture:
+                raise AssertionError("Inspecting terrain changed the checkpoint")
+            print("OK  Android occupied and empty mountains in", orientation)
+    finally:
+        shell("wm", "user-rotation", *previous)
+    raise SystemExit(0)
+
 launch()
 find("Quick start · Viking")
 screenshot("heroes")
