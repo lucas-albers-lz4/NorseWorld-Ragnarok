@@ -122,6 +122,41 @@ namespace NWR.Tests.Integration
             return scroll;
         }
 
+        // Seed only the Bazaar builder. World generation consumes earlier
+        // random draws, and slot 8 already contains a stocked Bazaar.
+        [Test]
+        public void GeneratedToolShop_BlackGemIsOptionalAndCostsMoreThanStartingPurse()
+        {
+            SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", SaveLoadScenarios.TestSlot);
+            using var game = TravelTests.Load();
+            var field = game.GetField(GlobalVars.Layer_Svartalfheim3, 2, 2);
+            Assert.AreEqual(1000, game.Player.Money);
+            foreach (int seed in new[] { 2, 69, 91 }) {
+                TestWorld.ClearCreatures(field);
+                field.Clear();
+                using (new SeededEngine(seed)) UniverseBuilder.Build_Bazaar(field);
+                Assert.AreEqual(GlobalVars.Field_Bazaar, field.EntryID);
+                var shop = field.FindBuilding(54, 13);
+                var merchant = (NWCreature)shop.Holder;
+                Assert.IsTrue(merchant.IsTrader);
+                int stock = 0, gems = 0;
+                for (int i = 0; i < field.Items.Count; i++) {
+                    var item = field.Items[i];
+                    if (!shop.Area.Contains(item.PosX, item.PosY)) continue;
+                    Assert.AreSame(merchant, item.Owner);
+                    stock++;
+                    if (item.Entry.Sign != "BlackGem") continue;
+                    Assert.AreEqual(1, item.Count);
+                    Assert.AreEqual(9600, item.GetTradePrice(game.Player, merchant));
+                    Assert.IsFalse(game.Player.CanBuy(item, merchant));
+                    gems++;
+                }
+                Assert.AreEqual(75, stock, "15 by 5 tool shop interior");
+                Assert.AreEqual(seed == 91 ? 0 : 1, gems, "Bazaar seed " + seed);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
         [Test]
         public void SellEnchantmentAndBuyThreeEyes()
         {
