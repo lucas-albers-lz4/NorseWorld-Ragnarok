@@ -1655,6 +1655,20 @@ This test selects shop refreshes and a favorable exit and uses known
 coordinates. The same exit can lead to Muspelheim. The eruption
 advances through ordinary turns, so a distant landing can be fatal.
 
+### Muspelheim by glass ocarina
+
+LOST-14 stages a Viking at the fortress. The hero reads the generated
+Knowledge scroll with lesson seed 28 for Levitation, blesses Time Stop,
+uses a wishing wand for the ocarina and reads Recall. From the village
+the hero stops time and plays the instrument without music training.
+The trip grants Musical Acuity. The hero flies to the generated relic,
+picks it up and reloads in Muspelheim with time still stopped.
+
+The second performance targets the visited village. Reload verifies a
+living hero with one relic and one ocarina and no relic left at the
+source. This uses known locations and a selected lesson. It leaves the
+Muspelheim terrain and inhabitants intact.
+
 ## Next milestones
 
 1. Compare random river landings and the supplies needed to recover from a poor landing.

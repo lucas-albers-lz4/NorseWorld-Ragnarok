@@ -1,0 +1,113 @@
+using System;
+using NUnit.Framework;
+using NWR.Effects;
+using NWR.Game;
+using NWR.Game.Types;
+using NWR.Items;
+using NWR.Tests.Integration;
+using NWR.Tests.Integration.Scenarios;
+using ZRLib.Core;
+using static NWR.Tests.Quests.QuestAcquisitionTests;
+
+namespace NWR.Tests.Guide
+{
+    [TestFixture]
+    public class MuspelheimRouteTests
+    {
+        private static void PrepareAtFortress(NWGameSpace game)
+        {
+            var hero = game.Player;
+            // Stage only the fortress approach. Use its generated floor stock
+            // and select the Levitation lesson from the Knowledge scroll.
+            hero.TransferTo(GlobalVars.Layer_GodsFortress, 0, 0, 40, 11, StaticData.MapArea, true, false);
+            Item Take(string sign)
+            {
+                var item = (Item)hero.CurrentField.Items.FindByCLSID(game.FindDataEntry(sign).GUID);
+                Assert.IsNotNull(item, sign);
+                WalkTo(hero, item.PosX, item.PosY, 90);
+                Collect(hero, item);
+                return item;
+            }
+            Assert.IsFalse(hero.HasMovement(Movements.mkFly));
+            GuideProgressionTests.ReadFortressKnowledge(game, lessonSeed: 28);
+            Assert.IsTrue(hero.HasMovement(Movements.mkFly));
+            var stop = Take("Scroll_TimeStop");
+            FieldPlay.UseScrollOn(game, Take("Scroll_Blessing"), EffectID.eid_Blessing, stop);
+            Assert.AreEqual(ItemState.is_Blessed, stop.State);
+            var recall = Take("Scroll_Recall");
+            var wand = Take("Wand_Wishing");
+            Wish(hero, wand, "glass ocarina", spendTurn: true);
+            Assert.AreEqual(1, CountItems(hero, "GlassOcarina"));
+            Act(game, CreatureAction.caItemUse, recall.UID);
+            Assert.AreEqual(GlobalVars.Land_Village, hero.CurrentField.LandID);
+            Act(game, CreatureAction.caItemUse, stop.UID);
+            Assert.IsTrue(game.TimeStop);
+        }
+
+        [Test]
+        public void Viking_FliesToLostArtifactAndPlaysHomeWithFortressSupplies()
+        {
+            using var seed = new SeededEngine(71);
+            using var game = HarnessBootstrap.Init(AppDomain.CurrentDomain.BaseDirectory);
+            game.InitBegin();
+            game.SelectHero("Viking", "Collector");
+            game.InitEnd();
+            // Muspelheim generation reseeds the engine. Pin subsequent actions,
+            // leaving its terrain, inhabitants and artifact placement untouched.
+            using var route = new SeededEngine(69);
+            PrepareAtFortress(game);
+            var hero = game.Player;
+            Assert.AreEqual(0, hero.GetAbility(AbilityID.Ab_MusicalAcuity));
+            Act(game, CreatureAction.caItemUse, hero.FindItem("GlassOcarina").UID);
+            var relic = LostArtifactExitTests.FindArtifact(game, GlobalVars.Land_Muspelheim, out var source);
+            Assert.IsNotNull(relic);
+            Assert.AreSame(source, hero.CurrentField);
+            Assert.AreEqual(1, hero.GetAbility(AbilityID.Ab_MusicalAcuity));
+            string sign = relic.Entry.Sign;
+            var site = relic.Location.Clone();
+            Console.WriteLine("Muspelheim arrival {0} on turn {1}, {2} at {3}", hero.Location, hero.Turn, sign, site);
+
+            // Route with full knowledge of the site and occupied squares.
+            while (!hero.Location.Equals(site)) {
+                Assert.IsTrue(game.TimeStop);
+                int dir = FieldPlay.Search(hero.Location, source.Width, source.Height, FieldPlay.Order,
+                    (x, y) => hero.CanMove(source, x, y) && source.FindCreature(x, y) == null,
+                    (x, y) => site.Equals(x, y) ? 0 : -1, out _);
+                Assert.AreNotEqual(Directions.DtNone, dir);
+                Act(game, CreatureAction.caMove, dir);
+            }
+            Collect(hero, relic);
+            Assert.AreSame(relic, hero.FindItem(sign));
+            int turn = hero.Turn;
+            game.SaveGame(SaveLoadScenarios.TestSlot);
+            game.LoadGame(SaveLoadScenarios.TestSlot);
+            hero = game.Player;
+            Assert.AreEqual(turn, hero.Turn);
+            Assert.AreEqual(GlobalVars.Land_Muspelheim, hero.CurrentField.LandID);
+            Assert.AreEqual(site, hero.Location);
+            Assert.IsTrue(game.TimeStop);
+            Assert.AreEqual(1, CountItems(hero, sign));
+
+            var host = (TestHost)GlobalVars.nwrHost;
+            var instrument = hero.FindItem("GlassOcarina");
+            game.DoPlayerAction(CreatureAction.caItemUse, instrument.UID);
+            Assert.AreSame(instrument, host.PendingTarget.Source);
+            host.AnswerLand(GlobalVars.Land_Village);
+            game.ProcessGameStep();
+            Assert.AreEqual(turn + 1, hero.Turn);
+            Assert.AreEqual(GlobalVars.Land_Village, hero.CurrentField.LandID);
+            game.SaveGame(SaveLoadScenarios.TestSlot);
+            game.LoadGame(SaveLoadScenarios.TestSlot);
+            hero = game.Player;
+            Assert.AreEqual(turn + 1, hero.Turn);
+            Assert.AreEqual(GlobalVars.Land_Village, hero.CurrentField.LandID);
+            Assert.AreEqual(CreatureState.Alive, hero.State);
+            Assert.AreEqual(1, CountItems(hero, sign));
+            Assert.AreSame(hero, hero.FindItem(sign).Owner);
+            Assert.AreEqual(1, CountItems(hero, "GlassOcarina"));
+            Assert.IsNull(LostArtifactExitTests.FindArtifact(game, GlobalVars.Land_Muspelheim, out _));
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            Console.WriteLine("Returned with {0} on turn {1}", sign, hero.Turn);
+        }
+    }
+}
