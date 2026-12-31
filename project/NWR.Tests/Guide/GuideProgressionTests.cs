@@ -153,6 +153,8 @@ namespace NWR.Tests.Guide
         internal static void ReadFortressKnowledge(NWGameSpace game, int lessonSeed)
         {
             var hero = game.Player;
+            // A Conjurer may already carry a randomly generated Knowledge scroll.
+            int carried = QuestAcquisitionTests.CountItems(hero, "Scroll_Knowledge");
             var scroll = (Item)hero.CurrentField.Items.FindByCLSID(game.FindDataEntry("Scroll_Knowledge").GUID);
             Assert.IsNotNull(scroll);
             QuestAcquisitionTests.WalkTo(hero, scroll.PosX, scroll.PosY);
@@ -162,7 +164,8 @@ namespace NWR.Tests.Guide
                 game.DoPlayerAction(CreatureAction.caItemUse, scroll.UID);
             game.ProcessGameStep();
             Assert.AreEqual(turn + 1, hero.Turn);
-            Assert.IsNull(hero.FindItem("Scroll_Knowledge"));
+            Assert.AreEqual(-1, hero.Items.IndexOf(scroll));
+            Assert.AreEqual(carried, QuestAcquisitionTests.CountItems(hero, "Scroll_Knowledge"));
         }
 
         [Test]
