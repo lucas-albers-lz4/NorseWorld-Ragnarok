@@ -367,3 +367,18 @@ Thokk in a ring and tests Hela on both sides of a trip to Vanaheim.
 19 scenarios and 1,000 + 100 sequences (15 and 10069). Evidence in
 ~/.local/state/nwr-validation/wave69. Quota remaining 65%. Investigate
 the orb's automatic return and backfire without changing policy.
+
+### Wave 70 — Vanaheim, terminal saves and the Blacksmith
+
+An early forced death now generates a single ghost and saves without
+leaving a live occupant (#146). Real Thokk resisted the orb and her soul
+was captured after reload. Leave backfire and release rules open (#145).
+The Blacksmith made it home with the anvil and starting ring on turn 981.
+Local Chrome offline and disposable Android 36 OrbTest both canceled the
+orb, banished a guard, confirmed self-entry and resumed at turn 2 at
+bdd3d84. Combined mobile smoke passed after #146, including all six starts.
+
+11/11 jobs passed in 131 s. 474 engine methods, 285 linked checks,
+19 scenarios and 1,000 + 100 sequences (15 and 10070). Evidence in
+~/.local/state/nwr-validation/wave70. Quota remaining 65%. Next check
+the death screen and recovery on touch clients. No deployment yet.
