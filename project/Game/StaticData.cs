@@ -73,6 +73,7 @@ namespace NWR.Game
         public const byte SID_AREAGUARD_GOAL = 10;
         public const byte SID_VILLAGE = 11;
         public const byte SID_GATE = 12;
+        public const byte SID_ORB_DEPARTURE = 13;
 
         // Data Arrays
         public static readonly PlaceRec[] dbPlaces;

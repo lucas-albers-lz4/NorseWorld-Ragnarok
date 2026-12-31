@@ -393,10 +393,8 @@ namespace NWR.Game
                         }
                     }
 
-                    if (!GlobalVars.Debug_DevMode && LayerID == GlobalVars.Layer_Vanaheim && map.Creatures.Count == 1) {
-                        Morality = 0;
-                        TransferTo(GlobalVars.Layer_Midgard, 2, 2, -1, -1, StaticData.MapArea, true, false);
-                        GlobalVars.nwrHost.ShowText(this, BaseLocale.GetStr(RS.rs_VanaheimIsEmpty), new LogFeatures(LogFeatures.lfDialog));
+                    if (!GlobalVars.Debug_DevMode && LayerID == GlobalVars.Layer_Vanaheim) {
+                        TryLeaveVanaheim(map);
                     }
 
                     if (Morality <= -100 && LayerID != GlobalVars.Layer_Niflheim) {
@@ -982,6 +980,60 @@ namespace NWR.Game
             return result;
         }
 
+        public void EnterOrbPrison(int x, int y)
+        {
+            if (LayerID != GlobalVars.Layer_Vanaheim) {
+                fMemory.Add(RecallPos.OrbDeparture, new RecallPos(this, orbDeparture: true) {
+                    Layer = LayerID, Field = Field, Pos = Location
+                });
+            }
+            TransferTo(GlobalVars.Layer_Vanaheim, 0, 0, x, y, StaticData.MapArea, true, false);
+        }
+
+        private void TryLeaveVanaheim(NWField prison)
+        {
+            var origin = fMemory.Find(RecallPos.OrbDeparture) as RecallPos;
+            if (origin == null) {
+                // Legacy saves and other routes have no recorded departure.
+                if (prison.Creatures.Count != 1) return;
+                TransferTo(GlobalVars.Layer_Midgard, 2, 2, -1, -1, StaticData.MapArea, true, false);
+            } else {
+                for (int i = 0; i < prison.Creatures.Count; i++) {
+                    var other = prison.Creatures[i];
+                    if (other == this || other.State == CreatureState.Dead || other.Mercenary) continue;
+                    // As for digging, chaotic reactions are unsafe and would reroll every turn.
+                    if (other.Alignment.GetLC() == AlignmentEx.am_Mask_Chaotic || other.IsEnemy(this)) return;
+                }
+                var field = Space.GetField(origin.Layer, origin.Field.X, origin.Field.Y);
+                if (!TryOrbReturn(field, origin.Pos)) {
+                    var village = Space.GetField(GlobalVars.Layer_Midgard, 2, 2);
+                    TryOrbReturn(village, new ExtPoint(village.Width / 2, village.Height / 2));
+                }
+            }
+            // If neither field was safe, keep the marker and retry next turn.
+            if (LayerID != GlobalVars.Layer_Vanaheim)
+                GlobalVars.nwrHost.ShowText(this, BaseLocale.GetStr(RS.rs_VanaheimIsEmpty), new LogFeatures(LogFeatures.lfDialog));
+        }
+
+        private bool TryOrbReturn(NWField field, ExtPoint origin)
+        {
+            if (field == null || field.Layer.EntryID == GlobalVars.Layer_Vanaheim || !field.IsValid(origin.X, origin.Y))
+                return false;
+            int nearest = int.MaxValue;
+            ExtPoint landing = ExtPoint.Empty;
+            for (int y = 0; y < field.Height; y++)
+            for (int x = 0; x < field.Width; x++) {
+                int distance = Math.Max(Math.Abs(origin.X - x), Math.Abs(origin.Y - y));
+                if (distance >= nearest || !SafeHoleLanding(field, x, y, this)) continue;
+                if (field.LandID == GlobalVars.Land_Crossroads && !CanLand(field, x, y)) continue;
+                nearest = distance;
+                landing = new ExtPoint(x, y);
+            }
+            if (nearest == int.MaxValue) return false;
+            TransferTo(field.Layer.EntryID, field.Coords.X, field.Coords.Y, landing.X, landing.Y, StaticData.MapArea, true, false);
+            return LayerID != GlobalVars.Layer_Vanaheim;
+        }
+
         public void SetRecallPos()
         {
             fMemory.Delete("RecallPos");
@@ -1280,6 +1332,7 @@ namespace NWR.Game
                 var landing = controlled && field.LandID == GlobalVars.Land_GrynrHalls && field.IsValid(pX, pY)
                     && (globalMove || !Location.Equals(pX, pY)) ? (NWTile)field.GetTile(pX, pY) : null;
                 base.TransferTo(layerID, fX, fY, pX, pY, area, obligatory, controlled);
+                if (LayerID != GlobalVars.Layer_Vanaheim) fMemory.Delete(RecallPos.OrbDeparture);
                 if (landing != null && landing.CoveredGrynrPit) landing.RevealGrynrPit();
 
                 // A random landing can fail before the player leaves the old field.

@@ -30,9 +30,13 @@ namespace NWR.Game
         public ExtPoint Field;
         public ExtPoint Pos;
 
-        public RecallPos(object owner)
+        internal const string OrbDeparture = "OrbDeparture";
+
+        public RecallPos(object owner, bool orbDeparture = false)
             : base(owner)
         {
+            // Separate memory entries share the same five-coordinate payload.
+            Sign = orbDeparture ? OrbDeparture : "RecallPos";
             Field = new ExtPoint();
             Pos = new ExtPoint();
         }
@@ -54,7 +58,7 @@ namespace NWR.Game
         public override byte SerializeKind
         {
             get {
-                return StaticData.SID_RECALL_POS;
+                return Sign == OrbDeparture ? StaticData.SID_ORB_DEPARTURE : StaticData.SID_RECALL_POS;
             }
         }
 
@@ -65,8 +69,6 @@ namespace NWR.Game
             Field.Y = StreamUtils.ReadInt(stream);
             Pos.X = StreamUtils.ReadInt(stream);
             Pos.Y = StreamUtils.ReadInt(stream);
-
-            Sign = "RecallPos";
         }
 
         public override void SaveToStream(BinaryWriter stream, FileVersion version)

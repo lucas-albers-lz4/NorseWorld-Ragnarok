@@ -3073,6 +3073,7 @@ namespace NWR.Game
             SerializablesManager.RegisterSerializable(StaticData.SID_KNOWLEDGE, CreateKnowledge);
             SerializablesManager.RegisterSerializable(StaticData.SID_EFFECT, CreateEffect);
             SerializablesManager.RegisterSerializable(StaticData.SID_RECALL_POS, CreateRecallPos);
+            SerializablesManager.RegisterSerializable(StaticData.SID_ORB_DEPARTURE, owner => new RecallPos(owner, orbDeparture: true));
             SerializablesManager.RegisterSerializable(StaticData.SID_DEBT, CreateDebt);
             SerializablesManager.RegisterSerializable(StaticData.SID_SOURCE_FORM, CreateSourceForm);
             SerializablesManager.RegisterSerializable(StaticData.SID_POINTGUARD_GOAL, CreatePointGuardGoal);
