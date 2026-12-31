@@ -1,5 +1,6 @@
 using NWR.Effects;
 using NWR.Game;
+using ZRLib.Core;
 using NWR.Game.Types;
 using NWR.Mobile;
 using NWR.Tests.Integration;
@@ -69,16 +70,22 @@ internal static class ForcedChecks
 
         void Finish(int ticks)
         {
+            string recovered = BaseLocale.GetStr(RS.rs_YouCanMoveAgain);
+            var journal = new Choice("", Command.Journal);
             int before = app.Turn;
             for (int i = 0; i < ticks; i++) {
                 if (!app.ForcedTurnPending || game.TurnState != TurnState.Skip)
                     throw new Exception("Missing forced tick");
                 app.AdvanceForcedTurn();
             }
+            if (app.Open(journal, false).Text.Contains(recovered))
+                throw new Exception("Recovery announced before the final automatic step");
             if (app.Ready || !app.ForcedTurnPending || game.TurnState != TurnState.Done)
                 throw new Exception("Missing wake-up step");
             app.AdvanceForcedTurn();
             app.AdvanceForcedTurn(); // Idle polling must not spend another turn.
+            if (app.Message != recovered || app.Open(journal, false).Text.Split(recovered).Length != 2)
+                throw new Exception("Expected one recovery notice in the journal");
             if (!app.Ready || app.Turn != before + ticks + 1 || app.Position != "33, 11")
                 throw new Exception("Wake-up timing differs from desktop");
         }
