@@ -14,8 +14,8 @@ namespace NWR.Tests.Integration
     public class BlackGemTradeTests
     {
         const int Slot = SaveLoadScenarios.TestSlot;
-        [Test]
-        public void Viking_SellsFortressScrollsAndUsesPaidGemAgainstGrynrWightAfterReload()
+
+        private static void ReachHalls(bool strengthDetour)
         {
             SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", Slot);
             // ForestRoute uses seed 69. Seed 58 selects the bat hunt and
@@ -33,6 +33,7 @@ namespace NWR.Tests.Integration
                 var second = CollectAt(hero, "Scroll_Enchantment", 36, 14);
                 var third = CollectAt(hero, "Scroll_Enchantment", 37, 14);
                 var transport = CollectAt(hero, "Scroll_Transport", 38, 14);
+                if (strengthDetour) DrinkFortressPotions(game);
                 Act(game, CreatureAction.caItemUse, transport.UID);
                 Assert.AreEqual(GlobalVars.Field_Bazaar, hero.CurrentField.EntryID);
                 WalkTo(hero, 54, 13, 100);
@@ -47,7 +48,12 @@ namespace NWR.Tests.Integration
                 game.SaveGame(Slot);
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
+        }
 
+        [Test]
+        public void Viking_SellsFortressScrollsAndUsesPaidGemAgainstGrynrWightAfterReload()
+        {
+            ReachHalls(strengthDetour: false);
             using (new SeededEngine(59))
             using (var game = TravelTests.Load()) {
                 var hero = game.Player;
@@ -81,6 +87,80 @@ namespace NWR.Tests.Integration
                 Assert.AreEqual(CreatureState.Dead, enemy.State);
                 Assert.AreSame(gem, hero.PrimaryWeapon);
                 Assert.AreEqual(1, gem.Count);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        // The starter's Strength 18 leaves no physical hit chance against
+        // the dragon's AC 20. Take ordinary doses without spending blessings.
+        private static void DrinkFortressPotions(NWGameSpace game)
+        {
+            using var stream = new SeededEngine(59);
+            var hero = game.Player;
+            Assert.AreEqual(18, hero.Strength);
+            WalkTo(hero, 37, 5);
+            WalkTo(hero, 47, 5);
+            for (int i = 0; i < 6; i++) {
+                var potion = (Item)hero.CurrentField.Items.FindByCLSID(game.FindDataEntry("Potion_Strength").GUID);
+                Assert.AreEqual(ItemState.is_Normal, potion.State);
+                WalkTo(hero, potion.PosX, potion.PosY);
+                Collect(hero, potion);
+                Act(game, CreatureAction.caItemUse, potion.UID);
+            }
+            Assert.AreEqual(24, hero.Strength);
+            WalkTo(hero, 47, 5);
+            WalkTo(hero, 37, 5);
+            WalkTo(hero, 38, 14);
+        }
+
+        [Test]
+        public void PaidGem_FireDragonKillRewardsAndRecoveryVersusMissAndBreakage()
+        {
+            ReachHalls(strengthDetour: true);
+            // Replay the same arrival, varying only the throw roll.
+            foreach (bool hit in new[] { false, true }) {
+                using var seed = new SeededEngine(59);
+                using var game = TravelTests.Load();
+                var hero = game.Player;
+                var field = hero.CurrentField;
+                var gem = hero.FindItem("BlackGem");
+                var ring = hero.FindItem("Ring_SoulTrapping");
+                int soul = ring.Bonus;
+                Act(game, CreatureAction.caItemRemove, hero.PrimaryWeapon.UID);
+                Act(game, CreatureAction.caItemWear, gem.UID);
+                Act(game, CreatureAction.caMove, Directions.DtNorth);
+                Assert.IsTrue(ring.InUse);
+                Act(game, CreatureAction.caItemRemove, ring.UID);
+                Assert.IsFalse(ring.InUse);
+                Assert.AreSame(gem, hero.PrimaryWeapon);
+                var dragon = (NWCreature)field.FindCreature(42, 10);
+                Assert.IsNotNull(dragon);
+                Assert.AreEqual("FireDragon", dragon.Entry.Sign);
+                Assert.AreEqual(66, dragon.HPCur);
+                Assert.AreEqual(107, hero.Experience);
+                Assert.AreEqual(21, hero.HPCur);
+                Assert.AreEqual(50, hero.HPMax);
+                int turn = hero.Turn;
+                using (new SeededEngine(hit ? 1 : 2))
+                    game.DoPlayerAction(CreatureAction.caAttackShoot, Directions.DtNorthEast);
+                Assert.AreEqual(hit ? CreatureState.Dead : CreatureState.Alive, dragon.State);
+                Assert.AreEqual(hit ? 162 : 107, hero.Experience);
+                Assert.AreEqual(hit ? 22 : 21, hero.HPCur);
+                Assert.AreEqual(hit ? 51 : 50, hero.HPMax);
+                Assert.AreEqual(soul, ring.Bonus);
+                Assert.IsNull(hero.FindItem("BlackGem"));
+                Assert.AreEqual(hit, field.Items.IndexOf(gem) >= 0);
+                game.ProcessGameStep();
+                FieldPlay.RequireSurvival(hero, turn);
+                Assert.AreEqual(turn + 1, hero.Turn);
+                if (hit) {
+                    WalkTo(hero, 42, 10);
+                    Collect(hero, gem);
+                    Assert.AreEqual(1, CountItems(hero, "BlackGem"));
+                } else {
+                    Assert.AreEqual(66, dragon.HPCur);
+                    Assert.AreEqual(-1, field.Items.IndexOf(gem));
+                }
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
         }
