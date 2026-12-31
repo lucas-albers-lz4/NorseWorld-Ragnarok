@@ -220,6 +220,8 @@ isolates each replay in its own process and deletes temporary checkpoint
 exports on exit. The river and Wasteland routes share the same starting
 save. The village-to-Muspelheim replay compares the relic, final turn
 and gold with the engine result for that same world after reload.
+The Crypt replay starts both engines from the same earned save and
+compares helm pickup and return turns, gold, health and satiety after reload.
 This optional check needs neither Chrome nor an Android emulator.
 Use the individual commands below to keep exports for platform tests.
 
