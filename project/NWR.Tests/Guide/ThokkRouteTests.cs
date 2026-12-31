@@ -41,10 +41,7 @@ namespace NWR.Tests.Guide
                     Act(game, CreatureAction.caAttackMelee,
                         Directions.GetDirByCoords(hero.PosX, hero.PosY, thokk.PosX, thokk.PosY));
                 } else {
-                    var goal = thokk.CurrentField.GetLayerTileCoords(thokk.Location);
-                    int dir = FieldPlay.StepTowards(hero, goal,
-                        (x, y) => Math.Abs(x - goal.X) <= 1 && Math.Abs(y - goal.Y) <= 1 ? 0 : -1,
-                        askPassage: true);
+                    int dir = StepToNeighbor(hero, thokk);
                     Assert.AreNotEqual(Directions.DtNone, dir);
                     Act(game, CreatureAction.caMove, dir);
                 }
@@ -82,6 +79,7 @@ namespace NWR.Tests.Guide
             DeliverArmAndReturn(game);
             DeliverHammerAndReturn(game);
             DeliverSpearAndReturn(game);
+            DeliverHornAndWin(game);
         }
 
         private static void DeliverSoul(NWGameSpace game)
@@ -384,6 +382,113 @@ namespace NWR.Tests.Guide
             CheckHammerDelivery(game);
             OdinRoute.CheckSpear(game, delivered: true, crossedBridge: false);
             Console.WriteLine($"Home with five deliveries complete on turn {game.Player.Turn}, {game.Player.HPCur} HP");
+        }
+
+        private static int StepToNeighbor(Player hero, NWCreature target)
+        {
+            var goal = target.CurrentField.GetLayerTileCoords(target.Location);
+            return FieldPlay.StepTowards(hero, goal,
+                (x, y) => Math.Abs(x - goal.X) <= 1 && Math.Abs(y - goal.Y) <= 1 ? 0 : -1,
+                askPassage: true);
+        }
+
+        private static Item RetrieveHorn(NWGameSpace game)
+        {
+            var hero = game.Player;
+            Play(game, GlobalVars.Land_GodsFortress, 43);
+            WalkTo(hero, 37, 5);
+            WalkTo(hero, 60, 5);
+            var wand = CollectAt(hero, "Wand_Death", 65, 16);
+            Assert.AreEqual(9, wand.Bonus);
+
+            Play(game, GlobalVars.Land_Forest, 123);
+            var realm = game.GetField(GlobalVars.Layer_Midgard, 5, 2);
+            var gate = game.MimerWellEntrance;
+            OdinRoute.Walk(hero, realm.GetLayerTileCoords(gate.Location), askPassage: true);
+            Act(game, CreatureAction.caMove, Directions.DtNadir);
+            var aspenth = game.FindCreature(GlobalVars.cid_Aspenth);
+            Assert.AreSame(aspenth.CurrentField, hero.CurrentField);
+            Assert.AreEqual(GlobalVars.Layer_MimerWell, hero.LayerID);
+            Assert.AreEqual(1, hero.GetAbility(AbilityID.Ab_Levitation));
+            Assert.AreEqual(0, hero.GetAbility(AbilityID.Ab_Swimming));
+            Assert.IsFalse(hero.Sail);
+            var horn = aspenth.FindItem("Gjall");
+            Assert.IsNotNull(horn);
+
+            // The first diagonal is blocked. Round the rocks while Aspenth swims.
+            foreach (int dir in new[] { Directions.DtSouth, Directions.DtSouthEast,
+                        Directions.DtEast, Directions.DtEast, Directions.DtEast, Directions.DtSouth })
+                Act(game, CreatureAction.caMove, dir);
+            Assert.IsTrue(hero.Location.Equals(45, 8));
+            Assert.IsTrue(aspenth.Location.Equals(42, 11));
+            Assert.IsTrue(hero.CheckVisible(aspenth));
+            var host = (TestHost)GlobalVars.nwrHost;
+            int before = hero.Turn;
+            game.DoPlayerAction(CreatureAction.caItemUse, wand.UID);
+            Assert.AreSame(wand, host.PendingTarget.Source);
+            host.AnswerDirection(Directions.DtSouthWest);
+            game.ProcessGameStep();
+            Assert.AreEqual(before + 1, hero.Turn);
+            Assert.AreEqual(8, wand.Bonus);
+            Assert.AreEqual(CreatureState.Dead, aspenth.State);
+            Assert.AreSame(hero, aspenth.LastAttacker);
+            Assert.AreSame(hero.CurrentField, horn.Owner);
+            Console.WriteLine($"Defeated Aspenth with the Death wand on turn {hero.Turn}");
+            WalkTo(hero, horn.PosX, horn.PosY);
+            Collect(hero, horn);
+            Assert.AreSame(hero, horn.Owner);
+            Assert.IsFalse(game.IsRagnarok);
+            Act(game, CreatureAction.caMove, Directions.DtZenith);
+            Assert.AreSame(realm, hero.CurrentField);
+            Assert.AreEqual(gate.Location, hero.Location);
+            return horn;
+        }
+
+        private static void DeliverHornAndWin(NWGameSpace game)
+        {
+            using var route = new SeededEngine(58);
+            var hero = game.Player;
+            var horn = RetrieveHorn(game);
+
+            // Bifrost kills an unprotected traveler even at full health.
+            Play(game, GlobalVars.Land_GodsFortress, 43);
+            WalkTo(hero, 37, 5);
+            WalkTo(hero, 60, 5);
+            WalkTo(hero, 66, 16);
+            var wishes = PickUpWand(hero, 66, stage: false);
+            Assert.IsNull(hero.FindItem("Ring_Ashes"));
+            Wish(hero, wishes, "ring of ashes", spendTurn: true);
+            Assert.AreEqual(3, wishes.Bonus);
+            Act(game, CreatureAction.caItemRemove, hero.FindItem("Ring_Insulation").UID);
+            Act(game, CreatureAction.caItemWear, hero.FindItem("Ring_Ashes").UID);
+            Assert.IsFalse(hero.HasAffect(EffectID.eid_Fire));
+
+            Play(game, GlobalVars.Land_Village, 43);
+            var heimdall = game.FindCreature(GlobalVars.cid_Heimdall);
+            var bridge = heimdall.CurrentField;
+            int start = hero.Turn;
+            while (!game.IsRagnarok) {
+                Assert.Less(hero.Turn - start, 160, "Pursuing Heimdall");
+                int dir = StepToNeighbor(hero, heimdall);
+                if (dir == Directions.DtNone || dir == Directions.DtPlace) Act(game, CreatureAction.caWait, 0);
+                else Act(game, CreatureAction.caMove, dir);
+            }
+            Assert.AreSame(heimdall, horn.Owner);
+            Assert.AreSame(bridge, hero.CurrentField);
+            Assert.AreEqual(GlobalVars.Land_Vigrid, heimdall.CurrentField.LandID);
+            int delivered = hero.Turn;
+            Console.WriteLine($"Heimdall took Gjall on turn {delivered}, HP {hero.HPCur}");
+
+            game.SaveGame(15);
+            game.LoadGame(15);
+            hero = game.Player;
+            Assert.AreEqual(delivered, hero.Turn);
+            Assert.AreEqual(1090, hero.Money);
+            Assert.IsTrue(hero.FindItem("Ring_Ashes").InUse);
+            Assert.AreEqual(8, hero.FindItem("Wand_Death").Bonus);
+            Assert.AreEqual(3, ArtifactRouteTests.WishingCharges(hero));
+            CombinedDeliveryTests.CheckAllDelivered(game);
+            CombinedDeliveryTests.WaitForVictory(game, "Six earned deliveries");
         }
 
         // Select landing rolls, requesting only lands already visited.

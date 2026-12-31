@@ -318,7 +318,7 @@ namespace NWR.Tests.Quests
             }
         }
 
-        private static int WishingCharges(Player player)
+        internal static int WishingCharges(Player player)
         {
             int charges = 0;
             for (int i = 0; i < player.Items.Count; i++) {

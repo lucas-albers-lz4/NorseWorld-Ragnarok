@@ -18,6 +18,16 @@ namespace NWR.Tests.Quests
             "Ring_SoulTrapping", "Mjollnir", "DwarvenArm", "Mimming", "Gungnir", "Gjall"
         };
 
+        private static int[] Recipients() => new[] {
+            GlobalVars.cid_Hela, GlobalVars.cid_Thor, GlobalVars.cid_Tyr,
+            GlobalVars.cid_Freyr, GlobalVars.cid_Odin, GlobalVars.cid_Heimdall
+        };
+
+        internal static void CheckAllDelivered(NWGameSpace game)
+        {
+            CheckProgress(game, Recipients(), Items.Length, packed: false);
+        }
+
         private static void CheckProgress(NWGameSpace game, int[] recipients, int delivered, bool packed)
         {
             Assert.AreEqual(CreatureState.Alive, game.Player.State);
@@ -90,8 +100,7 @@ namespace NWR.Tests.Quests
                 NWGameSpace game = HarnessBootstrap.Init(root);
                 SaveLoadScenarios.CopyFixtureToSlot(root, "slot8", slot);
                 game.LoadGame(slot);
-                int[] recipients = { GlobalVars.cid_Hela, GlobalVars.cid_Thor, GlobalVars.cid_Tyr,
-                    GlobalVars.cid_Freyr, GlobalVars.cid_Odin, GlobalVars.cid_Heimdall };
+                var recipients = Recipients();
                 Player hero = game.Player;
                 foreach (string sign in Items) {
                     int id = game.FindDataEntry(sign).GUID;
