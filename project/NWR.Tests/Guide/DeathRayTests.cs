@@ -58,13 +58,19 @@ namespace NWR.Tests.Guide
                     Assert.AreEqual(100, first.GetAbility(defense));
                     Assert.AreEqual(0, second.GetAbility(defense));
                 }
+                // Keep the two 100-HP rat kills below the level-up heal threshold.
+                hero.Level = 10;
                 int before = hero.HPCur;
+                int xp = hero.Experience;
                 Fire(game);
                 bool reflected = defense == AbilityID.Ab_RayReflect;
                 bool absorbed = defense == AbilityID.Ab_RayAbsorb;
                 Assert.AreEqual(reflected ? CreatureState.Dead : CreatureState.Alive, hero.State);
                 if (!reflected) Assert.AreEqual(before, hero.HPCur);
                 Assert.AreEqual(firstState, first.State, defense.ToString());
+                int rewards = firstState == CreatureState.Dead ? hero.GetAttackExp(first) : 0;
+                if (tree == 0 && !absorbed && !reflected) rewards += hero.GetAttackExp(second);
+                Assert.AreEqual(xp + rewards, hero.Experience);
                 if (firstState == CreatureState.Alive) Assert.AreEqual(expectedHP, first.HPCur);
                 Assert.AreEqual(tree != 0 || absorbed || reflected ? CreatureState.Alive : CreatureState.Dead, second.State);
                 if (tree != 0) {
