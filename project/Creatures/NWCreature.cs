@@ -4611,6 +4611,7 @@ namespace NWR.Creatures
                 case ItemKind.ik_Tool:
                 case ItemKind.ik_MusicalTool:
                     item.ApplyEffects(this, InvokeMode.im_Use, extData);
+                    fin_remove = extData != null && extData.OrbConsumed && item.Entry.Sign == "ImprisoningOrb";
                     break;
 
                 case ItemKind.ik_Wand:
