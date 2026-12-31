@@ -550,3 +550,11 @@ wall walk diverged at turn 14. The game still rolls the full duration.
 11/11 jobs passed in 128 s, 508 engine methods, 315 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10085). Evidence in
 ~/.local/state/nwr-validation/wave85. Quota remaining 55%.
+
+### Wave 86 — Directed black gems (#155)
+
+Free cancellation and one click to fire passed through the desktop
+controls. Healing respects actual HP lost, the effective maximum and
+worn soul eligibility. 11/11 jobs passed in 130 s, 511 engine methods,
+317 linked checks, 19 scenarios and 1,000 + 100 sequences (15 and
+10086). Evidence in ~/.local/state/nwr-validation/wave86. Quota remaining 55%.
