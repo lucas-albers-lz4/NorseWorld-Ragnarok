@@ -59,7 +59,8 @@ namespace NWR.Tests.Guide
             }
             var hero = game.Player;
             var village = hero.CurrentField.Coords.Clone();
-            if (linkSeed == 1 && Environment.GetEnvironmentVariable("MIDGARD_SEA_START") is string path)
+            string export = linkSeed == 1 ? "MIDGARD_SEA_START" : "MIDGARD_SEA_RETREAT_START";
+            if (Environment.GetEnvironmentVariable(export) is string path)
                 SaveLoadScenarios.ExportMobileCheckpoint(game, path);
             using (new SeededEngine(11)) {
                 var ring = hero.FindItem("Ring_SoulTrapping");

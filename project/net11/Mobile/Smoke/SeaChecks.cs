@@ -5,10 +5,10 @@ using NWR.Tests.Integration.Scenarios;
 using NWR.Tests.Integration;
 using ZRLib.Core;
 
-// Replay the generated start exported by SeaArtifactTests with MIDGARD_SEA_START.
+// Replay either generated village exported by SeaArtifactTests.
 internal static class SeaChecks
 {
-    public static void Run(string root, byte[] start)
+    public static void Run(string root, byte[] start, bool retreat)
     {
         using var seed = new SeededEngine(71);
         using var app = new Midgard(root, start);
@@ -66,9 +66,19 @@ internal static class SeaChecks
             hero.FindItem("Skidbladnir") != null || hero.GetAbility(AbilityID.Ab_Swimming) != 0)
             throw new Exception("Unexpected voyage supplies");
 
+        // Identify the generated treasure before combat can add floor drops.
+        var destination = game.GetField(GlobalVars.Layer_Midgard, 5, 7);
+        var relic = Enumerable.Range(0, destination.Items.Count).Select(i => destination.Items[i])
+            .Single(item => destination.GetTile(item.PosX, item.PosY).BackBase == PlaceID.pid_Water);
+        string treasure = relic.Entry.Sign;
         using var route = new SeededEngine(105);
-        Walk(4, 4, 4, 14);
+        Walk(4, 4, retreat ? 41 : 4, 14);
         touch.Move(east);
+        if (retreat) {
+            Retreat(app, touch, treasure);
+            return;
+        }
+        if (treasure != "Amulet_Might") throw new Exception("Expected the Amulet of Might");
         touch.At(GlobalVars.Land_SlaeterSea, 172, "23, 6");
         touch.Move(east, 3);
         Collect("Skidbladnir");
@@ -98,5 +108,35 @@ internal static class SeaChecks
         touch.At(GlobalVars.Land_Village, returned, "57, 12");
         CheckCargo(false);
         Console.WriteLine($"OK  Recovered Amulet_Might afloat on turn 182, back with Skidbladnir on turn {returned}");
+    }
+
+    private static void Retreat(Midgard app, TouchRoute touch, string treasure)
+    {
+        var game = GlobalVars.nwrGame;
+        var hero = game.Player;
+        var sea = hero.CurrentField;
+        int arrived = app.Turn;
+        touch.At(GlobalVars.Land_SlaeterSea, arrived, "4, 7");
+        var ship = sea.Items.FindByCLSID(GlobalVars.iid_Skidbladnir);
+        if (ship == null || !ship.Location.Equals(26, 6) || hero.Sail || hero.InWater || game.TimeStop)
+            throw new Exception("Expected a dry landing away from Skidbladnir");
+        if (FieldPlay.Search(hero.Location, sea.Width, sea.Height, FieldPlay.Order,
+            (x, y) => hero.CanMove(sea, x, y), (x, y) => ship.Location.Equals(x, y) ? 0 : -1, out _) != Directions.DtNone)
+            throw new Exception("Unexpected walking route to Skidbladnir");
+
+        app.Restore(app.Checkpoint());
+        touch.At(GlobalVars.Land_SlaeterSea, arrived, "4, 7");
+        touch.Move(5); // East off the vortex, then west to return.
+        touch.At(GlobalVars.Land_SlaeterSea, arrived + 1, "5, 7");
+        touch.Move(3);
+        app.Restore(app.Checkpoint());
+        hero = game.Player;
+        touch.At(GlobalVars.Land_Forest, arrived + 2, "42, 14");
+        if (hero.CurrentField != game.GetField(GlobalVars.Layer_Midgard, 4, 4) ||
+            !hero.FindItem("Ring_Invisibility").InUse || hero.FindItem("Skidbladnir") != null ||
+            hero.FindItem(treasure) != null || sea.Items.FindByCLSID(GlobalVars.iid_Skidbladnir) == null ||
+            sea.Items.FindByCLSID(game.FindDataEntry(treasure).GUID) == null)
+            throw new Exception("Incorrect destination or cargo after retreat");
+        Console.WriteLine($"OK  Landed on a separate island on turn {arrived}, returned to the forest on {app.Turn}");
     }
 }

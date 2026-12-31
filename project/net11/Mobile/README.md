@@ -202,20 +202,28 @@ It uses known item positions. The artifact and trip length vary by world.
 
 ### Slaeter’s Sea through touch controls
 
-From the repository root, export the generated village on turn zero
-and replay the round trip with the shared mobile controls.
+From the repository root, export both generated turn-zero villages.
+Each replay buys Invisibility for 840 gold and walks to a forest
+vortex through the shared mobile controls.
 
 ```sh
 route=$(mktemp -d)
-MIDGARD_SEA_START="$route/sea.zip" python3 dev_info/validate_gameplay.py --fixtures SeaArtifactTests &&
-  dotnet run --project project/net11/Mobile/Smoke --disable-build-servers -- --sea "$route/sea.zip"
+MIDGARD_SEA_START="$route/sea.zip" MIDGARD_SEA_RETREAT_START="$route/retreat.zip" \
+  python3 dev_info/validate_gameplay.py --fixtures SeaArtifactTests &&
+  dotnet run --project project/net11/Mobile/Smoke --disable-build-servers -- --sea "$route/sea.zip" &&
+  dotnet run --project project/net11/Mobile/Smoke --no-build -- --sea-retreat "$route/retreat.zip"
 ```
 
-The Blacksmith pays 840 gold for Invisibility, reaches the forest
-vortex, takes Skidbladnir and collects the Amulet of Might afloat.
+In `--sea`, the Blacksmith lands on the ship’s island, takes Skidbladnir
+and collects the Amulet of Might afloat.
 The test reloads at sea on turn 182 and again back in the village.
 It uses selected random rolls and known locations with the same path
 search as the engine tests. The return turn can vary.
+
+In `--sea-retreat`, the Blacksmith lands on a separate island. The test
+checks that the ship is unreachable on foot, reloads on the vortex,
+steps east and then west to return to the forest, and reloads again.
+The ship and treasure stay at sea. Each export variable works independently.
 
 ### Wasteland expedition through touch controls
 

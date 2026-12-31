@@ -14,8 +14,8 @@ try {
         MuspelheimChecks.Run(Path.Combine(folder.FullName, "muspelheim"), File.ReadAllBytes(fortressStart));
         return;
     }
-    if (args is ["--sea", var seaStart]) {
-        SeaChecks.Run(Path.Combine(folder.FullName, "sea"), File.ReadAllBytes(seaStart));
+    if (args is ["--sea" or "--sea-retreat", var seaStart]) {
+        SeaChecks.Run(Path.Combine(folder.FullName, "sea"), File.ReadAllBytes(seaStart), retreat: args[0] == "--sea-retreat");
         return;
     }
     if (args is ["--wasteland", var start]) {
