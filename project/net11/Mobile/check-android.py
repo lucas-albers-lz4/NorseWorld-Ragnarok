@@ -17,6 +17,7 @@ fixtures.add_argument("--terrain", type=Path, help="Run only mountain inspection
 fixtures.add_argument("--death", type=Path, help="Run game-over checks using a dead checkpoint on a fresh DeathTest AVD")
 fixtures.add_argument("--blessing", type=Path, help="Bless Traveling before reading it on a fresh TravelTest AVD")
 fixtures.add_argument("--ocarina", type=Path, help="Play the glass ocarina and return to the Village on a fresh OcarinaTest AVD")
+fixtures.add_argument("--vampire", type=Path, help="Cancel and attack visible undead on a fresh VampireTest AVD")
 fixtures.add_argument("--melee", type=Path, help="Confirm a deliberate strike on a fresh ThokkTest AVD")
 parser.add_argument("--thokk", type=Path, help="Check protected soul ring removal with --melee")
 fixtures.add_argument("--recharge", type=Path, help="Recharge an empty wand on a fresh RechargeTest AVD")
@@ -146,6 +147,8 @@ def seed(name, data):
 
 if args.ocarina:
     require_fixture_device("OcarinaTest")
+if args.vampire:
+    require_fixture_device("VampireTest")
 if args.melee:
     require_fixture_device("ThokkTest")
 if args.recharge:
@@ -180,6 +183,40 @@ if args.sleep:
 # Never clear, uninstall or overwrite a tester's saved progress.
 if "files" in shell("run-as", package, "ls").splitlines() and ".zip" in shell("run-as", package, "ls", "files"):
     parser.error("This installation already has a checkpoint. Use a fresh emulator.")
+
+if args.vampire:
+    fixture = args.vampire.read_bytes()
+    if not fixture:
+        parser.error("Empty Vampire fixture")
+    shell("run-as", package, "mkdir", "-p", "files")
+    seed("viking.zip", fixture)
+    launch()
+    find("MIDGARD.*Turn 0", timeout=55)
+    initial = find(r"HP 30/30\s+MP 0/0\s+33, 11", return_label=True)
+    target = ("Actions", "Melee attack", r"→\s+vampire · 34, 11")
+    tap(*target)
+    find(".*Attacking costs one turn and can hurt allies.*")
+    find("Attack vampire")
+    screenshot("vampire-confirm")
+    tap("Close")
+    find("MIDGARD.*Turn 0")
+    find(re.escape(initial))
+    verify_file("viking.zip", fixture)
+
+    tap(*target, "Attack vampire")
+    find("MIDGARD.*Turn 1", timeout=30)
+    stats = find(r"HP \d+/\d+\s+MP \d+/\d+\s+33, 11", return_label=True)
+    tap("Actions", "Recent messages")
+    # Check the player's attack regardless of the hit and retaliation rolls.
+    find(r"(?:.*\n)?Erik attacks? vampire\.(?:\n.*)?")
+    screenshot("vampire-attack")
+    tap("Close")
+    saved = restart_at(1)
+    if not saved or saved == fixture:
+        raise AssertionError("Melee attack did not update the checkpoint")
+    find(re.escape(stats))
+    print("OK  Android visible Vampire, canceled melee, confirmed attack and restored turn after restart")
+    raise SystemExit(0)
 
 if args.melee:
     before, captured = args.melee.read_bytes(), args.thokk.read_bytes()
