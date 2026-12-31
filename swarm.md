@@ -558,3 +558,11 @@ controls. Healing respects actual HP lost, the effective maximum and
 worn soul eligibility. 11/11 jobs passed in 130 s, 511 engine methods,
 317 linked checks, 19 scenarios and 1,000 + 100 sequences (15 and
 10086). Evidence in ~/.local/state/nwr-validation/wave86. Quota remaining 55%.
+
+### Wave 87 — Spellbook eligibility (#91)
+
+All 28 shared checks passed. A stale choice no longer qualifies when
+skill or mana drops below the threshold in each of four spell checks.
+11/11 jobs passed in 136 s, 511 engine methods, 317 linked checks,
+19 scenarios and 1,000 + 100 sequences (15 and 10087). Evidence in
+~/.local/state/nwr-validation/wave87. Quota remaining 55%.
