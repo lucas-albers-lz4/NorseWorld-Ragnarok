@@ -2968,12 +2968,16 @@ namespace NWR.Effects
                         int fy = -1;
                         NWField f;
                         if (music) {
-                            f = GlobalVars.nwrGame.GetRndFieldByLands(land_id);
-                            if (f != null) {
-                                id = f.Layer.EntryID;
-                                fx = f.Coords.X;
-                                fy = f.Coords.Y;
+                            // The menu groups visited fields by land. Never choose an
+                            // unexplored field with the same name or fall back to random travel.
+                            f = creature.Space.GetVisitedField(land_id);
+                            if (f == null) {
+                                creature.Space.ShowText(creature, BaseLocale.GetStr(RS.rs_NothingHappens));
+                                return;
                             }
+                            id = f.Layer.EntryID;
+                            fx = f.Coords.X;
+                            fy = f.Coords.Y;
                         } else {
                             if (id == GlobalVars.Layer_Midgard) {
                                 id = GlobalVars.Layer_Muspelheim;

@@ -1515,6 +1515,16 @@ namespace NWR.Game
 
         public NWField GetRndFieldByLands(params int[] lands)
         {
+            return ChooseLandField(lands, false);
+        }
+
+        internal NWField GetVisitedField(int land)
+        {
+            return ChooseLandField(new[] { land }, true);
+        }
+
+        private NWField ChooseLandField(int[] lands, bool visitedOnly)
+        {
             if (lands == null) {
                 return null;
             }
@@ -1529,7 +1539,7 @@ namespace NWR.Game
                     for (int fx = 0; fx < layer.W; fx++) {
                         NWField fld = layer.GetField(fx, fy);
 
-                        if (lands.IndexOf(fld.LandID) >= 0) {
+                        if ((!visitedOnly || fld.Visited) && lands.IndexOf(fld.LandID) >= 0) {
                             fsList.Add(fld);
                         }
                     }

@@ -526,6 +526,52 @@ namespace NWR.Tests.Integration
         }
 
         [Test]
+        public void GlassOcarina_MuspelheimExitOnlyReachesPreviouslyVisitedFields()
+        {
+            using (new SeededEngine(58)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                using var game = Load();
+                var hero = game.Player;
+                var instrument = TestWorld.SpawnItem(hero, "GlassOcarina", 1, true);
+                instrument.State = ItemState.is_Normal;
+                UseTravelItem(game, instrument);
+                Assert.AreEqual(GlobalVars.Land_Muspelheim, hero.CurrentField.LandID);
+                Assert.Greater(hero.GetAbility(AbilityID.Ab_MusicalAcuity), 0);
+                var origin = hero.CurrentField;
+                var host = (TestHost)GlobalVars.nwrHost;
+                var known = game.GetField(GlobalVars.Layer_Midgard, 2, 3);
+                Assert.AreEqual(GlobalVars.Land_Forest, known.LandID);
+                var midgard = game.GetLayerByID(GlobalVars.Layer_Midgard);
+                for (int y = 0; y < midgard.H; y++)
+                    for (int x = 0; x < midgard.W; x++) {
+                        var field = midgard.GetField(x, y);
+                        if (field.LandID == GlobalVars.Land_Forest) Assert.IsFalse(field.Visited);
+                    }
+
+                // A host may submit a target that was never offered by the desktop menu.
+                int turn = hero.Turn, oldX = hero.PosX, oldY = hero.PosY;
+                game.DoPlayerAction(CreatureAction.caItemUse, instrument.UID);
+                host.AnswerLand(GlobalVars.Land_Forest);
+                Assert.AreSame(origin, hero.CurrentField, "unvisited forest");
+                Assert.AreSame(hero, origin.FindCreature(oldX, oldY));
+                CollectionAssert.Contains(host.Messages, BaseLocale.GetStr(RS.rs_NothingHappens));
+                game.ProcessGameStep();
+                Assert.AreEqual(turn + 1, hero.Turn);
+                // Stage one remembered section among many sharing the same land name.
+                known.Visited = true;
+                game.DoPlayerAction(CreatureAction.caItemUse, instrument.UID);
+                host.AnswerLand(GlobalVars.Land_Forest);
+                Assert.AreSame(known, hero.CurrentField);
+                Assert.IsTrue(hero.CanMove(known, hero.PosX, hero.PosY));
+                Assert.AreSame(hero, known.FindCreature(hero.PosX, hero.PosY));
+                Assert.AreSame(instrument, hero.FindItem("GlassOcarina"));
+                game.ProcessGameStep();
+                Assert.AreEqual(turn + 2, hero.Turn);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
         public void GlassOcarina_NoLandingLeavesPlayerAndGuardInVillage()
         {
             using (new SeededEngine(5)) {
