@@ -27,10 +27,18 @@ namespace NWR.Tests
         public System.Collections.Generic.List<string> Messages { get; } = new System.Collections.Generic.List<string>();
         public System.Collections.Generic.List<EventID> RagnarokOutcomes { get; } = new System.Collections.Generic.List<EventID>();
 
+        // Route tests can opt in to the same NPC reactions as desktop and touch.
+        public bool ForwardQueuedEvents { get; set; }
+
         public Action OnPlayerDeath { get; set; }
 
         public void DoEvent(EventID eventID, object sender, object receiver, object extData)
         {
+            if (ForwardQueuedEvents && eventID >= EventID.event_First && eventID <= EventID.event_Last) {
+                var entry = StaticData.dbEvent[(int)eventID];
+                if (entry.Flags.Contains(EventFlags.InQueue))
+                    GlobalVars.nwrGame.SendEvent(eventID, entry.Priority, sender, receiver);
+            }
             if (eventID == EventID.event_Dead) OnPlayerDeath?.Invoke();
             if (eventID == EventID.event_Victory || eventID == EventID.event_Defeat) {
                 RagnarokOutcomes.Add(eventID);

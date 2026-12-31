@@ -63,6 +63,7 @@ namespace NWR.Tests.Guide
         {
             using var seed = new SeededEngine(71);
             using var game = HarnessBootstrap.Init(AppDomain.CurrentDomain.BaseDirectory);
+            ((TestHost)GlobalVars.nwrHost).ForwardQueuedEvents = true;
             game.InitBegin();
             game.SelectHero("Viking", "Collector");
             game.InitEnd();
@@ -90,6 +91,9 @@ namespace NWR.Tests.Guide
         internal static void ReachFortress(NWGameSpace game, int? bazaarSeed = null)
         {
             var host = (TestHost)GlobalVars.nwrHost;
+            // Both the relic and five-Eye routes share this generated village.
+            // NPC responses to attacks affect which turns refresh shop stock.
+            host.ForwardQueuedEvents = true;
             int index = 0;
             SeededEngine village = null;
             SeededEngine links = null;
