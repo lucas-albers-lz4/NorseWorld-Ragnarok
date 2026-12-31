@@ -91,13 +91,19 @@ namespace NWR.Tests.Quests
         }
 
         [Test]
-        public void Valhalla_DeathCurrentlyKillsReflectorAndAbsorberButSparesResistantAttackers()
+        public void Valhalla_WizardReflectsAndHelDragonAbsorbsBehindResistantAttackers()
+        {
+            CheckReinforcements("Wizard");
+            CheckReinforcements("HelDragon");
+        }
+
+        private static void CheckReinforcements(string defender)
         {
             using (new SeededEngine(59))
             using (var game = PrepareLane(4)) {
                 game.DoRagnarok();
                 var field = game.GetField(GlobalVars.Layer_Asgard, 0, 0);
-                var names = new[] { "Shadow", "Nidslacr", "Wizard", "HelDragon" };
+                var names = new[] { "Shadow", "Nidslacr", defender };
                 var actors = new NWCreature[names.Length];
                 for (int i = 0; i < names.Length; i++) {
                     var actor = (NWCreature)field.Creatures.FindByCLSID(game.FindDataEntry(names[i]).GUID);
@@ -106,28 +112,30 @@ namespace NWR.Tests.Quests
                     Assert.AreSame(actor, game.Player.CurrentField.FindCreature(19 - i, 10));
                     actors[i] = actor;
                 }
-                Assert.Greater(actors[2].GetAbility(AbilityID.Ab_RayReflect), 0);
-                Assert.Greater(actors[3].GetAbility(AbilityID.Ab_RayAbsorb), 0);
+                var rat = game.Player.CurrentField.AddCreature(16, 10, game.FindDataEntry("Rat").GUID);
+                actors[2].HPCur = 1;
                 Fire(game);
+                Assert.AreEqual(CreatureState.Alive, rat.State);
+                Assert.AreEqual(CreatureState.Alive, actors[2].State);
+                Assert.AreEqual(defender == "Wizard" ? CreatureState.Dead : CreatureState.Alive, game.Player.State);
+                Assert.AreEqual(defender == "Wizard" ? 1 : 1 + actors[2].HPMax_Renamed / 10, actors[2].HPCur);
                 Assert.AreEqual(CreatureState.Undead, actors[0].State, "Shadow");
                 Assert.AreEqual(CreatureState.Alive, actors[1].State, "Nidslacr");
-                Assert.AreEqual(CreatureState.Dead, actors[2].State, "Wizard");
-                Assert.AreEqual(CreatureState.Dead, actors[3].State, "HelDragon");
             }
         }
 
-        // Current behavior before #136. Test the beam stop separately from kill credit.
         [Test]
-        public void Balder_DeathCurrentlyPassesHela()
+        public void Balder_HelaAbsorbsDeathBeforeItCanReachAnotherTarget()
         {
             using (new SeededEngine(59))
             using (var game = PrepareLane(2)) {
                 var hela = Place(game, GlobalVars.cid_Hela, 1);
-                Assert.Greater(hela.GetAbility(AbilityID.Ab_RayAbsorb), 0);
+                hela.HPCur = 1;
                 var rat = game.Player.CurrentField.AddCreature(18, 10, game.FindDataEntry("Rat").GUID);
                 Fire(game);
                 Assert.AreEqual(CreatureState.Alive, hela.State);
-                Assert.AreEqual(CreatureState.Dead, rat.State);
+                Assert.AreEqual(1 + hela.HPMax_Renamed / 10, hela.HPCur);
+                Assert.AreEqual(CreatureState.Alive, rat.State);
                 Assert.IsNull(game.FindCreature(GlobalVars.cid_Balder));
             }
         }

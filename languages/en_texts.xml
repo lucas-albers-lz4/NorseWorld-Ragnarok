@@ -4328,4 +4328,16 @@ You are struck down by an unseen force.</Text>
   <RS ID="1523">
     <Text>flashing</Text>
   </RS>
+  <RS ID="1524">
+    <Text>The {0} reflects the ray.</Text>
+  </RS>
+  <RS ID="1525">
+    <Text>The ray dissipates on its second reflection.</Text>
+  </RS>
+  <RS ID="1526">
+    <Text>The {0} absorbs the ray.</Text>
+  </RS>
+  <RS ID="1527">
+    <Text>You reflect the ray.</Text>
+  </RS>
 </Texts>

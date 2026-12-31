@@ -1,6 +1,7 @@
 using System;
 using NUnit.Framework;
 using NWR.Creatures;
+using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
 using NWR.Items;
@@ -15,20 +16,22 @@ namespace NWR.Tests.Guide
     public class DeathRayTests
     {
         // WAND-08. Observe the directed item command before actors can move.
-        // DeathRay calls Death directly, bypassing radiation damage and reflection.
         [Test]
-        public void DeathWand_ResistsButDoesNotReflectOrAbsorb_ContinuesUntilTree()
+        public void DeathWand_PassesResistanceButStopsAtActiveDefensesAndTrees()
         {
             CheckLane(AbilityID.Ab_None, CreatureState.Dead);
             CheckLane(AbilityID.Resist_DeathRay, CreatureState.Alive);
             CheckLane(AbilityID.Resist_Ray, CreatureState.Alive);
-            CheckLane(AbilityID.Ab_RayReflect, CreatureState.Dead);
-            CheckLane(AbilityID.Ab_RayAbsorb, CreatureState.Dead);
+            CheckLane(AbilityID.Ab_RayReflect, CreatureState.Alive);
+            CheckLane(AbilityID.Ab_RayAbsorb, CreatureState.Alive, expectedHP: 60);
+            CheckLane(AbilityID.Ab_RayAbsorb, CreatureState.Alive, hp: 99, expectedHP: 100);
+            CheckLane(AbilityID.Ab_RayAbsorb, CreatureState.Alive, hp: 105, expectedHP: 105);
+            CheckLane(AbilityID.Ab_RayAbsorb, CreatureState.Alive, hp: 3, max: 7, expectedHP: 4);
             CheckLane(AbilityID.Ab_None, CreatureState.Alive, tree: 1);
             CheckLane(AbilityID.Ab_None, CreatureState.Dead, tree: 2);
         }
 
-        private static void CheckLane(AbilityID defense, CreatureState firstState, int tree = 0)
+        private static void CheckLane(AbilityID defense, CreatureState firstState, int tree = 0, int hp = 50, int max = 100, int expectedHP = 50)
         {
             using (new SeededEngine(81))
             using (var game = HarnessBootstrap.Init(AppDomain.CurrentDomain.BaseDirectory)) {
@@ -46,35 +49,110 @@ namespace NWR.Tests.Guide
                 int rat = game.FindDataEntry("Rat").GUID;
                 var first = field.AddCreature(hero.PosX - (tree == 1 ? 2 : 1), hero.PosY, rat);
                 var second = field.AddCreature(hero.PosX - 3, hero.PosY, rat);
-                first.HPMax = second.HPMax = 100;
-                first.HPCur = second.HPCur = 50;
+                first.HPMax = max;
+                first.HPCur = hp;
+                second.HPMax = 100;
+                second.HPCur = 50;
                 if (defense != AbilityID.Ab_None) {
                     first.SetAbility(defense, 100);
                     Assert.AreEqual(100, first.GetAbility(defense));
                     Assert.AreEqual(0, second.GetAbility(defense));
                 }
-                var wand = TestWorld.SpawnItem(hero, "Wand_Death", 1, true);
-                wand.State = ItemState.is_Normal;
-                wand.Bonus = 2;
-                int hp = hero.HPCur;
-                var host = (TestHost)GlobalVars.nwrHost;
-                game.DoPlayerAction(CreatureAction.caItemUse, wand.UID);
-                Assert.AreSame(wand, host.PendingTarget.Source);
-                host.AnswerDirection(Directions.DtWest);
-                Assert.IsNull(host.PendingTarget);
-                Console.WriteLine("Death wand vs {0}, tree {1}, first {2}, second {3}, caster {4}, charges {5}",
-                    defense, tree, first.State, second.State, hero.State, wand.Bonus);
-                Assert.AreEqual(1, wand.Bonus);
-                Assert.AreEqual(CreatureState.Alive, hero.State);
-                Assert.AreEqual(hp, hero.HPCur);
+                int before = hero.HPCur;
+                Fire(game);
+                bool reflected = defense == AbilityID.Ab_RayReflect;
+                bool absorbed = defense == AbilityID.Ab_RayAbsorb;
+                Assert.AreEqual(reflected ? CreatureState.Dead : CreatureState.Alive, hero.State);
+                if (!reflected) Assert.AreEqual(before, hero.HPCur);
                 Assert.AreEqual(firstState, first.State, defense.ToString());
-                if (firstState == CreatureState.Alive) Assert.AreEqual(50, first.HPCur);
-                Assert.AreEqual(tree == 0 ? CreatureState.Dead : CreatureState.Alive, second.State);
+                if (firstState == CreatureState.Alive) Assert.AreEqual(expectedHP, first.HPCur);
+                Assert.AreEqual(tree != 0 || absorbed || reflected ? CreatureState.Alive : CreatureState.Dead, second.State);
                 if (tree != 0) {
                     Assert.AreEqual(50, second.HPCur);
                     Assert.AreEqual(PlaceID.pid_Tree, field.GetTile(hero.PosX - tree, hero.PosY).ForeBase);
                 }
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        private static void Fire(NWGameSpace game)
+        {
+            var wand = TestWorld.SpawnItem(game.Player, "Wand_Death", 1, true);
+            wand.State = ItemState.is_Normal;
+            wand.Bonus = 2;
+            var host = (TestHost)GlobalVars.nwrHost;
+            game.DoPlayerAction(CreatureAction.caItemUse, wand.UID);
+            Assert.AreSame(wand, host.PendingTarget.Source);
+            host.AnswerDirection(Directions.DtWest);
+            Assert.IsNull(host.PendingTarget);
+            Assert.AreEqual(1, wand.Bonus);
+        }
+
+        [Test]
+        public void DeathWand_ReturnUsesRemainingRangeAndChecksEachSquare()
+        {
+            foreach (string mode in new[] { "short", "exact", "shield", "resist", "absorb", "second life" }) {
+                using (new SeededEngine(81)) {
+                    SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", SaveLoadScenarios.TestSlot);
+                    using var game = TravelTests.Load(SaveLoadScenarios.TestSlot);
+                    var hero = game.Player;
+                    var field = hero.CurrentField;
+                    int x = hero.PosX, y = hero.PosY, rat = game.FindDataEntry("Rat").GUID;
+                    for (int i = 1; i <= 4; i++) {
+                        Assert.IsNull(field.FindCreature(x - i, y));
+                        field.GetTile(x - i, y).Background = PlaceID.pid_Floor;
+                        field.GetTile(x - i, y).Foreground = PlaceID.pid_Undefined;
+                    }
+
+                    var middle = field.AddCreature(x - 1, y, rat);
+                    middle.AddEffect(EffectID.eid_Immortal, ItemState.is_Normal, EffectAction.ea_Persistent, 10, "");
+                    var mirror = field.AddCreature(x - 3, y, rat);
+                    mirror.SetAbility(AbilityID.Ab_RayReflect, 1);
+                    mirror.SetAbility(AbilityID.Ab_RayAbsorb, 1);
+                    mirror.SetAbility(AbilityID.Resist_Ray, 1);
+                    mirror.HPCur = 1;
+                    var behind = field.AddCreature(x - 4, y, rat);
+
+                    var shield = TestWorld.SpawnItem(hero, "MirrorShield", 1, true);
+                    if (mode == "shield") {
+                        hero.WearItem(shield);
+                        Assert.AreSame(shield, hero.GetItemByEquipmentKind(BodypartType.bp_LHand));
+                    }
+                    hero.AddEffect(EffectID.eid_Invulnerable, ItemState.is_Normal, EffectAction.ea_Persistent, 10, "");
+                    if (mode != "exact") hero.AddEffect(EffectID.eid_Immortal, ItemState.is_Normal, EffectAction.ea_Persistent, 10, "");
+                    if (mode == "resist" || mode == "absorb") hero.SetAbility(AbilityID.Resist_DeathRay, 1);
+                    if (mode == "absorb") hero.SetAbility(AbilityID.Ab_RayAbsorb, 1);
+                    hero.HPMax = 100;
+                    hero.HPCur = 41;
+                    int turn = hero.Turn;
+                    var data = EffectsData.dbEffects[(int)EffectID.eid_Death];
+                    var saved = data.Magnitude;
+                    try {
+                        // First tile plus four reaches the intervening rat twice, five reaches the hero.
+                        int range = mode == "short" ? 4 : 5;
+                        data.Magnitude = new MNXRange(range, range);
+                        Fire(game);
+                    } finally {
+                        data.Magnitude = saved;
+                    }
+                    Assert.AreEqual(CreatureState.Alive, behind.State, mode);
+                    Assert.AreEqual(CreatureState.Alive, mirror.State, mode);
+                    Assert.AreEqual(1, mirror.HPCur, mode);
+                    Assert.AreEqual(CreatureState.Dead, middle.State, mode);
+                    Assert.IsNull(middle.LastAttacker);
+                    Assert.IsNull(middle.Effects.FindEffectByID(EffectID.eid_Immortal));
+                    Assert.AreEqual(mode == "exact" ? CreatureState.Dead : CreatureState.Alive, hero.State, mode);
+                    var messages = ((TestHost)GlobalVars.nwrHost).Messages;
+                    Assert.AreEqual(mode == "shield", messages.Contains(BaseLocale.GetStr(RS.rs_RayDissipates)), mode);
+                    if (mode != "exact") {
+                        Assert.AreEqual(mode == "absorb" ? 51 : 41, hero.HPCur, mode);
+                        Assert.AreEqual(mode != "second life", hero.Effects.FindEffectByID(EffectID.eid_Immortal) != null, mode);
+                        Assert.AreEqual(TurnState.Done, game.TurnState);
+                        game.ProcessGameStep();
+                        Assert.AreEqual(turn + 1, hero.Turn);
+                    }
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
             }
         }
     }

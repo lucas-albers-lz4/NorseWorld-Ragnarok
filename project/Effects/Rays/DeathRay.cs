@@ -21,30 +21,37 @@
 using NWR.Creatures;
 using NWR.Game;
 using NWR.Game.Types;
-using NWR.Universe;
+using NWR.Database;
 using ZRLib.Core;
 
 namespace NWR.Effects.Rays
 {
-    public sealed class DeathRay : EffectRay
+    public sealed class DeathRay : MagicRay
     {
-        public override void TileProc(int aX, int aY, ref bool  refContinue)
+        public override void TileProc(int x, int y, ref bool travel)
         {
-            NWField f = Field;
-
-            Step(aX, aY);
-
-            if (f.IsBarrier(aX, aY)) {
-                refContinue = false;
-            } else {
-                NWCreature c = (NWCreature)f.FindCreature(aX, aY);
-                if (c != null && c.HasAffect(EffectID.eid_Death)) {
-                    RaceID race = c.Entry.Race;
-                    if (race == RaceID.crDefault || race == RaceID.crHuman) {
-                        Kill(c, Creature);
-                    }
-                }
+            Step(x, y);
+            if (Field.IsBarrier(x, y)) {
+                travel = false;
+                return;
             }
+
+            var target = (NWCreature)Field.FindCreature(x, y);
+            if (target == null || Defended(target, ref travel)) return;
+
+            // Active defenses redirect or stop the beam even on immune creatures.
+            RaceID race = target.Entry.Race;
+            if ((race != RaceID.crDefault && race != RaceID.crHuman) ||
+                target.State == CreatureState.Undead || target.Entry.Flags.Contains(CreatureFlags.esUndead)) return;
+
+            var life = target.Effects.FindEffectByID(EffectID.eid_Immortal);
+            if (life != null) {
+                target.Space.ShowText(target, BaseLocale.GetStr(RS.rs_SecondLife));
+                target.Effects.Remove(life);
+                return;
+            }
+
+            Kill(target, Reflected ? null : Creature);
         }
 
         private static void Kill(NWCreature victim, NWCreature attacker)
