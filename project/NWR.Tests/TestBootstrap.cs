@@ -94,7 +94,10 @@ namespace NWR.Tests
             using (var target = PendingTarget) {
                 PendingTarget = null;
                 target.Ext.SetParam(parameter, value);
-                GlobalVars.nwrGame.Player.UseEffect(target.EffID, target.Source, target.InvMode, target.Ext);
+                if (target.EffID == EffectID.eid_Imprisoning && target.Source is NWR.Items.Item orb)
+                    GlobalVars.nwrGame.DoPlayerAction(CreatureAction.caItemUse, orb.UID, target.Ext);
+                else
+                    GlobalVars.nwrGame.Player.UseEffect(target.EffID, target.Source, target.InvMode, target.Ext);
             }
         }
 

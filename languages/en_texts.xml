@@ -4346,4 +4346,7 @@ You are struck down by an unseen force.</Text>
   <RS ID="1529">
     <Text>You feel your life force ebb.</Text>
   </RS>
+  <RS ID="1530">
+    <Text>Your low morality will pull you into Vanaheim and destroy this orb. Continue?</Text>
+  </RS>
 </Texts>

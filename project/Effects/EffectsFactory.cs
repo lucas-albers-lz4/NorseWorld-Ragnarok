@@ -2171,6 +2171,17 @@ namespace NWR.Effects
             }
         }
 
+        private static bool OrbResisted(NWCreature victim)
+        {
+            return victim.Entry.Flags.HasIntersect(CreatureFlags.esSwimming, CreatureFlags.esPlant);
+        }
+
+        public static bool OrbBackfires(NWCreature user, NWCreature victim)
+        {
+            return user is Player hero && hero.Morality <= -10 && user != victim &&
+                user.LayerID != GlobalVars.Layer_Vanaheim && !OrbResisted(victim) && victim.Imprisonable;
+        }
+
         public static void e_Imprisoning(EffectID effectID, NWCreature creature, object source, ItemState state, InvokeMode invokeMode, EffectExt ext)
         {
             AuxUtils.ExStub("todo: target msg 'Imprison which?'");

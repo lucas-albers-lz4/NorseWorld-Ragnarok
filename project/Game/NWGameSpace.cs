@@ -1014,6 +1014,16 @@ namespace NWR.Game
                         }
                         // A direction can be cancelled or point at a sealed level.
                         // Leave the world waiting until the tool can actually be used.
+                        if (item.Entry.Sign == "ImprisoningOrb") {
+                            if (!fPlayer.CanReachTool(item)) return;
+                            if (actionTarget == null) {
+                                fPlayer.UseEffect(EffectID.eid_Imprisoning, item, InvokeMode.im_Use, null);
+                                return;
+                            }
+                            var victim = actionTarget.GetParam(EffectParams.ep_Creature) as NWCreature;
+                            if (victim == null || victim.State != CreatureState.Alive || victim.CurrentField != fld ||
+                                fld.FindCreature(victim.PosX, victim.PosY) != victim) return;
+                        }
                         bool pick = item.CLSID == GlobalVars.iid_PickAxe;
                         if (!fPlayer.RestrictedForm && (pick ||
                                 (item.Entry.Sign == "Wand_Tunneling" && item.Bonus > 0 && !fPlayer.InWater))) {
