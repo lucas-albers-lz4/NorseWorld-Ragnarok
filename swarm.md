@@ -2,7 +2,10 @@
 
 ## Goal
 
-Establish evidence that the C# game mechanics work before replacing the user interface. Preserve the existing headless `INwrHost` boundary and record remaining dependencies on `NWMainWindow`; defer a broad UI rewrite until the gameplay baseline is trustworthy.
+Validate gameplay on the shared C# engine. Support separate Android and
+web builds with the same rules, retaining the desktop harness as a reference.
+Keep platform storage, input and lifecycle tests separate from the gameplay
+matrix. Preserve the headless `INwrHost` boundary.
 
 The immediate scope is [Phase 7, issues #64–#69](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/64), followed by focused mechanics investigations guided by actual failures. Keep the current remake behavior distinct from Java and DOS behavior unless the owner decides which rule should govern a particular case.
 
@@ -116,7 +119,34 @@ turn 2 Viking at (32, 11). Local evidence is under
 `~/Downloads/NorseWorld-Midgard-9cc8667`. The ARM64 build is untested on
 hardware. The public Pages preview is still at `58aa461`.
 
-Next under #131, provide a recovery path when the autosave is damaged
-and the manual slot remains usable. Preserve both until explicit player
-confirmation. Keep optional save export separate from diagnostics.
-Continue #133 terrain visibility and the #111 gameplay matrix independently.
+### Recovery, inspection and manual export
+
+The Android and browser workers added recovery and map taps. The gameplay
+worker compared professions and caught a journal error during review.
+The lead integrated terrain inspection and stricter mobile journal checks.
+A manual save with one byte missing from the journal used to pass a full
+load and render. The mobile clients now reject it. The desktop default
+is unchanged. The first combined run at `f31bcb6` passed all 11 jobs
+with extra seed 10052. The second at `314729c` passed all 11 jobs, including
+396 engine tests and 203 linked guide methods. Reproduce the guide fixtures
+and strict checkpoint handling using the commands below.
+
+```sh
+python3 dev_info/validate_gameplay.py --compact --all-heroes --extra-fuzz-seed 10053
+python3 dev_info/guide_cases.py --report /tmp/nwr-validation-nx0orgpl/headless.log
+```
+
+The three gameplay workers contributed death rays, restraint comparisons
+and a staged six-profession Balder rescue. #134 tracks the Red Ooze warning.
+Private validation directories isolate game data. Concurrent fixture
+compilation in one checkout briefly coupled the builds. Use independent
+worktrees including the sibling libraries for subsequent waves.
+
+Both clients at `866b4a8` exported the earlier manual ZIP with the current
+game further ahead. Packages are in `~/Downloads/NorseWorld-Midgard-866b4a8`.
+The browser reproduced the turn 522 Halcyon over a mountain offline in both
+orientations. The x64 emulator used a guard and a controlled pair of saves.
+Evidence is under `~/.local/state/nwr-validation/midgard36`. Keep the saved
+games and screenshots private. See the mobile README for the repeatable
+tests. External ZIP import, physical phone acceptance and public deployment
+of this build are pending.
