@@ -566,3 +566,11 @@ skill or mana drops below the threshold in each of four spell checks.
 11/11 jobs passed in 136 s, 511 engine methods, 317 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10087). Evidence in
 ~/.local/state/nwr-validation/wave87. Quota remaining 55%.
+
+### Wave 88 — Movement and learned spells (#131, #91)
+
+29 shared checks passed, including eight movement routes. A Conjurer
+learned Spellcasting from two seeded lessons and cast after reload.
+11/11 jobs passed in 144 s, 512 engine methods, 318 linked checks,
+19 scenarios and 1,000 + 100 sequences (15 and 10088). Evidence in
+~/.local/state/nwr-validation/wave88. Quota remaining 54%.
