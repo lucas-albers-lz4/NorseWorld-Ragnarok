@@ -101,6 +101,8 @@ a trained spellcaster. This fixture never ships with the site.
 evidence=$(mktemp -d)
 export MIDGARD_TEST_FIXTURE="$evidence/elder.zip"
 export MIDGARD_RECOVERY_FIXTURE="$evidence/turn2.zip"
+export MIDGARD_TERRAIN_FIXTURE="$evidence/terrain.zip"
+export MIDGARD_TERRAIN_GALLERY="$evidence/terrain.ppm"
 dotnet run --project Smoke --disable-build-servers -- --all-heroes
 ```
 
@@ -113,6 +115,29 @@ the following command with its serial. The test refuses existing saves.
 ```sh
 python3 check-android.py emulator-5556 "$evidence/android"
 ```
+
+### Occupied terrain (#133)
+
+On the map, the player and other creatures fit within 24 by 21 pixels
+before outlining, leaving space above them for landmarks. Small sprites
+retain their size. Character portraits use the original art.
+
+Smoke compares bare and occupied tiles, including unseen terrain, hidden
+traps and fog. The optional PPM above shows a mountain, grass, floor,
+water and an open doorway with and without occupants. Keep the terrain
+fixture variable exported for the browser check below. On Android use
+the following as a separate check on a fresh
+disposable AVD named `Wave58Test`. Substitute the actual emulator serial.
+
+```sh
+python3 check-android.py emulator-5556 "$evidence/android" --terrain "$MIDGARD_TERRAIN_FIXTURE"
+```
+
+Check the screenshots in both orientations. The snowcap should be visible
+above the Halcyon immediately north of the gold marker. Tap the tile to
+confirm both names without advancing a turn.
+
+### Recovery
 
 Use a separate, disposable AVD named `RecoveryTest` with a fresh APK
 for destructive fixture injection. This checks map taps in portrait and
