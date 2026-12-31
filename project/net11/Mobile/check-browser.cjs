@@ -418,6 +418,44 @@ async function checkShop(page, fixture, tap) {
     console.log('OK offline turn-zero shop purchase, stale tab, sale credit and payment across reloads');
 }
 
+async function checkSailing(page, fixture, tap) {
+    const bytes = require('node:fs').readFileSync(fixture);
+    await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
+    const reload = () => page.reload({waitUntil:'domcontentloaded'});
+    async function at(turn, position) {
+        await page.getByText('Turn ' + turn, {exact:true}).waitFor({timeout:15000});
+        assert.equal(await page.locator('#position').innerText(), position);
+    }
+    await reload();
+    await at(1, '26, 6');
+    const before = await saveDigests(page);
+    const launch = () => tap('Inventory', 'Skidbladnir', 'Launch ship');
+    await launch();
+    await tap('Close');
+    assert.deepEqual(await saveDigests(page), before);
+    await launch();
+    await tap('↘ Southeast');
+    await at(2, '27, 7');
+    await tap('East');
+    await at(3, '28, 7');
+    await tap('Actions', 'Pick up', 'Pick up · Knowledge helm');
+    await page.getByText('Turn 4 saved on this device').waitFor({timeout:10000});
+    await reload();
+    await at(4, '28, 7');
+    await tap('Inventory');
+    await page.getByRole('button', {name:'Knowledge helm', exact:true}).waitFor();
+    await tap('Skidbladnir');
+    await page.getByText(/Move onto land to disembark/).waitFor();
+    await tap('Close', 'West');
+    await at(5, '27, 7');
+    await tap('Northwest');
+    await at(6, '26, 6');
+    await launch();
+    await tap('Close');
+    assert.deepEqual((await saveDigests(page))[1], before[1]);
+    console.log('OK offline ship launch, cargo pickup, reload afloat and disembarkation');
+}
+
 async function checkStairs(page, fixture, tap) {
     const bytes = require('node:fs').readFileSync(fixture);
     await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
@@ -766,6 +804,8 @@ async function run() {
             await checkScroll(page, process.env.MIDGARD_SCROLL_FIXTURE, tap, state);
         if (process.env.MIDGARD_DIG_FIXTURE)
             await checkDigging(page, process.env.MIDGARD_DIG_FIXTURE, tap);
+        if (process.env.MIDGARD_SAIL_FIXTURE)
+            await checkSailing(page, process.env.MIDGARD_SAIL_FIXTURE, tap);
         if (process.env.MIDGARD_STAIRS_FIXTURE)
             await checkStairs(page, process.env.MIDGARD_STAIRS_FIXTURE, tap);
         if (process.env.MIDGARD_TERRAIN_FIXTURE)

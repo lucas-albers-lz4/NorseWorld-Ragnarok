@@ -62,6 +62,9 @@ An existing save resumes automatically.
   closes the doors. Choose **Pay** to settle as much as you can. The
   doors reopen when you owe that merchant nothing. Selling from
   **Inventory** pays down that shop’s debt first. Trading takes no turn.
+- On shore, choose **Inventory → Skidbladnir → Launch ship** and aim
+  at adjacent water. Closing the prompt is free. Aiming at land spends
+  a turn. You can pick up items afloat. Move onto land to disembark.
 - In **Inventory**, choose a pick axe, tap **Swing pickaxe** and choose
   a direction to clear adjacent terrain. Closing the direction panel
   cancels for free. A swing takes one turn and leaves you in place.
@@ -147,6 +150,7 @@ export MIDGARD_BACKFIRE_FIXTURE="$evidence/backfire.zip"
 export MIDGARD_STAIRS_FIXTURE="$evidence/stairs.zip"
 export MIDGARD_GEM_FIXTURE="$evidence/gem.zip"
 export MIDGARD_SHOP_FIXTURE="$evidence/shop.zip"
+export MIDGARD_SAIL_FIXTURE="$evidence/sail.zip"
 export MIDGARD_DIG_FIXTURE="$evidence/dig.zip"
 export MIDGARD_SCROLL_FIXTURE="$evidence/scroll.zip"
 export MIDGARD_LOCUS_FIXTURE="$evidence/locus.zip"
@@ -252,6 +256,10 @@ Set `MIDGARD_SHOP_FIXTURE` to check an offline credit purchase, stale
 tab rejection, sale and payment without advancing the turn. The fixture
 places a Blacksmith in the smithy. The armor costs 96 gold on credit
 and sells for 40. Paying the remaining 56 leaves 1,944 gold.
+
+Set `MIDGARD_SAIL_FIXTURE` to check launching, cargo pickup, offline
+reload at sea and return to shore. The fixture stages the approach
+and a Knowledge helm and clears creatures from the sea.
 
 With `MIDGARD_DIG_FIXTURE` set, Chrome checks cancellation, felling a tree
 and walking through the opening after reload. It checks one pick swing per tap via
