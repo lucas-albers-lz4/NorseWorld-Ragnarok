@@ -532,6 +532,15 @@ Set `MIDGARD_VICTORY_FIXTURE` and `MIDGARD_DEFEAT_FIXTURE` to separate
 ZIP paths outside the site during Smoke and the Chrome check. These staged
 battles start one turn before a result. Chrome waits once and verifies the
 result in Messages and Character, including after an offline reload.
+On a fresh OutcomeTest Android emulator, use
+`python3 check-android.py "$serial" "$evidence/outcomes" --outcomes "$MIDGARD_VICTORY_FIXTURE" "$MIDGARD_DEFEAT_FIXTURE"`.
+Use the earned Viking checkpoint in place of the first ZIP to test the
+last turn of the six-delivery route instead of a staged win.
+
+Set `MIDGARD_DEATH_WAND_FIXTURE` during Smoke and Chrome to check free
+cancellation, the last charge and the restored status after firing west.
+The shot can award experience, so compare the saved stats with those
+immediately after firing.
 
 With `MIDGARD_GEM_FIXTURE` set, Chrome checks free cancellation and a
 single westward ray. The hero heals from 10 to 30 HP and retains the gem
