@@ -34,9 +34,19 @@ public sealed partial class Midgard
         new("Spells", Command.Spells), new("Character", Command.Character), new("Menu", Command.Menu)
     ];
 
+    Building? CurrentShop()
+    {
+        var p = game.Player;
+        var building = p.CurrentField.FindBuilding(p.PosX, p.PosY);
+        return building?.Holder is NWCreature { IsTrader: true, State: CreatureState.Alive } ? building : null;
+    }
+
     IEnumerable<Item> Items(bool ground)
     {
         var p = game.Player;
+        // Desktop Inventory treats the whole shop floor as stock. On load
+        // the item owner can be the field, so check the building instead.
+        if (ground && CurrentShop() != null) yield break;
         var list = ground ? p.CurrentField.Items : p.Items;
         for (int i = 0; i < list.Count; i++) {
             var item = list[i];
