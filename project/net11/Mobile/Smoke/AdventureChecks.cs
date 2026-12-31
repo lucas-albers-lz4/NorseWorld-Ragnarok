@@ -67,6 +67,49 @@ internal static class AdventureChecks
             if (p.Name != "Astrid" || p.Entry.Sign != hero.Label || app.Position != position)
                 throw new Exception("Resume " + hero.Label);
             Console.WriteLine($"OK  Generated and reloaded {hero.Label}, {app.Health}");
+            if (hero.Label == "Conjurer") CheckSpellbook(app);
+        }
+    }
+
+    // #91. Exercise the shared browser/Android menu and its final cast guard.
+    // SpellCommandTests checks the effects separately via the engine command.
+    static void CheckSpellbook(Midgard app)
+    {
+        var p = GlobalVars.nwrGame.Player;
+        p.MPMax = 13;
+        app.Act(4); // Refresh visibility around the restored hero before placing a target.
+        var elder = TestWorld.PlaceCreatureNearPlayer(GlobalVars.nwrGame, GlobalVars.cid_Oldman);
+        Check(EffectID.eid_DrawLife, 9, 11, elder.UID);
+        Check(EffectID.eid_Infravision, 4, 12);
+        Check(EffectID.eid_Reflect, 5, 11);
+        Check(EffectID.eid_Entomb, 7, 13, 1);
+        Console.WriteLine("OK  Conjurer spellbook skill and mana limits, stale choices and cast costs");
+
+        void Check(EffectID spell, int level, int cost, int? target = null)
+        {
+            int turn = app.Turn;
+            IEnumerable<Choice> Offers() => app.Open(new("", Command.Spells), false).Choices
+                .Where(c => c.Id == (int)spell);
+            p.SetSkill(SkillID.Sk_Spellcasting, level);
+            p.MPCur = cost;
+            var aim = app.Open(Offers().Single(), false);
+            var cast = aim.Choices.Single(c => target == null || c.Target == target);
+            if (app.Turn != turn || p.MPCur != cost)
+                throw new Exception($"{spell} spent resources while aiming");
+
+            Reject(level - 1, cost);
+            Reject(level, cost - 1);
+            p.MPCur = cost;
+            if (!app.Perform(cast) || app.Turn != turn + 1 || p.MPCur != 0)
+                throw new Exception($"{spell} at threshold, {app.Health}");
+
+            void Reject(int skill, int mp)
+            {
+                p.SetSkill(SkillID.Sk_Spellcasting, skill);
+                p.MPCur = mp;
+                if (Offers().Any() || app.Perform(cast) || app.Turn != turn || p.MPCur != mp)
+                    throw new Exception($"{spell} ineligible at skill {skill}, MP {mp}");
+            }
         }
     }
 }
