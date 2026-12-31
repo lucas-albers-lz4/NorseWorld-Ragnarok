@@ -1820,7 +1820,24 @@ Viking alive and all five attackers destroyed. The route uses selected
 rolls and map knowledge. It demonstrates a possible win, without
 estimating how often a player will win.
 
+### Six deliveries through the shared touch controls
+
+Run `./dev_info/check-touch-routes.sh` for the engine tests and shared
+replays. The [Viking replay](../project/net11/Mobile/README.md#thokk-through-touch-controls)
+uses the same starting hero and a different sequence of moves. It uses
+map knowledge and selected rolls. It supplies no items or casualties.
+
+After delivering Gungnir, the Viking returns home on turn 1,388.
+In Mimer’s Well, six waits yield a clear shot south at Aspenth. The
+Viking retrieves Gjall on turn 1,491 and delivers it to Heimdall on
+turn 1,660. Reload checks the six quest owners, Balder’s presence,
+the captured soul, the ring of ashes and the remaining charges.
+The Viking wins on turn 1,689. All five attackers are destroyed.
+Both the status message and Character retain the result on restart.
+The optional turn 1,688 export exercises the last action separately
+from the staged victory and defeat checks.
+
 ## Next milestones
 
-1. Repeat the complete delivery route through touch controls and verify the result after a restart.
+1. Compare the Crypt artifact route with the shared touch controls, including the return trip and a reload.
 2. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.

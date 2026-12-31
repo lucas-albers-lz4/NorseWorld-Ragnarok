@@ -281,6 +281,8 @@ To export the last turn before victory, also set
 `MIDGARD_EARNED_VICTORY_FIXTURE="$route/earned-victory.zip"` on the
 command above. This saves a checkpoint before each battle turn and keeps
 only the last one. The battle is still active when the save opens.
+Keep the variable set for the offline Chrome test to load turn 1,688,
+wait once and verify victory on turn 1,689 before and after reload.
 
 Pass the melee and Thokk checkpoint paths to the browser test using the same
 environment variables. It cancels an attack, confirms one attack and reloads. It then
