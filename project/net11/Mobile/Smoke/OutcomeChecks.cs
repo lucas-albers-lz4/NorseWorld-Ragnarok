@@ -32,6 +32,8 @@ internal static class OutcomeChecks
                 : [GlobalVars.cid_Heimdall, GlobalVars.cid_Thor, GlobalVars.cid_Tyr, GlobalVars.cid_Freyr, GlobalVars.cid_Odin];
             foreach (var id in ids) game.FindCreature(id).Death("Staged Ragnarok casualty", null);
             before = app.Checkpoint();
+            if (Environment.GetEnvironmentVariable(win ? "MIDGARD_VICTORY_FIXTURE" : "MIDGARD_DEFEAT_FIXTURE") is string path)
+                File.WriteAllBytes(path, before);
             game.Journal.StoreMessage(win ? JournalItem.SIT_QUEST_Y : JournalItem.SIT_QUEST_N, expected);
             app.Restore(app.Checkpoint());
             if (game.RagnarokOutcomeReported || app.Message == expected)
