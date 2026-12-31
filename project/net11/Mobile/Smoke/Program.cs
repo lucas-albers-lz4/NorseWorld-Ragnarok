@@ -1,3 +1,4 @@
+using NWR.Tests.Integration.Scenarios;
 using NWR.Mobile;
 
 var art = typeof(Midgard).Assembly.GetManifestResourceNames().Where(k => k.StartsWith("art/")).ToArray();
@@ -10,7 +11,9 @@ Console.WriteLine($"OK  Decoded {art.Length} classic sprites");
 var folder = Directory.CreateTempSubdirectory("midgard-");
 try {
     byte[] checkpoint;
-    ScrollChecks.Run(Path.Combine(folder.FullName, "scrolls"));
+    // A long time jump must not change the NPC rolls in later route tests.
+    using (new SeededEngine(85))
+        await ScrollChecks.Run(Path.Combine(folder.FullName, "scrolls"));
     StairChecks.Run(Path.Combine(folder.FullName, "stairs"));
     InspectionChecks.Run(Path.Combine(folder.FullName, "inspection"));
     await RelocationChecks.Run(Path.Combine(folder.FullName, "relocation"));

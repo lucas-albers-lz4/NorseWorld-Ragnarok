@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using NWR.Effects;
 using NWR.Game.Types;
 
 namespace NWR.Mobile;
@@ -15,14 +17,22 @@ public sealed partial class Midgard
         int steps = 0;
         while (!cancelled() && ForcedTurnPending) {
             progress();
-            // Let the opening steps be seen. Speed up long involuntary
-            // journeys while still yielding to the client between turns.
-            await Task.Delay(steps++ < 3 ? 100 : 20);
-            if (cancelled()) return false;
-            AdvanceForcedTurn();
+            // Confused Time Stop can run for 10,000 turns. Group the display
+            // updates, keeping each engine step and yielding after a short slice.
+            bool burst = steps++ >= 3 && Hurtling();
+            await Task.Delay(burst ? 1 : steps <= 3 ? 100 : 20);
+            long start = Stopwatch.GetTimestamp();
+            for (int tick = 0; tick < 64; tick++) {
+                if (cancelled()) return false;
+                AdvanceForcedTurn();
+                if (!burst || !ForcedTurnPending || !Hurtling() ||
+                    Stopwatch.GetElapsedTime(start).TotalMilliseconds >= 8) break;
+            }
         }
         return !cancelled();
     }
+
+    bool Hurtling() => game.Player.Effects.FindEffectByID(EffectID.eid_HurtleThroughTime) != null;
 
     public void AdvanceForcedTurn()
     {

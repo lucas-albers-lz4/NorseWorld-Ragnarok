@@ -10,7 +10,7 @@ using ZRLib.Map;
 
 internal static class ScrollChecks
 {
-    public static void Run(string root)
+    public static async Task Run(string root)
     {
         using var app = new Midgard(root);
         var game = GlobalVars.nwrGame;
@@ -93,7 +93,18 @@ internal static class ScrollChecks
             !((HeadlessHost)GlobalVars.nwrHost).Messages.Contains(BaseLocale.GetStr(RS.rs_GarbleWords)) ||
             ((HeadlessHost)GlobalVars.nwrHost).Messages.Any(m => m.Contains("scroll of time stop", StringComparison.OrdinalIgnoreCase)))
             throw new Exception("Confused Time Stop did not begin forced travel");
-        app.AdvanceForcedTurn();
+        var flight = hero.Effects.FindEffectByID(EffectID.eid_HurtleThroughTime);
+        flight.Duration = 120;
+        int frames = 0;
+        if (await app.ResolveForcedTurnsAsync(() => frames++, () => frames == 4) ||
+            flight.Duration != 117 || !app.ForcedTurnPending)
+            throw new Exception("Cancelled time travel advanced after disposal");
+        int startTurn = app.Turn;
+        if (!await app.ResolveForcedTurnsAsync(() => frames++, () => frames > 130) ||
+            app.ForcedTurnPending || app.Dead || app.Turn - startTurn < 117 ||
+            hero.Effects.FindEffectByID(EffectID.eid_HurtleThroughTime) != null)
+            throw new Exception($"Time travel failed to end after {app.Turn - startTurn} turns");
+        Console.WriteLine($"Time travel processed {app.Turn - startTurn} remaining turns in {frames - 4} frames");
         Console.WriteLine("OK  Scroll reading, masked names, cancellation, Recall reload and confused Time Stop");
     }
 }
