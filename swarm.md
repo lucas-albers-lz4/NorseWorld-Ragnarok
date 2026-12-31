@@ -340,3 +340,17 @@ benchmark. Full rerun took 122 s with all ten SDL jobs, 461 engine methods,
 272 guide methods, 19 scenarios and 1,000 + 100 sequences (15 and 10067).
 Keep serial order as a release check. Logs in ~/.local/state/nwr-validation/wave67.
 Quota remaining 67%. Next approved fix is reversible maximum HP drain (#125).
+
+### Wave 68 — Ring of Draining (#125)
+
+Each worn ring costs one maximum HP on turns 1, 6, 11 and so on.
+Combined floor is half rounded up. Removal restores capacity without
+healing. Legacy builds cannot load an active new timer. Both languages,
+the shared mobile smoke and the deliberate Java difference were checked.
+
+The first desktop run spent four MP by turn three. Preserve that evidence
+in nwr-w68.QZY1JR.zip and investigate rapid input in #142. The paced test
+now observes each turn before reopening Skills. All 11 jobs passed in
+121 s, including 465 engine methods, 276 linked guide tests, 19 scenarios,
+138 Java comparisons and 1,000 + 100 sequences (15 and 10068). Evidence in
+~/.local/state/nwr-validation/wave68. Quota remaining 66%.
