@@ -102,18 +102,24 @@ namespace NWR.Tests.Effects
         [Test]
         public void PoisonOnExpiryOrWakeup_NeverAnnouncesMovement()
         {
-            foreach (int poisonTicks in new[] { 1, 2 })
+            foreach (bool onWakeup in new[] { false, true })
             using (new SeededEngine(74))
             using (var game = Start()) {
+                void Poison() => game.Player.AddEffect(EffectID.eid_Poisoned, ItemState.is_Normal, EffectAction.ea_EachTurn, 1, "");
                 // Effects run newest first, so paralysis expires before lethal poison.
-                game.Player.AddEffect(EffectID.eid_Poisoned, ItemState.is_Normal, EffectAction.ea_EachTurn, poisonTicks, "");
+                if (!onWakeup) Poison();
                 Disable(game, EffectID.eid_Paralysis, 1);
-                for (int i = 0; i < poisonTicks; i++) game.ProcessGameStep(delayForcedTurn: false);
+                if (onWakeup) {
+                    game.ProcessGameStep(delayForcedTurn: false);
+                    Assert.AreEqual(TurnState.Done, game.TurnState);
+                    Poison();
+                }
+                game.ProcessGameStep(delayForcedTurn: false);
                 Assert.AreEqual(CreatureState.Dead, game.Player.State);
                 Assert.AreEqual(TurnState.Wait, game.TurnState);
                 Assert.AreEqual(1, Messages(RS.rs_VenomReachesYourHeart));
                 game.ProcessGameStep(delayForcedTurn: false);
-                Assert.AreEqual(0, Messages(RS.rs_YouCanMoveAgain), "Poison tick " + poisonTicks);
+                Assert.AreEqual(0, Messages(RS.rs_YouCanMoveAgain), "Poison on wakeup " + onWakeup);
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
         }
