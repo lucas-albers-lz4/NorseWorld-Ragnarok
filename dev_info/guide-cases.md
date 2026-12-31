@@ -310,6 +310,9 @@ For each location compare preparation, safe arrival, the objective and an escape
 | TRAP-37 | 63-64 | traps combat | Walk after a hit and a miss from Red Ooze with free or occupied hands. Check for a false hold warning (#134). | HandEscapeTests.RedOoze_HitAndMissAllowImmediateMovementWithoutAFalseHoldWarning |
 | TRAP-38 | 63-64 | traps remedies | Compare a real phase trap with both hand setups. Verify the blocked step and movement after drinking phasing. | HandEscapeTests.PhaseTrap_StopsMovementUntilPhasingWithFreeOrOccupiedHands |
 | TRAP-39 | 63-64 | traps combat | Roc melee leaves the hero free to move with either hand setup. | HandEscapeTests.Roc_MeleeDoesNotEstablishAGrabWithEitherHandSetup |
+| TRAP-40 | 63-64 | traps remedies | Enter a pit with each hand configuration, fail a climb, escape and walk back in. | HandEscapeTests.PitTrap_FailedClimbThenEscapeWithZeroOneOrTwoHandsFree |
+| TRAP-41 | 63-64 | traps remedies | Wait after a failed climb. Check one active pit, duration, escape and reentry. | HandEscapeTests.PitTrap_WaitDoesNotTrapTheHeroTwice |
+| TRAP-42 | 63-64 | traps saves | Reload in a pit. Preserve escape progress and walk freely after a successful climb. | HandEscapeTests.PitTrap_LoadDoesNotTrapTheHeroTwice |
 | GOD-01 | 41,57 | quests magic | Trap Thokk, remove the ring before another kill and free Balder with that ring. | QuestAcquisitionTests.CaptureThokk_RemoveRingBeforeAnotherKill_ReloadAndFreeBalder |
 | GOD-02 | 43,57 | quests wishes shops | Use three purchased Eyes and two wishes, fill pits and deliver Mjollnir. | QuestAcquisitionTests.ThreePurchasedEyesAndTwoWishedEyes_FillPitsAndDeliverHammer |
 | GOD-03 | 18,57 | quests artifacts equipment | Compare worn and spare Quickening across 224/225, 284/285 and 299/300/301. Remove the resulting Eye and drop both items into the same Grynr pit. | QuickeningTests.WornTurns_KeepFullSpeedUntilEyeAndSpendItInGrynr |

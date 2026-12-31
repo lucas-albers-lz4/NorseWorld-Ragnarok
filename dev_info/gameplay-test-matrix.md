@@ -1515,6 +1515,14 @@ potions. A fresh Conjurer reads two generated scrolls, gains two
 Spellcasting levels, raises and restores MP, then reloads and spends
 all six MP creating a matching illusion.
 
+### Wave 89 — Pit escape (#156)
+
+TRAP-40–42 compare empty hands, mace, shield and both. After a failed
+climb, waiting or reloading used to add a second restraint. A successful
+climb left the hero trapped on grass. Rechecking the tile now preserves
+one active effect. Waiting advances its timer and reloading preserves it.
+A return to the pit after escape still triggers a fresh fall.
+
 ## Next milestones
 
 1. Reduce dependence on the selected Levitation lesson and Traveling rolls.
