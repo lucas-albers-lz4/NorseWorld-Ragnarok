@@ -1595,9 +1595,10 @@ kills it and collects the drop. Reload in Midgard confirms ownership
 of the helm, anvil and last dose. The Tyr delivery stays in its own slot.
 
 The cave builder resets the random stream. For repeatable combat the
-test regenerates the inhabitants of one Crypt field with seed 91
-before gate and artifact placement. The hero follows known coordinates
-and the carrier’s movements. This tests recovery and travel costs,
+test regenerates the inhabitants of all three adjoining Crypt fields
+with one sequence seeded at 91. Creatures can cross field boundaries.
+The engine then places gates and artifacts. The hero follows known
+coordinates and the carrier’s movements. This tests recovery and travel costs,
 without measuring the odds of discovering the route.
 
 SHOP-14 builds three Bazaar tool shops in isolation. Each has 75 items.

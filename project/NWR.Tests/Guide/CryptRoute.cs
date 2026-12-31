@@ -19,15 +19,19 @@ namespace NWR.Tests.Guide
         internal const int Slot = 9;
 
         // ConnectedCaveBuilder resets the RNG before the Crypt is populated.
-        // Repeat just this field's normal population roll before the engine
-        // places gates and relics. Keep the dungeon and all generated enemies
-        // from this second roll for the entire route.
+        // Repeat the normal population rolls for the whole Crypt column:
+        // the hero enters near the southern edge, and actors can cross
+        // that boundary. Keep the dungeon, gates and relic placement intact.
         internal static void GenerateInhabitants(NWGameSpace game)
         {
-            var field = game.GetField(GlobalVars.Layer_Svartalfheim3, 0, 0);
-            TestWorld.ClearCreatures(field);
             using var seed = new SeededEngine(91);
-            UniverseBuilder.Gen_Creatures(field, -1);
+            var layer = game.GetLayerByID(GlobalVars.Layer_Svartalfheim3);
+            for (int y = 0; y < layer.H; y++) {
+                var field = layer.GetField(0, y);
+                Assert.AreEqual(GlobalVars.Land_Crypt, field.LandID);
+                TestWorld.ClearCreatures(field);
+                UniverseBuilder.Gen_Creatures(field, -1);
+            }
         }
 
         internal static void RecoverHelm(NWGameSpace game)
