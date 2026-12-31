@@ -23,7 +23,8 @@ public sealed partial class Midgard
         var field = p.CurrentField;
         var messages = ((HeadlessHost)GlobalVars.nwrHost).Messages.TakeLast(12);
         return Header(client) +
-            $"Turn: {Turn}\nLand: {field.LandID}\nLayer: {p.LayerID}\nField: {field.Coords.X}, {field.Coords.Y}\n" +
+            (Dead ? "Game over\n" : $"Turn: {Turn}\n") +
+            $"Land: {field.LandID}\nLayer: {p.LayerID}\nField: {field.Coords.X}, {field.Coords.Y}\n" +
             $"Position: {Position}\nClass: {p.Entry.Name}\nLevel: {p.Level}\n{Health}\n" +
             $"State: {p.State} / {game.TurnState}\nMovement: {MovementFeedback}\n" +
             "Recent messages:\n" + string.Join("\n", messages) + "\n";

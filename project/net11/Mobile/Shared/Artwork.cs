@@ -62,10 +62,10 @@ public sealed partial class Midgard
                             Blit(origin, Sprites.Get("items/" + item.Entry.ImageName) ?? Sprites.Get("items/Unknown"));
                     }
                 }
-                if (x == player.PosX && y == player.PosY) {
+                if (!Dead && x == player.PosX && y == player.PosY) {
                     Blit(origin, Sprites.Occupant(player.Entry.Gfx) ?? Sprites.Occupant("Viking"));
                     Mark(origin, 0xffffd16a);
-                } else if (field.FindCreature(x, y) is NWCreature c && game.IsCreatureVisible(c, tile)) {
+                } else if (field.FindCreature(x, y) is NWCreature c && c != player && game.IsCreatureVisible(c, tile)) {
                     if (!Blit(origin, Sprites.Occupant(c.Entry.Gfx))) Mark(origin, 0xff92efff);
                 }
             }

@@ -47,7 +47,20 @@ internal static class DrainingChecks
         if (app.Ready || hero.State != CreatureState.Dead || hero.Prowling)
             throw new Exception("Insanity death did not terminate forced turns");
         int deathTurn = app.Turn;
-        app.Restore(app.Checkpoint());
+        var terminal = app.Checkpoint();
+        if (Environment.GetEnvironmentVariable("MIDGARD_DEATH_FIXTURE") is string path)
+            File.WriteAllBytes(path, terminal);
+        app.Restore(terminal);
+        foreach (bool manual in new[] { false, true }) {
+            var menu = app.Open(new("", Command.Menu), manual);
+            if (!app.Dead || !app.Message.Contains("You have died") || menu.Text.Contains("Turn -") ||
+                menu.Choices.Any(c => c.Command is Command.ConfirmSave or Command.Save) ||
+                !menu.Choices.Any(c => c.Command == Command.Heroes) ||
+                menu.Choices.Any(c => c.Command == Command.ConfirmLoad) != manual ||
+                app.Open(new("", Command.ConfirmSave), true).Choices.Length != 0 ||
+                app.Perform(new("", Command.Wait)) || app.Render().Contains(unchecked((int)0xffffd16a)))
+                throw new Exception("Game over must offer recovery without exposing gameplay or saving over a live slot");
+        }
         app.Act(4);
         GlobalVars.nwrGame.ProcessGameStep();
         if (app.Ready || app.Turn != deathTurn || hero.State != CreatureState.Dead ||

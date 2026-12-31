@@ -49,7 +49,10 @@ public sealed partial class Midgard
     public Panel Open(Choice choice, bool hasSave)
     {
         if (choice.Command != Command.Topic) replies.Clear();
-        if (ChoosingLanding) return LandingOptions(choice);
+        if (Dead && choice.Command is not (Command.Menu or Command.ConfirmLoad or Command.ConfirmExport
+            or Command.Heroes or Command.ConfirmRestart or Command.Help or Command.Diagnostics or Command.Journal))
+            return new("Game over", Message);
+        if (ChoosingLanding && !Dead) return LandingOptions(choice);
         var p = game.Player;
         var options = new List<Choice>();
         switch (choice.Command) {
@@ -112,13 +115,14 @@ public sealed partial class Midgard
                 return new("Recent messages", string.Join("\n\n",
                     ((HeadlessHost)GlobalVars.nwrHost).Messages.TakeLast(12).Reverse()));
             case Command.Menu:
-                options.Add(new("Save game", hasSave ? Command.ConfirmSave : Command.Save));
+                if (Dead) options.Add(new("Recent messages", Command.Journal));
+                else options.Add(new("Save game", hasSave ? Command.ConfirmSave : Command.Save));
                 if (hasSave) options.Add(new("Load game", Command.ConfirmLoad));
                 if (hasSave) options.Add(new("Export manual save", Command.ConfirmExport));
                 options.Add(new("New game", Command.Heroes));
                 options.Add(new("Help", Command.Help));
                 options.Add(new("Diagnostics", Command.Diagnostics));
-                return new("Game menu", $"Turn {Turn} · " + (hasSave ? "Manual save available" : "No manual save yet"), options.ToArray());
+                return new("Game menu", (Dead ? "Game over · " : $"Turn {Turn} · ") + (hasSave ? "Manual save available" : "No manual save yet"), options.ToArray());
             case Command.ConfirmExport:
                 return new("Export manual save?", "Copy your manual save to a ZIP file. This includes your character, journal and world. Progress since your last manual save is excluded.",
                     new Choice("Export ZIP", Command.ExportSave));
