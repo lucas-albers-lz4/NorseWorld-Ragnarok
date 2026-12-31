@@ -11,6 +11,7 @@ var folder = Directory.CreateTempSubdirectory("midgard-");
 try {
     byte[] checkpoint;
     InspectionChecks.Run(Path.Combine(folder.FullName, "inspection"));
+    TerrainChecks.Run(Path.Combine(folder.FullName, "terrain"));
     AdventureChecks.Run(Path.Combine(folder.FullName, "adventure"), args.Contains("--all-heroes"));
     using (var test = new Midgard(Path.Combine(folder.FullName, "controls"))) {
         Choice Find(Command panel, string text) => test.Open(new("", panel), false).Choices.Single(c => c.Label.Contains(text));
@@ -36,8 +37,8 @@ try {
         Require(game, 0, "33, 11");
         var first = game.Render().ToArray();
         if (!first.SequenceEqual(game.Render())) throw new InvalidOperationException("Unstable redraw");
-        CheckSprite(first, "creatures/Viking", 5, 4);
-        CheckSprite(first, "creatures/Guardsman", 6, 4);
+        CheckSprite(first, "Viking", 5, 4);
+        CheckSprite(first, "Guardsman", 6, 4);
         game.Act(4);
         Require(game, 1, "33, 11");
         game.Act(3);
@@ -95,7 +96,7 @@ static void Require(Midgard game, int turn, string position)
 
 static void CheckSprite(int[] frame, string name, int col, int row)
 {
-    var sprite = Sprites.Get(name) ?? throw new InvalidDataException(name);
+    var sprite = Sprites.Occupant(name) ?? throw new InvalidDataException(name);
     int count = 0;
     for (int y = 2; y < 28; y++)
         for (int x = 2; x < 30; x++) {
