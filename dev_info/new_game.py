@@ -204,7 +204,7 @@ def run(driver, hero, pixels):
     command("key Escape")     # Skip introduction
     command("click 492 386")  # Close village description
     command("key Escape")     # Leave village splash
-    command("save 0")
+    start_frame = command("save 0")
     initial = player(0, hero, include_map=True)
     check_kit(hero, initial)
     origin = initial["x"], initial["y"]
@@ -216,10 +216,21 @@ def run(driver, hero, pixels):
     if hero == "Conjurer":
         if "recall" in initial or initial["mp"] != 5:
             raise RuntimeError("Expected an unmarked Conjurer with full mana")
+        # SDL can accept another menu action before processing the pending
+        # game step. Observe each turn on the HUD before sending more input.
+        turn_crop = "20:14:774:192"
+        previous = pixels(start_frame, turn_crop)
         for remaining in range(initial["mp"], 0, -1):
             menu = spells(command, pixels, capture=remaining == 1)
             command("right 145 44", False)  # Set Recall
             turn += 1
+            for _ in range(6):
+                counter = pixels(command("shot"), turn_crop)
+                if counter != previous:
+                    previous = counter
+                    break
+            else:
+                raise RuntimeError(f"Turn counter did not advance after Set Recall {turn}")
         spell_row = pixels(menu, SPELL_ROW)
         if not any(spell_row):
             raise RuntimeError("Expected Set Recall with one MP left")
