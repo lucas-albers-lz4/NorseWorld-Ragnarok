@@ -74,13 +74,115 @@ namespace NWR.Tests.Guide
             }
         }
 
+        private static NWCreature KillWithoutAttacker(NWGameSpace game, string sign)
+        {
+            var target = TestWorld.PlaceCreatureNearPlayer(game, game.FindDataEntry(sign).GUID);
+            Assert.IsNull(target.LastAttacker);
+            int xp = game.Player.Experience;
+            target.Death("", null);
+            Assert.AreEqual(CreatureState.Dead, target.State);
+            Assert.IsNull(target.LastAttacker);
+            Assert.AreEqual(xp, game.Player.Experience);
+            return target;
+        }
+
+        [Test]
+        public void Thokk_StaysThroughForcedTurnsAndReloadUntilPlayerChoosesToWait()
+        {
+            using var seed = new SeededEngine(57);
+            SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", Slot);
+            using (var game = TravelTests.Load()) {
+                var hero = game.Player;
+                var ring = hero.FindItem("Ring_SoulTrapping");
+                hero.WearItem(ring);
+                KillWithoutAttacker(game, "Thokk");
+                Assert.AreEqual(GlobalVars.cid_Thokk, ring.Bonus);
+                hero.AddEffect(EffectID.eid_Sleep, ItemState.is_Normal, EffectAction.ea_Persistent, 2, "");
+                game.TurnState = TurnState.Skip;
+                game.SaveGame(Slot);
+            }
+            using (var game = TravelTests.Load()) {
+                var ring = game.Player.FindItem("Ring_SoulTrapping");
+                Assert.AreEqual(TurnState.Skip, game.TurnState);
+                game.ProcessGameStep();
+                Assert.IsFalse(game.Player.HasTurn());
+                KillWithoutAttacker(game, "Rat");
+                Assert.AreEqual(GlobalVars.cid_Thokk, ring.Bonus);
+                for (int i = 0; i < 3 && game.TurnState != TurnState.Wait; i++) game.ProcessGameStep();
+                FieldPlay.RequireControl(game);
+                game.SaveGame(Slot);
+            }
+            using (var game = TravelTests.Load()) {
+                var ring = game.Player.FindItem("Ring_SoulTrapping");
+                FieldPlay.RequireControl(game);
+                var pick = TestWorld.SpawnItem(game.Player, "PickAxe", 1, true);
+                var host = (TestHost)GlobalVars.nwrHost;
+                game.DoPlayerAction(CreatureAction.caItemUse, pick.UID);
+                Assert.IsNotNull(host.PendingTarget);
+                host.CancelTarget();
+                FieldPlay.RequireControl(game);
+                KillWithoutAttacker(game, "Rat");
+                Assert.AreEqual(GlobalVars.cid_Thokk, ring.Bonus);
+                QuestAcquisitionTests.Act(game, CreatureAction.caWait, 0);
+                game.SaveGame(Slot);
+            }
+            // A worn ring containing Thokk alone must not grant fresh protection.
+            using (var game = TravelTests.Load()) {
+                var ring = game.Player.FindItem("Ring_SoulTrapping");
+                Assert.AreEqual(GlobalVars.cid_Thokk, ring.Bonus);
+                var rat = KillWithoutAttacker(game, "Rat");
+                Assert.AreEqual(rat.CLSID, ring.Bonus);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
+        public void SameField_OrdinarySoulsReplaceImmediatelyButRemotePlayerCreditDoesNotCount()
+        {
+            using var seed = new SeededEngine(57);
+            SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", Slot);
+            using var game = TravelTests.Load();
+            var hero = game.Player;
+            var ring = hero.FindItem("Ring_SoulTrapping");
+            hero.WearItem(ring);
+            var rat = KillWithoutAttacker(game, "Rat");
+            Assert.AreEqual(rat.CLSID, ring.Bonus);
+            var swordsman = KillWithoutAttacker(game, "Swordsman");
+            Assert.AreEqual(swordsman.CLSID, ring.Bonus);
+            var remote = game.FindCreature(GlobalVars.cid_Thokk);
+            Assert.AreNotSame(hero.CurrentField, remote.CurrentField);
+            remote.LastAttacker = hero;
+            remote.Death("", null);
+            Assert.AreEqual(CreatureState.Dead, remote.State);
+            Assert.AreEqual(swordsman.CLSID, ring.Bonus);
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
+        [Test]
+        public void ProtectedThokk_RejectMismatchedPlayerFile()
+        {
+            using var seed = new SeededEngine(57);
+            SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", Slot);
+            string path = NWGameSpace.GetSaveFile(NWGameSpace.SAVEFILE_PLAYER, Slot);
+            var original = System.IO.File.ReadAllBytes(path);
+            using (var game = TravelTests.Load()) {
+                game.Player.WearItem(game.Player.FindItem("Ring_SoulTrapping"));
+                KillWithoutAttacker(game, "Thokk");
+                game.SaveGame(Slot);
+            }
+            System.IO.File.WriteAllBytes(path, original);
+            using var mismatched = HarnessBootstrap.Init(AppDomain.CurrentDomain.BaseDirectory);
+            var error = Assert.Throws<System.IO.InvalidDataException>(() => mismatched.LoadGame(Slot));
+            StringAssert.Contains("Thokk", error.Message);
+        }
+
         [Test]
         public void WornThokkRing_PlayerOrAllyRatKillAcrossFields_CompareHelasResponse()
         {
             foreach (var killer in new[] { Killer.Player, Killer.Ally, Killer.RemoteAlly }) {
                 using (new SeededEngine(57)) {
                     SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", Slot);
-                    bool accepted = killer != Killer.Player;
+                    bool accepted = killer == Killer.RemoteAlly;
                     int soul;
                     using (var game = TravelTests.Load(Slot)) {
                         var hero = game.Player;
@@ -92,6 +194,8 @@ namespace NWR.Tests.Guide
                         Defeat(hero, thokk);
                         Assert.AreEqual(GlobalVars.cid_Thokk, ring.Bonus);
                         Assert.IsTrue(ring.InUse);
+                        // Deliberately leave the ring on for another turn.
+                        QuestAcquisitionTests.Act(game, CreatureAction.caWait, 0);
                         var messages = ((TestHost)GlobalVars.nwrHost).Messages;
                         messages.Clear();
                         KillRat(game, killer);
