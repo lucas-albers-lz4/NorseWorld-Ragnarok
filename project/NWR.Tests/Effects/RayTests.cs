@@ -774,6 +774,51 @@ namespace NWR.Tests.Effects
         }
 
         [Test]
+        public void ScyldRay_DealsFiniteDamageAndRetracesThroughAnInterveningRat()
+        {
+            using (new SeededEngine(74))
+            using (var game = Start()) {
+                var hero = game.Player;
+                var field = hero.CurrentField;
+                var scyld = field.AddCreature(hero.PosX - 4, hero.PosY, GlobalVars.cid_Scyld);
+                var near = Rat(hero, 3);
+                var middle = Rat(hero, 2);
+                var far = Rat(hero, 1);
+                near.HPMax = near.HPCur = far.HPMax = far.HPCur = 500;
+                near.SetAbility(AbilityID.Resist_DeathRay, 1);
+                middle.SetAbility(AbilityID.Resist_Ray, 1);
+                var skill = SkillID.Sk_Scyld_Ray;
+                Assert.Greater(scyld.GetSkill(skill), 0);
+                Breathe(scyld, skill, far, near.Location, middle.Location, far.Location);
+                Assert.AreEqual(500, near.HPCur);
+                Assert.AreEqual(100, middle.HPCur);
+                Assert.That(500 - far.HPCur, Is.InRange(26, 125));
+                int after = far.HPCur;
+                middle.HPCur = 40;
+                middle.SetAbility(AbilityID.Ab_RayAbsorb, 1);
+                Breathe(scyld, skill, far, near.Location, middle.Location);
+                Assert.AreEqual(50, middle.HPCur);
+                Assert.AreEqual(after, far.HPCur);
+
+                int casterHP = scyld.HPCur;
+                near.SetAbility(AbilityID.Resist_DeathRay, 0);
+                middle.SetAbility(AbilityID.Ab_RayReflect, 1);
+                var rec = EffectsData.dbEffects[(int)EffectID.eid_Scyld_Ray];
+                var saved = rec.Magnitude;
+                try {
+                    rec.Magnitude = new MNXRange(3, 3);
+                    Breathe(scyld, skill, far, near.Location, middle.Location, near.Location, scyld.Location);
+                } finally {
+                    rec.Magnitude = saved;
+                }
+                Assert.AreEqual(50, middle.HPCur);
+                Assert.AreEqual(after, far.HPCur);
+                Assert.AreEqual(casterHP, scyld.HPCur, "Scyld resists the return");
+                Assert.That(500 - near.HPCur, Is.InRange(52, 250));
+            }
+        }
+
+        [Test]
         public void ElleGiant_BoulderStopsAtFirstCreatureDespiteRayDefenses()
         {
             using (new SeededEngine(74))

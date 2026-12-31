@@ -51,7 +51,7 @@ namespace NWR.Effects.Rays
                 return;
             }
 
-            Kill(target, Reflected ? null : Creature);
+            Kill(target, Attacker);
         }
 
         private static void Kill(NWCreature victim, NWCreature attacker)

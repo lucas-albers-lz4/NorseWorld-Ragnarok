@@ -5138,8 +5138,9 @@ namespace NWR.Effects
                 return;
             }
 
-            MonsterSkillRay ray = new MonsterSkillRay();
-            ray.DmgKind = dk;
+            // Breath, boulders and Slinn's gout retain their existing defenses.
+            EffectRay ray = effectID == EffectID.eid_Scyld_Ray
+                ? new ScyldRay() : new MonsterSkillRay { DmgKind = dk };
             try {
                 ray.Exec(creature, effectID, invokeMode, ext, "");
                 AuxUtils.ExStub("rsList(rs_StoningRayIsZapped]");
