@@ -122,6 +122,8 @@ namespace NWR.Tests.Guide
             Assert.AreEqual(site, hero.Location);
             Assert.IsTrue(game.TimeStop);
             Assert.AreEqual(1, CountItems(hero, sign));
+            Assert.AreSame(hero, hero.FindItem(sign).Owner);
+            CollectionAssert.AreEquivalent(selection, LostArtifactGenerationTests.CheckSelection(game));
 
             var host = (TestHost)GlobalVars.nwrHost;
             var instrument = hero.FindItem("GlassOcarina");

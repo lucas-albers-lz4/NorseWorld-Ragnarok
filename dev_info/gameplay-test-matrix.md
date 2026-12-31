@@ -1679,6 +1679,14 @@ living hero with one relic and one ocarina and no relic left at the
 source. This uses known locations and a selected lesson. It leaves the
 Muspelheim terrain and inhabitants intact.
 
+LOST-16 takes the same fortress route but plays home before picking
+anything up in Muspelheim. After a village reload, the Viking uses the
+new skill to return to a different landing. Time Stop is still active.
+The relic remains on its original tile. After the retreat, pickup and
+final homecoming, each reload checks the same four artifact types across
+fields, creatures and containers. A missing relic, a duplicate or a
+stack of two fails the test.
+
 ### Sale against an outstanding purchase
 
 SHOP-15 loads an unpaid Iron Shield purchase and stages three remaining
