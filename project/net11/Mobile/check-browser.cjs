@@ -107,8 +107,36 @@ async function staleTab(browser, url) {
     } finally { await context.close(); }
 }
 
-// Replay one forced relocation from the shared Smoke checkpoint. Keep the
-// previous autosave until the player has actually committed a destination.
+// Replay the dead autosave twice. Load the live turn-30 manual save once,
+// then leave Game over open for the named Conjurer restart below.
+async function checkDeath(page, fixture, tap, state, manual) {
+    const bytes = require('node:fs').readFileSync(fixture);
+    const dead = [...require('node:crypto').createHash('sha256').update(bytes).digest()];
+    const heading = page.getByRole('heading', {name:'Game over', exact:true});
+    async function resumeDead() {
+        await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
+        await page.reload({waitUntil:'domcontentloaded'});
+        await heading.waitFor();
+        await page.getByText('You have died. Open Menu to load a save or start a new game.', {exact:true}).waitFor();
+        assert.equal(await page.locator('main button:enabled').count(), 1);
+        assert.equal(await page.locator('#field, .stats, #turn').count(), 0);
+        await tap('Menu');
+        await page.getByRole('dialog', {name:'Game menu'}).waitFor();
+        assert.doesNotMatch(await page.locator('body').innerText(), /Turn -|HP |Save game|Resume/);
+        await tap('Close');
+        await heading.waitFor();
+        assert.deepEqual(await saveDigests(page), [dead, manual]);
+    }
+    await resumeDead();
+    await tap('Menu', 'Load game', 'Close', 'Menu', 'New game', 'Conjurer', 'Close');
+    assert.deepEqual(await saveDigests(page), [dead, manual]);
+    await tap('Menu', 'Load game', 'Load saved game');
+    await page.getByText('Loaded manual save', {exact:true}).waitFor();
+    await state(30, 32);
+    assert.deepEqual((await saveDigests(page))[1], manual);
+    await resumeDead();
+}
+
 async function checkOrb(page, fixture, tap) {
     const bytes = require('node:fs').readFileSync(fixture);
     await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
@@ -136,6 +164,8 @@ async function checkOrb(page, fixture, tap) {
     console.log('OK offline orb cancel, banish, enter Vanaheim and reload');
 }
 
+// Replay one forced relocation from the shared Smoke checkpoint. Keep the
+// previous autosave until the player has actually committed a destination.
 async function chooseLanding(page, fixture, tap) {
     const bytes = require('node:fs').readFileSync(fixture);
     await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
@@ -331,6 +361,8 @@ async function run() {
         await tap('Character','Close','Menu','Load game','Load saved game');
         await page.getByText('Loaded manual save', {exact:true}).waitFor({timeout:10000});
         await state(30, 32);
+        if (process.env.MIDGARD_DEATH_FIXTURE)
+            await checkDeath(page, process.env.MIDGARD_DEATH_FIXTURE, tap, state, slots[1]);
         await tap('Menu','New game');
         await page.screenshot({path:'heroes.png'});
         await tap('Conjurer');
@@ -339,6 +371,10 @@ async function run() {
         await tap('Start new game');
         await page.getByText('New game · Astrid',{exact:true}).waitFor({timeout:180000});
         console.log('OK world creation in', Date.now()-start, 'ms');
+        if (process.env.MIDGARD_DEATH_FIXTURE) {
+            assert.deepEqual((await saveDigests(page))[1], slots[1]);
+            console.log('OK offline Game over, canceled actions, manual load and confirmed restart');
+        }
         await tap('Spells');
         await page.screenshot({path:'spells.png'});
         await page.getByRole('button',{name:/1 MP/}).tap({timeout:6000});

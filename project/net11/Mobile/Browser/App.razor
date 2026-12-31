@@ -5,8 +5,20 @@
 @implements IDisposable
 
 <main inert="@(panel != null || confirmingRecovery)">
-    <header><span>ᛟ &nbsp; MIDGARD</span>@if (error == null) { <small id="turn">Turn @(game?.Turn ?? 0)</small> }</header>
-    @if (game != null && error == null)
+    <header><span>ᛟ &nbsp; MIDGARD</span>@if (error == null && game is { Dead: false }) { <small id="turn">Turn @game.Turn</small> }</header>
+    @if (error == null && game is { Dead: true })
+    {
+        <section>
+            <h2>Game over</h2>
+            <div class="details" role="status">@game.Message</div>
+        </section>
+        <aside>
+            <div class="details">@(hasSave ? "Manual save available" : "No manual save yet")</div>
+            <button disabled="@busy" style="width:100%" @onclick='() => Select(new("Menu", Command.Menu))'>Menu</button>
+            <small id="status">@(busy ? "Saving…" : reportStatus)</small>
+        </aside>
+    }
+    else if (game != null && error == null)
     {
         <section>
             <div class="stats"><b>@game.Health</b> <span id="position">@game.Position</span></div>
@@ -81,7 +93,7 @@ else if (panel != null)
                     </button>
                 }
             </div>
-            <button class="close" @onclick="Close">@(quick ? "Quick start · Viking" : panel.Title == "Game menu" ? "Resume" : "Close")</button>
+            <button class="close" @onclick="Close">@(quick ? "Quick start · Viking" : panel.Title == "Game menu" && game?.Dead != true ? "Resume" : "Close")</button>
         </article>
     </div>
 }
@@ -147,6 +159,7 @@ else if (panel != null)
                     await JS.InvokeVoidAsync("village.draw", portrait, "hero-" + hero.Id);
                 }
             }
+            if (game.Dead) return;
             var pixels = System.Runtime.InteropServices.MemoryMarshal.AsBytes(game.Render().AsSpan()).ToArray();
             await JS.InvokeVoidAsync("village.draw", pixels);
         } catch (Exception e) {
@@ -159,7 +172,7 @@ else if (panel != null)
 
     async Task Inspect(MouseEventArgs e)
     {
-        if (busy || panel != null || error != null) return;
+        if (busy || panel != null || error != null || game?.Dead != false) return;
         int[]? tile;
         try { tile = await JS.InvokeAsync<int[]?>("village.tileAt", e.ClientX, e.ClientY); }
         catch (JSException) { reportStatus = "Could not inspect map. Try Actions → Inspect terrain."; return; }
