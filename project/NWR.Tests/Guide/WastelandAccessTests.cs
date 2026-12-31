@@ -14,7 +14,7 @@ using ZRLib.Core;
 namespace NWR.Tests.Guide
 {
     // LAND-10, printed pp. 60–61. Stage the approach and an ordinary ring
-    // on the generated volcano. Artifact distribution is a separate question.
+    // on the old fixture volcano as a control for the new world test.
     [TestFixture]
     public class WastelandAccessTests
     {
@@ -85,29 +85,29 @@ namespace NWR.Tests.Guide
             Assert.AreEqual(turn + 1, game.Player.Turn);
         }
 
-        private static void CollectAndReturn(NWGameSpace game, Item ring)
+        private static void CollectAndReturn(NWGameSpace game, Item artifact)
         {
             var hero = game.Player;
             var field = hero.CurrentField;
-            Assert.AreSame(field, ring.Owner);
-            Assert.IsTrue(hero.IsNear(ring.Location));
-            int direction = Directions.GetDirByCoords(hero.PosX, hero.PosY, ring.PosX, ring.PosY);
-            Assert.IsTrue(hero.CanMove(field, ring.PosX, ring.PosY));
+            Assert.AreSame(field, artifact.Owner);
+            Assert.IsTrue(hero.IsNear(artifact.Location));
+            int direction = Directions.GetDirByCoords(hero.PosX, hero.PosY, artifact.PosX, artifact.PosY);
+            Assert.IsTrue(hero.CanMove(field, artifact.PosX, artifact.PosY));
             var approach = hero.Location;
             QuestAcquisitionTests.Act(game, CreatureAction.caMove, direction);
-            QuestAcquisitionTests.Collect(hero, ring);
+            QuestAcquisitionTests.Collect(hero, artifact);
             QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.Data[direction].Opposite);
             Assert.AreEqual(approach, hero.Location);
             Assert.AreSame(hero, field.FindCreature(approach.X, approach.Y));
-            Assert.AreSame(ring, hero.FindItem(Loot));
+            Assert.AreSame(artifact, hero.FindItem(artifact.Entry.Sign));
             QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, hero.FindItem("Scroll_Recall").UID);
             Assert.AreEqual(GlobalVars.Land_Village, hero.CurrentField.LandID);
-            Assert.AreSame(ring, hero.FindItem(Loot));
+            Assert.AreSame(artifact, hero.FindItem(artifact.Entry.Sign));
             game.SaveGame(Slot);
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }
 
-        private static void VerifyReturn(int turns)
+        private static void VerifyReturn(int turns, string sign = Loot)
         {
             using var game = HarnessBootstrap.Init(Root);
             game.LoadGame(Slot);
@@ -116,11 +116,69 @@ namespace NWR.Tests.Guide
             Assert.AreEqual(CreatureState.Alive, hero.State);
             Assert.AreEqual(GlobalVars.Land_Village, hero.CurrentField.LandID);
             Assert.AreSame(hero, hero.CurrentField.FindCreature(hero.PosX, hero.PosY));
-            Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, Loot));
+            Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, sign));
             Assert.IsNull(hero.FindItem("Scroll_Recall"));
             var field = game.GetField(GlobalVars.Layer_Wasteland, 0, 0);
-            Assert.IsNull(field.Items.FindByCLSID(game.FindDataEntry(Loot).GUID));
+            Assert.IsNull(field.Items.FindByCLSID(game.FindDataEntry(sign).GUID));
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
+        [Test]
+        public void Eruption_NewWorldSummitLootSurvivesLavaPickAndRecall()
+        {
+            using var random = new SeededEngine(60);
+            string sign;
+            int turns;
+            using (var game = HarnessBootstrap.Init(Root)) {
+                game.InitBegin();
+                game.SelectHero("Viking", "Prospector");
+                game.InitEnd();
+                var hero = game.Player;
+                var field = game.GetField(GlobalVars.Layer_Wasteland, 0, 0);
+                Item artifact = null;
+                for (int i = 0; i < field.Items.Count; i++) {
+                    Item item = field.Items[i];
+                    if (Array.IndexOf(LostArtifactGenerationTests.Lost, item.Entry.Sign) < 0) continue;
+                    Assert.IsNull(artifact);
+                    artifact = item;
+                }
+                Assert.IsNotNull(artifact);
+                sign = artifact.Entry.Sign;
+                var peak = artifact.Location;
+                int Lava() {
+                    int count = 0;
+                    for (int y = 0; y < field.Height; y++)
+                        for (int x = 0; x < field.Width; x++)
+                            if (field.GetTile(x, y).BackBase == PlaceID.pid_Lava) count++;
+                    return count;
+                }
+
+                // Advance the field directly before staging the hero's arrival.
+                int before = Lava(), after = before;
+                for (int i = 0; i <= field.Width * field.Height; i++) {
+                    field.DoTurn();
+                    int now = Lava();
+                    if (after == now) break;
+                    after = now;
+                }
+                Assert.Greater(after, before);
+                Assert.AreEqual(peak, artifact.Location);
+                Assert.AreSame(field, artifact.Owner);
+                Assert.AreEqual(PlaceID.pid_Vulcan, field.GetTile(peak.X, peak.Y).ForeBase);
+                Console.WriteLine("Summit {0} at {1} after lava grew from {2} to {3} tiles", sign, peak, before, after);
+
+                var pick = Supply(hero, "PickAxe");
+                if (hero.FindItem("Scroll_Recall") == null) Supply(hero, "Scroll_Recall");
+                hero.TransferTo(GlobalVars.Layer_Wasteland, 0, 0, peak.X - 1, peak.Y, StaticData.MapArea, true, false);
+                Assert.IsTrue(hero.IsNear(peak));
+                Assert.IsFalse(hero.CanMove(field, peak.X, peak.Y));
+                game.DoPlayerAction(CreatureAction.caItemUse, pick.UID);
+                Host.AnswerDirection(Directions.DtEast);
+                game.ProcessGameStep();
+                CollectAndReturn(game, artifact);
+                turns = hero.Turn;
+            }
+            VerifyReturn(turns, sign);
         }
 
         [Test]
