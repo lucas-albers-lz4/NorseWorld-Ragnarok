@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using NUnit.Framework;
 using NWR.Effects;
 using NWR.Game;
@@ -22,6 +23,12 @@ namespace NWR.Tests.Guide
             hero.TransferTo(GlobalVars.Layer_GodsFortress, 0, 0, 40, 11, StaticData.MapArea, true, false);
             if (export && Environment.GetEnvironmentVariable("MIDGARD_MUSPELHEIM_START") is string path)
                 SaveLoadScenarios.ExportMobileCheckpoint(game, path);
+            CollectSupplies(game);
+        }
+
+        private static void CollectSupplies(NWGameSpace game)
+        {
+            var hero = game.Player;
             Item Take(string sign)
             {
                 var item = (Item)hero.CurrentField.Items.FindByCLSID(game.FindDataEntry(sign).GUID);
@@ -64,6 +71,44 @@ namespace NWR.Tests.Guide
             using var route = new SeededEngine(69);
             var selection = LostArtifactGenerationTests.CheckSelection(game);
             PrepareAtFortress(game, export: !revisit);
+            FlyAndReturn(game, selection, revisit);
+        }
+
+        [Test]
+        public void Viking_BuysTravelingAndMeadAndRecoversMuspelheimRelic()
+        {
+            using var seed = new SeededEngine(71);
+            using var game = HarnessBootstrap.Init(AppDomain.CurrentDomain.BaseDirectory);
+            game.InitBegin();
+            using (new SeededEngine(69)) {
+                game.SelectHero("Viking", "Collector");
+                game.InitEnd();
+            }
+            var hero = game.Player;
+            Assert.AreEqual(1000, hero.Money);
+            using (new SeededEngine(2))
+                VillageShop.Pay(hero, VillageShop.FindSupply(game, "Potion_Mead", 250));
+            using (new SeededEngine(35))
+                VillageShop.Pay(hero, VillageShop.FindSupply(game, "Scroll_Traveling", 350));
+            Assert.AreEqual(682, hero.Money);
+            using (new SeededEngine(58)) {
+                ThokkRouteTests.TravelConfused(game, 393, GlobalVars.Layer_Asgard);
+                Act(game, CreatureAction.caItemUse, hero.FindItem("Potion_Curing").UID);
+                Assert.IsFalse(hero.Confused);
+                WalkTo(hero, 40, 11, 90);
+                Act(game, CreatureAction.caMove, Directions.DtZenith);
+                Assert.AreEqual(GlobalVars.Layer_GodsFortress, hero.LayerID);
+                Console.WriteLine("Reached fortress on turn " + hero.Turn);
+            }
+            using var route = new SeededEngine(69);
+            var selection = LostArtifactGenerationTests.CheckSelection(game);
+            CollectSupplies(game);
+            FlyAndReturn(game, selection, revisit: false);
+            Assert.AreEqual(682, game.Player.Money);
+        }
+
+        private static void FlyAndReturn(NWGameSpace game, HashSet<string> selection, bool revisit)
+        {
             var hero = game.Player;
             Assert.AreEqual(0, hero.GetAbility(AbilityID.Ab_MusicalAcuity));
             Act(game, CreatureAction.caItemUse, hero.FindItem("GlassOcarina").UID);

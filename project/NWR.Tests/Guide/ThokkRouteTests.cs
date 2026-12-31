@@ -597,7 +597,7 @@ namespace NWR.Tests.Guide
             Console.WriteLine($"Collected Mimming on turn {hero.Turn} after {hero.Turn - start - 2} swings");
         }
 
-        private static void TravelConfused(NWGameSpace game, int roll, int layer)
+        internal static void TravelConfused(NWGameSpace game, int roll, int layer)
         {
             var hero = game.Player;
             Assert.IsFalse(hero.Confused);
