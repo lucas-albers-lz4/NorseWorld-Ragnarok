@@ -225,6 +225,41 @@ async function checkGjall(page, fixture, tap, state) {
     console.log('OK offline Gjall cancellation, confirmed battle and retained horn after reload');
 }
 
+async function checkDeathWand(page, fixture, tap, state) {
+    const bytes = require('node:fs').readFileSync(fixture);
+    await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
+    await page.reload({waitUntil:'domcontentloaded'});
+    await state(0, 33);
+    const before = await saveDigests(page);
+    const aim = () => tap('Inventory', 'wand of death (1)', 'Aim wand');
+    await aim();
+    await page.getByText(/ray can reflect back at you/).waitFor();
+    await page.screenshot({path:'death-wand-aim.png'});
+    await tap('Close');
+    await state(0, 33);
+    assert.deepEqual(await saveDigests(page), before);
+
+    await aim();
+    await tap('← West');
+    await page.getByText('Turn 1 saved on this device').waitFor({timeout:10000});
+    // A kill can raise the hero's level and maximum HP.
+    const stats = await page.locator('.stats').innerText();
+    assert.equal(await page.locator('#position').innerText(), '33, 11');
+    const saved = await saveDigests(page);
+    assert.notDeepEqual(saved[0], before[0]);
+    assert.deepEqual(saved[1], before[1]);
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.getByText('Turn 1', {exact:true}).waitFor();
+    assert.equal(await page.locator('.stats').innerText(), stats);
+    await tap('Inventory', 'wand of death (0)');
+    await page.getByRole('button', {name:'Drop', exact:true}).waitFor();
+    assert.equal(await page.getByRole('button', {name:'Aim wand', exact:true}).count(), 0);
+    await page.screenshot({path:'death-wand-empty.png'});
+    await tap('Close');
+    assert.deepEqual(await saveDigests(page), saved);
+    console.log('OK offline Death wand cancellation, final westward ray and empty wand after reload');
+}
+
 async function checkGem(page, fixture, tap, state) {
     const bytes = require('node:fs').readFileSync(fixture);
     await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
@@ -1068,6 +1103,8 @@ async function run() {
             await checkShop(page, process.env.MIDGARD_SHOP_FIXTURE, tap);
         if (process.env.MIDGARD_GJALL_FIXTURE)
             await checkGjall(page, process.env.MIDGARD_GJALL_FIXTURE, tap, state);
+        if (process.env.MIDGARD_DEATH_WAND_FIXTURE)
+            await checkDeathWand(page, process.env.MIDGARD_DEATH_WAND_FIXTURE, tap, state);
         if (process.env.MIDGARD_GEM_FIXTURE)
             await checkGem(page, process.env.MIDGARD_GEM_FIXTURE, tap, state);
         if (process.env.MIDGARD_SCROLL_FIXTURE)

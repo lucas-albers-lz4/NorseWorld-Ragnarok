@@ -22,6 +22,8 @@ internal static class DeathWandChecks
             return panel.Choices.Single(c => c.Target == 3);
         }
         var start = app.Checkpoint();
+        if (Environment.GetEnvironmentVariable("MIDGARD_DEATH_WAND_FIXTURE") is string path)
+            File.WriteAllBytes(path, start);
         var canceled = Aim();
         app.Open(new("", Command.Inventory), false);
         if (app.Perform(canceled) || app.Turn != 0 || wand.Bonus != 1)
