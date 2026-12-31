@@ -10,7 +10,8 @@
     {
         <section>
             <div class="stats"><b>@game.Health</b> <span id="position">@game.Position</span></div>
-            <canvas id="field" width="@Midgard.Width" height="@Midgard.Height" aria-label="World map. Gold corners mark your hero."></canvas>
+            <canvas id="field" width="@Midgard.Width" height="@Midgard.Height" @onclick="Inspect"
+                    aria-label="World map. Gold corners mark your hero. Tap a tile to inspect terrain."></canvas>
             <p role="status">@game.Message</p>
         </section>
         <aside>
@@ -155,6 +156,13 @@ else if (panel != null)
     }
 
     Task Act(int index) => Execute(index, null);
+
+    async Task Inspect(MouseEventArgs e)
+    {
+        if (busy || panel != null || error != null) return;
+        var tile = await JS.InvokeAsync<int[]?>("village.tileAt", e.ClientX, e.ClientY);
+        if (tile != null) await Select(new Choice("", Command.Inspect, tile[0], tile[1]));
+    }
 
     async Task Select(Choice choice)
     {

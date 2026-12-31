@@ -56,6 +56,17 @@ window.village = {
       };
     });
   },
+  tileAt(clientX, clientY) {
+    const canvas = document.getElementById("field");
+    const box = canvas.getBoundingClientRect();
+    // object-fit: contain centers the map, leaving margins on short screens.
+    const scale = Math.min(box.width / canvas.width, box.height / canvas.height);
+    if (!scale) return null;
+    const x = (clientX - box.left - box.width / 2) / (canvas.width * scale) + 0.5;
+    const y = (clientY - box.top - box.height / 2) / (canvas.height * scale) + 0.5;
+    if (x < 0 || x >= 1 || y < 0 || y >= 1) return null;
+    return [Math.floor(x * 11), Math.floor(y * 9)];
+  },
   draw(bytes, id = "field") {
     const canvas = document.getElementById(id);
     if (!canvas) return;

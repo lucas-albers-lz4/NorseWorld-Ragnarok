@@ -135,6 +135,23 @@ async function run() {
         await page.waitForFunction(() => [...document.querySelectorAll('.heroes canvas')].filter(c => c.getContext('2d').getImageData(0,0,32,30).data.some(n => n)).length === 6);
         await page.screenshot({path:'welcome.png'});
         await tap('Quick start · Viking');
+        const field = page.locator('#field');
+        for (const viewport of [{width:390, height:844}, {width:844, height:390}]) {
+            await page.setViewportSize(viewport);
+            const {width, height} = await field.boundingBox();
+            // The starting guard is one 32x30 tile east of the centered Viking.
+            const tileWidth = Math.min(width / 11, height / 9 * 32 / 30);
+            if (width > tileWidth * 11 + 12) {
+                await field.tap({position:{x:4, y:height / 2}});
+                assert.equal(await page.getByRole('dialog').count(), 0);
+            }
+            await field.tap({position:{x:width / 2 + tileWidth, y:height / 2}});
+            await page.getByRole('dialog', {name:'Terrain · 34, 11', exact:true}).waitFor({timeout:5000});
+            await tap('Close');
+            await state(0,33);
+        }
+        await page.setViewportSize({width:390,height:844});
+        console.log('OK map inspection in portrait and landscape without advancing the turn');
         await tap('Actions','Talk');
         await page.getByRole('button',{name:/34, 11/}).tap({timeout:6000});
         await tap('Greetings');
