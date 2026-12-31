@@ -101,7 +101,7 @@ public sealed partial class Midgard : IDisposable
         ForcedTurnPending ? "Waiting for control to return…" :
         Ready && game.ThokkRemovalPending ? BaseLocale.GetStr(RS.rs_ThokkCaptured) :
         ((HeadlessHost)GlobalVars.nwrHost).Messages.LastOrDefault() ?? "Explore the village.";
-    public bool Ready => game.TurnState == TurnState.Wait && game.Player.State == CreatureState.Alive;
+    public bool Ready => game.TurnState == TurnState.Wait && game.Player.State is CreatureState.Alive or CreatureState.Undead;
 
     public string MovementFeedback { get; private set; } = "";
 
