@@ -1212,10 +1212,44 @@ brings the Viking back to the forest on 802 with 57 HP. One transfer
 remains to field (4,5) at (23,17) across the mountain barrier. From
 there the Viking trades with Eitri on 872 and returns on 920 with 57 HP.
 
+### Wave 66 • mountain crossing and quest handoffs
+
+**GOD-44.** All transfers have been removed from the paid Viking route.
+After enchanting the anvil, detour for Knowledge at Deep Caves (2,0),
+tile (34,17), on turn 679. Reach the surface on 822. The mountain blocks
+the hero until a selected Knowledge roll (seed 28) teaches Levitation.
+Cross the mountain on 838, trade with Eitri on 990 and reload. Return
+north with the Dwarven Arm and 67 HP on 1,060. The earlier route uses
+seed 11, first potion seed 10, a sold soul ring, known stock, terrain,
+traps and actors, and the old slot 8 loot. Delivery to Tyr is separate.
+
+**GOD-46.** The Blacksmith can retain the soul ring and still afford
+the anvil, one Phasing potion and Invisibility. With kit seed 69 and
+route seed 11, pay 12, 1,080 and 840 on turns 13, 22 and 135. Remove
+the soul ring after the first purchase. Wait three turns after equipping
+Invisibility. Leaving immediately or waiting twice led to a lethal
+swordsman. With the selected departure and first potion seed 10, recover
+the scroll on 560, climb one flight on 573, enchant the anvil and reload.
+The Blacksmith keeps 68 coins. Two more Phasing doses are outside that budget.
+
+**GOD-42.** Add a normal Recall scroll and Ring of Ashes to the supplied
+village kit. Continue the Gioll random stream. Recall to the village,
+reload with Mimming wielded, wear Ashes and cross Bifrost. Freyr receives
+the same sword. Reload confirms one sword with Freyr, a completed quest,
+collapsed bridge and expired Time Stop. Seven runs delivered on turns
+389–439 with 57–74 HP. No other gifts or final battle in this route.
+
+**FOE-25.** Walk the Viking to Oldman, replace the hostile pack with
+one Fume and supply both items. Displacement leaves the enemy on the
+same field and blocks the reward. The Imprisoning Orb sends the Fume
+to Vanaheim alive and hostile with 8 HP. Reload confirms one DemonBane
+after the handoff and no kill XP. Both cases support the field-based
+condition in [#141](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/141).
+
 ## Next milestones
 
-1. Continue from the outdoor return with the remaining Phasing potion. Try leaving Niflheim and reaching Freyr with Mimming. Join the fortress flight and return without selecting a restart seed.
-2. Check nonlethal forest clearance through player actions and compare the behavior with #141.
-3. Check whether the Blacksmith can afford the onward trip while retaining the ring. Find a route across the mountain barrier to Nidavellir, using earned Levitation or the sea route.
+1. Reduce the supplied equipment and Strength needed for Mimming. Compare what can be earned on the journey.
+2. Check whether a player can recover an imprisoned hostile and how the orb handles repeated use and full destinations.
+3. Connect the earned Dwarven Arm to Tyr. Explore an affordable way out of the Deep Caves for the Blacksmith with the platinum anvil.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
