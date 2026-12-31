@@ -107,6 +107,63 @@ async function staleTab(browser, url) {
     } finally { await context.close(); }
 }
 
+async function checkSleep(page, fixture, tap, state) {
+    const bytes = require('node:fs').readFileSync(fixture);
+    await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
+    const before = await saveDigests(page);
+    // Observe progress in the page so the short delay cannot race a remote tap.
+    await page.addInitScript(() => {
+        const observer = new MutationObserver(() => {
+            if (document.querySelector('#status')?.textContent !== 'Advancing turns…') return;
+            window.lockedWhileSleeping = !document.querySelector('main button:enabled');
+            observer.disconnect();
+        });
+        observer.observe(document, {childList:true, subtree:true, characterData:true});
+    });
+    await page.reload({waitUntil:'domcontentloaded'});
+    await state(4, 33);
+    assert.ok(await page.evaluate(() => window.lockedWhileSleeping));
+    const wait = page.getByRole('button', {name:'Wait', exact:true});
+    assert.ok(await wait.isEnabled());
+    const awake = await saveDigests(page);
+    assert.notDeepEqual(awake[0], before[0]);
+    assert.deepEqual(awake[1], before[1]);
+    await page.reload({waitUntil:'domcontentloaded'});
+    await state(4, 33);
+    assert.deepEqual(await saveDigests(page), awake);
+    await tap('Wait');
+    await state(5, 33);
+    assert.deepEqual((await saveDigests(page))[1], before[1]);
+    console.log('OK offline sleep, wake-up on turn 4 and manual wait after reload');
+}
+
+async function checkForcedLanding(page, fixture, tap) {
+    const bytes = require('node:fs').readFileSync(fixture);
+    await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
+    const before = await saveDigests(page);
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.getByText('Choose a landing to finish this turn', {exact:true}).waitFor({timeout:10000});
+    const wait = page.getByRole('button', {name:'Wait', exact:true});
+    assert.ok(await wait.isDisabled());
+    assert.equal(await page.locator('#turn').innerText(), 'Turn 5');
+    assert.equal(await page.locator('#position').innerText(), '11, 9');
+    await tap('Actions', 'Row 9');
+    assert.deepEqual(await saveDigests(page), before);
+    await tap('Land at 12, 9');
+    await page.getByText('Turn 8 saved on this device', {exact:true}).waitFor({timeout:10000});
+    assert.equal(await page.locator('#position').innerText(), '12, 9');
+    assert.ok(await wait.isEnabled());
+    const after = await saveDigests(page);
+    assert.notDeepEqual(after[0], before[0]);
+    assert.deepEqual(after[1], before[1]);
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.getByText('Turn 8', {exact:true}).waitFor();
+    assert.equal(await page.locator('#position').innerText(), '12, 9');
+    assert.ok(await wait.isEnabled());
+    assert.deepEqual(await saveDigests(page), after);
+    console.log('OK offline forced landing pauses at turn 5 and saves on turn 8');
+}
+
 // Replay the dead autosave twice. Load the live turn-30 manual save once,
 // then leave Game over open for the named Conjurer restart below.
 async function checkDeath(page, fixture, tap, state, manual) {
@@ -411,6 +468,10 @@ async function run() {
             await checkOrb(page, process.env.MIDGARD_ORB_FIXTURE, tap);
         if (process.env.MIDGARD_LOCUS_FIXTURE)
             await chooseLanding(page, process.env.MIDGARD_LOCUS_FIXTURE, tap);
+        if (process.env.MIDGARD_SLEEP_FIXTURE)
+            await checkSleep(page, process.env.MIDGARD_SLEEP_FIXTURE, tap, state);
+        if (process.env.MIDGARD_FORCED_LANDING_FIXTURE)
+            await checkForcedLanding(page, process.env.MIDGARD_FORCED_LANDING_FIXTURE, tap);
         await damagedStartup(browser, page.url());
         await staleTab(browser, page.url());
     } finally {

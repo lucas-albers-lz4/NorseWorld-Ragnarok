@@ -41,7 +41,7 @@
                     <button disabled="@(busy || error != null)" @onclick="() => Select(choice)">@choice.Label</button>
                 }
             </nav>
-            <small id="status">@(busy ? "Saving…" : reportStatus ?? (!game.Ready ? "No action available" : status))</small>
+            <small id="status">@(game.ForcedTurnPending ? "Advancing turns…" : busy ? "Saving…" : reportStatus ?? status)</small>
         </aside>
     }
     @if (generating) { <div class="shade" role="status"><article><h2>Creating your world…</h2>Keep this tab open while Midgard takes shape.</article></div> }
@@ -108,7 +108,7 @@ else if (panel != null)
     void Close() { quick = false; panel = null; }
     Midgard? game;
     string? error, failureReport, reportStatus;
-    bool busy;
+    bool busy, disposed;
     string status = "Viking · Village";
     protected override async Task OnInitializedAsync()
     {
@@ -118,12 +118,39 @@ else if (panel != null)
             canRecover = save != null && hasSave;
             game = new Midgard("/midgard", save);
             canRecover = false;
-            if (save != null) status = "Resumed from this device";
-            else {
+            if (save != null) {
+                status = "Resumed from this device";
+                if (game.ForcedTurnPending) {
+                    busy = true;
+                    await Autosave();
+                }
+            } else {
                 quick = true;
                 panel = game.Open(new("", Command.Heroes), hasSave);
             }
         } catch (Exception e) { Fail(e); }
+        finally { busy = false; }
+    }
+
+    // Keep the last committed turn until all automatic steps and any
+    // Locus Mastery decision have finished. The caller holds the input lock.
+    async Task<bool> Autosave(byte[]? validated = null)
+    {
+        if (disposed || error != null || game == null) return false;
+        if (game.ForcedTurnPending) {
+            Close();
+            if (!await game.ResolveForcedTurnsAsync(StateHasChanged, () => disposed || error != null))
+                return false;
+            validated = null;
+        }
+        if (game.ChoosingLanding) {
+            status = "Choose a landing to finish this turn";
+            return false;
+        }
+        try {
+            await JS.InvokeVoidAsync("village.store", validated ?? game.Checkpoint());
+            return true;
+        } catch (JSDisconnectedException) when (disposed) { return false; }
     }
 
     async Task Recover()
@@ -137,13 +164,14 @@ else if (panel != null)
                 ?? throw new InvalidOperationException("Manual save missing");
             restored = new Midgard("/midgard", manual);
             restored.Render();
-            // Commit the exact validated bytes using this tab's original revision.
-            await JS.InvokeVoidAsync("village.store", manual);
             game = restored;
             error = failureReport = reportStatus = null;
-            status = "Recovered manual save";
+            confirmingRecovery = false;
+            // Preserve the validated bytes if no automatic steps were needed.
+            if (await Autosave(manual)) status = "Recovered manual save";
         } catch (Exception e) {
             restored?.Dispose();
+            game = null;
             Fail(e);
             reportStatus = "Recovery failed. Reload to try again.";
         } finally { busy = confirmingRecovery = false; }
@@ -206,7 +234,7 @@ else if (panel != null)
                 panel = game.Open(choice, hasSave);
                 if (choice.Command == Command.Topic) {
                     busy = true;
-                    await JS.InvokeVoidAsync("village.store", game.Checkpoint());
+                    await Autosave();
                 }
             } catch (Exception e) { Close(); Fail(e); }
             finally { busy = false; }
@@ -220,7 +248,8 @@ else if (panel != null)
     {
         if (busy || error != null || game == null) return;
         reportStatus = null;
-        if (!game.Ready && choice?.Command is not (Command.Create or Command.Load)) return;
+        if (game.ChoosingLanding && choice?.Command != Command.Land) return;
+        if (!game.Ready && choice?.Command is not (Command.Create or Command.Load or Command.Land)) return;
         busy = true;
         try {
             if (choice == null) game.Act(index);
@@ -241,11 +270,7 @@ else if (panel != null)
                 status = "Action unavailable";
                 return;
             }
-            if (game.ChoosingLanding) {
-                status = "Choose a landing to finish this turn";
-                return;
-            }
-            await JS.InvokeVoidAsync("village.store", game.Checkpoint());
+            if (!await Autosave()) return;
             status = choice?.Command switch {
                 Command.Load => "Loaded manual save",
                 Command.Create => "New game · " + game.HeroName,
@@ -277,5 +302,9 @@ else if (panel != null)
         Console.Error.WriteLine(e);
     }
 
-    public void Dispose() => game?.Dispose();
+    public void Dispose()
+    {
+        disposed = true;
+        game?.Dispose();
+    }
 }
