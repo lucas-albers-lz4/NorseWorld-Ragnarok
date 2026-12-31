@@ -1,0 +1,141 @@
+using System;
+using NUnit.Framework;
+using NWR.Creatures;
+using NWR.Effects;
+using NWR.Game;
+using NWR.Game.Types;
+using NWR.Items;
+using NWR.Tests.Integration;
+using NWR.Tests.Integration.Scenarios;
+using NWR.Tests.Quests;
+using ZRLib.Core;
+
+namespace NWR.Tests.Guide
+{
+    // TRAP-04, guide pp. 63–64. Characterize the remake independently of
+    // the guide's hand-dependent escape rules. Both kits carry the same gear.
+    [TestFixture]
+    public class HandEscapeTests
+    {
+        private static NWGameSpace Start(bool occupied)
+        {
+            string root = AppDomain.CurrentDomain.BaseDirectory;
+            SaveLoadScenarios.CopyFixtureToSlot(root, "slot8", SaveLoadScenarios.TestSlot);
+            var game = HarnessBootstrap.Init(root);
+            game.LoadGame(SaveLoadScenarios.TestSlot);
+            var hero = game.Player;
+            var field = game.GetField(GlobalVars.Layer_Midgard, 4, 4);
+            field.Creatures.Clear();
+            field.Items.Clear();
+            field.FillBackground(PlaceID.pid_Grass);
+            field.FillForeground(PlaceID.pid_Undefined);
+            hero.TransferTo(field.Layer.EntryID, 4, 4, 10, 10, StaticData.MapArea, true, false);
+            var shield = TestWorld.SpawnItem(hero, "Shield_1", 1, true);
+            shield.State = ItemState.is_Normal;
+            if (occupied) hero.WearItem(shield);
+            else hero.RemoveItem(hero.PrimaryWeapon);
+            CheckHands(hero, occupied);
+            return game;
+        }
+
+        private static void CheckHands(Player hero, bool occupied)
+        {
+            var mace = hero.FindItem("Mace");
+            var shield = hero.FindItem("Shield_1");
+            Assert.IsNotNull(mace);
+            Assert.IsNotNull(shield);
+            Assert.AreSame(occupied ? mace : null, hero.PrimaryWeapon);
+            Assert.AreSame(occupied ? shield : null, hero.GetItemByEquipmentKind(BodypartType.bp_LHand));
+        }
+
+        private static void WalkAway(NWGameSpace game, bool occupied)
+        {
+            var hero = game.Player;
+            var field = hero.CurrentField;
+            string message = "";
+            Assert.AreEqual(TrapResult.Absent, hero.GetEntrapRes(ref message));
+            // First move out, then take another ordinary step under player control.
+            for (int x = 10; x >= 9; x--) {
+                Assert.AreSame(hero, field.FindCreature(x, 10));
+                QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtWest);
+                Assert.AreSame(field, hero.CurrentField);
+                Assert.AreEqual(x - 1, hero.PosX);
+                Assert.AreEqual(10, hero.PosY);
+                Assert.AreSame(hero, field.FindCreature(x - 1, 10));
+                Assert.AreNotSame(hero, field.FindCreature(x, 10));
+                CheckHands(hero, occupied);
+            }
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
+        [Test]
+        public void RubbleAndTree_BlockEntryButPermitExitWithFreeOrOccupiedHands()
+        {
+            foreach (bool occupied in new[] { false, true })
+            foreach (var obstacle in new[] { "tree", "rubble ground", "rubble cover" })
+            using (new SeededEngine(58))
+            using (var game = Start(occupied)) {
+                var hero = game.Player;
+                var field = hero.CurrentField;
+                var tile = field.GetTile(10, 10);
+                // Stage terrain under the hero. Jagredin leaves background rubble
+                // while the disruption horn can produce foreground rubble.
+                if (obstacle == "rubble ground") tile.Background = PlaceID.pid_Rubble;
+                else tile.Foreground = (ushort)(obstacle == "tree" ? PlaceID.pid_Tree : PlaceID.pid_Rubble);
+                Assert.IsFalse(hero.CanMove(field, 10, 10), obstacle);
+                WalkAway(game, occupied);
+                Assert.IsFalse(hero.CanMove(field, 10, 10), obstacle);
+            }
+        }
+
+        [Test]
+        public void RedOozeAndRoc_MeleeDoesNotEstablishAGrabWithEitherHandSetup()
+        {
+            // The ooze warns about a hold, but both grasp/release and the Roc's
+            // carry attack are stubs. This is a negative control, not a release.
+            foreach (bool occupied in new[] { false, true })
+            foreach (string sign in new[] { "RedOoze", "Roc" })
+            using (new SeededEngine(58))
+            using (var game = Start(occupied)) {
+                var hero = game.Player;
+                var foe = hero.CurrentField.AddCreature(11, 10, game.FindDataEntry(sign).GUID);
+                foe.ToHit = 150;
+                foe.DBMin = foe.DBMax = 8;
+                int hp = hero.HPCur;
+                var messages = ((TestHost)GlobalVars.nwrHost).Messages;
+                messages.Clear();
+                using (new SeededEngine(1))
+                    Assert.IsTrue(foe.AttackTo(AttackKind.Melee, hero, null, null), sign);
+                Assert.Less(hero.HPCur, hp, sign);
+                if (sign == "RedOoze")
+                    CollectionAssert.Contains(messages, BaseLocale.GetStr(RS.rs_YouCannotBreakFree));
+                CheckHands(hero, occupied);
+                WalkAway(game, occupied);
+            }
+        }
+
+        [Test]
+        public void PhaseTrap_StopsMovementUntilPhasingWithFreeOrOccupiedHands()
+        {
+            // Positive control for a real movement restraint on the same open path.
+            foreach (bool occupied in new[] { false, true })
+            using (new SeededEngine(58))
+            using (var game = Start(occupied)) {
+                var hero = game.Player;
+                TestWorld.ApplyEffect(hero, EffectID.eid_PhaseTrap);
+                string message = "";
+                Assert.AreEqual(TrapResult.EscapeBreak, hero.GetEntrapRes(ref message));
+                QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtWest);
+                Assert.AreEqual(10, hero.PosX);
+                Assert.AreEqual(10, hero.PosY);
+                var potion = TestWorld.SpawnItem(hero, "Potion_Phasing", 1, true);
+                potion.State = ItemState.is_Normal;
+                QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, potion.UID);
+                Assert.AreEqual(-1, hero.Items.IndexOf(potion));
+                Assert.IsNotNull(hero.Effects.FindEffectByID(EffectID.eid_Phase));
+                CheckHands(hero, occupied);
+                WalkAway(game, occupied);
+            }
+        }
+    }
+}
