@@ -20,6 +20,7 @@ fixtures.add_argument("--ocarina", type=Path, help="Play the glass ocarina and r
 fixtures.add_argument("--vampire", type=Path, help="Cancel and attack visible undead on a fresh VampireTest AVD")
 fixtures.add_argument("--melee", type=Path, help="Confirm a deliberate strike on a fresh ThokkTest AVD")
 parser.add_argument("--thokk", type=Path, help="Check protected soul ring removal with --melee")
+fixtures.add_argument("--identify", type=Path, help="Identify a masked wand and make a wish on a fresh IdentifyTest AVD")
 fixtures.add_argument("--recharge", type=Path, help="Recharge an empty wand on a fresh RechargeTest AVD")
 fixtures.add_argument("--wish", type=Path, help="Cancel and submit a wish on a fresh WishTest AVD")
 fixtures.add_argument("--travel", type=Path, help="Read blessed Traveling on a fresh TravelTest AVD")
@@ -151,6 +152,8 @@ if args.vampire:
     require_fixture_device("VampireTest")
 if args.melee:
     require_fixture_device("ThokkTest")
+if args.identify:
+    require_fixture_device("IdentifyTest")
 if args.recharge:
     require_fixture_device("RechargeTest")
 if args.wish:
@@ -260,6 +263,46 @@ if args.melee:
     reject_visible("Equipped · " + ring)
     screenshot("thokk-packed")
     print("OK  Android protected removal and packed soul ring after restart")
+    raise SystemExit(0)
+
+if args.identify:
+    fixture = args.identify.read_bytes()
+    if not fixture:
+        parser.error("Empty Identification fixture")
+    shell("run-as", package, "mkdir", "-p", "files")
+    seed("viking.zip", fixture)
+    launch()
+    find("MIDGARD.*Turn 0", timeout=55)
+    source = r"scroll\s+of identification"
+    aim = ("Inventory", source, "Read")
+    tap(*aim)
+    # Unidentified appearances vary between worlds. Select the same visible name.
+    masked = find(r".+ wand", return_label=True)
+    reject_visible(".*(wishing|phasing).*")
+    screenshot("identify-targets")
+    tap("Close")
+    find("MIDGARD.*Turn 0")
+    verify_file("viking.zip", fixture)
+
+    tap(*aim, re.escape(masked))
+    saved = restart_at(1)
+    if not saved or saved == fixture:
+        raise AssertionError("Identification did not update the checkpoint")
+    tap("Inventory")
+    charged = r"wand of wishing \(2\)"
+    find(charged)
+    reject_visible(source + "|" + re.escape(masked) + "|.*phasing.*")
+    screenshot("identify-restored")
+    tap(charged, "Make a wish", "Item name")
+    enter_text("ring of invisibility")
+    tap("Wish")
+    restart_at(2)
+    tap("Inventory")
+    find(r"wand of wishing \(1\)")
+    find("ring of invisibility.*")
+    reject_visible(source + "|" + charged)
+    screenshot("identify-wish")
+    print("OK  Android Identification cancellation, masked targets, revealed wand and charged wish after restart")
     raise SystemExit(0)
 
 if args.recharge:
