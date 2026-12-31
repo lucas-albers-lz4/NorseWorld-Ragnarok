@@ -234,7 +234,10 @@ caves at (15,13) on turn 1, then back up to the forest on turn 2.
 
 With `MIDGARD_GEM_FIXTURE` set, Chrome checks free cancellation and a
 single westward ray. The hero heals from 10 to 30 HP and retains the gem
-on offline reload. The manual save stays unchanged.
+on offline reload. The manual save stays unchanged. The target stands
+two tiles away so even a minimum range ray reaches it. On a fresh
+disposable GemTest emulator, check cancellation, firing and restart with
+`python3 check-android.py "$serial" "$evidence/gem" --gem "$MIDGARD_GEM_FIXTURE"`.
 
 Keep `MIDGARD_SCROLL_FIXTURE` set to replay Recall in Chrome. On a fresh
 disposable `ScrollTest` emulator with the debug APK, run
