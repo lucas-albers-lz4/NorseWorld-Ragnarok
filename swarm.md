@@ -472,3 +472,13 @@ The owner approved a flat 1–200 turns, independent of item state.
 11/11 jobs passed in 135 s, 503 engine methods, 310 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10077). Evidence in
 ~/.local/state/nwr-validation/wave77. Quota remaining 59%.
+
+### Wave 78 — Black gem impact coverage (#122)
+
+A miss stops at the first body. Second Life absorbs a lethal blow.
+Neither event drains HP, awards XP, captures a soul or hits the rat
+behind the target. Reloading after pickup retains one projectile.
+The permanent reward for a successful kill remains a separate decision.
+11/11 jobs passed in 163 s, 505 engine methods, 312 linked checks,
+19 scenarios and 1,000 + 100 sequences (15 and 10078). Evidence in
+~/.local/state/nwr-validation/wave78. Quota remaining 59%.
