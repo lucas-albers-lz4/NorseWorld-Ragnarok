@@ -1182,10 +1182,40 @@ and to the field north of Nidavellir. No gear is granted.
 3. Reload and use the third potion to leave. On turn 362 the Viking
    is back north with 30 HP, one Dwarven Arm and Uorik alive.
 
+### Wave 65 • the Blacksmith, Harbard and the returning Fume
+
+**GOD-45.** The slot 8 Blacksmith (kit seed 69, route seed 2) buys
+Invisibility and Phasing with the starting 2,000 coins, eats a ration
+and walks the three known stair routes. Caves on turn 461, Deep Caves
+on 580 and Great Caves on 681. The long Phasing roll (seed 10) permits
+pickup on turn 695. Reload and climb one flight to the Deep Caves on
+708 with 30 HP, 80 coins and the starting soul ring. No travel skips
+or added supplies. The driver uses stock, map, trap and actor knowledge.
+
+**GOD-42.** The village setup now also supplies a second blessed Time
+Stop and Insulation. After the Gioll reload, seed 65 controls the fight.
+The ordinary mace leaves Harbard at 458 HP. The recovered Mimming kills
+him in 17 attacks while time is stopped. The Viking wears Insulation and
+descends. Seven runs reached Niflheim on turns 295–315 with 47–51 HP.
+A fresh load preserves one wielded Mimming and the dead guard. This
+does not measure retaliation or a delivery to Freyr.
+
+**FOE-24.** The earlier escape now has a regression. The first crossing
+is natural. Directing the Fume one step south disables the reward and
+one step north restores eligibility. Reloading and repeating the handoff
+leaves one sword. See #141 for the unresolved dialogue.
+
+**GOD-44.** The Viking now walks to the Caves on turn 305, Deep Caves
+on 442 and Great Caves on 554. The anvil becomes platinum on turn 583.
+A direct return died on turn 666. Avoiding swordsmen and archmages
+brings the Viking back to the forest on 802 with 57 HP. One transfer
+remains to field (4,5) at (23,17) across the mountain barrier. From
+there the Viking trades with Eitri on 872 and returns on 920 with 57 HP.
+
 ## Next milestones
 
-1. Continue from the outdoor return with the remaining Phasing potion. Continue from the Gioll border to the guarded stairs. Join the fortress flight and return without selecting a restart seed.
-2. Compare a fleeing Fume with a kill. Check when the forest counts as clear and whether a returning hostile can change reward eligibility.
-3. Look for an affordable alternative to selling the soul-trapping ring. Close the gap from the village to the Deep Caves or walk from there toward Nidavellir.
+1. Continue from the outdoor return with the remaining Phasing potion. Try leaving Niflheim and reaching Freyr with Mimming. Join the fortress flight and return without selecting a restart seed.
+2. Check nonlethal forest clearance through player actions and compare the behavior with #141.
+3. Check whether the Blacksmith can afford the onward trip while retaining the ring. Find a route across the mountain barrier to Nidavellir, using earned Levitation or the sea route.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
