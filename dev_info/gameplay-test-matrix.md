@@ -1574,8 +1574,17 @@ action. Vertical shafts still take multiple swings.
 The hero trades with Eitri on turn 3,464 and returns through the same
 opening on turn 3,545. After reload the passage remains clear. The hero
 has the Dwarven Arm, both rings, the pick and the unread Knowledge
-scroll, with no Levitation or Phasing. This branch ends in the forest
-with 515 satiety. Delivery to Tyr is tested on the Levitation route.
+scroll, with no Levitation or Phasing. The hero reaches the forest
+with 515 satiety and 25 coins.
+
+The same herb and Stoning wand fund the rest of the trip. After buying
+Ashes, the Blacksmith spends 540 coins on Relocation and uses the pick
+to open a western passage. Seed 99 gives a landing across Vid within
+the wait limit. The hero removes Relocation, opens the approach to
+Bifrost and delivers the arm. Observed finishes include turns 4,201
+and 4,328. Reload confirms completion,
+606 coins, both original rings, unread Knowledge and no Levitation.
+This route still depends on the shop and landing rolls.
 
 ### Crypt recovery with purchased supplies
 
@@ -1634,7 +1643,7 @@ Landings on other islands remain untested.
 
 ## Next milestones
 
-1. Fund the crossing to Tyr after the pick axe detour and reduce dependence on selected Traveling rolls.
+1. Compare random river landings and the supplies needed to recover from a poor landing.
 2. Compare black gem prices and availability across generated worlds.
 3. Test sea landings away from Skidbladnir and check routes back to the forest.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.

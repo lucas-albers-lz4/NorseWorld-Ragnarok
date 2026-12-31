@@ -113,6 +113,7 @@ namespace NWR.Tests.Quests
             CryptRoute.RecoverHelm(game);
             game.LoadGame(forestSlot);
             TradeWithoutLevitation(game, forestSlot);
+            FundCrossingAndDeliver(game, grounded: true);
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }
 
@@ -427,12 +428,13 @@ namespace NWR.Tests.Quests
             Console.WriteLine("Returned to village on turn {0}, HP {1}, satiety {2}", turn, hero.HPCur, hero.Satiety);
         }
 
-        private static void FundCrossingAndDeliver(NWGameSpace game)
+        private static void FundCrossingAndDeliver(NWGameSpace game, bool grounded = false)
         {
             using var seed = new SeededEngine(97);
             var hero = game.Player;
             var arm = hero.FindItem("DwarvenArm");
-            var village = hero.CurrentField;
+            var village = game.GetField(hero.LayerID, 2, 2);
+            Assert.AreEqual(grounded ? 25 : 255, hero.Money);
             Assert.IsNull(hero.FindItem("Ring_Ashes"));
             Assert.IsNull(hero.FindItem("Wand_Stoning"));
 
@@ -466,10 +468,12 @@ namespace NWR.Tests.Quests
             merchant.Buy(wand, hero, true);
             Assert.AreSame(village, wand.Owner);
             Assert.AreEqual(till - 2681, merchant.Money);
-            Assert.AreEqual(2936, hero.Money);
+            Assert.AreEqual(grounded ? 2706 : 2936, hero.Money);
             VillageShop.Pay(hero, ashes);
-            Assert.AreEqual(1376, hero.Money);
+            Assert.AreEqual(grounded ? 1146 : 1376, hero.Money);
             Assert.AreSame(arm, hero.FindItem("DwarvenArm"));
+            using var crossing = grounded ? new SeededEngine(99) : null;
+            if (grounded) CrossVidRiver(game);
             EitriRouteTests.CrossToTyr(game, arm, ashes);
 
             int turn = hero.Turn;
@@ -480,10 +484,65 @@ namespace NWR.Tests.Quests
             Assert.AreEqual(turn, hero.Turn);
             EitriRouteTests.CheckDelivery(game);
             Assert.IsNull(hero.FindItem("Wand_Stoning"));
-            Assert.AreEqual(1376, hero.Money);
+            Assert.AreEqual(grounded ? 606 : 1376, hero.Money);
+            if (grounded) {
+                Assert.AreEqual(0, hero.GetAbility(AbilityID.Ab_Levitation));
+                Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Scroll_Knowledge"));
+                Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "PickAxe"));
+                Assert.IsFalse(hero.FindItem("Ring_Relocation").InUse);
+            }
             Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Ring_SoulTrapping"));
             Assert.IsTrue(hero.FindItem("Ring_Invisibility").InUse);
             Console.WriteLine("Delivered to Tyr on turn {0}, HP {1}, satiety {2}", turn, hero.HPCur, hero.Satiety);
+        }
+
+        private static void CutMountain(NWGameSpace game, int direction, int x, int y)
+        {
+            var hero = game.Player;
+            var field = hero.CurrentField;
+            var pick = hero.FindItem("PickAxe");
+            Assert.AreEqual(PlaceID.pid_Mountain, field.GetTile(x, y).ForeBase);
+            Assert.IsFalse(hero.CanMove(field, x, y));
+            int start = hero.Turn;
+            game.DoPlayerAction(CreatureAction.caItemUse, pick.UID);
+            var host = (TestHost)GlobalVars.nwrHost;
+            Assert.AreSame(pick, host.PendingTarget.Source);
+            host.AnswerDirection(direction);
+            game.ProcessGameStep();
+            Assert.AreEqual(start + 1, hero.Turn);
+            Assert.AreEqual(PlaceID.pid_Undefined, field.GetTile(x, y).ForeBase);
+            Assert.IsTrue(hero.CanMove(field, x, y));
+        }
+
+        private static void CrossVidRiver(NWGameSpace game)
+        {
+            var hero = game.Player;
+            Assert.AreEqual(0, hero.GetAbility(AbilityID.Ab_Levitation));
+            var ring = VillageShop.FindSupply(game, "Ring_Relocation", 550);
+            VillageShop.Pay(hero, ring);
+            Assert.AreEqual(606, hero.Money);
+
+            // Open the west side of the village opposite a gap on the river map.
+            var village = hero.CurrentField;
+            OdinRoute.Walk(hero, village.GetLayerTileCoords(1, 9), askPassage: true);
+            CutMountain(game, Directions.DtWest, 0, 9);
+            OdinRoute.Walk(hero, game.GetField(hero.LayerID, 1, 2).GetLayerTileCoords(72, 9), askPassage: true);
+            var river = game.GetField(hero.LayerID, 1, 5);
+            OdinRoute.Walk(hero, river.GetLayerTileCoords(69, 0), askPassage: true);
+            Assert.AreEqual(GlobalVars.Land_VidRiver, hero.CurrentField.LandID);
+
+            // Wait for a random landing on the south bank near the bridge.
+            VillageShop.Equip(game, ring, true);
+            for (int i = 0; hero.PosX < 30 || hero.PosY < 11; i++) {
+                Assert.Less(i, 100, "No landing near Bifrost");
+                QuestAcquisitionTests.Act(game, CreatureAction.caWait, 0);
+            }
+            VillageShop.Equip(game, ring, false);
+            Assert.AreSame(river, hero.CurrentField);
+            Console.WriteLine("Relocated to the south bank at {0} on turn {1}", hero.Location, hero.Turn);
+            OdinRoute.Walk(hero, river.GetLayerTileCoords(45, 16));
+            CutMountain(game, Directions.DtSouth, 45, 17);
+            OdinRoute.Walk(hero, river.GetLayerTileCoords(45, 17));
         }
 
         private static void TradeWithoutLevitation(NWGameSpace game, int slot)
@@ -517,17 +576,7 @@ namespace NWR.Tests.Quests
             // One horizontal swing opens the forest edge at a gap on the
             // opposite side. Neither dose of Phasing is needed to get across.
             OdinRoute.Walk(hero, forest.GetLayerTileCoords(23, 16), askPassage: true);
-            Assert.AreEqual(PlaceID.pid_Mountain, forest.GetTile(23, 17).ForeBase);
-            Assert.IsFalse(hero.CanMove(forest, 23, 17));
-            int start = hero.Turn;
-            game.DoPlayerAction(CreatureAction.caItemUse, pick.UID);
-            var host = (TestHost)GlobalVars.nwrHost;
-            Assert.AreSame(pick, host.PendingTarget.Source);
-            host.AnswerDirection(Directions.DtSouth);
-            game.ProcessGameStep();
-            Assert.AreEqual(start + 1, hero.Turn);
-            Assert.AreEqual(PlaceID.pid_Undefined, forest.GetTile(23, 17).ForeBase);
-            Assert.IsTrue(hero.CanMove(forest, 23, 17));
+            CutMountain(game, Directions.DtSouth, 23, 17);
             void Move(int dir) => QuestAcquisitionTests.Act(game, CreatureAction.caMove, dir);
             Move(Directions.DtSouth);
             Move(Directions.DtSouth);
