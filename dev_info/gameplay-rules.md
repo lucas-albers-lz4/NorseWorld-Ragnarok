@@ -4,6 +4,15 @@ This page records deliberate choices that affect how people play. **Approved** r
 
 ## Approved
 
+### Lost artifacts [#139](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/139)
+
+Each new world draws four different lost artifacts at random from the
+Amulet of Ethereality, Amulet of Might, Blazing Cape, Crystal Gloves,
+Knowledge Helm, Norse Boots and War Vest. The Crypt, Wasteland,
+Slaeter’s Sea and Muspelheim each hold one of the four. Reloading keeps
+the same selection. An eruption can change the route to the Wasteland
+artifact, but the artifact must remain recoverable.
+
 ### Death rays and ray defenses [#136](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/136)
 
 A Death ray kills a susceptible living target regardless of armor, hit
