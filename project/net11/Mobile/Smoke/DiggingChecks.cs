@@ -61,6 +61,28 @@ internal static class DiggingChecks
             game.GetField(GlobalVars.Layer_Svartalfheim1, 1, 0).GetTile(36, 2).ForeBase != PlaceID.pid_HoleUp)
             throw new Exception("Wand did not open both ends in place for one charge and turn");
 
+        // Hold the unseen rat still and replay the same swing. Its alignment
+        // must not be inferable from whether the progress count is shown.
+        string FirstSwing(bool hostile)
+        {
+            using var setup = new SeededEngine(103);
+            app.Restore(start);
+            var hero = game.Player;
+            hero.AddEffect(EffectID.eid_TimeStop, ItemState.is_Normal, EffectAction.ea_Persistent, 5, "");
+            var rat = TestWorld.PlaceCreatureNearPlayer(game, game.FindDataEntry("Rat").GUID);
+            rat.AddEffect(EffectID.eid_Invisibility, ItemState.is_Normal, EffectAction.ea_Persistent, 5, "");
+            rat.Alignment = AlignmentEx.GenAlignment(AlignmentEx.am_Mask_Lawful,
+                hostile ? AlignmentEx.am_Mask_Evil : AlignmentEx.am_Mask_Good);
+            using var roll = new SeededEngine(52);
+            if (!app.Perform(Down(hero.FindItem("PickAxe"))) || game.IsDigging || app.Turn != 1 ||
+                rat.IsEnemy(hero) != hostile || game.IsCreatureVisible(rat, hero.CurrentField.GetTile(rat.PosX, rat.PosY)))
+                throw new Exception("Expected a single swing beside an unseen rat");
+            return app.MovementFeedback;
+        }
+        string peaceful = FirstSwing(false);
+        if (!peaceful.EndsWith(" swings left") || FirstSwing(true) != peaceful)
+            throw new Exception("Pick progress disclosed an invisible threat");
+
         app.Restore(start);
         int total = 0, interruption = 0;
         for (int swing = 1; swing <= 20; swing++) {

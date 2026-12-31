@@ -52,6 +52,14 @@ namespace NWR.Game
         public bool IsDigging => fDigging != null;
         public int DiggingTurnsLeft => IsDigging ? fDigging.Total - fDigging.Worked : 0;
 
+        // Manual swings can show the same progress whether or not a
+        // nearby threat interrupted automatic digging after the tick.
+        public int DiggingTurnsLeftHere(bool up)
+        {
+            var job = fDigJobs.Find(j => j.At(fPlayer.CurrentField, fPlayer.Location, up));
+            return job == null ? 0 : job.Total - job.Worked;
+        }
+
         public void PauseDigging()
         {
             // Escape may be processed between queuing a swing and the game tick.

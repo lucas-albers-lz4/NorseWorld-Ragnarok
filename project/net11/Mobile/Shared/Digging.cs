@@ -61,10 +61,11 @@ public sealed partial class Midgard
 
         // One tap commits one swing. Pausing keeps the job in the checkpoint.
         game.ProcessGameStep(delayForcedTurn: false);
-        if (game.IsDigging) {
-            int left = game.DiggingTurnsLeft;
+        if (game.IsDigging) game.PauseDigging();
+        if (Dead || p.CurrentField != dig.Field || p.PosX != dig.X || p.PosY != dig.Y) return true;
+        int left = game.DiggingTurnsLeftHere(dig.Up);
+        if (left > 0) {
             MovementFeedback = left == 1 ? "One swing left" : $"{left} swings left";
-            game.PauseDigging();
         } else if (dig.Field.GetTile(dig.X, dig.Y).ForeBase == (dig.Up ? PlaceID.pid_HoleUp : PlaceID.pid_HoleDown)) {
             MovementFeedback = dig.Up ? "Passage opened above" : "Passage opened below";
         }
