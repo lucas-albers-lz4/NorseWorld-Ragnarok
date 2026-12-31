@@ -88,7 +88,8 @@ internal static class CryptChecks
             throw new Exception("Missing Vampire’s dropped Knowledge Helm");
         touch.Commit(touch.Ground().Choices.Single(c => c.Command == Command.PickUp && c.Id == relic.UID));
         if (relic.Owner != hero) throw new Exception("Did not recover the generated helm");
-        Console.WriteLine($"Recovered the Knowledge Helm on turn {app.Turn}");
+        int recovered = app.Turn;
+        Console.WriteLine($"Recovered the Knowledge Helm on turn {recovered}");
 
         Walk(0, 0, exit.X, exit.Y);
         Stairs();
@@ -107,6 +108,12 @@ internal static class CryptChecks
             Count("KnowledgeHelm") != 1 || Count("PlatinumAnvil") != 1 || Count("Potion_Phasing") != 1 ||
             game.GetField(GlobalVars.Layer_Svartalfheim3, 0, 0).Items.FindByCLSID(helm) != null)
             throw new Exception("Crypt return or cargo lost on reload");
+        if (Environment.GetEnvironmentVariable("MIDGARD_CRYPT_RESULT") is string path) {
+            var expected = File.ReadAllText(path);
+            var actual = $"{recovered} {app.Turn} {hero.Money} {hero.HPCur} {hero.Satiety}";
+            if (actual != expected)
+                throw new Exception($"Crypt pickup turn, return turn, gold, HP and satiety differ. Engine {expected}, touch {actual}");
+        }
         Console.WriteLine($"OK  Back in Midgard on turn {returned} with the helm, anvil and last Phasing dose");
     }
 }

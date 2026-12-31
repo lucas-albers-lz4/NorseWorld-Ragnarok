@@ -55,7 +55,8 @@ namespace NWR.Tests.Guide
             using var combat = new SeededEngine(97);
             Act(game, CreatureAction.caItemUse, hero.FindItem("Potion_Phasing").UID);
             RecoverDrop(game, relic);
-            System.Console.WriteLine("Recovered the Knowledge Helm from the Vampire on turn " + hero.Turn);
+            int recovered = hero.Turn;
+            System.Console.WriteLine("Recovered the Knowledge Helm from the Vampire on turn " + recovered);
             GeneratedSmithTests.WalkDeep(game, 0, 0, exit.X, exit.Y, returning: true);
             Act(game, CreatureAction.caMove, Directions.DtZenith);
             Assert.AreSame(deep, hero.CurrentField);
@@ -80,6 +81,8 @@ namespace NWR.Tests.Guide
                 Assert.AreSame(hero, hero.FindItem(sign).Owner);
             }
             Assert.IsNull(LostArtifactExitTests.FindArtifact(game, GlobalVars.Land_Crypt, out _));
+            if (System.Environment.GetEnvironmentVariable("MIDGARD_CRYPT_RESULT") is string path)
+                System.IO.File.WriteAllText(path, $"{recovered} {hero.Turn} {hero.Money} {hero.HPCur} {hero.Satiety}");
             System.Console.WriteLine("Returned from the Crypt with the Knowledge Helm and anvil on turn " + turn);
         }
 
@@ -95,6 +98,11 @@ namespace NWR.Tests.Guide
                 var npc = relic.Owner as NWCreature;
                 var target = npc?.Location ?? relic.Location;
                 if (npc != null && hero.IsNear(target)) {
+                    // The touch melee picker only offers visible targets.
+                    if (!game.IsCreatureVisible(npc, field.GetTile(npc.PosX, npc.PosY))) {
+                        Act(game, CreatureAction.caWait, 0);
+                        continue;
+                    }
                     carrier = npc;
                     Act(game, CreatureAction.caAttackMelee,
                         Directions.GetDirByCoords(hero.PosX, hero.PosY, target.X, target.Y));

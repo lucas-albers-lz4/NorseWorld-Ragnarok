@@ -13,6 +13,7 @@ export MIDGARD_MUSPELHEIM_START="$routes/muspelheim.zip"
 export MIDGARD_MUSPELHEIM_RESULT="$routes/expected.txt"
 export MIDGARD_MUSPELHEIM_VILLAGE="$routes/village.zip"
 export MIDGARD_CRYPT_START="$routes/deep.zip"
+export MIDGARD_CRYPT_RESULT="$routes/crypt.txt"
 export MIDGARD_ENCHANT_START="$routes/anvil.zip"
 python3 dev_info/validate_gameplay.py --compact --fixtures \
     SeaArtifactTests WastelandAccessTests RiverLandingTests MuspelheimRouteTests ThokkRouteTests GeneratedSmithTests \

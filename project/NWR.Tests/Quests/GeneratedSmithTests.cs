@@ -41,6 +41,17 @@ namespace NWR.Tests.Quests
         [Test]
         public void GeneratedBlacksmith_BuysCaveKitAndKeepsSoulRing()
         {
+            PlaySmith();
+            // Start from the earned slot in a fresh engine, as the touch replay
+            // does. Do not inherit the earlier deliveries' runtime state.
+            using var game = HarnessBootstrap.Init(AppDomain.CurrentDomain.BaseDirectory);
+            ((TestHost)GlobalVars.nwrHost).ForwardQueuedEvents = true;
+            CryptRoute.RecoverHelm(game);
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
+        private static void PlaySmith()
+        {
             using var seed = new SeededEngine(71);
             using var game = HarnessBootstrap.Init(AppDomain.CurrentDomain.BaseDirectory);
             // The cave and Muspelheim builders replace BSLib's RNG. Start a
@@ -110,7 +121,6 @@ namespace NWR.Tests.Quests
             TradeAndEscape(game);
             BringArmHome(game);
             FundCrossingAndDeliver(game);
-            CryptRoute.RecoverHelm(game);
             game.LoadGame(forestSlot);
             TradeWithoutLevitation(game, forestSlot);
             FundCrossingAndDeliver(game, grounded: true);
