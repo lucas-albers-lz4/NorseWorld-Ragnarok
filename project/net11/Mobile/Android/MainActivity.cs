@@ -26,20 +26,43 @@ public class MainActivity : Activity
     protected override void OnCreate(Bundle? state)
     {
         base.OnCreate(state);
+        StartSession();
+    }
+
+    void StartSession(bool recovering = false)
+    {
+        bool loadingSave = false;
         try {
             checkpoint = Path.Combine(FilesDir!.AbsolutePath, "viking.zip");
-            bool resuming = File.Exists(checkpoint);
-            game = new Midgard(Path.Combine(CacheDir!.AbsolutePath, "world"),
-                resuming ? File.ReadAllBytes(checkpoint) : null);
+            loadingSave = recovering || File.Exists(checkpoint);
+            byte[]? bytes = loadingSave ? File.ReadAllBytes(recovering ? Manual : checkpoint) : null;
+            game = new Midgard(Path.Combine(CacheDir!.AbsolutePath, "world"), bytes);
+            failureReport = null;
             BuildLayout();
-            if (!resuming) SelectChoice(new("", Command.Heroes), true);
-            Refresh(resuming ? "Resumed on this device" : "Viking · Village");
+            if (!loadingSave) SelectChoice(new("", Command.Heroes), true);
+            Refresh(recovering ? "Recovered manual save" : loadingSave ? "Resumed on this device" : "Viking · Village");
+            // Only replace the broken autosave once the manual save loads and renders.
+            if (recovering) WriteSave(checkpoint, bytes!);
         } catch (Exception e) {
             game?.Dispose();
             game = null;
             failureReport = Midgard.FailureReport("Android", e);
             var error = new LinearLayout(this) { Orientation = Orientation.Vertical };
-            error.AddView(Label(e.GetBaseException().Message, 18), Weight(false));
+            string note = recovering ? "Recovery failed. Both saves are unchanged." :
+                loadingSave ? "Could not resume the autosave." : "Could not start Midgard.";
+            error.AddView(Label(note + "\n" + e.GetBaseException().Message, 18), Weight(false));
+            if (loadingSave && File.Exists(Manual)) {
+                var recover = new Button(this) { Text = "Recover from manual save" };
+                recover.Click += (_, _) => {
+                    var dialog = new AlertDialog.Builder(this);
+                    dialog.SetTitle("Replace autosave?");
+                    dialog.SetMessage("Resume from the manual save and replace the autosave. Progress since the manual save will be lost.");
+                    dialog.SetPositiveButton("Replace autosave", (_, _) => StartSession(true));
+                    dialog.SetNegativeButton("Cancel", (_, _) => { });
+                    dialog.Show();
+                };
+                error.AddView(recover);
+            }
             var export = new Button(this) { Text = "Export report" };
             export.Click += (_, _) => ExportReport();
             error.AddView(export);
@@ -239,9 +262,10 @@ public class MainActivity : Activity
         }
     }
 
-    void Save(string path)
+    void Save(string path) => WriteSave(path, game!.Checkpoint());
+
+    static void WriteSave(string path, byte[] bytes)
     {
-        var bytes = game!.Checkpoint();
         using (var file = File.Create(path + ".tmp")) {
             file.Write(bytes);
             file.Flush(true);
