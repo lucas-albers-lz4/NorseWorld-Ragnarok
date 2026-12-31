@@ -503,3 +503,12 @@ The Mono trigger remains unknown. Keep the recurrence procedure.
 11/11 jobs passed in 140 s, 505 engine methods, 312 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10080). Evidence in
 ~/.local/state/nwr-validation/wave80. Quota remaining 58%.
+
+### Wave 81 — Weird Fume and save limits (#100)
+
+The 255th part survives reload. A direct invalid 256th part cannot
+overwrite the good slot. Eye status and anatomical recovery remain
+separate questions. BODY-05 and BODY-06 document the staged cases.
+11/11 jobs passed in 138 s, 507 engine methods, 314 linked checks,
+19 scenarios and 1,000 + 100 sequences (15 and 10081). Evidence in
+~/.local/state/nwr-validation/wave81. Quota remaining 57%.

@@ -1433,6 +1433,21 @@ After reload the Dwarven Arm is in inventory, both rings are equipped
 and the quest is Founded. The wand quantity repair and chosen Levitation
 roll remain. This route does not yet deliver the Arm to Tyr.
 
+### Wave 81 — Weird Fume and the save boundary (#100)
+
+BODY-05 starts with one destroyed eye and a separate EyesMissing effect.
+Blessed Curing cleared the effect while leaving the damaged eye. A Fume
+produced a second functional eye while leaving the effect. The fixture
+checks consistency through reload, including eleven worn rings. It does
+not establish how the two representations of eye damage should interact.
+
+BODY-06 stages 254 parts. A real Fume can add the last part representable
+by the save count. Subsequent eye and finger rolls cannot wrap the count
+or announce growth. An invalid 256th part injected directly into the
+body prevents saving before any file opens. The original slot still
+loads with the final eye. This safeguard leaves accuracy and gameplay
+limits for each part type open.
+
 ## Next milestones
 
 1. Reduce dependence on the selected Levitation lesson and Traveling rolls.
