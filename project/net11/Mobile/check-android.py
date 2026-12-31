@@ -16,6 +16,7 @@ fixtures.add_argument("--locus", type=Path, help="Run only Locus Mastery targeti
 fixtures.add_argument("--terrain", type=Path, help="Run only mountain inspection using this checkpoint on a fresh Wave58Test AVD")
 fixtures.add_argument("--death", type=Path, help="Run game-over checks using a dead checkpoint on a fresh DeathTest AVD")
 fixtures.add_argument("--blessing", type=Path, help="Bless Traveling before reading it on a fresh TravelTest AVD")
+fixtures.add_argument("--wish", type=Path, help="Cancel and submit a wish on a fresh WishTest AVD")
 fixtures.add_argument("--travel", type=Path, help="Read blessed Traveling on a fresh TravelTest AVD")
 parser.add_argument("--crossroads", type=Path, help="Also test the pressed disk and red exit with --travel")
 fixtures.add_argument("--shop", type=Path, help="Buy, sell and settle shop credit on a fresh ShopTest AVD")
@@ -86,6 +87,14 @@ def tap(*patterns):
         time.sleep(.3)
 
 
+def enter_text(text):
+    # Android's input command uses %s for a literal space.
+    shell("input", "text", text.replace(" ", "%s"))
+    if "mInputShown=true" in shell("dumpsys", "input_method"):
+        shell("input", "keyevent", "BACK")
+    find(re.escape(text))
+
+
 def screenshot(name):
     (args.evidence / (name + ".png")).write_bytes(adb("exec-out", "screencap", "-p"))
 
@@ -113,6 +122,8 @@ def seed(name, data):
     verify_file(name, data)
 
 
+if args.wish:
+    require_fixture_device("WishTest")
 if args.travel or args.blessing:
     require_fixture_device("TravelTest")
 if args.shop:
@@ -135,6 +146,50 @@ if args.sleep:
 # Never clear, uninstall or overwrite a tester's saved progress.
 if "files" in shell("run-as", package, "ls").splitlines() and ".zip" in shell("run-as", package, "ls", "files"):
     parser.error("This installation already has a checkpoint. Use a fresh emulator.")
+
+if args.wish:
+    fixture = args.wish.read_bytes()
+    if not fixture:
+        parser.error("Empty wishing fixture")
+    shell("run-as", package, "mkdir", "-p", "files")
+    seed("viking.zip", fixture)
+    launch()
+    find("MIDGARD.*Turn 0", timeout=55)
+    wish = ("Inventory", r"wand of wishing \(2\)", "Make a wish")
+    tap(*wish, "Item name")
+    enter_text("glass ocarina")
+    screenshot("wish-input")
+    tap("Close")
+    find("MIDGARD.*Turn 0")
+    verify_file("viking.zip", fixture)
+
+    tap(*wish)
+    # The hint is visible again only if the canceled text was discarded.
+    tap("Item name")
+    enter_text("glass ocarina")
+    tap("Wish")
+    find("MIDGARD.*Turn 1", timeout=30)
+    saved = adb("exec-out", "run-as", package, "cat", "files/viking.zip")
+    shell("am", "force-stop", package)
+    launch()
+    find("MIDGARD.*Turn 1", timeout=55)
+    verify_file("viking.zip", saved)
+    tap("Inventory")
+    find(r"wand of wishing \(1\)")
+    find("glass ocarina")
+    screenshot("wish-restored")
+    print("OK  Android wish cancellation, input reset, charge and item after restart", flush=True)
+
+    # Hero creation uses the same Android text dialog as Wishing.
+    tap("Close", "Menu", "New game", "Conjurer", "Hero name")
+    enter_text("Astrid")
+    tap("Start new game")
+    find("New game · Astrid", 150)
+    tap("Character")
+    find("Astrid · conjurer")
+    screenshot("wish-new-hero")
+    print("OK  Android hero name after wishing")
+    raise SystemExit(0)
 
 if args.travel or args.blessing:
     def restart_at(turn):
@@ -752,9 +807,7 @@ if not checkpoint or checkpoint != adb("exec-out", "run-as", package, "cat", "fi
     raise AssertionError("Canceling export changed the checkpoint")
 print("OK  Android picker cancellation preserved autosave")
 tap("Menu", "Save game", "Menu", "New game", "Conjurer", "Hero name")
-shell("input", "text", "Astrid")
-if "mInputShown=true" in shell("dumpsys", "input_method"):
-    shell("input", "keyevent", "BACK")
+enter_text("Astrid")
 tap("Start new game")
 find("New game · Astrid", 150)
 tap("Spells", ".*1 MP", "Cast")

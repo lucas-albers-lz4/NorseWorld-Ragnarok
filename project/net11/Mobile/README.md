@@ -304,6 +304,15 @@ and run `python3 check-android.py "$serial" "$evidence/stairs" --stairs "$MIDGAR
 The supplied forest save starts on stairs at (37,2). Go down to the
 caves at (15,13) on turn 1, then back up to the forest on turn 2.
 
+Set `MIDGARD_WISH_FIXTURE` for a two-charge wand. Cancel once, then wish
+for a glass ocarina and reload with one charge left. On a fresh
+disposable `WishTest` emulator with the debug APK, run
+`python3 check-android.py "$serial" "$evidence/wish" --wish "$MIDGARD_WISH_FIXTURE"`.
+
+With `MIDGARD_OCARINA_FIXTURE`, the hero starts in the village under
+Time Stop. Play without training, reload in Muspelheim and choose
+Village after learning Musical Acuity.
+
 Set `MIDGARD_SHOP_FIXTURE` to check an offline credit purchase, stale
 tab rejection, sale and payment without advancing the turn. The fixture
 places a Blacksmith in the smithy. The armor costs 96 gold on credit
