@@ -300,7 +300,9 @@ namespace NWR.Game
         public override void DoTurn()
         {
             try {
+                if (State == CreatureState.Dead) return;
                 base.DoTurn();
+                if (State == CreatureState.Dead) return;
                 GetItemByEquipmentKind(BodypartType.bp_Neck)?.TickQuickening(this);
 
                 fSatiety -= 1;

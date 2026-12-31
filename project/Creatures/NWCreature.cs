@@ -2839,20 +2839,11 @@ namespace NWR.Creatures
             try {
                 IncTurn();
                 fEffects.Execute();
-                if (fProwlingEndPending) {
-                    fProwlingEndPending = false;
-                    // Lethal effects can run before or after the expiry request.
-                    // The inventory is already on the floor. Discard the image
-                    // and only replace the temporary brain, as on a normal exit.
-                    if (State == CreatureState.Dead) {
-                        Prowling = false;
-                        fProwlSource = EffectID.eid_None;
-                        ProwlImage = null;
-                        InitBrain();
-                        return;
-                    }
-                    ProwlingEnd();
+                if (State == CreatureState.Dead && (IsPlayer || fProwlingEndPending)) {
+                    DiscardProwling();
+                    return;
                 }
+                if (fProwlingEndPending) ProwlingEnd();
                 Recovery();
 
                 if (fEntry.Flags.Contains(CreatureFlags.esUseItems)) {
@@ -3910,6 +3901,19 @@ namespace NWR.Creatures
                 Logger.Write("NWCreature.ProwlingBegin(): " + ex.Message);
                 throw;
             }
+        }
+
+        // Death already dropped the inventory. Never restore that snapshot.
+        // The player save and party code expect the normal brain after exit.
+        internal void DiscardProwling()
+        {
+            fProwlingEndPending = false;
+            if (!Prowling) return;
+            Prowling = false;
+            fProwlSource = EffectID.eid_None;
+            ProwlImage = null;
+            DoneEffect(EffectID.eid_Prowling, null);
+            InitBrain();
         }
 
         public void RequestProwlingEnd()

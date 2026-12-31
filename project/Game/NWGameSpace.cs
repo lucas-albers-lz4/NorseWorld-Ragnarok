@@ -448,6 +448,10 @@ namespace NWR.Game
                     }
 
                     if (fPlayer.State == CreatureState.Dead) {
+                        // Field activity can also kill the player after their turn.
+                        // Stop the forced loop before the host records a score or ghost.
+                        fTurnState = TurnState.Wait;
+                        fPlayer.DiscardProwling();
                         GlobalVars.nwrHost.DoEvent(EventID.event_Dead, null, null, null);
                     }
 
@@ -878,6 +882,7 @@ namespace NWR.Game
 
         public void DoPlayerAction(CreatureAction action, int aExt, EffectExt actionTarget = null)
         {
+            if (fPlayer.State == CreatureState.Dead) return;
             PauseDigging();
             if (action != CreatureAction.caItemUse) BeginPlayerAction();
             NWField fld = fPlayer.CurrentField;
@@ -1290,11 +1295,14 @@ namespace NWR.Game
                 }
 
                 prefixes.Apply();
-                fPlayer.RestorePassengers();
-                fPlayer.RestorePosition();
+                // A terminal checkpoint has a location but no living occupant.
+                if (fPlayer.State != CreatureState.Dead) {
+                    fPlayer.RestorePassengers();
+                    fPlayer.RestorePosition();
+                }
                 GlobalVars.nwrHost.ProgressDone();
                 fFileIndex = index;
-                fTurnState = HasForcedTurns() ? TurnState.Skip : TurnState.Wait;
+                fTurnState = fPlayer.State != CreatureState.Dead && HasForcedTurns() ? TurnState.Skip : TurnState.Wait;
 
                 GenMainQuests(deliveries);
 

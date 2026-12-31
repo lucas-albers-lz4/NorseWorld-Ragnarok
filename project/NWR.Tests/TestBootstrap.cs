@@ -27,8 +27,11 @@ namespace NWR.Tests
         public System.Collections.Generic.List<string> Messages { get; } = new System.Collections.Generic.List<string>();
         public System.Collections.Generic.List<EventID> RagnarokOutcomes { get; } = new System.Collections.Generic.List<EventID>();
 
+        public Action OnPlayerDeath { get; set; }
+
         public void DoEvent(EventID eventID, object sender, object receiver, object extData)
         {
+            if (eventID == EventID.event_Dead) OnPlayerDeath?.Invoke();
             if (eventID == EventID.event_Victory || eventID == EventID.event_Defeat) {
                 RagnarokOutcomes.Add(eventID);
             }

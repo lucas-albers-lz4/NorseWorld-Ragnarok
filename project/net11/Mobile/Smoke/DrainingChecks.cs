@@ -1,3 +1,4 @@
+using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
 using NWR.Mobile;
@@ -34,5 +35,27 @@ internal static class DrainingChecks
         if (!app.Health.StartsWith("HP 28/30 "))
             throw new Exception($"After removal: {app.Health}");
         Console.WriteLine("OK  Draining warning, health display and removal across reloads");
+
+        // A death before Insanity expires must be checkpointable immediately.
+        // The overlapping sleep would otherwise schedule another turn on reload.
+        var live = app.Checkpoint();
+        hero.AddEffect(EffectID.eid_Poisoned, ItemState.is_Normal, EffectAction.ea_EachTurn, 1, "");
+        hero.AddEffect(EffectID.eid_Sleep, ItemState.is_Normal, EffectAction.ea_Persistent, 3, "");
+        hero.UseEffect(EffectID.eid_Insanity, null, InvokeMode.im_ItSelf, null);
+        hero.Effects.FindEffectByID(EffectID.eid_Prowling).Duration = 3;
+        GlobalVars.nwrGame.ProcessGameStep();
+        if (app.Ready || hero.State != CreatureState.Dead || hero.Prowling)
+            throw new Exception("Insanity death did not terminate forced turns");
+        int deathTurn = app.Turn;
+        app.Restore(app.Checkpoint());
+        app.Act(4);
+        GlobalVars.nwrGame.ProcessGameStep();
+        if (app.Ready || app.Turn != deathTurn || hero.State != CreatureState.Dead ||
+            GlobalVars.nwrGame.TurnState != TurnState.Wait || hero.CurrentField.FindCreature(hero.PosX, hero.PosY) == hero)
+            throw new Exception("Dead checkpoint resumed as an active character");
+        app.Restore(live);
+        if (!app.Ready || !app.Health.StartsWith("HP 28/30 "))
+            throw new Exception("Live checkpoint unavailable after death");
+        Console.WriteLine("OK  Death during Insanity ends forced turns across checkpoint restore");
     }
 }
