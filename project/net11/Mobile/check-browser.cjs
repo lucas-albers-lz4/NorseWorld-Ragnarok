@@ -443,6 +443,17 @@ async function checkMagicItem(page, fixture, tap, wish) {
         await tap('Close');
         console.log('OK offline cancellation, successful wish, rejected quantity and reload');
     } else {
+        async function inspectMusic(turn, trained) {
+            const slots = await saveDigests(page);
+            await tap('Character');
+            const lines = (await page.locator('.details').innerText()).split('\n');
+            assert.ok(lines.includes('Time stop'));
+            assert.equal(lines.includes('Musical acuity (1)'), trained);
+            await tap('Close');
+            assert.equal(await page.locator('#turn').innerText(), 'Turn ' + turn);
+            assert.deepEqual(await saveDigests(page), slots);
+        }
+        await inspectMusic(1, false);
         const play = () => tap('Inventory', 'glass ocarina', 'Play ocarina');
         await play();
         await tap('Close');
@@ -451,6 +462,7 @@ async function checkMagicItem(page, fixture, tap, wish) {
         await tap('Play anyway');
         await saved(2);
         await resume(2);
+        await inspectMusic(2, true);
         await tap('Menu', 'Diagnostics');
         assert.match(await exportReport(page), /^Layer: 411$/m);
         await play();
@@ -459,7 +471,7 @@ async function checkMagicItem(page, fixture, tap, wish) {
         await resume(3);
         await tap('Menu', 'Diagnostics');
         assert.match(await exportReport(page), /^Layer: 401$/m);
-        console.log('OK offline untrained ocarina and return to Village after learning Music');
+        console.log('OK offline ocarina, free Character inspection before and after learning Music and return to Village');
     }
     assert.deepEqual((await saveDigests(page))[1], before[1]);
 }
