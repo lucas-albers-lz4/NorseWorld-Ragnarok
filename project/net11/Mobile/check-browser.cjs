@@ -807,6 +807,8 @@ async function inspectTerrain(page, fixture) {
 }
 
 async function run() {
+    assert.equal(Boolean(process.env.MIDGARD_MELEE_FIXTURE), Boolean(process.env.MIDGARD_THOKK_FIXTURE),
+        'Supply MIDGARD_MELEE_FIXTURE and MIDGARD_THOKK_FIXTURE together');
     const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome' });
     try {
         const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -961,7 +963,7 @@ async function run() {
         }
         console.log('OK named Conjurer, spell and offline resume');
         console.log('OK offline inventory, equipment, restart, manual save and restore');
-        if (process.env.MIDGARD_MELEE_FIXTURE || process.env.MIDGARD_THOKK_FIXTURE)
+        if (process.env.MIDGARD_MELEE_FIXTURE)
             await checkThokk(page, tap, process.env.MIDGARD_MELEE_FIXTURE, process.env.MIDGARD_THOKK_FIXTURE);
         if (process.env.MIDGARD_WISH_FIXTURE)
             await checkMagicItem(page, process.env.MIDGARD_WISH_FIXTURE, tap, true);

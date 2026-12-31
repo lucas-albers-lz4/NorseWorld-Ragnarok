@@ -30,6 +30,11 @@ try {
         WastelandChecks.Run(Path.Combine(folder.FullName, "wasteland"), File.ReadAllBytes(start));
         return;
     }
+    if (args is not ([] or ["--all-heroes"])) {
+        Console.Error.WriteLine("Unknown or incomplete Smoke arguments. See Mobile/README.md.");
+        Environment.ExitCode = 2;
+        return;
+    }
     using (new SeededEngine(71))
         WishChecks.Run(Path.Combine(folder.FullName, "wish"));
     byte[] checkpoint;

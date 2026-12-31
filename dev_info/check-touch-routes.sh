@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Compare the engine journeys with their shared Android/browser replays.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+source dev_info/dotnet-env.sh
+
+routes=$(mktemp -d)
+trap 'rm -rf -- "$routes"' EXIT
+export MIDGARD_SEA_START="$routes/sea.zip"
+export MIDGARD_SEA_RETREAT_START="$routes/sea-retreat.zip"
+export MIDGARD_WASTELAND_START="$routes/wasteland.zip"
+export MIDGARD_MUSPELHEIM_START="$routes/muspelheim.zip"
+python3 dev_info/validate_gameplay.py --compact --fixtures \
+    SeaArtifactTests WastelandAccessTests RiverLandingTests MuspelheimRouteTests ThokkRouteTests \
+    | sed '/: warning [A-Z][A-Z]*[0-9]/d'
+
+# Use a new process per journey to isolate global game state. Build Smoke once.
+project=project/net11/Mobile/Smoke
+dotnet build "$project" --disable-build-servers -c Release --verbosity quiet -clp:ErrorsOnly
+replay() {
+    dotnet run --project "$project" -c Release --no-build -- "$@"
+}
+replay --thokk-route
+replay --muspelheim "$MIDGARD_MUSPELHEIM_START"
+replay --sea "$MIDGARD_SEA_START"
+replay --sea-retreat "$MIDGARD_SEA_RETREAT_START"
+replay --wasteland "$MIDGARD_WASTELAND_START"
+replay --river "$MIDGARD_WASTELAND_START"

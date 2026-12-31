@@ -188,6 +188,15 @@ the following command with its serial. The test refuses existing saves.
 python3 check-android.py emulator-5556 "$evidence/android"
 ```
 
+### Run all touch journeys
+
+Run `./dev_info/check-touch-routes.sh` from the repository root to run
+the five engine fixtures and all six shared replays. It builds Smoke once,
+isolates each replay in its own process and deletes temporary checkpoint
+exports on exit. The river and Wasteland routes share the same starting
+save. This optional check needs neither Chrome nor an Android emulator.
+Use the individual commands below to keep exports for platform tests.
+
 ### Thokk through touch controls
 
 Run this from the repository root. The two environment variables are
