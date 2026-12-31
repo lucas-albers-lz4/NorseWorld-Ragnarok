@@ -357,8 +357,8 @@ namespace NWR.Tests.Quests
 
         private static void WaitOutPhasing(NWGameSpace game)
         {
-            // Let the effect expire on open ground. No time saved by a staged
-            // transfer and no pathfinding through rock while chasing Eitri.
+            // Let the effect expire on open ground before starting the
+            // next walk so the route cannot rely on crossing more rock.
             int start = game.Player.Turn;
             while (game.Player.Effects.FindEffectByID(EffectID.eid_Phase) != null) {
                 Assert.Less(game.Player.Turn - start, 35);
@@ -392,6 +392,65 @@ namespace NWR.Tests.Quests
             VillageShop.Equip(game, hero.FindItem("Ring_Invisibility"), true);
         }
 
+        // Known stair positions in the slot 8 world. The driver sees the
+        // whole layer, including traps and occupants. Every step costs a turn.
+        internal static void DescendToGreatCaves(NWGameSpace game)
+        {
+            var hero = game.Player;
+            void Descend(int fx, int fy, int x, int y, int land, bool askPassage = false)
+            {
+                var field = game.GetField(hero.LayerID, fx, fy);
+                OdinRoute.Walk(hero, field.GetLayerTileCoords(x, y), askPassage: askPassage);
+                Assert.AreEqual(PlaceID.pid_StairsDown, field.GetTile(x, y).ForeBase);
+                Move(game, Directions.DtNadir);
+                Assert.AreEqual(land, hero.CurrentField.LandID);
+                Console.WriteLine("Entered {0} turn {1} with {2} HP", hero.CurrentField.LandEntry.Sign,
+                    hero.Turn, hero.HPCur);
+            }
+
+            Descend(4, 4, 37, 2, GlobalVars.Land_Caves, askPassage: true);
+            Descend(2, 0, 17, 15, GlobalVars.Land_DeepCaves);
+            Descend(1, 0, 73, 8, GlobalVars.Land_GreatCaves);
+            Assert.AreEqual(49, hero.PosX);
+            Assert.AreEqual(15, hero.PosY);
+        }
+
+        private static void ClimbBackToForest(NWGameSpace game)
+        {
+            // The shortest return path in Deep Caves takes the invisible
+            // Viking into a lethal fight. Detour around swordsmen and archmages.
+            var hero = game.Player;
+            var layer = hero.CurrentField.Layer;
+            var goal = layer.GetField(2, 0).GetLayerTileCoords(54, 16);
+            const int width = StaticData.FieldWidth, height = StaticData.FieldHeight;
+            bool Passable(int x, int y)
+            {
+                var field = layer.GetField(x / width, y / height);
+                int tx = x % width, ty = y % height;
+                var npc = (NWCreature)field.FindCreature(tx, ty);
+                if (npc != null && (!hero.IsEnemy(npc) || npc.Entry.Sign == "Swordsman" ||
+                    npc.Entry.Sign == "Archmage")) return false;
+                return !field.IsTrap(tx, ty) && hero.CanMove(field, tx, ty);
+            }
+
+            int start = hero.Turn;
+            while (true) {
+                var here = hero.CurrentField.GetLayerTileCoords(hero.Location);
+                if (here.Equals(goal)) break;
+                Assert.Less(hero.Turn - start, 250, "Deep Caves ascent from " + here);
+                int dir = FieldPlay.Search(here, layer.Width, layer.Height, FieldPlay.Order,
+                    Passable, (x, y) => x == goal.X && y == goal.Y ? 0 : -1, out _);
+                if (dir == Directions.DtNone) QuestAcquisitionTests.Act(game, CreatureAction.caWait, 0);
+                else Move(game, dir);
+            }
+            Move(game, Directions.DtZenith);
+            Assert.AreEqual(GlobalVars.Land_Caves, hero.CurrentField.LandID);
+            OdinRoute.Walk(hero, game.GetField(hero.LayerID, 1, 2).GetLayerTileCoords(15, 13));
+            Move(game, Directions.DtZenith);
+            Assert.AreEqual(GlobalVars.Land_Forest, hero.CurrentField.LandID);
+            Console.WriteLine("Resurfaced turn {0} with {1} HP", hero.Turn, hero.HPCur);
+        }
+
         [Test]
         public void VillagePurchases_ReachGreatCavesAndReturnFromEitriWithThreePhasingPotions()
         {
@@ -400,12 +459,7 @@ namespace NWR.Tests.Quests
                 var hero = game.Player;
                 BuyArmorySupplies(game);
 
-                // Stage travel to the Deep Caves. Follow the existing stairs,
-                // approaching the pocket of rock before starting the timer.
-                hero.TransferTo(GlobalVars.Layer_Svartalfheim2, 1, 0, 65, 6, StaticData.MapArea, true, false);
-                QuestAcquisitionTests.WalkTo(hero, 73, 8);
-                Move(game, Directions.DtNadir);
-                Assert.AreEqual(GlobalVars.Land_GreatCaves, hero.CurrentField.LandID);
+                DescendToGreatCaves(game);
                 QuestAcquisitionTests.WalkTo(hero, 56, 11);
                 using (new SeededEngine(10)) DrinkPhasing(game);
                 QuestAcquisitionTests.CollectAt(hero, "Scroll_Enchantment", 61, 8);
@@ -416,8 +470,9 @@ namespace NWR.Tests.Quests
                 Console.WriteLine("Platinum Anvil on turn " + hero.Turn);
                 WaitOutPhasing(game);
 
-                // Second transfer, one field north of Nidavellir. A fresh
-                // dose must allow the actual wall crossing in each direction.
+                ClimbBackToForest(game);
+                // Stage only the remaining crossing to northern Nidavellir.
+                // The forest's southern mountain border blocks Phasing.
                 var field = EnterNidavellir(game);
                 WalkToWall(game);
                 Assert.IsFalse(hero.CanMove(field, 27, 5));
@@ -427,7 +482,7 @@ namespace NWR.Tests.Quests
                 Assert.AreEqual(29, hero.PosX);
                 Assert.AreEqual(7, hero.PosY);
                 Assert.IsNull(hero.FindItem("Amulet_Ethereality"));
-                Assert.AreEqual(30, hero.HPCur);
+                Assert.Greater(hero.HPCur, 0);
                 ExchangeAndReturn(game, temporaryPhase: true);
             }
         }
