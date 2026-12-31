@@ -14,12 +14,12 @@ public enum Command
     Heroes, Create, Spells, Aim, Cast, Shoot, Fire, Talk, Speaker, Topic,
     Inventory, Actions, Character, Menu, Ground, Item, Journal, Help,
     ConfirmRestart, ConfirmLoad, ConfirmSave, Save, Load, Diagnostics, ExportReport, ConfirmExport, ExportSave, Inspect, InspectMap,
-    PickUp, Drop, Equip, Remove, Use, Wait, LandingRow, Land, AimOrb, ConfirmOrb, ConfirmBackfire, UseOrb, DrinkGround, Stairs, Read, ScrollUnavailable, AimGem, UseGem
+    PickUp, Drop, Equip, Remove, Use, Wait, LandingRow, Land, AimOrb, ConfirmOrb, ConfirmBackfire, UseOrb, DrinkGround, Stairs, Read, ScrollUnavailable, AimGem, UseGem, HoleWarning
 }
 
 public record Choice(string Label, Command Command, int Id = 0, int Target = -1)
 {
-    public bool OpensPanel => Command is Command.LandingRow or Command.Inventory or Command.Actions or Command.Character or
+    public bool OpensPanel => Command is Command.HoleWarning or Command.LandingRow or Command.Inventory or Command.Actions or Command.Character or
         Command.Menu or Command.Ground or Command.Item or Command.Journal or Command.Help or Command.Diagnostics or Command.ConfirmExport or Command.Inspect or Command.InspectMap or
         Command.ConfirmLoad or Command.ConfirmRestart or Command.ConfirmSave or
         Command.Heroes or Command.Spells or Command.Aim or Command.AimGem or Command.AimOrb or Command.ConfirmOrb or Command.ConfirmBackfire or Command.Shoot or
@@ -81,8 +81,11 @@ public sealed partial class Midgard
         : Choice("Use anyway", Command.UseOrb, Orb.UID, Victim.UID);
     RiskyBanishment? warning;
 
-    sealed record StairMove(Gate Gate, int Turn, bool Up)
-        : Choice(Up ? "Go up" : "Go down", Command.Stairs);
+    sealed record StairMove(Gate Gate, int Turn, bool Up, bool Hole = false, bool NeedsRope = false)
+        : Choice(Up ? "Go up" : "Go down", NeedsRope ? Command.HoleWarning : Command.Stairs);
+
+    sealed record Descent(StairMove Move) : Choice("Descend anyway", Command.Stairs);
+    Descent? pendingDescent;
 
     StairMove? CurrentStairs()
     {
@@ -90,8 +93,9 @@ public sealed partial class Midgard
         var field = p.CurrentField;
         if (!Ready || ChoosingLanding || field.FindGate(p.PosX, p.PosY) is not Gate gate ||
             !p.Movements.HasIntersect(Movements.mkWalk, Movements.mkFly)) return null;
-        // Holes can require a rope warning. Only expose actual stairways here.
         return field.GetTile(p.PosX, p.PosY).ForeBase switch {
+            PlaceID.pid_HoleUp => new(gate, Turn, true, true, !p.CanClimbHole),
+            PlaceID.pid_HoleDown => new(gate, Turn, false, true, !p.CanClimbHole),
             PlaceID.pid_StairsUp or PlaceID.pid_GStairsUp => new(gate, Turn, true),
             PlaceID.pid_StairsDown or PlaceID.pid_GStairsDown => new(gate, Turn, false),
             _ => null
@@ -101,6 +105,7 @@ public sealed partial class Midgard
     public Panel Open(Choice choice, bool hasSave)
     {
         warning = null;
+        pendingDescent = null;
         if (choice.Command != Command.Topic) replies.Clear();
         if (Dead && choice.Command is not (Command.Menu or Command.ConfirmLoad or Command.ConfirmExport
             or Command.Heroes or Command.ConfirmRestart or Command.Help or Command.Diagnostics or Command.Journal))
@@ -189,6 +194,12 @@ public sealed partial class Midgard
                 if (p.RestrictedForm && options.Count == 0)
                     return new("On the ground", "This form cannot pick up items. Use the wand in Inventory to change back.");
                 return new("On the ground", options.Count == 0 ? "Nothing here to pick up." : LoadLabel, options.ToArray());
+            case Command.HoleWarning:
+                if (choice is not StairMove { NeedsRope: true } hole || hole != CurrentStairs())
+                    return new("Passage", "This passage has changed.");
+                if (hole.Up) return new("Go up", BaseLocale.GetStr(RS.rs_NoRope));
+                pendingDescent = new Descent(hole);
+                return new("Go down?", BaseLocale.GetStr(RS.rs_DescendWithoutRope), pendingDescent);
             case Command.Actions:
                 if (CurrentStairs() is { } stairs) options.Add(stairs);
                 options.AddRange([new("Talk", Command.Talk), new("Shoot", Command.Shoot),
@@ -242,8 +253,14 @@ public sealed partial class Midgard
         if (choice.Command == Command.Land) return false;
         MovementFeedback = "";
         if (choice.Command == Command.Stairs) {
-            if (choice is not StairMove move || move != CurrentStairs()) return false;
-            game.DoPlayerAction(CreatureAction.caMove, move.Up ? Directions.DtZenith : Directions.DtNadir);
+            var move = CurrentStairs();
+            if (move == null) return false;
+            if (move.NeedsRope) {
+                if (move.Up || pendingDescent?.Move != move || !ReferenceEquals(choice, pendingDescent)) return false;
+            } else if (choice is not StairMove direct || direct != move) return false;
+            pendingDescent = null;
+            game.RequestVerticalMove(move.Up ? Directions.DtZenith : Directions.DtNadir,
+                (_, accept) => { if (move.NeedsRope) accept(); });
             game.ProcessGameStep(delayForcedTurn: false);
             return true;
         }

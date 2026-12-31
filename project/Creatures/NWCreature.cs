@@ -3653,7 +3653,7 @@ namespace NWR.Creatures
             TransferTo(field.Layer.EntryID, field.Coords.X, field.Coords.Y, x, y, field.AreaRect, true, true);
         }
 
-        internal bool CanClimbHole => HasMovement(Movements.mkFly) || fItems.FindByCLSID(GlobalVars.iid_LazlulRope) != null;
+        public bool CanClimbHole => HasMovement(Movements.mkFly) || fItems.FindByCLSID(GlobalVars.iid_LazlulRope) != null;
 
         private void MoveToGate(bool aUp)
         {

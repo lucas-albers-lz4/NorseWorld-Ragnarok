@@ -1,3 +1,4 @@
+using NWR.Tests.Integration;
 using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
@@ -59,6 +60,49 @@ internal static class StairChecks
         Require(2, false);
         app.Restore(app.Checkpoint());
         Require(2, false);
+        CheckHoles(app);
         Console.WriteLine("OK  Forest and cave stairs by touch across checkpoint restores");
+    }
+
+    static void CheckHoles(Midgard app)
+    {
+        var game = GlobalVars.nwrGame;
+        var hero = game.Player;
+        var top = hero.CurrentField;
+        var bottom = game.GetField(GlobalVars.Layer_Svartalfheim1, 1, 2);
+        // Replace this fixture's stairs with a two-ended shaft at the same landings.
+        top.AddGate(PlaceID.pid_HoleDown, 37, 2, bottom.Layer.EntryID, bottom.Coords, new BSLib.ExtPoint(15, 13));
+        bottom.AddGate(PlaceID.pid_HoleUp, 15, 13, top.Layer.EntryID, top.Coords, new BSLib.ExtPoint(37, 2));
+        var rope = TestWorld.SpawnItem(hero, "LazlulRope", 1, true);
+        var bag = TestWorld.SpawnItem(hero, "RedBag", 1, true);
+        if (!hero.PutInBag(bag, rope)) throw new Exception("Bag the rope");
+        var start = app.Checkpoint();
+        Choice Passage() => app.Open(new("", Command.Actions), false).Choices
+            .Single(c => c.Command is Command.HoleWarning or Command.Stairs);
+        Choice Warn()
+        {
+            var down = Passage();
+            if (!down.OpensPanel || app.Perform(down)) throw new Exception("Missing descent prompt");
+            var panel = app.Open(down, false);
+            if (!panel.Text.Contains("cannot climb back")) throw new Exception("Missing rope warning");
+            return panel.Choices.Single();
+        }
+        int turn = app.Turn;
+        var cancelled = Warn();
+        var accepted = Warn();
+        if (app.Perform(cancelled) || app.Turn != turn || !app.Perform(accepted) || app.Turn != turn + 1 ||
+            hero.CurrentField != bottom || app.Perform(accepted)) throw new Exception("One-way descent");
+        var up = Passage();
+        if (!up.OpensPanel || app.Open(up, false).Choices.Length != 0 || app.Perform(up) || app.Turn != turn + 1)
+            throw new Exception("Climbed with packed rope");
+        if (!hero.TakeFromBag(bag, rope) || !app.Perform(Passage()) || hero.CurrentField != top)
+            throw new Exception("Climb with loose rope");
+        var direct = Passage();
+        app.Restore(app.Checkpoint());
+        if (app.Perform(direct) || !app.Perform(Passage()) || app.Turn != turn + 3)
+            throw new Exception("Shaft reload and direct descent");
+        app.Restore(start);
+        if (app.Perform(accepted) || !Passage().OpensPanel) throw new Exception("Stale descent after restore");
+        Console.WriteLine("OK  Shaft warning, cancellation, bagged and loose rope, reload");
     }
 }

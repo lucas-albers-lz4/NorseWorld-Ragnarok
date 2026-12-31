@@ -58,9 +58,10 @@ An existing save resumes automatically.
   Cartography, Recall and Time Stop are supported. Unsupported scrolls
   stay in your pack and cost no turn. Reading while confused can have
   dangerous consequences, including a long jump through time.
-- On a staircase, open **Actions** and choose **Go down** or **Go up**.
-  Closing Actions leaves you on the same tile and costs no turn. The
-  stair command does not cover holes or wells.
+- At a staircase or hole, open **Actions** and choose **Go down** or
+  **Go up**. Before a descent without a way back, choose **Descend
+  anyway** or close the warning for free. To climb a hole, fly,
+  levitate or carry Lazlul’s rope outside a bag. Wells are separate.
 - **Actions** offers pickup, shooting, conversation, waiting and recent
   messages. Stand adjacent to a visible speaker, select Talk and choose
   a topic. Replies can change quest state and are saved automatically.
