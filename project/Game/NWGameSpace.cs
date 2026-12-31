@@ -1384,8 +1384,7 @@ namespace NWR.Game
                             if (fOutcomeReported) events |= OutcomeReported;
                         }
                         if (BifrostCollapsed) events |= BridgeCollapsed;
-                        if (fProtectedRing != null && fProtectedRing == WornSoulRing() &&
-                            fProtectedRing.Bonus == GlobalVars.cid_Thokk) events |= ThokkProtected;
+                        if (ThokkRemovalPending) events |= ThokkProtected;
                         header.Version.Revision = creatureRevision;
                         if (deliveries != 0 && creatureRevision < DeliveryRevision) {
                             header.Version.Revision = DeliveryRevision;
@@ -2426,6 +2425,9 @@ namespace NWR.Game
             iList.Remove(deadBody);
             return cr;
         }
+
+        public bool ThokkRemovalPending => fProtectedRing != null && fProtectedRing == WornSoulRing() &&
+            fProtectedRing.Bonus == GlobalVars.cid_Thokk;
 
         private Item WornSoulRing()
         {

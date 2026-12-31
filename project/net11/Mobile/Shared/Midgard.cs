@@ -64,6 +64,7 @@ public sealed partial class Midgard : IDisposable
     public string Health => $"HP {game.Player.HPCur}/{game.Player.HPMax_Renamed}   MP {game.Player.MPCur}/{game.Player.MPMax}";
     public string Position => $"{game.Player.PosX}, {game.Player.PosY}";
     public string Message => ChoosingLanding ? "Locus Mastery · Tap a tile or open Actions for coordinates." :
+        Ready && game.ThokkRemovalPending ? BaseLocale.GetStr(RS.rs_ThokkCaptured) :
         ((HeadlessHost)GlobalVars.nwrHost).Messages.LastOrDefault() ?? "Explore the village.";
     public bool Ready => game.TurnState == TurnState.Wait && game.Player.State == CreatureState.Alive;
 
