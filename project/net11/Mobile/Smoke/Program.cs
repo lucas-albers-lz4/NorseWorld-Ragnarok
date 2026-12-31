@@ -47,6 +47,7 @@ try {
     OcarinaChecks.Run(Path.Combine(folder.FullName, "ocarina"));
     OutcomeChecks.Run(Path.Combine(folder.FullName, "outcomes"));
     RechargeChecks.Run(Path.Combine(folder.FullName, "recharge"));
+    IdentifyChecks.Run(Path.Combine(folder.FullName, "identify"));
     using (new SeededEngine(110))
         BlessingChecks.Run(Path.Combine(folder.FullName, "blessing"));
     using (new SeededEngine(108))
