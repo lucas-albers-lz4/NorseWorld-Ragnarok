@@ -1260,6 +1260,21 @@ condition in [#141](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issu
   the opening choice or an expired offer leaves the anvil intact. A fresh
   confirmation transfers the arm once and the exchange survives reload.
 
+### Wave 68 • Ring of Draining (#125)
+
+ITEM-14, ITEM-20, ITEM-21 and ITEM-28–31 cover the [approved rule](gameplay-rules.md).
+At Strength 8 the Viking reached 25/25 after 21 worn turns, then 25/30
+after removal and reload. Two rings stopped at 8 of 15 normal maximum HP.
+Removing either restored capacity to 10, then removing the other restored
+15 without healing. The mobile smoke test checks the first warning,
+29/29 at equip, 28/28 on turn six and 28/30 after removal and reload.
+
+Legacy saves start counting on the next worn turn. The item stream stores
+positive timers only for worn Draining rings. Earlier builds reject the
+new wear tag. Insanity snapshots have no persistent item IDs and match
+worn rings in inventory order. Additional work should test that assumption
+under form changes and inventory reordering.
+
 ## Next milestones
 
 1. Reduce the supplied equipment and Strength needed for Mimming. Compare what can be earned on the journey.

@@ -4,6 +4,23 @@ This page records deliberate choices that affect how people play. **Approved** r
 
 ## Approved
 
+### Ring of Draining [#125](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/125)
+
+Each ring lowers maximum HP by one on the first turn of wear, then
+again every five turns. “You feel your life force ebb” announces the
+first loss. Multiple rings have separate timers. Together they cannot
+lower the maximum below half its normal value, rounded up.
+
+Current HP falls only when it exceeds the reduced maximum. Healing
+and Regeneration work up to that limit. Draining alone cannot kill
+the wearer or consume Second Life. Removing a ring clears its penalty
+without healing. Wearing it again starts a new timer. Reloading keeps
+each timer and any gains to the underlying maximum.
+
+For example, a hero at 30/30 who wears one ring for 21 turns without
+other HP changes reaches 25/25. Removing it leaves the hero at 25/30.
+A wounded hero at 10/30 would reach 10/25, then 10/30 on removal.
+
 ### Enchanted armor [#124](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/124)
 
 Light, medium and heavy torso armor add their enchantment bonus to
