@@ -181,6 +181,72 @@ namespace NWR.Tests.Effects
             }
         }
 
+        // #144. Effects run in reverse order. Test venom both before and
+        // after the request to restore the original body and inventory.
+        [Test]
+        public void LethalPoisonOnInsanityExpiry_DoesNotReviveOrDuplicateDroppedRing()
+        {
+            foreach (bool poisonFirst in new[] { false, true })
+            using (new SeededEngine(69))
+            using (var game = Start()) {
+                var hero = game.Player;
+                hero.Strength = 8;
+                var ring = Supply(hero, Ring);
+                hero.WearItem(ring);
+                TestWorld.RunTurns(game, 5);
+                Check(hero, 29, 29, 1);
+                hero.HPCur = 1;
+                void Poison() => hero.AddEffect(EffectID.eid_Poisoned, ItemState.is_Normal, EffectAction.ea_EachTurn, 1, "");
+                if (!poisonFirst) Poison();
+                hero.UseEffect(EffectID.eid_Insanity, null, InvokeMode.im_ItSelf, null);
+                if (poisonFirst) Poison();
+                hero.Effects.FindEffectByID(EffectID.eid_Prowling).Duration = 1;
+                game.ProcessGameStep();
+                CollectionAssert.Contains(((TestHost)GlobalVars.nwrHost).Messages, BaseLocale.GetStr(RS.rs_VenomReachesYourHeart));
+                Assert.AreEqual(CreatureState.Dead, hero.State);
+                Assert.IsFalse(hero.Prowling);
+                Assert.IsNull(hero.ProwlImage);
+                Assert.IsNull(hero.FindItem(Ring));
+                Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Draining));
+                Assert.IsFalse(ring.InUse);
+                Assert.GreaterOrEqual(hero.CurrentField.Items.IndexOf(ring), 0);
+                int dropped = 0;
+                for (int i = 0; i < hero.CurrentField.Items.Count; i++)
+                    if (hero.CurrentField.Items[i].Entry.Sign == Ring) dropped++;
+                Assert.AreEqual(1, dropped);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
+        public void InsanityExpiry_DoesNotRefundUsedSecondLife()
+        {
+            foreach (var (lives, hits) in new[] { (1, 0), (1, 1), (2, 1), (2, 2) })
+            using (new SeededEngine(69))
+            using (var game = Start()) {
+                var hero = game.Player;
+                hero.Strength = 8;
+                for (int i = 0; i < lives; i++) hero.UseItem(Supply(hero, "Potion_SecondLife"), null);
+                hero.WearItem(Supply(hero, Ring));
+                TestWorld.RunTurns(game, 5);
+                hero.HPCur = 1;
+                hero.UseEffect(EffectID.eid_Insanity, null, InvokeMode.im_ItSelf, null);
+                hero.Effects.FindEffectByID(EffectID.eid_Prowling).Duration = 1;
+                for (int i = 0; i < hits; i++) hero.ApplyDamage(1, DamageKind.Physical, null, "");
+                game.ProcessGameStep();
+                Assert.AreEqual(CreatureState.Alive, hero.State);
+                Assert.IsFalse(hero.Prowling);
+                Check(hero, 28, 1, 1);
+                for (int i = hits; i < lives; i++) {
+                    Assert.IsNotNull(hero.Effects.FindEffectByID(EffectID.eid_Immortal));
+                    hero.ApplyDamage(1, DamageKind.Physical, null, "");
+                    Assert.AreEqual(CreatureState.Alive, hero.State);
+                }
+                Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Immortal));
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
         [Test]
         public void CombinedFloor_RoundsUpAndDoesNotPauseEitherRing()
         {

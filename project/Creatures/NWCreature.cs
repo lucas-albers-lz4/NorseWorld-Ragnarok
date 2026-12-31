@@ -2841,6 +2841,16 @@ namespace NWR.Creatures
                 fEffects.Execute();
                 if (fProwlingEndPending) {
                     fProwlingEndPending = false;
+                    // Lethal effects can run before or after the expiry request.
+                    // The inventory is already on the floor. Discard the image
+                    // and only replace the temporary brain, as on a normal exit.
+                    if (State == CreatureState.Dead) {
+                        Prowling = false;
+                        fProwlSource = EffectID.eid_None;
+                        ProwlImage = null;
+                        InitBrain();
+                        return;
+                    }
                     ProwlingEnd();
                 }
                 Recovery();
@@ -3921,6 +3931,13 @@ namespace NWR.Creatures
                     }
                     Space.TurnState = TurnState.Done;
                 }
+                // Insanity keeps the same body and can spend its Second Life.
+                // The werewolf never had access to the original body's effects.
+                bool sameBody = fProwlSource != EffectID.eid_Lycanthropy;
+                int lives = 0;
+                for (int i = 0; i < fEffects.Count; i++) {
+                    if (fEffects[i].CLSID == (int)EffectID.eid_Immortal) lives++;
+                }
                 Prowling = false;
                 fProwlSource = EffectID.eid_None;
 
@@ -3949,6 +3966,14 @@ namespace NWR.Creatures
                     try {
                         LoadFromStream(reader, NWGameSpace.RGF_Version);
                         reader.ReadWear(null);
+                        // Lethal hits consume the oldest protection first.
+                        if (sameBody) {
+                            for (int i = fEffects.Count - 1; i >= 0; i--) {
+                                if (fEffects[i].CLSID != (int)EffectID.eid_Immortal) continue;
+                                if (lives > 0) lives--;
+                                else fEffects.Delete(i);
+                            }
+                        }
                         for (int i = 0; i < fItems.Count && drains.Count > 0; i++) {
                             Item item = fItems[i];
                             if (item.InUse && item.Entry.Sign == "Ring_Draining") item.ResumeDraining(drains.Dequeue());
