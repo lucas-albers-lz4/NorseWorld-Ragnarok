@@ -203,3 +203,16 @@ captured the map before the spell menu. After the harness-only change
 in 290ff35, all ten passed with --gui-only --all-heroes in
 /tmp/nwr-validation-scc486pj. Same pinned libraries, .NET 11.0.101
 and JDK 21.0.13.1. Quota remaining was 81%.
+
+### Wave 57 — Scyld, soul attribution and ring escapes
+
+At bc2e3d1 the full command with extra seed 10057 passed 11/11 jobs,
+433 engine tests, 19 scenarios, 138 Java comparisons, 1,000 + 100
+sequences and all 240 linked guide methods. See
+/tmp/nwr-validation-wgz7or_y/headless.log. Same SDK and dependencies.
+The three workers covered lethal elemental attribution, meal jumps,
+rock escape and Scyld’s stone. The lead covered Scyld's eye beam,
+Slinn and Elle giant. See #140 for the Locus Mastery discrepancy.
+Only CLASS-02 and BUILD-04 remain in the current comparison queue.
+They need the training mechanism in #101. Continue #133 while those
+decisions are pending. Quota remaining was 80%.
