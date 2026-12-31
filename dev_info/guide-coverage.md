@@ -113,7 +113,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 4 | Anssk | `Anssk` | Unreviewed | — |
 | 4 | Anti-jag | Check name | Unreviewed | — |
 | 4 | Anxarcule | `Anxarcule` | Unreviewed | — |
-| 4 | Archer | `Archer` | Unreviewed | — |
+| 4 | Archer | `Archer` | Unreviewed | FOE-17, SHOP-09. The Archer can collect the player’s arrow. |
 | 4 | Archmage | `Archmage` | Unreviewed | — |
 | 4 | Aspenth | `Aspenth` | Unreviewed | GOD-12 |
 | 4 | Bandit | `Bandit` | Unreviewed | — |
@@ -160,7 +160,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 6 | Gulveig | `Gulveig` | Unreviewed | — |
 | 6 | Gymir | `Gymir` | Unreviewed | GOD-07 |
 | 6 | Halcyon | `Halcyon` | Unreviewed | — |
-| 6 | Harbard | `Harbard` | Unreviewed | — |
+| 6 | Harbard | `Harbard` | Unreviewed | LAND-20 to LAND-22 compare Phasing, Invisibility and cold protection. |
 | 7 | Hatchetfish | `Hatchetfish` | Unreviewed | — |
 | 7 | Hel dragon | `HelDragon` | Unreviewed | — |
 | 7 | Hela | `Hela` | Planned | GOD-01, GOD-16, G02 |
@@ -246,7 +246,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 11 | Vidur | `Vidur` | Unreviewed | GOD-05, GOD-14, GOD-15 |
 | 11 | Warrior | `Warrior` | Unreviewed | — |
 | 11 | Watcher | Check name | Unreviewed | — |
-| 11 | Weird fume | `WeirdFume` | Unreviewed | BODY-02 to BODY-04, [#100](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/100) |
+| 11 | Weird fume | `WeirdFume` | Unreviewed | BODY-02 to BODY-04, [#100](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/100) FOE-18 to FOE-20. |
 | 12 | Werewolf | `Werewolf` | Unreviewed | FOE-04 |
 | 12 | Whale | `Whale` | Unreviewed | — |
 | 12 | Wier | `Wier` | Unreviewed | — |
@@ -301,8 +301,8 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 22 | Spear (wielded) | `CrudeSpear` | Unreviewed | — |
 | 22 | Mace | `Mace` | Unreviewed | GOD-12, FOE-11. Described as wood with spikes, tagged `mk_None`. |
 | 22 | Black sword | `BlackSword` | Unreviewed | — |
-| 22 | Long bow/arrow | `LongBow`, `Arrow` | Unreviewed | FOE-06, FOE-12 |
-| 22 | Crossbow/bolt | `CrossBow`, `Bolt` | Unreviewed | — |
+| 22 | Long bow/arrow | `LongBow`, `Arrow` | Unreviewed | FOE-06, FOE-12 FOE-17, SHOP-09. |
+| 22 | Crossbow/bolt | `CrossBow`, `Bolt` | Unreviewed | FOE-17. |
 | 22 | Shuriken | Check name | Unreviewed | — |
 | 22 | Boomerang | Check name | Unreviewed | — |
 | 22 | Spear (thrown) | `CrudeSpear` | Unreviewed | FOE-07 |
@@ -564,7 +564,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 34 | Displacement | `Wand_Displacement` | Unreviewed | — |
 | 34 | Armoring | `Wand_Armoring` | Unreviewed | — |
 | 34 | Deanimation | `Wand_Deanimation` | Unreviewed | — |
-| 34 | Ice | `Wand_Ice` | Unreviewed | WAND-12 tests absorption only. |
+| 34 | Ice | `Wand_Ice` | Unreviewed | WAND-12 tests absorption only. FOE-18 to FOE-20 include thaw and arrow recovery. |
 | 34 | Cancellation | `Wand_Cancellation` | Planned | G18, WAND-09, WAND-11 and #135 |
 | 35 | Evocation | `Wand_Evocation` | Unreviewed | — |
 | 35 | Death | `Wand_Death` | Planned | WAND-08, WAND-10, GOD-24 to GOD-30, #136 and #137. Verify on master. |

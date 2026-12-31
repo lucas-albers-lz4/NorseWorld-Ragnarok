@@ -1050,10 +1050,34 @@ the hero remains there through 40 waits. An adjacent floor permits
 a step out. From the center, the tested escape needs another potion.
 Removing each ring and reloading preserves the movement result.
 
+### Wave 59 • Gioll and ranged combat
+
+**Gioll.** Starting at (57,8) with supplied rings, a visible Viking and
+a phasing Viking died at (59,8). Invisibility got the hero onto the stairs
+but Harbard could still strike there. On seed 63 the invisible Viking
+passed the living guard and froze on arrival. Wearing Insulation as well
+preserved all 30 HP through descent and reload in Niflheim on turn 9.
+The approach from the village and return journey remain separate.
+
+**Forest.** On slot 8 a Sage paid 77 for eight arrows on turn 33 and
+173 for eighteen more on turn 74. The second purchase merged into the
+equipped stack. After reload the Sage spent 180 on a longbow, fired 24
+shots at archers and two at a bear, then finished in melee. The hero
+returned on turn 539 with 20 HP and 74 XP and earned DemonBane.
+In a separate staged pursuit both weapons dealt five damage in the
+sampled hit. The Archer recovered the arrow but left the bolt on the
+ground and fired back. These are individual outcomes, not hit rates.
+
+**Ice.** Against a stationary Weird Fume with a staged reserve of 20
+arrows, a charged Ice wand finished on turn 5. Recovery without Ice
+finished on turn 23. One Ice charge followed by recovery took 26 turns.
+Thawing previously tried to cast a ray from the victim without a wand.
+The fix leaves damage, duration and XP unchanged.
+
 ## Next milestones
 
 1. Continue from the outdoor return with the remaining Phasing potion. Scout the castle route and compare the guarded Gioll stairs. Join the fortress flight and return without selecting a restart seed.
-2. Compare longbow and crossbow tactics against archers. Compare arrow recovery with a second purchased stack and the Ice fallback. Compare the same attacks during natural pursuit.
+2. Compare the extra purchase and Ice against a moving Fume from the same starting save. Track the time spent shopping, HP, XP and ammunition.
 3. Settle the final attribution rule for reflected kills in [G17](guide-coverage.md). For the Armory route, earn the access gear and reach the Great Caves scroll on foot.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.

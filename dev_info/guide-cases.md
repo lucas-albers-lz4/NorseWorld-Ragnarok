@@ -122,6 +122,10 @@ The Weird Fume is adjacent and the engine seed selects the growth outcome. This 
 | FOE-14 | 10,26 | combat powers | Slinn’s gout lowers luck despite poison resistance. General ray resistance does not block the physical damage. A tree shields the second target. | RayTests.Slinn_GoutPoisonResistanceStopsDamageButLuckFallsAlongTheLane |
 | FOE-15 | 10,43 | combat equipment saves | Attack Scyld with a mace. Compare the green stone absent, loose, packed and unpacked through reload. | ScyldStoneTests.Scyld_MeleeRequiresALooseGreenStoneBeforeAndAfterRedBagReload |
 | FOE-16 | 2-3,10 | combat powers | Scyld’s eye beam deals finite damage. Check Death resistance, ray resistance, absorption, reflection, the return hit and Scyld’s own survival. | RayTests.ScyldRay_DealsFiniteDamageAndRetracesThroughAnInterveningRat |
+| FOE-17 | 18-22 | combat equipment | Shoot an approaching Archer as a Woodsman and retreat. Compare the Archer collecting an arrow with leaving a bolt behind and firing back. | RangedPursuitTests.WoodsmanRetreatAfterHit_ArcherRecoversArrowOrReturnsFirePastBolt |
+| FOE-18 | 18-22,34-36 | combat wands | Use Ice after the last arrow against a stationary Weird Fume. Verify the reserve remains on the floor. | FumeFallbackTests.LastArrow_ChargedIceLeavesReserveOnFloor |
+| FOE-19 | 18-22,34-36 | combat wands | Start with an empty Ice wand and recover the staged arrows to finish the same encounter. | FumeFallbackTests.LastArrow_EmptyIceRecoversAndFiresReserve |
+| FOE-20 | 18-22,34-36 | combat wands | Spend the last Ice charge and recover arrows. A thawing Fume must not invoke a new Ice ray. | FumeFallbackTests.LastArrow_IceRunsOutAndFumeThawsBeforeRecoveryKill |
 
 ## Magic items, artifacts, wands and wishes
 
@@ -290,6 +294,10 @@ For each location compare preparation, safe arrival, the objective and an escape
 | LAND-17 | 60-61 | locations artifacts skills | Phasing alone fails at the Wasteland volcano. Replace the cone with a tree, phase through it and return with the supplied ring. | WastelandAccessTests.TerraformingAndPhasing_ReplaceVolcanoWithTreeAndReturnWithSuppliedRing |
 | LAND-18 | 42,60-61 | locations magic powers | Choose a visited well with no legal landing. Check the hero, escort, turn and instrument stay accounted for. | TravelTests.GlassOcarina_NoLandingLeavesPlayerAndGuardInVillage |
 | LAND-19 | 42,60-61 | travel locations | Transfer to a field corner where only (0,0) can take an escort. Verify both actors land on the same map. | TravelTests.EscortTransfer_OnlyLocalLandingIsTheOriginCorner |
+| LAND-20 | 54-56 | locations combat | Approach Harbard from the west with and without Phasing on seed 59. | GiollAccessTests.Harbard_InterceptsVisibleAndPhasingApproaches |
+| LAND-21 | 54-56 | locations combat | Reach the Gioll stairs while invisible. Check whether Harbard can still strike on his return. | GiollAccessTests.Invisibility_StillRisksHarbardsReturnToHisPost |
+| LAND-22 | 54-56 | locations equipment | Pass the living guard on seed 63. Compare Niflheim arrival with and without Insulation and reload the surviving branch. | GiollAccessTests.Invisibility_PassLivingGuard_InsulationSurvivesNiflheimAndReload |
+| SHOP-09 | 18-22,50-52 | combat trade | Buy a second stack of arrows, reload, buy a longbow and spend the full merged stack before collecting DemonBane. | ShopTests.SecondArrowPurchase_MergesIntoEquippedStackAndFundsForestFightAfterReload |
 
 ## Discoverable combinations
 

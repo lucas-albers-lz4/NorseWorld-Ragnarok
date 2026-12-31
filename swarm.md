@@ -237,3 +237,15 @@ on the same build passed 19 scenarios, 138 Java comparisons and 1,000
 sequences, followed by 100 on seed 10058. See headless.log, resume.log
 and fuzz-10058.log under /tmp/nwr-validation-63qzwt9x. Quota remaining
 was 78%. Next compare Gioll access, ranged attacks and restocking.
+
+### Wave 59 — Gioll, ranged pursuit and Ice
+
+642dcae passed 11/11 with seed 10059, 441 engine tests, 248 linked
+methods, 19 scenarios, 138 Java comparisons and 1,100 fuzz sequences.
+The validation temporary directory used /dev/shm. Logs are retained in
+~/.local/state/nwr-validation/wave59. The Ice regression reproduced
+on a rat and Weird Fume before the thaw fix. The Sage’s second purchase
+exposed a test assumption about stack identity. The game merged the
+arrows correctly. See LAND-20 to LAND-22, FOE-17 to FOE-20 and SHOP-09.
+77% quota remained. Both #139 decisions are approved. #136 and #140
+remain open for discussion.
