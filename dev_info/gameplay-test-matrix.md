@@ -1416,10 +1416,27 @@ Chrome and a disposable Android installation use the same morality −10
 orb fixture. Cancellation preserves the checkpoint. Confirming uses
 one turn and restarting resumes in Vanaheim.
 
+### Wave 80 — Mimming and the Dwarven Arm
+
+GOD-42 now starts in the village from slot 8. The Viking earns DemonBane
+on turn 242, uses confused Traveling to reach Valhalla on 461 and gets to
+the fortress supplies on 501. Strength rises from 18 to 53. Freyr retains
+Mimming after reload on turn 1,132. No transfers or stat and equipment
+grants remain. The route knows the map and stock, uses three earned
+wishes, and selects seeds 69 for the forest, 58 for the route and 28
+for learning Levitation.
+
+GOD-46 continues past the purchases. The Blacksmith uses both Phasing
+potions, enters the Armory on turn 1,973, trades with Eitri on 2,069 and
+returns to the village on 2,289 with 30 HP, 161 satiety and 386 coins.
+After reload the Dwarven Arm is in inventory, both rings are equipped
+and the quest is Founded. The wand quantity repair and chosen Levitation
+roll remain. This route does not yet deliver the Arm to Tyr.
+
 ## Next milestones
 
-1. Reach Gods Fortress without the initial transfer for Mimming.
+1. Reduce dependence on the selected Levitation lesson and Traveling rolls.
 2. Recheck thrown black gem rewards against the worn-ring exception (#122).
-3. Continue the Blacksmith route to the Armory using the purchased Phasing potions.
+3. Take the Blacksmith’s recovered Dwarven Arm to Tyr.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
