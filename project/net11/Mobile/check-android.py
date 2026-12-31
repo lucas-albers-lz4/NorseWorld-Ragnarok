@@ -15,6 +15,7 @@ fixtures.add_argument("--orb", type=Path, help="Run only orb targeting on a fres
 fixtures.add_argument("--locus", type=Path, help="Run only Locus Mastery targeting on a fresh LocusTest AVD")
 fixtures.add_argument("--terrain", type=Path, help="Run only mountain inspection using this checkpoint on a fresh Wave58Test AVD")
 fixtures.add_argument("--death", type=Path, help="Run game-over checks using a dead checkpoint on a fresh DeathTest AVD")
+fixtures.add_argument("--gem", type=Path, help="Cancel and fire a black gem on a fresh GemTest AVD")
 fixtures.add_argument("--scroll", type=Path, help="Cancel and read Recall on a fresh ScrollTest AVD")
 fixtures.add_argument("--stairs", type=Path, help="Descend and return on a fresh StairsTest AVD")
 fixtures.add_argument("--sleep", type=Path, help="Resume a turn-zero sleeping hero on a fresh SleepTest AVD")
@@ -101,6 +102,8 @@ def seed(name, data):
     verify_file(name, data)
 
 
+if args.gem:
+    require_fixture_device("GemTest")
 if args.scroll:
     require_fixture_device("ScrollTest")
 if args.stairs:
@@ -113,6 +116,44 @@ if args.sleep:
 # Never clear, uninstall or overwrite a tester's saved progress.
 if "files" in shell("run-as", package, "ls").splitlines() and ".zip" in shell("run-as", package, "ls", "files"):
     parser.error("This installation already has a checkpoint. Use a fresh emulator.")
+
+if args.gem:
+    fixture = args.gem.read_bytes()
+    if not fixture:
+        parser.error("Empty gem fixture")
+    shell("run-as", package, "mkdir", "-p", "files")
+    seed("viking.zip", fixture)
+    launch()
+    find("MIDGARD.*Turn 0", timeout=55)
+    find("HP 10/30.*33, 11")
+    aim = ("Inventory", "black gem", "Aim ray")
+    west = r"←\s+West"
+    tap(*aim)
+    find(west)
+    screenshot("gem-aim")
+    tap("Close")
+    find("MIDGARD.*Turn 0")
+    find("HP 10/30.*33, 11")
+    verify_file("viking.zip", fixture)
+    tap(*aim, west)
+    find("MIDGARD.*Turn 1", timeout=30)
+    find("HP 30/30.*33, 11")
+    screenshot("gem-fired")
+    saved = adb("exec-out", "run-as", package, "cat", "files/viking.zip")
+    if not saved or saved == fixture:
+        raise AssertionError("Gem shot did not update the checkpoint")
+    shell("am", "force-stop", package)
+    launch()
+    find("MIDGARD.*Turn 1", timeout=55)
+    find("HP 30/30.*33, 11")
+    tap(*aim)
+    find(west)
+    screenshot("gem-restored")
+    tap("Close")
+    find("MIDGARD.*Turn 1")
+    verify_file("viking.zip", saved)
+    print("OK  Android gem cancellation, one westward ray, healing and retained gem after restart")
+    raise SystemExit(0)
 
 if args.scroll:
     fixture = args.scroll.read_bytes()
