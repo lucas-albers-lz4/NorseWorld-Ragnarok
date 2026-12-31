@@ -14,7 +14,7 @@ public enum Command
     Heroes, Create, Spells, Aim, Cast, Shoot, Fire, Talk, Speaker, Topic,
     Inventory, Actions, Character, Menu, Ground, Item, Journal, Help,
     ConfirmRestart, ConfirmLoad, ConfirmSave, Save, Load, Diagnostics, ExportReport, ConfirmExport, ExportSave, Inspect, InspectMap,
-    PickUp, Drop, Equip, Remove, Use, Wait, LandingRow, Land, AimOrb, ConfirmOrb, ConfirmBackfire, UseOrb, DrinkGround, Stairs, Read, ScrollUnavailable, AimGem, UseGem, HoleWarning, Dig, AimPick
+    PickUp, Drop, Equip, Remove, Use, Wait, LandingRow, Land, AimOrb, ConfirmOrb, ConfirmBackfire, UseOrb, DrinkGround, Stairs, Read, ScrollUnavailable, AimGem, UseGem, HoleWarning, Dig, AimPick, Buy, Sell, Pay
 }
 
 public record Choice(string Label, Command Command, int Id = 0, int Target = -1)
@@ -33,13 +33,6 @@ public sealed partial class Midgard
         new("Inventory", Command.Inventory), new("Actions", Command.Actions),
         new("Spells", Command.Spells), new("Character", Command.Character), new("Menu", Command.Menu)
     ];
-
-    Building? CurrentShop()
-    {
-        var p = game.Player;
-        var building = p.CurrentField.FindBuilding(p.PosX, p.PosY);
-        return building?.Holder is NWCreature { IsTrader: true, State: CreatureState.Alive } ? building : null;
-    }
 
     IEnumerable<Item> Items(bool ground)
     {
@@ -141,7 +134,7 @@ public sealed partial class Midgard
             case Command.Speaker: return Conversations(choice.Id);
             case Command.Topic: return Reply(choice);
             case Command.Inventory:
-                options.Add(new($"On the ground · {Items(true).Count()}", Command.Ground));
+                options.Add(new(CurrentShop() != null ? "Shop" : $"On the ground · {Items(true).Count()}", Command.Ground));
                 foreach (var item in Items(false).OrderByDescending(i => i.Equipment && i.InUse)) {
                     string prefix = item.Equipment && item.InUse ? "Equipped · " : "";
                     options.Add(new(prefix + ItemName(item), Command.Item, item.UID));
@@ -168,7 +161,9 @@ public sealed partial class Midgard
                     }
                     if (p.CanBeUsed(selected)) options.Add(new("Equip", Command.Equip, choice.Id));
                     else if (selected.Equipment) info += "\nCannot equip now. Check your occupied slots.";
-                    options.Add(new("Drop", Command.Drop, choice.Id));
+                    if (CurrentShop() is Building shop) {
+                        if (CanOffer(selected)) options.Add(Quote(shop, Command.Sell, selected));
+                    } else options.Add(new("Drop", Command.Drop, choice.Id));
                 }
                 return new(ItemName(selected), info, options.ToArray());
             case Command.ScrollUnavailable:
@@ -199,6 +194,7 @@ public sealed partial class Midgard
                 return new("Enter Vanaheim?", "You will be sent to the same place as the prisoners.",
                     new Choice("Enter Vanaheim", Command.UseOrb, choice.Id, p.UID));
             case Command.Ground:
+                if (CurrentShop() is Building store) return ShopPanel(store);
                 foreach (var item in Items(true)) {
                     if (CanDrinkGround(item)) options.Add(new("Drink · " + ItemName(item), Command.DrinkGround, item.UID));
                     else if (!p.RestrictedForm) options.Add(new("Pick up · " + ItemName(item), Command.PickUp, item.UID));
@@ -216,7 +212,7 @@ public sealed partial class Midgard
                 if (CurrentStairs() is { } stairs) options.Add(stairs);
                 AddResumeDigChoices(options);
                 options.AddRange([new("Talk", Command.Talk), new("Shoot", Command.Shoot),
-                    new("Inspect terrain", Command.InspectMap), new("Pick up", Command.Ground),
+                    new("Inspect terrain", Command.InspectMap), new(CurrentShop() != null ? "Shop" : "Pick up", Command.Ground),
                     new("Wait one turn", Command.Wait), new("Recent messages", Command.Journal)]);
                 return new("Actions", $"Turn {Turn}   ·   {Position}", options.ToArray());
             case Command.Inspect: return Inspect(choice.Id, choice.Target);
@@ -265,6 +261,7 @@ public sealed partial class Midgard
         if (!Ready) return false;
         if (choice.Command == Command.Land) return false;
         MovementFeedback = "";
+        if (choice.Command is Command.Buy or Command.Sell or Command.Pay) return Trade(choice);
         if (choice.Command == Command.Dig) return Dig(choice);
         if (choice.Command == Command.Stairs) {
             var move = CurrentStairs();
@@ -322,7 +319,7 @@ public sealed partial class Midgard
             Command.DrinkGround when CanDrinkGround(item) => CreatureAction.caItemUse,
             Command.PickUp when !p.RestrictedForm && p.CanTake(item, false) => CreatureAction.caItemPickup,
             Command.Use when item.Kind is ItemKind.ik_Food or ItemKind.ik_Potion || HeldRestoration(item) => CreatureAction.caItemUse,
-            Command.Drop when !(item.Equipment && item.InUse) => CreatureAction.caItemDrop,
+            Command.Drop when CurrentShop() == null && !(item.Equipment && item.InUse) => CreatureAction.caItemDrop,
             Command.Equip when p.CanBeUsed(item) => CreatureAction.caItemWear,
             Command.Remove when item.Equipment && item.InUse && !p.RestrictedForm => CreatureAction.caItemRemove,
             _ => null
