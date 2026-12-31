@@ -11,6 +11,8 @@ Console.WriteLine($"OK  Decoded {art.Length} classic sprites");
 var folder = Directory.CreateTempSubdirectory("midgard-");
 try {
     byte[] checkpoint;
+    using (new SeededEngine(88))
+        MovementChecks.Run(Path.Combine(folder.FullName, "movement"));
     // A long time jump must not change the NPC rolls in later route tests.
     using (new SeededEngine(85))
         await ScrollChecks.Run(Path.Combine(folder.FullName, "scrolls"));
