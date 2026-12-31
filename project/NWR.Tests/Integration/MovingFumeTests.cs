@@ -38,6 +38,101 @@ namespace NWR.Tests.Integration
             Replay(checkpoint, restock: true, walk: 96, pursuit: 70, volleyHP: 8, arrowsLeft: 0);
         }
 
+        // #141. The pursuit drives the first crossing. Direct just the next
+        // two one-tile steps so the player can defer the claim at Oldman.
+        [Test]
+        public void EscapedFume_ReentryBlocksDemonBaneUntilFieldClearsAgain()
+        {
+            string checkpoint = Prepare((42, 2));
+            using var seed = new SeededEngine(1);
+            using (var game = TravelTests.Load()) {
+                var hero = game.Player;
+                Assert.AreEqual(checkpoint, PlayerSnapshot.Describe(hero));
+                VillageShop.Pay(hero, VillageShop.FindSupply(game, "Arrow", 400), hero.FindItem("Arrow"));
+                Assert.AreEqual(33, hero.FindItem("Arrow").Count);
+                var elder = game.FindCreature(GlobalVars.cid_Oldman);
+                var fume = (NWCreature)elder.CurrentField.Creatures.FindByCLSID(game.FindDataEntry("WeirdFume").GUID);
+                using (new SeededEngine(69)) TravelTests.WalkForest(game, elder);
+                Assert.AreEqual(314, hero.Turn);
+                Assert.IsFalse(elder.FieldCleared);
+                int escaped = -1;
+                var previous = FieldPlay.AfterAction;
+                try {
+                    FieldPlay.AfterAction = player => {
+                        if (escaped == -1 && fume.CurrentField != elder.CurrentField) escaped = player.Turn;
+                    };
+                    using (new SeededEngine(69))
+                        FieldPlay.ClearAndReturn(game, elder, 150, avoidTraps: true, requireXP: false, fightFume: true);
+                } finally {
+                    FieldPlay.AfterAction = previous;
+                }
+                Assert.AreEqual(338, escaped);
+                Console.WriteLine("Fume escaped north on turn {0}, returned to Oldman on turn {1}", escaped, hero.Turn);
+                Assert.AreSame(fume, CheckEscape(game, outside: true));
+                game.SaveGame(Slot);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+            using (var game = TravelTests.Load()) {
+                var fume = CheckEscape(game, outside: true);
+                fume.MoveTo(fume.PosX, fume.PosY + 1);
+                Assert.AreSame(fume, CheckEscape(game, outside: false));
+                game.SaveGame(Slot);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+            using (var game = TravelTests.Load()) {
+                var fume = CheckEscape(game, outside: false);
+                fume.MoveTo(fume.PosX, fume.PosY - 1);
+                Assert.AreSame(fume, CheckEscape(game, outside: true));
+                var reward = DialogScenarios.OldmanReward(Root);
+                var elder = game.FindCreature(GlobalVars.cid_Oldman);
+                Assert.IsTrue(DialogScript.Check(elder, game.Player, DialogScenarios.RequiredText(reward, "Action")));
+                CheckEscape(game, outside: true, claimed: true);
+                game.SaveGame(Slot);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+            using (var game = TravelTests.Load()) {
+                CheckEscape(game, outside: true, claimed: true);
+                var elder = game.FindCreature(GlobalVars.cid_Oldman);
+                string transfer = DialogScenarios.RequiredText(DialogScenarios.OldmanReward(Root), "Action");
+                Assert.IsFalse(DialogScript.Check(elder, game.Player, transfer), "Stale reward action");
+                DialogScenarios.RequireSwords(elder, game.Player, 0, 1);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        private static NWCreature CheckEscape(NWGameSpace game, bool outside, bool claimed = false)
+        {
+            var hero = game.Player;
+            var elder = game.FindCreature(GlobalVars.cid_Oldman);
+            var forest = game.GetField(GlobalVars.Layer_Midgard, 3, 4);
+            var north = game.GetField(GlobalVars.Layer_Midgard, 3, 3);
+            var fume = (NWCreature)(outside ? north.FindCreature(38, 17) : forest.FindCreature(38, 0));
+            Assert.IsNotNull(fume);
+            Assert.AreEqual("WeirdFume", fume.Entry.Sign);
+            Assert.AreSame(outside ? north : forest, fume.CurrentField);
+            // A Dwarf can occupy the vacated tile while the hero walks back.
+            Assert.AreNotSame(fume, outside ? forest.FindCreature(38, 0) : north.FindCreature(38, 17));
+            Assert.AreEqual(-1, (outside ? forest : north).Creatures.IndexOf(fume));
+            Assert.GreaterOrEqual(fume.CurrentField.Creatures.IndexOf(fume), 0);
+            Assert.AreEqual(CreatureState.Alive, fume.State);
+            Assert.AreEqual(3, fume.HPCur);
+            Assert.IsTrue(elder.IsEnemy(fume));
+            Assert.AreSame(forest, hero.CurrentField);
+            Assert.AreSame(forest, elder.CurrentField);
+            Assert.IsTrue(hero.IsNear(elder.Location));
+            Assert.AreEqual(343, hero.Turn);
+            Assert.AreEqual(0, hero.Experience);
+            Assert.AreEqual(21, hero.FindItem("Arrow").Count);
+            Assert.AreEqual(12, hero.FindItem("Wand_Ice").Bonus);
+
+            var reward = DialogScenarios.OldmanReward(Root);
+            Assert.AreEqual(outside, elder.FieldCleared);
+            Assert.AreEqual(outside, DialogScript.Check(elder, hero, DialogScenarios.RequiredText(reward, "Condition")));
+            Assert.AreEqual(!claimed, DialogScript.Check(elder, hero, DialogScenarios.RequiredText(reward.ParentNode, "Condition")));
+            DialogScenarios.RequireSwords(elder, hero, claimed ? 0 : 1, claimed ? 1 : 0);
+            return fume;
+        }
+
         private static string Prepare((int x, int y)? forestSite = null)
         {
             using (new SeededEngine(69)) {
