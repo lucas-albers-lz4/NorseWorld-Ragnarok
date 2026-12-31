@@ -253,31 +253,44 @@ internal sealed class ThokkChecks(Midgard app)
         var sword = RecoverMimming();
         using (new SeededEngine(47)) Play(GlobalVars.Land_Valhalla);
         var freyr = game.FindCreature(GlobalVars.cid_Freyr);
+        Approach(freyr, sword);
         int startFreyr = app.Turn;
-        while (!hero.IsNear(freyr.Location) && hero.FindItem("Mimming") != null) {
-            if (app.Turn - startFreyr > 90) throw new Exception("Freyr approach");
-            var f = hero.CurrentField;
-            Step(FieldPlay.Search(hero.Location, f.Width, f.Height, FieldPlay.Order,
-                (x, y) => f.FindCreature(x, y) == null && hero.CanMove(f, x, y),
-                (x, y) => Math.Abs(freyr.PosX - x) <= 1 && Math.Abs(freyr.PosY - y) <= 1 ? 0 : -1, out _));
-        }
-        startFreyr = app.Turn;
         while (game.TimeStop && app.Turn - startFreyr < 80) touch.Move(4);
         if (hero.FindItem("Mimming") != null) touch.Move(4);
         if (freyr.FindItem("Mimming") != sword) throw new Exception("Freyr did not receive Mimming");
         Console.WriteLine($"Freyr accepted Mimming on turn {app.Turn}");
+        ReturnHome(armDelivered: false);
+        DeliverArm();
+    }
+
+    void Approach(NWCreature npc, Item? delivery = null)
+    {
+        int start = app.Turn;
+        while (!hero.IsNear(npc.Location) && (delivery == null || delivery.Owner == hero)) {
+            if (npc.CurrentField != hero.CurrentField || app.Turn - start >= 100)
+                throw new Exception("Could not reach " + npc.Entry.Sign);
+            var f = hero.CurrentField;
+            Step(FieldPlay.Search(hero.Location, f.Width, f.Height, FieldPlay.Order,
+                (x, y) => f.FindCreature(x, y) == null && hero.CanMove(f, x, y),
+                (x, y) => Math.Abs(npc.PosX - x) <= 1 && Math.Abs(npc.PosY - y) <= 1 ? 0 : -1, out _));
+        }
+    }
+
+    void ReturnHome(bool armDelivered)
+    {
         using (new SeededEngine(43)) Play(GlobalVars.Land_Village);
         Overland(2, 2, 33, 11);
         int returned = app.Turn;
-        AtHome(returned);
+        AtHome(returned, armDelivered);
         app.Restore(app.Checkpoint());
-        AtHome(returned);
-        Console.WriteLine($"OK  Returned home on turn {returned} with both exchanges intact after reload");
+        AtHome(returned, armDelivered);
+        Console.WriteLine($"OK  Returned home on turn {returned} with all exchanges intact after reload");
     }
 
-    void AtHome(int returned)
+    void AtHome(int returned, bool armDelivered)
     {
         touch.At(GlobalVars.Land_Village, returned, "33, 11");
+        if (armDelivered) CheckTrade();
         CheckDelivery(returned, returned: true);
         var freyr = game.FindCreature(GlobalVars.cid_Freyr);
         int id = GlobalVars.iid_Mimming;
@@ -292,12 +305,113 @@ internal sealed class ThokkChecks(Midgard app)
             if (hero.FindItem(sign) != null) throw new Exception("Unexpected remaining " + sign);
     }
 
+    void CheckArm(QuestItemState expected)
+    {
+        int id = GlobalVars.iid_DwarvenArm;
+        var quest = Enumerable.Range(0, game.QuestsCount).Select(game.GetQuest).OfType<MainQuest>()
+            .Single(q => q.ArtefactID == id);
+        if (game.CheckQuestItem(id, GlobalVars.cid_Tyr) != expected || quest.Stage != expected ||
+            quest.IsComplete != (expected == QuestItemState.Completed))
+            throw new Exception("Expected Dwarven Arm quest stage " + expected);
+    }
+
+    void CheckTrade()
+    {
+        CheckArm(QuestItemState.Completed);
+        var smith = game.FindCreature(GlobalVars.cid_Eitri);
+        var tyr = game.FindCreature(GlobalVars.cid_Tyr);
+        void SingleOwner(NWCreature owner, string sign)
+        {
+            var item = Enumerable.Range(0, owner.Items.Count).Select(i => owner.Items[i]).Single(i => i.Entry.Sign == sign);
+            if (item.Count != 1 || item.Owner != owner) throw new Exception("Incorrect ownership of " + sign);
+        }
+        SingleOwner(tyr, "DwarvenArm");
+        SingleOwner(smith, "PlatinumAnvil");
+        if (smith.FindItem("DwarvenArm") != null || hero.FindItem("Ring_Invisibility")?.InUse != true)
+            throw new Exception("Unexpected Armory cargo");
+        foreach (string sign in new[] { "DwarvenArm", "Anvil", "PlatinumAnvil", "Scroll_Recharging", "Scroll_Enchantment" })
+            if (hero.FindItem(sign) != null) throw new Exception("Unexpected remaining " + sign);
+    }
+
+    void DeliverArm()
+    {
+        using var route = new SeededEngine(58);
+        CheckArm(QuestItemState.None);
+        using (new SeededEngine(43)) Play(GlobalVars.Land_GodsFortress);
+        var wand = hero.FindItem("Wand_Wishing");
+        Item RechargeAndWish(int x, int y, string name, string sign)
+        {
+            if (wand.Bonus != 0 || hero.FindItem(sign) != null) throw new Exception("Unexpected starting cargo");
+            Take("Scroll_Recharging", x, y);
+            ApplyScroll("Scroll_Recharging", wand);
+            if (wand.Bonus != 1 || hero.FindItem("Scroll_Recharging") != null)
+                throw new Exception("Expected one charge after Recharging");
+            Wish(wand, name);
+            var item = hero.FindItem(sign);
+            if (item?.Owner != hero || item.Count != 1) throw new Exception("Missing wished " + name);
+            return item;
+        }
+
+        var payment = RechargeAndWish(35, 14, "platinum anvil", "PlatinumAnvil");
+        var ring = RechargeAndWish(36, 15, "ring of invisibility", "Ring_Invisibility");
+        touch.Commit(touch.Option("Ring_Invisibility", Command.Equip));
+        if (!ring.InUse) throw new Exception("Failed to wear the wished ring");
+        Walk(37, 5);
+        Walk(47, 5);
+        Take("Potion_Phasing", 45, 14);
+        using (new SeededEngine(123)) Play(GlobalVars.Land_Forest);
+        if (hero.CurrentField != game.GetField(GlobalVars.Layer_Midgard, 4, 4) ||
+            hero.GetAbility(AbilityID.Ab_Levitation) != 1) throw new Exception("Unexpected forest return");
+        Overland(4, 5, 23, 17);
+        touch.Move(7);
+        foreach (int key in new[] { 7, 7, 8, 5, 8 }) touch.Move(key);
+        if (hero.CurrentField != game.GetField(GlobalVars.Layer_Midgard, 4, 6) ||
+            hero.CanMove(hero.CurrentField, 27, 5)) throw new Exception("Expected the Armory wall");
+        Drink("Phasing");
+        touch.Move(8, 3);
+        if (!hero.Location.Equals(29, 7)) throw new Exception("Missed the Armory stairs");
+        touch.Commit(app.Open(new("", Command.Actions), false).Choices.Single(c => c.Command == Command.Stairs));
+        touch.Move(4, hero.Effects.FindEffectByID(EffectID.eid_Phase).Duration);
+        var arm = Exchange(payment);
+
+        using (new SeededEngine(47)) Play(GlobalVars.Land_Valhalla);
+        var tyr = game.FindCreature(GlobalVars.cid_Tyr);
+        Approach(tyr, arm);
+        if (arm.Owner == hero) touch.Move(4);
+        if (tyr.FindItem("DwarvenArm") != arm) throw new Exception("Tyr did not receive the traded arm");
+        Console.WriteLine($"Tyr accepted the Dwarven Arm on turn {app.Turn}");
+        ReturnHome(armDelivered: true);
+    }
+
+    Item Exchange(Item payment)
+    {
+        var smith = game.FindCreature(GlobalVars.cid_Eitri);
+        Approach(smith);
+        var arm = smith.FindItem("DwarvenArm");
+        int turn = app.Turn;
+        Panel Open(Choice choice) => app.Open(choice, false);
+        var talk = Open(new("", Command.Actions)).Choices.Single(c => c.Command == Command.Talk);
+        var speaker = Open(talk).Choices.Single(c => c.Id == smith.UID);
+        var offer = Open(Open(speaker).Choices.Single());
+        Open(offer.Choices.First(c => c.Command == Command.Topic));
+        if (app.Turn != turn || payment.Owner != smith || smith.FindItem("PlatinumAnvil") != payment ||
+            arm.Owner != hero || hero.FindItem("DwarvenArm") != arm) throw new Exception("Eitri trade failed");
+        CheckArm(QuestItemState.Founded);
+        Console.WriteLine($"Traded the platinum anvil for the Dwarven Arm on turn {turn}");
+        return arm;
+    }
+
+    void ApplyScroll(string source, Item item)
+    {
+        var options = app.Open(touch.Option(source, Command.AimItemScroll), false);
+        touch.Commit(options.Choices.Single(c => c.Command == Command.ApplyItemScroll && c.Target == item.UID));
+    }
+
     void Prepare()
     {
         void Bless(Item item)
         {
-            var options = app.Open(touch.Option("Scroll_Blessing", Command.AimItemScroll), false);
-            touch.Commit(options.Choices.Single(c => c.Command == Command.ApplyItemScroll && c.Target == item.UID));
+            ApplyScroll("Scroll_Blessing", item);
             if (item.State != ItemState.is_Blessed) throw new Exception("Blessing failed");
         }
         Take("Scroll_Knowledge", 33, 14);

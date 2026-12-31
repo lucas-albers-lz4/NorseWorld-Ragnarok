@@ -233,8 +233,15 @@ landing, later destination rolls and the Levitation lesson. The Viking
 returns to the fortress for supplies, blesses Time Stop and six Strength
 potions, phases into the castle and defeats Gymir in melee. Freyr receives
 Gymir’s Mimming in Valhalla. Back in the village, the test verifies both
-exchanges before and after reload. No items or transfers are supplied by
-the test.
+exchanges before and after reload.
+
+On a third trip, the Viking collects two Recharging scrolls from the
+fortress and uses the empty wand to wish for a platinum anvil and a ring
+of invisibility, recharging once before each wish. The Viking phases
+through the Armory wall, trades the anvil for Eitri’s Dwarven Arm and
+delivers it to Tyr in Valhalla. The final village reload checks all three
+quests and who owns each traded item. The test supplies no items or
+transfers.
 
 Pass both checkpoint paths to the browser test using the same environment
 variables. It cancels an attack, confirms one attack and reloads. It then
