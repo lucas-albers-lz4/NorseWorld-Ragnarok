@@ -366,6 +366,79 @@ namespace NWR.Tests.Effects
             }
         }
 
+        // #155. Observe healing at impact, before ordinary turn recovery.
+        // Preserve the distinction between a lethal roll and an actual death.
+        [Test]
+        public void BlackGem_DirectedSecondLifeBarrierAndDrainingControls()
+        {
+            foreach (string mode in new[] { "second life", "worn", "barrier", "lethal", "draining" })
+            using (new SeededEngine(59))
+            using (var game = Start()) {
+                var hero = game.Player;
+                bool protectedTarget = mode == "second life" || mode == "worn";
+                var ring = PlaceSoulRing(hero, mode == "worn" ? "worn" : "dropped");
+                if (mode == "draining") {
+                    var drain = TestWorld.SpawnItem(hero, "Ring_Draining", 1, true);
+                    drain.State = ItemState.is_Normal;
+                    hero.WearItem(drain);
+                    TestWorld.RunTurns(game, 1);
+                    Assert.AreEqual(29, hero.HPMax_Renamed);
+                }
+                var rat = Rat(hero, 3);
+                int hp = mode == "draining" ? 500 : 5;
+                rat.HPMax = rat.HPCur = hp;
+                if (protectedTarget)
+                    rat.AddEffect(EffectID.eid_Immortal, ItemState.is_Normal, EffectAction.ea_Persistent, 10, "");
+                if (mode == "barrier") hero.CurrentField.GetTile(hero.PosX - 1, hero.PosY).Foreground = PlaceID.pid_WallN;
+                int turn = hero.Turn, xp = hero.Experience;
+                hero.HPCur = 10;
+                using (new SeededEngine(61)) AimWest(game, "BlackGem");
+                Console.WriteLine("Directed gem {0}: target {1} {2} to {3}, user {4}/{5}, XP change {6}",
+                    mode, rat.State, hp, rat.HPCur, hero.HPCur, hero.HPMax_Renamed, hero.Experience - xp);
+                Assert.AreEqual(mode == "lethal" ? CreatureState.Dead : CreatureState.Alive, rat.State);
+                Assert.AreEqual(0, ring.Bonus);
+                if (protectedTarget) {
+                    Assert.IsNull(rat.Effects.FindEffectByID(EffectID.eid_Immortal));
+                    Assert.AreEqual(hp, rat.HPCur);
+                }
+                if (mode == "barrier") {
+                    Assert.AreEqual(hp, rat.HPCur);
+                    Assert.AreEqual(10, hero.HPCur);
+                }
+                if (mode == "draining") {
+                    Assert.Less(rat.HPCur, hp);
+                    Assert.LessOrEqual(hero.HPCur, hero.HPMax_Renamed);
+                }
+                Assert.AreEqual(1, hero.FindItem("BlackGem").Count);
+                game.ProcessGameStep();
+                Assert.AreEqual(turn + 1, hero.Turn);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
+        public void BlackGem_CancellingDirectionLeavesGemAndTargetIntact()
+        {
+            using var seed = new SeededEngine(59);
+            using var game = Start();
+            var hero = game.Player;
+            var rat = Rat(hero, 3);
+            var gem = TestWorld.SpawnItem(hero, "BlackGem", 1, true);
+            gem.State = ItemState.is_Normal;
+            var host = (TestHost)GlobalVars.nwrHost;
+            int turn = hero.Turn;
+            game.DoPlayerAction(CreatureAction.caItemUse, gem.UID);
+            Assert.AreSame(gem, host.PendingTarget.Source);
+            host.CancelTarget();
+            Assert.IsNull(host.PendingTarget);
+            Assert.AreEqual(100, rat.HPCur);
+            Assert.AreSame(gem, hero.FindItem("BlackGem"));
+            game.ProcessGameStep();
+            Console.WriteLine("Directed gem cancellation turn cost {0}", hero.Turn - turn);
+            Assert.AreSame(gem, hero.FindItem("BlackGem"));
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
         // WAND-06. The same village guard can be an escort or an enemy.
         // Keep a susceptible hostile control to isolate resistance from loyalty.
         [Test]
