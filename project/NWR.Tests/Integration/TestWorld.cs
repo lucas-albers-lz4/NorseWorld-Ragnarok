@@ -10,6 +10,16 @@ namespace NWR.Tests.Integration
 {
     public static class TestWorld
     {
+        // Use before transferring the hero into a staged field. FindCreature
+        // and projectile collision read tile occupants independently of the list.
+        public static void ClearCreatures(NWField field)
+        {
+            for (int i = 0; i < field.Creatures.Count; i++) {
+                field.Creatures[i].CheckTile(false);
+            }
+            field.Creatures.Clear();
+        }
+
         public static Item SpawnItem(Player player, string sign, int count, bool identified)
         {
             int id = GlobalVars.nwrGame.FindDataEntry(sign).GUID;

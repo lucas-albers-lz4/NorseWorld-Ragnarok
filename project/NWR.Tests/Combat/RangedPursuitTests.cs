@@ -26,8 +26,11 @@ namespace NWR.Tests.Combat
                 game.InitEnd();
                 var hero = game.Player;
                 var field = game.GetField(GlobalVars.Layer_Midgard, 4, 4);
-                field.Creatures.Clear();
+                TestWorld.ClearCreatures(field);
+                for (int x = 8; x <= 15; x++)
+                    Assert.IsNull(field.FindCreature(x, 10), "Occupied firing lane at " + x);
                 field.Items.Clear();
+                field.Features.Clear(); // Generated gates can still transport a retreating hero.
                 field.FillBackground(PlaceID.pid_Floor);
                 field.FillForeground(PlaceID.pid_Undefined);
                 hero.TransferTo(GlobalVars.Layer_Midgard, 4, 4, 10, 10, StaticData.MapArea, true, false);
