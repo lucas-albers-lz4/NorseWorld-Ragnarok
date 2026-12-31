@@ -1531,6 +1531,17 @@ without moving or repairing items. Reload preserves both rings and 68
 coins. Four Fire wands on the first cave layer quote 2,272 coins, enough
 for two more doses. Retrieval and sale are still unverified.
 
+### fortress scrolls and the Bazaar black gem
+
+SHOP-13 starts from slot 8. The Viking sells three Enchantments for
+11,250 coins and pays 9,600 for a black gem. Aiming after reload kills
+a Wight without consuming the gem or increasing full health.
+
+GOD-47 uses the same journey through the forest and confused Traveling.
+With no new seed for Knowledge, the three fortress scrolls teach
+Ironworking, Animation and Golem Creation. The Viking can still return
+to the village after reload. This route does not cross the mountain.
+
 ## Next milestones
 
 1. Reduce dependence on the selected Levitation lesson and Traveling rolls.
