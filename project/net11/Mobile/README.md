@@ -119,6 +119,7 @@ export MIDGARD_FORCED_LANDING_FIXTURE="$evidence/forced-landing.zip"
 export MIDGARD_DEATH_FIXTURE="$evidence/dead.zip"
 export MIDGARD_RECOVERY_FIXTURE="$evidence/turn2.zip"
 export MIDGARD_ORB_FIXTURE="$evidence/orb.zip"
+export MIDGARD_BACKFIRE_FIXTURE="$evidence/backfire.zip"
 export MIDGARD_LOCUS_FIXTURE="$evidence/locus.zip"
 export MIDGARD_TERRAIN_FIXTURE="$evidence/terrain.zip"
 export MIDGARD_TERRAIN_GALLERY="$evidence/terrain.ppm"
@@ -205,6 +206,12 @@ fresh disposable Android emulator named `OrbTest` with the debug build.
 Run `python3 check-android.py "$serial" "$evidence/orb" --orb "$MIDGARD_ORB_FIXTURE"`.
 The test uses a supplied orb and checks cancellation, banishment, self-entry
 and process restart. It refuses an installation with an existing save.
+
+To check the low-morality warning, use another fresh `OrbTest` installation
+and run `python3 check-android.py "$serial" "$evidence/backfire" --backfire "$MIDGARD_BACKFIRE_FIXTURE"`.
+Closing the warning must preserve the turn and checkpoint. Accepting
+takes one turn and the hero must still be in Vanaheim after restarting.
+The browser checks both orb fixtures offline when both variables are set.
 
 ## Offline browser
 

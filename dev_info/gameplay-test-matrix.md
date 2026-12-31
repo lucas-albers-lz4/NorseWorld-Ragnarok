@@ -1396,10 +1396,30 @@ all three potion states. Repeat-dose and Insanity tests set explicit
 timers. Sleep and blessed Curing use a shortened two-turn deadline.
 Immunity prevents an active dose even after the ring comes off.
 
+### Wave 79 — Earned equipment and mobile orb confirmation
+
+GOD-42 starts from slot 8 with one transfer to Gods Fortress (33,14).
+The route knows the map and stock. Thirteen blessed potions raise
+Strength from 18 to 51 on seed 76. Knowledge teaches Levitation and
+three wishes provide Ashes, Insulation and another Time Stop. Recall
+takes the hero to the village. Both guardians fall in 18 swings each.
+Freyr keeps Mimming across a reload on turn 643. This replaces the
+earlier supplied abilities and kit.
+
+GOD-46 repairs the existing Caves wand count with Quick start's
+GenCount before departure. The Blacksmith collects the seven-charge
+wand on foot, sells it for 2,478 and buys two Phasing potions for
+1,080 each. Turn 1,808 leaves 386 coins. Both rings remain equipped
+and the anvil, Knowledge and both potions survive reload.
+
+Chrome and a disposable Android installation use the same morality −10
+orb fixture. Cancellation preserves the checkpoint. Confirming uses
+one turn and restarting resumes in Vanaheim.
+
 ## Next milestones
 
-1. Reduce the supplied equipment and Strength needed for Mimming. Compare what can be earned on the journey.
+1. Reach Gods Fortress without the initial transfer for Mimming.
 2. Recheck thrown black gem rewards against the worn-ring exception (#122).
-3. Fund the next Armory trip without selling the starting soul ring. Two Phasing doses would require another 2092 coins.
+3. Continue the Blacksmith route to the Armory using the purchased Phasing potions.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
