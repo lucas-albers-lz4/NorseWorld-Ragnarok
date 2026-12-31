@@ -323,7 +323,7 @@ namespace NWR.Tests.Effects
 
         // ITEM-12. Directed inventory use still requests a direction.
         [Test]
-        public void BlackGem_DirectedUseChecksLooseRingAndCanExceedMaxHP()
+        public void BlackGem_DirectedUseCapsHealingAndDivertsEligibleKills()
         {
             foreach (string position in new[] { "worn", "loose", "bagged", "dropped" })
             foreach (int hp in new[] { 5, 500 })
@@ -343,7 +343,7 @@ namespace NWR.Tests.Effects
                 Assert.AreEqual(killed ? CreatureState.Dead : CreatureState.Alive, rat.State);
                 int drained = killed ? hp : hp - rat.HPCur;
                 if (!killed) Assert.That(drained, Is.InRange(25, 40));
-                Assert.AreEqual(10 + (carried ? 0 : drained), hero.HPCur);
+                Assert.AreEqual(Math.Min(max, 10 + (killed && position == "worn" ? 0 : drained)), hero.HPCur);
                 Assert.AreEqual(max, hero.HPMax_Renamed);
                 Assert.AreEqual(xp, hero.Experience);
                 int soul = killed && position == "worn" ? rat.CLSID : 0;
@@ -354,7 +354,7 @@ namespace NWR.Tests.Effects
                 game.ProcessGameStep();
                 Assert.AreEqual(turn + 1, hero.Turn);
                 int after = hero.HPCur;
-                if (!killed && !carried) Assert.Greater(after, max);
+                Assert.LessOrEqual(after, max);
                 game.SaveGame(SaveLoadScenarios.TestSlot);
                 game.LoadGame(SaveLoadScenarios.TestSlot);
                 hero = game.Player;
@@ -371,12 +371,12 @@ namespace NWR.Tests.Effects
         [Test]
         public void BlackGem_DirectedSecondLifeBarrierAndDrainingControls()
         {
-            foreach (string mode in new[] { "second life", "worn", "barrier", "lethal", "draining" })
+            foreach (string mode in new[] { "second life", "worn", "barrier", "lethal", "draining", "daemon" })
             using (new SeededEngine(59))
             using (var game = Start()) {
                 var hero = game.Player;
                 bool protectedTarget = mode == "second life" || mode == "worn";
-                var ring = PlaceSoulRing(hero, mode == "worn" ? "worn" : "dropped");
+                var ring = PlaceSoulRing(hero, mode == "worn" || mode == "daemon" ? "worn" : "dropped");
                 if (mode == "draining") {
                     var drain = TestWorld.SpawnItem(hero, "Ring_Draining", 1, true);
                     drain.State = ItemState.is_Normal;
@@ -384,7 +384,10 @@ namespace NWR.Tests.Effects
                     TestWorld.RunTurns(game, 1);
                     Assert.AreEqual(29, hero.HPMax_Renamed);
                 }
-                var rat = Rat(hero, 3);
+                if (mode == "daemon") hero.Level = 20;
+                var rat = mode == "daemon"
+                    ? hero.CurrentField.AddCreature(hero.PosX - 3, hero.PosY, game.FindDataEntry("Emanon").GUID)
+                    : Rat(hero, 3);
                 int hp = mode == "draining" ? 500 : 5;
                 rat.HPMax = rat.HPCur = hp;
                 if (protectedTarget)
@@ -395,7 +398,10 @@ namespace NWR.Tests.Effects
                 using (new SeededEngine(61)) AimWest(game, "BlackGem");
                 Console.WriteLine("Directed gem {0}: target {1} {2} to {3}, user {4}/{5}, XP change {6}",
                     mode, rat.State, hp, rat.HPCur, hero.HPCur, hero.HPMax_Renamed, hero.Experience - xp);
-                Assert.AreEqual(mode == "lethal" ? CreatureState.Dead : CreatureState.Alive, rat.State);
+                bool killed = mode == "lethal" || mode == "daemon";
+                Assert.AreEqual(killed ? CreatureState.Dead : CreatureState.Alive, rat.State);
+                Assert.AreEqual(killed ? 15 : mode == "draining" ? 29 : 10, hero.HPCur);
+                Assert.AreEqual(xp, hero.Experience);
                 Assert.AreEqual(0, ring.Bonus);
                 if (protectedTarget) {
                     Assert.IsNull(rat.Effects.FindEffectByID(EffectID.eid_Immortal));
@@ -434,7 +440,12 @@ namespace NWR.Tests.Effects
             Assert.AreEqual(100, rat.HPCur);
             Assert.AreSame(gem, hero.FindItem("BlackGem"));
             game.ProcessGameStep();
-            Console.WriteLine("Directed gem cancellation turn cost {0}", hero.Turn - turn);
+            Assert.AreEqual(turn, hero.Turn);
+            Assert.AreEqual(TurnState.Wait, game.TurnState);
+            game.DoPlayerAction(CreatureAction.caItemUse, gem.UID);
+            host.AnswerDirection(Directions.DtZenith);
+            Assert.AreEqual(TurnState.Wait, game.TurnState);
+            Assert.AreEqual(100, rat.HPCur);
             Assert.AreSame(gem, hero.FindItem("BlackGem"));
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }

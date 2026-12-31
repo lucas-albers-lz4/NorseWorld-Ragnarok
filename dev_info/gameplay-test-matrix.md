@@ -1490,6 +1490,12 @@ Stop to 120 ticks, cancels after three, then runs through recovery.
 Use the test harness's scoped random engine to keep later NPC movement
 independent of the time jump.
 
+### Wave 86 — Directed black gems (#155)
+
+ITEM-12 and ITEM-60–61 cover inventory aiming, actual HP loss, the
+effective cap, soul eligibility and reload. Desktop Escape spends no
+turn. A map click fires once. The throw remains covered under #122.
+
 ## Next milestones
 
 1. Reduce dependence on the selected Levitation lesson and Traveling rolls.

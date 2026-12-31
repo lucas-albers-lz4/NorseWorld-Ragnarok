@@ -4,6 +4,16 @@ This page records deliberate choices that affect how people play. **Approved** r
 
 ## Approved
 
+### Aiming a black gem [#155](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/155)
+
+Choose Use and aim in one of eight directions. Cancel for free. Firing
+takes one turn and keeps the gem. The ray restores only the HP the
+target actually loses, up to your effective maximum. Second Life
+prevents the drain if it prevents the loss. A worn soul ring diverts
+an eligible kill, even when a protected soul stays in the ring.
+Surviving targets and ineligible victims can still heal you. Aiming
+never increases maximum HP.
+
 ### Thrown black gems [#122](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/122)
 
 When your thrown black gem kills a creature, you gain one permanent
