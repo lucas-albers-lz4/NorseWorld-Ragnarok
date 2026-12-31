@@ -12,15 +12,21 @@ using ZRLib.Core;
 
 // Like ThokkRouteTests, use complete map and NPC knowledge to choose each
 // direction. Only the same actions available to both touch clients advance play.
-internal static class ThokkChecks
+internal sealed class ThokkChecks(Midgard app)
 {
     public static void Run(string root)
     {
         using var seed = new SeededEngine(57);
         using var app = new Midgard(root);
-        var touch = new TouchRoute(app);
-        var game = GlobalVars.nwrGame;
-        var hero = game.Player;
+        new ThokkChecks(app).Capture();
+    }
+
+    readonly TouchRoute touch = new(app);
+    NWGameSpace game => GlobalVars.nwrGame;
+    Player hero => game.Player;
+
+    void Capture()
+    {
         const string sign = "Ring_SoulTrapping";
         var home = hero.CurrentField.GetLayerTileCoords(hero.Location);
         var thokk = game.FindCreature(GlobalVars.cid_Thokk);
@@ -29,9 +35,6 @@ internal static class ThokkChecks
             !hero.FindItem(sign).InUse || hero.FindItem(sign).Bonus != 0 ||
             thokk.CurrentField != game.GetField(GlobalVars.Layer_Midgard, 4, 4))
             throw new Exception("Expected the slot 8 Viking and original Thokk");
-
-        void Step(int dir) => touch.Move(dir == Directions.DtNone ? 4 :
-            4 + Directions.Data[dir].DX + 3 * Directions.Data[dir].DY);
 
         int attacks = 0;
         while (thokk.State == CreatureState.Alive) {
@@ -67,7 +70,6 @@ internal static class ThokkChecks
         if (Environment.GetEnvironmentVariable("MIDGARD_THOKK_FIXTURE") is string after)
             File.WriteAllBytes(after, captured);
         app.Restore(captured);
-        hero = game.Player;
         Protected();
         // Looking around and opening the pack must not use the protected action.
         var menu = app.Open(new("", Command.Actions), false);
@@ -87,7 +89,6 @@ internal static class ThokkChecks
         // Seed before restoring so the village's next stock rotation is repeatable.
         using var village = new SeededEngine(3);
         app.Restore(app.Checkpoint());
-        hero = game.Player;
         touch.At(GlobalVars.Land_Village, back, "33, 11");
         var packed = hero.FindItem(sign);
         int count = 0;
@@ -105,37 +106,39 @@ internal static class ThokkChecks
         touch.Move(east, 2);
         touch.Move(northeast);
         touch.Buy("Potion_Mead", 60);
-        Deliver(app, touch, Step);
+        Deliver();
     }
 
-    static void Deliver(Midgard app, TouchRoute touch, Action<int> step)
+    void Step(int dir) => touch.Move(dir == Directions.DtNone ? 4 :
+        4 + Directions.Data[dir].DX + 3 * Directions.Data[dir].DY);
+
+    void Drink(string name) => touch.Commit(touch.Option("Potion_" + name, Command.Use));
+
+    void Walk(int x, int y)
+    {
+        var goal = new ExtPoint(x, y);
+        int turn = app.Turn;
+        while (!hero.Location.Equals(goal)) {
+            var next = hero.GetStep(goal);
+            if (next.IsEmpty || app.Turn - turn >= 90) throw new Exception("No route to " + goal);
+            Step(Directions.GetDirByCoords(hero.PosX, hero.PosY, next.X, next.Y));
+        }
+    }
+
+    Item Take(string sign, int x, int y, Item? expected = null)
+    {
+        Walk(x, y);
+        var choice = touch.Ground().Choices.Single(c => c.Command == Command.PickUp &&
+            game.FindEntity(c.Id) is Item item && item.Entry.Sign == sign && (expected == null || item == expected));
+        var supply = (Item)game.FindEntity(choice.Id);
+        touch.Commit(choice);
+        if (supply.Owner != hero) throw new Exception("Could not collect " + sign);
+        return supply;
+    }
+
+    void Deliver()
     {
         using var hunt = new SeededEngine(58);
-        var game = GlobalVars.nwrGame;
-        var hero = game.Player;
-
-        void Walk(int x, int y)
-        {
-            var goal = new ExtPoint(x, y);
-            int turn = app.Turn;
-            while (!hero.Location.Equals(goal)) {
-                var next = hero.GetStep(goal);
-                if (next.IsEmpty || app.Turn - turn >= 90) throw new Exception("No route to " + goal);
-                step(Directions.GetDirByCoords(hero.PosX, hero.PosY, next.X, next.Y));
-            }
-        }
-
-        Item Take(string sign, int x, int y)
-        {
-            Walk(x, y);
-            var choice = touch.Ground().Choices.Single(c => c.Command == Command.PickUp &&
-                game.FindEntity(c.Id) is Item item && item.Entry.Sign == sign);
-            var supply = (Item)game.FindEntity(choice.Id);
-            touch.Commit(choice);
-            if (supply.Owner != hero) throw new Exception("Could not collect " + sign);
-            return supply;
-        }
-
         var forest = game.GetField(GlobalVars.Layer_Midgard, 2, 3);
         if (forest.FindCreature(62, 3) is not NWCreature kobold || kobold.Entry.Sign != "Kobold" ||
             kobold.FindItem("Scroll_Traveling") is not Item scroll)
@@ -146,15 +149,14 @@ internal static class ThokkChecks
             if (hero.CurrentField == forest && hero.IsNear(kobold.Location)) {
                 // Moving into this hostile creature performs ordinary melee.
                 if (hero.CanMove(forest, kobold.PosX, kobold.PosY))
-                    step(Directions.GetDirByCoords(hero.PosX, hero.PosY, kobold.PosX, kobold.PosY));
+                    Step(Directions.GetDirByCoords(hero.PosX, hero.PosY, kobold.PosX, kobold.PosY));
                 else touch.Move(4);
-            } else step(FieldPlay.ForestStep(hero, kobold, askPassage: false));
+            } else Step(FieldPlay.ForestStep(hero, kobold, askPassage: false));
         }
         if (kobold.State != CreatureState.Dead || kobold.LastAttacker != hero || scroll.Owner != forest ||
             Take("Scroll_Traveling", scroll.PosX, scroll.PosY) != scroll) throw new Exception("Missing Kobold loot");
         Console.WriteLine($"Collected the Kobold’s Traveling scroll on turn {app.Turn}");
 
-        void Drink(string name) => touch.Commit(touch.Option("Potion_" + name, Command.Use));
         void Travel(int roll, int layer)
         {
             if (hero.Confused || hero.FindItem("Scroll_Traveling").State != ItemState.is_Normal)
@@ -181,13 +183,8 @@ internal static class ThokkChecks
         Walk(47, 5);
         Walk(60, 5);
         var wand = Take("Wand_Wishing", 56, 16);
-        foreach (string name in new[] { "ring of insulation", "mead", "potion of invulnerability" }) {
-            int turn = app.Turn, charges = wand.Bonus;
-            var prompt = app.Open(touch.Option("Wand_Wishing", Command.EnterWish), false);
-            if (!app.Perform(prompt.Choices.Single(c => c.Command == Command.Wish), name) ||
-                app.Turn != turn + 1 || wand.Bonus != charges - 1)
-                throw new Exception("Failed wish " + name);
-        }
+        foreach (string name in new[] { "ring of insulation", "mead", "potion of invulnerability" })
+            Wish(wand, name);
         if (wand.Bonus != 1) throw new Exception("Fortress wand charges");
         touch.Commit(touch.Option("Ring_Insulation", Command.Equip));
         Drink("Invulnerability");
@@ -203,26 +200,169 @@ internal static class ThokkChecks
         Drink("Curing");
         int delivered = app.Turn;
 
-        void CheckDelivery()
-        {
-            int id = GlobalVars.iid_SoulTrapping_Ring;
-            var hela = game.FindCreature(GlobalVars.cid_Hela);
-            var balder = game.FindCreature(GlobalVars.cid_Balder);
-            var quest = Enumerable.Range(0, game.QuestsCount).Select(game.GetQuest).OfType<MainQuest>()
-                .Single(q => q.ArtefactID == id);
-            var ring = Enumerable.Range(0, hela.Items.Count).Select(i => hela.Items[i]).Single(i => i.CLSID == id);
-            if (!app.Ready || hero.CurrentField != hela.CurrentField || app.Turn != delivered || hero.Confused ||
-                hero.Money != 940 || hero.FindItem("Wand_Wishing")?.Bonus != 1 || hero.Items.FindByCLSID(id) != null ||
-                ring.Count != 1 || ring.Owner != hela || ring.Bonus != GlobalVars.cid_Thokk ||
-                !quest.IsComplete || quest.Stage != QuestItemState.Completed ||
-                game.CheckQuestItem(id, GlobalVars.cid_Hela) != QuestItemState.Completed ||
-                balder?.CurrentField != game.GetField(GlobalVars.Layer_Asgard, 1, 0))
-                throw new Exception("Hela's exchange or Balder's release failed");
-        }
-        CheckDelivery();
+        CheckDelivery(delivered);
         app.Restore(app.Checkpoint());
-        hero = game.Player;
-        CheckDelivery();
+        CheckDelivery(delivered);
         Console.WriteLine($"OK  Hela holds Thokk’s ring and Balder is free on turn {delivered} after reload");
+        DeliverMimming();
+    }
+
+    void CheckDelivery(int turn, bool returned = false)
+    {
+        int id = GlobalVars.iid_SoulTrapping_Ring;
+        var hela = game.FindCreature(GlobalVars.cid_Hela);
+        var balder = game.FindCreature(GlobalVars.cid_Balder);
+        var quest = Enumerable.Range(0, game.QuestsCount).Select(game.GetQuest).OfType<MainQuest>()
+            .Single(q => q.ArtefactID == id);
+        var ring = Enumerable.Range(0, hela.Items.Count).Select(i => hela.Items[i]).Single(i => i.CLSID == id);
+        if (!app.Ready || (!returned && hero.CurrentField != hela.CurrentField) || app.Turn != turn || hero.Confused ||
+            hero.Money != 940 || hero.FindItem("Wand_Wishing")?.Bonus != (returned ? 0 : 1) || hero.Items.FindByCLSID(id) != null ||
+            ring.Count != 1 || ring.Owner != hela || ring.Bonus != GlobalVars.cid_Thokk ||
+            !quest.IsComplete || quest.Stage != QuestItemState.Completed ||
+            game.CheckQuestItem(id, GlobalVars.cid_Hela) != QuestItemState.Completed ||
+            balder?.CurrentField != game.GetField(GlobalVars.Layer_Asgard, 1, 0))
+            throw new Exception("Hela's exchange or Balder's release failed");
+    }
+
+    void Wish(Item wand, string name)
+    {
+        int turn = app.Turn, charges = wand.Bonus;
+        var prompt = app.Open(touch.Option("Wand_Wishing", Command.EnterWish), false);
+        if (!app.Perform(prompt.Choices.Single(c => c.Command == Command.Wish), name) ||
+            app.Turn != turn + 1 || wand.Bonus != charges - 1)
+            throw new Exception("Failed wish " + name);
+    }
+
+    void Play(int land)
+    {
+        var panel = app.Open(touch.Option("GlassOcarina", Command.AimOcarina), false);
+        touch.Commit(panel.Choices.Single(c => c.Command == Command.PlayOcarina && c.Target == land));
+        if (land > 0 && hero.CurrentField.LandID != land) throw new Exception("Unexpected Ocarina land");
+    }
+
+    void DeliverMimming()
+    {
+        using var route = new SeededEngine(58);
+        Wish(hero.FindItem("Wand_Wishing"), "glass ocarina");
+        // Pin the untrained landing and its first monster turn separately.
+        using (new SeededEngine(4)) Play(-1);
+        if (hero.LayerID != GlobalVars.Layer_Niflheim || hero.GetAbility(AbilityID.Ab_MusicalAcuity) != 1)
+            throw new Exception("Untrained Ocarina");
+        using (new SeededEngine(43)) Play(GlobalVars.Land_GodsFortress);
+        Prepare();
+        var sword = RecoverMimming();
+        using (new SeededEngine(47)) Play(GlobalVars.Land_Valhalla);
+        var freyr = game.FindCreature(GlobalVars.cid_Freyr);
+        int startFreyr = app.Turn;
+        while (!hero.IsNear(freyr.Location) && hero.FindItem("Mimming") != null) {
+            if (app.Turn - startFreyr > 90) throw new Exception("Freyr approach");
+            var f = hero.CurrentField;
+            Step(FieldPlay.Search(hero.Location, f.Width, f.Height, FieldPlay.Order,
+                (x, y) => f.FindCreature(x, y) == null && hero.CanMove(f, x, y),
+                (x, y) => Math.Abs(freyr.PosX - x) <= 1 && Math.Abs(freyr.PosY - y) <= 1 ? 0 : -1, out _));
+        }
+        startFreyr = app.Turn;
+        while (game.TimeStop && app.Turn - startFreyr < 80) touch.Move(4);
+        if (hero.FindItem("Mimming") != null) touch.Move(4);
+        if (freyr.FindItem("Mimming") != sword) throw new Exception("Freyr did not receive Mimming");
+        Console.WriteLine($"Freyr accepted Mimming on turn {app.Turn}");
+        using (new SeededEngine(43)) Play(GlobalVars.Land_Village);
+        Overland(2, 2, 33, 11);
+        int returned = app.Turn;
+        AtHome(returned);
+        app.Restore(app.Checkpoint());
+        AtHome(returned);
+        Console.WriteLine($"OK  Returned home on turn {returned} with both exchanges intact after reload");
+    }
+
+    void AtHome(int returned)
+    {
+        touch.At(GlobalVars.Land_Village, returned, "33, 11");
+        CheckDelivery(returned, returned: true);
+        var freyr = game.FindCreature(GlobalVars.cid_Freyr);
+        int id = GlobalVars.iid_Mimming;
+        var sword = Enumerable.Range(0, freyr.Items.Count).Select(i => freyr.Items[i]).Single(i => i.CLSID == id);
+        var quest = Enumerable.Range(0, game.QuestsCount).Select(game.GetQuest).OfType<MainQuest>()
+            .Single(q => q.ArtefactID == id);
+        if (sword.Owner != freyr || sword.Count != 1 || !quest.IsComplete || quest.Stage != QuestItemState.Completed ||
+            game.CheckQuestItem(id, GlobalVars.cid_Freyr) != QuestItemState.Completed || game.BifrostCollapsed ||
+            hero.FindItem("GlassOcarina")?.Count != 1) throw new Exception("Freyr's exchange failed");
+        foreach (var sign in new[] { "Mimming", "Scroll_Knowledge", "Scroll_TimeStop", "Scroll_Blessing",
+            "Potion_Phasing", "Potion_Strength" })
+            if (hero.FindItem(sign) != null) throw new Exception("Unexpected remaining " + sign);
+    }
+
+    void Prepare()
+    {
+        void Bless(Item item)
+        {
+            var options = app.Open(touch.Option("Scroll_Blessing", Command.AimBlessing), false);
+            touch.Commit(options.Choices.Single(c => c.Command == Command.Bless && c.Target == item.UID));
+            if (item.State != ItemState.is_Blessed) throw new Exception("Blessing failed");
+        }
+        Take("Scroll_Knowledge", 33, 14);
+        var stop = Take("Scroll_TimeStop", 33, 14);
+        Take("Scroll_Blessing", 35, 14);
+        Bless(stop);
+        var items = hero.CurrentField.Items;
+        IEnumerable<Item> Supplies(string sign) => Enumerable.Range(0, items.Count).Select(i => items[i])
+            .Where(i => i.Entry.Sign == sign);
+        var blessings = Supplies("Scroll_Blessing").Take(6).ToArray();
+        var strength = Supplies("Potion_Strength").Take(6).ToArray();
+        if (strength.Length != 6 || blessings.Length != 6) throw new Exception("Missing fortress supplies");
+        foreach (var item in blessings) Take(item.Entry.Sign, item.PosX, item.PosY, item);
+        Walk(37, 5);
+        Walk(47, 5);
+        Take("Potion_Phasing", 44, 15, Supplies("Potion_Phasing").First(i => i.PosX == 44 && i.PosY == 15));
+        int original = hero.Strength;
+        foreach (var item in strength) {
+            var potion = Take(item.Entry.Sign, item.PosX, item.PosY, item);
+            Bless(potion);
+            Drink("Strength");
+        }
+        if (hero.Strength <= original) throw new Exception("No Strength gain");
+        using (new SeededEngine(28)) touch.Commit(touch.Option("Scroll_Knowledge", Command.Read));
+        if (hero.GetAbility(AbilityID.Ab_Levitation) != 1) throw new Exception("Levitation lesson missing");
+
+    }
+
+    void Overland(int fx, int fy, int x, int y)
+    {
+        var goal = game.GetField(GlobalVars.Layer_Midgard, fx, fy).GetLayerTileCoords(x, y);
+        int first = app.Turn;
+        while (!hero.CurrentField.GetLayerTileCoords(hero.Location).Equals(goal)) {
+            if (app.Turn - first > 170) throw new Exception("Overland stalled at " + app.Position);
+            Step(FieldPlay.StepTowards(hero, goal, askPassage: hero.CurrentField.LandID == GlobalVars.Land_Village));
+        }
+    }
+
+    Item RecoverMimming()
+    {
+        using (new SeededEngine(123)) Play(GlobalVars.Land_Forest);
+        var castle = game.GetField(GlobalVars.Layer_Midgard, 5, 5);
+        Overland(4, 4, 74, 16);
+        Overland(5, 4, 28, 16);
+        touch.Commit(touch.Option("Scroll_TimeStop", Command.Read));
+        Overland(5, 5, 47, 9);
+        Drink("Phasing");
+        touch.Move(7, 3);
+        touch.Move(4, hero.Effects.FindEffectByID(EffectID.eid_Phase).Duration);
+        var gymir = game.FindCreature(GlobalVars.cid_Gymir);
+        var sword = gymir.FindItem("Mimming");
+        int start = app.Turn;
+        while (gymir.State == CreatureState.Alive) {
+            if (app.Turn - start > 90 || !game.TimeStop || castle.FindCreature(47, 13) != gymir)
+                throw new Exception("Lost control of the duel at " + app.Turn);
+            var actions = app.Open(new("", Command.Actions), false);
+            var targets = app.Open(actions.Choices.Single(c => c.Command == Command.Melee), false);
+            var target = targets.Choices.Single(c => c.Id == gymir.UID);
+            touch.Commit(app.Open(target, false).Choices.Single(c => c.Command == Command.Attack));
+        }
+        if (gymir.State != CreatureState.Dead || gymir.LastAttacker != hero || sword.Owner != castle)
+            throw new Exception("Expected Gymir's dropped sword after the duel");
+        touch.Move(7);
+        if (Take("Mimming", 47, 13) != sword) throw new Exception("Wrong Mimming");
+        Console.WriteLine($"Collected Mimming on turn {app.Turn} after {app.Turn - start - 2} swings");
+        return sword;
     }
 }

@@ -224,8 +224,15 @@ and reaches the fortress in Asgard. The replay pins shop and combat rolls
 and both confused travel destinations. It collects the fortress wand,
 spends three wishes on protection and mead and takes Thokk’s soul to Hela.
 After another reload, the test verifies that Hela owns the ring, Balder
-is back in Asgard and the quest is complete. No items or transfers are
-supplied by the test.
+is back in Asgard and the quest is complete.
+
+The Viking wishes for a Glass Ocarina with the last charge. The replay pins the first untrained
+landing, later destination rolls and the Levitation lesson. The Viking
+returns to the fortress for supplies, blesses Time Stop and six Strength
+potions, phases into the castle and defeats Gymir in melee. Freyr receives
+Gymir’s Mimming in Valhalla. Back in the village, the test verifies both
+exchanges before and after reload. No items or transfers are supplied by
+the test.
 
 Pass both checkpoint paths to the browser test using the same environment
 variables. It cancels an attack, confirms one attack and reloads. It then
