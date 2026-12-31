@@ -354,3 +354,16 @@ now observes each turn before reopening Skills. All 11 jobs passed in
 121 s, including 465 engine methods, 276 linked guide tests, 19 scenarios,
 138 Java comparisons and 1,000 + 100 sequences (15 and 10068). Evidence in
 ~/.local/state/nwr-validation/wave68. Quota remaining 66%.
+
+### Wave 69 — Queued inputs, last-turn death and quest deliveries
+
+Two waits in one SDL poll now cost two turns (#142). An orb needs a
+legal landing even for an NPC (#143). Ending Insanity no longer revives
+a dead hero, duplicates dropped gear or refunds spent lives (#144).
+GOD-44 delivered the earned arm to Tyr on turn 1729. FOE-27 supplies
+Thokk in a ring and tests Hela on both sides of a trip to Vanaheim.
+
+11/11 jobs passed in 123 s, 471 engine methods, 282 linked checks,
+19 scenarios and 1,000 + 100 sequences (15 and 10069). Evidence in
+~/.local/state/nwr-validation/wave69. Quota remaining 66%. Investigate
+the orb's automatic return and backfire without changing policy.

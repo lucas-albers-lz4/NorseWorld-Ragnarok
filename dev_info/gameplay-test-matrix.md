@@ -1301,7 +1301,7 @@ under form changes and inventory reordering.
 ## Next milestones
 
 1. Reduce the supplied equipment and Strength needed for Mimming. Compare what can be earned on the journey.
-2. Check automatic return from Vanaheim and follow an imprisoned Thokk.
+2. Check automatic return from Vanaheim and confirm the orb cannot banish Thokk.
 3. Explore an affordable way out of the Deep Caves for the Blacksmith with the platinum anvil.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
