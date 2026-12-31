@@ -1,4 +1,5 @@
 using NWR.Game;
+using ZRLib.Core;
 using NWR.Game.Types;
 using NWR.Mobile;
 using NWR.Tests.Integration.Scenarios;
@@ -11,37 +12,24 @@ internal static class WastelandChecks
     internal static void BuyKit(Midgard app, TouchRoute touch)
     {
         var hero = GlobalVars.nwrGame.Player;
-        const int ne = 2, wait = 4, east = 5, sw = 6, se = 8;
-
-        void Refresh()
-        {
-            using var refresh = new SeededEngine(1329);
-            touch.Move(wait);
-        }
-
         touch.At(GlobalVars.Land_Village, 103, "48, 8");
         if (hero.Money != 2000 || hero.Entry.Sign != "Blacksmith") throw new Exception("Expected a Blacksmith with the full starting purse");
-        using (new SeededEngine(1)) {
-            touch.Buy("PickAxe", 480);
-            touch.Move(ne);
-            Refresh();
-        }
-        using (new SeededEngine(238)) {
-            touch.Move(wait); touch.Move(east); touch.Move(se, 4);
-            touch.Buy("Scroll_Recall", 600);
-            touch.Buy("Scroll_Blessing", 600);
-            touch.Move(sw);
-            Refresh();
-            using (new SeededEngine(35)) {
-                touch.Move(wait); touch.Move(ne);
-                touch.Buy("Scroll_Traveling", 258);
-            }
-        }
+        TravelKitReplay.Shop(dir => touch.Move(dir == Directions.DtNone ? 4 :
+            4 + Directions.Data[dir].DX + 3 * Directions.Data[dir].DY), touch.Buy);
         touch.At(GlobalVars.Land_Village, 115, "54, 11");
         var travel = hero.FindItem("Scroll_Traveling");
         var targets = app.Open(touch.Option("Scroll_Blessing", Command.AimItemScroll), false);
         touch.Commit(targets.Choices.Single(c => c.Command == Command.ApplyItemScroll && c.Target == travel.UID));
         if (travel.State != ItemState.is_Blessed) throw new Exception("Traveling was not blessed");
+    }
+
+    internal static void CompareReturn(Player hero, string suffix = "")
+    {
+        if (Environment.GetEnvironmentVariable("MIDGARD_WASTELAND_RESULT") is not string path) return;
+        var expected = File.ReadAllText(path + suffix);
+        var actual = TravelKitReplay.Result(hero);
+        if (actual != expected)
+            throw new Exception($"Village turn, coordinates, HP, purse or satiety differ. Engine {expected}, touch {actual}");
     }
 
     public static void Run(string root, byte[] start)
@@ -77,11 +65,13 @@ internal static class WastelandChecks
         touch.Commit(touch.Option("Scroll_Recall", Command.Read));
         touch.At(GlobalVars.Land_Village, 180, "28, 14");
         app.Restore(app.Checkpoint());
+        hero = GlobalVars.nwrGame.Player;
         touch.At(GlobalVars.Land_Village, 180, "28, 14");
         if (hero.Money != 62 || hero.FindItem("WarVest")?.Owner != hero || hero.FindItem("PickAxe")?.Owner != hero ||
             hero.FindItem("Scroll_Recall") != null || hero.FindItem("Scroll_Blessing") != null ||
             hero.FindItem("Scroll_Traveling") != null)
             throw new Exception("Incorrect cargo or purse after Recall and reload");
+        CompareReturn(hero);
         Console.WriteLine("OK  Blacksmith paid 1938 gold and returned with the War Vest on turn 180");
     }
 }

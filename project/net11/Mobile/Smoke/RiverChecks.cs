@@ -58,11 +58,13 @@ internal static class RiverChecks
             touch.Commit(touch.Option("Scroll_Recall", Command.Read));
             touch.At(GlobalVars.Land_Village, turn, position);
             app.Restore(app.Checkpoint());
+            hero = GlobalVars.nwrGame.Player;
             touch.At(GlobalVars.Land_Village, turn, position);
             if (hero.Satiety != satiety || hero.Money != 62 || hero.FindItem("PickAxe")?.Owner != hero ||
                 hero.FindItem("Scroll_Recall") != null || hero.FindItem("Scroll_Blessing") != null ||
                 hero.FindItem("Scroll_Traveling") != null || hero.FindItem("StrangeHerb") != null)
                 throw new Exception("Unexpected supplies after river return and reload");
+            WastelandChecks.CompareReturn(hero, "." + roll);
             Console.WriteLine($"OK  Vid River roll {roll}, returned on turn {turn} with {hero.Satiety} satiety");
         }
 

@@ -21,9 +21,15 @@ namespace NWR.Tests.Guide
         [Test]
         public void SameBlueExit_StrandedAndConnectedBanksCanBothSpendPaidRecall()
         {
+            CompareBanks(null);
+        }
+
+        internal static void CompareBanks(string result)
+        {
             using var seed = new SeededEngine(71);
             using (var game = HarnessBootstrap.Init(Root)) {
-                WastelandAccessTests.BuyTravelKit(game);
+                if (result == null) WastelandAccessTests.BuyTravelKit(game);
+                else WastelandAccessTests.ReplayKit(game);
                 using var departure = new SeededEngine(69);
                 QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, game.Player.FindItem("Scroll_Traveling").UID);
                 Assert.AreEqual(GlobalVars.Land_Crossroads, game.Player.CurrentField.LandID);
@@ -31,9 +37,9 @@ namespace NWR.Tests.Guide
             }
 
             // Same generated map, route and purchases. Only the disk rolls change.
-            int delayed = ReturnFromRiver(6, true);
-            int immediate = ReturnFromRiver(71, false);
-            Assert.AreEqual(47, immediate - delayed, "Satiety spent pursuing the herb");
+            int delayed = ReturnFromRiver(6, true, result);
+            int immediate = ReturnFromRiver(71, false, result);
+            Assert.AreEqual(result == null ? 47 : 43, immediate - delayed, "Satiety spent pursuing the herb");
             using var reload = HarnessBootstrap.Init(Root);
             reload.LoadGame(Slot);
             CheckVillage(reload.Player, 123);
@@ -41,9 +47,10 @@ namespace NWR.Tests.Guide
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }
 
-        private static int ReturnFromRiver(int roll, bool connected)
+        private static int ReturnFromRiver(int roll, bool connected, string result)
         {
             using var game = HarnessBootstrap.Init(Root);
+            ((TestHost)GlobalVars.nwrHost).ForwardQueuedEvents = result != null;
             game.LoadGame(Slot);
             var hero = game.Player;
             using var trip = new SeededEngine(roll);
@@ -74,7 +81,15 @@ namespace NWR.Tests.Guide
             }
 
             QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, hero.FindItem("Scroll_Recall").UID);
-            CheckVillage(hero, connected ? 170 : 123);
+            int turn = connected ? (result == null ? 170 : 166) : 123;
+            CheckVillage(hero, turn);
+            if (result != null) {
+                game.SaveGame(10);
+                game.LoadGame(10);
+                hero = game.Player;
+                CheckVillage(hero, turn);
+                System.IO.File.WriteAllText(result + "." + roll, TravelKitReplay.Result(hero));
+            }
             if (!connected) game.SaveGame(Slot);
             Console.WriteLine($"Vid River roll {roll}: home on turn {hero.Turn}, satiety {hero.Satiety}");
             return hero.Satiety;

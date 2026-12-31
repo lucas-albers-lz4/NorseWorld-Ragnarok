@@ -110,7 +110,7 @@ namespace NWR.Tests.Guide
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }
 
-        private static void VerifyReturn(int turns, string sign = Loot)
+        private static void VerifyReturn(int turns, string sign = Loot, string result = null)
         {
             using var game = HarnessBootstrap.Init(Root);
             game.LoadGame(Slot);
@@ -123,6 +123,10 @@ namespace NWR.Tests.Guide
             Assert.IsNull(hero.FindItem("Scroll_Recall"));
             var field = game.GetField(GlobalVars.Layer_Wasteland, 0, 0);
             Assert.IsNull(field.Items.FindByCLSID(game.FindDataEntry(sign).GUID));
+            if (result != null) {
+                Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "PickAxe"));
+                System.IO.File.WriteAllText(result, TravelKitReplay.Result(hero));
+            }
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }
 
@@ -202,11 +206,44 @@ namespace NWR.Tests.Guide
         [Test]
         public void Blacksmith_BuysKitAndReturnsWithSummitTreasure()
         {
+            SummitTrip(null);
+            if (Environment.GetEnvironmentVariable("MIDGARD_WASTELAND_RESULT") is string result) {
+                // The export lives in slot 9. Replay both destinations here
+                // so no fixture depends on another fixture's run order.
+                Assert.IsNotNull(Environment.GetEnvironmentVariable("MIDGARD_WASTELAND_START"));
+                SummitTrip(result);
+                RiverLandingTests.CompareBanks(result);
+            }
+        }
+
+        internal static void ReplayKit(NWGameSpace game)
+        {
+            Host.ForwardQueuedEvents = true;
+            game.LoadGame(9);
+            var hero = game.Player;
+            Assert.AreEqual(103, hero.Turn);
+            TravelKitReplay.Shop(
+                dir => QuestAcquisitionTests.Act(game, dir == Directions.DtNone ? CreatureAction.caWait : CreatureAction.caMove, dir),
+                (sign, price) => {
+                    int gold = hero.Money;
+                    VillageShop.Pay(hero, VillageShop.FindSupply(game, sign, 0));
+                    Assert.AreEqual(gold - price, hero.Money);
+                });
+            Assert.AreEqual(115, hero.Turn);
+            Assert.AreEqual(62, hero.Money);
+            var travel = hero.FindItem("Scroll_Traveling");
+            FieldPlay.UseScrollOn(game, hero.FindItem("Scroll_Blessing"), EffectID.eid_Blessing, travel);
+            Assert.AreEqual(ItemState.is_Blessed, travel.State);
+        }
+
+        private static void SummitTrip(string result)
+        {
             using var seed = new SeededEngine(71);
             string sign;
             int turns;
             using (var game = HarnessBootstrap.Init(Root)) {
-                BuyTravelKit(game, exportStart: true);
+                if (result == null) BuyTravelKit(game, exportStart: true);
+                else ReplayKit(game);
                 var hero = game.Player;
                 // The red exit can also send the hero to Muspelheim.
                 using var trip = new SeededEngine(6);
@@ -227,7 +264,7 @@ namespace NWR.Tests.Guide
                 CollectAndReturn(game, artifact, retreat: false);
                 turns = hero.Turn;
             }
-            VerifyReturn(turns, sign);
+            VerifyReturn(turns, sign, result);
             Console.WriteLine("Returned with {0} on turn {1}", sign, turns);
         }
 
