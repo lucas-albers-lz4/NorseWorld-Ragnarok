@@ -85,7 +85,7 @@ namespace NWR.Tests.Guide
             Assert.AreEqual(turn + 1, game.Player.Turn);
         }
 
-        private static void CollectAndReturn(NWGameSpace game, Item artifact)
+        private static void CollectAndReturn(NWGameSpace game, Item artifact, bool retreat = true)
         {
             var hero = game.Player;
             var field = hero.CurrentField;
@@ -96,9 +96,11 @@ namespace NWR.Tests.Guide
             var approach = hero.Location;
             QuestAcquisitionTests.Act(game, CreatureAction.caMove, direction);
             QuestAcquisitionTests.Collect(hero, artifact);
-            QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.Data[direction].Opposite);
-            Assert.AreEqual(approach, hero.Location);
-            Assert.AreSame(hero, field.FindCreature(approach.X, approach.Y));
+            if (retreat) {
+                QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.Data[direction].Opposite);
+                Assert.AreEqual(approach, hero.Location);
+                Assert.AreSame(hero, field.FindCreature(approach.X, approach.Y));
+            }
             Assert.AreSame(artifact, hero.FindItem(artifact.Entry.Sign));
             QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, hero.FindItem("Scroll_Recall").UID);
             Assert.AreEqual(GlobalVars.Land_Village, hero.CurrentField.LandID);
@@ -175,7 +177,9 @@ namespace NWR.Tests.Guide
                 game.DoPlayerAction(CreatureAction.caItemUse, pick.UID);
                 Host.AnswerDirection(Directions.DtEast);
                 game.ProcessGameStep();
-                CollectAndReturn(game, artifact);
+                // A generated neighbor can have a blocking foreground, so
+                // Recall directly from the summit. Slot 8 also tests retreat.
+                CollectAndReturn(game, artifact, retreat: false);
                 turns = hero.Turn;
             }
             VerifyReturn(turns, sign);
