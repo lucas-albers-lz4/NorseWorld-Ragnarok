@@ -1131,10 +1131,61 @@ with 20 turns of Phase left, reloads and climbs back on turn 336 with
 30 HP. The old slot has a zero-count scroll. This checks ownership,
 effect duration and the return trip. Scroll use remains separate.
 
+### Wave 64 • buying the soul ring back (SHOP-10)
+
+GOD-43 branches after buying Phasing. After a fresh load, the ring is
+still for sale at 12,000 coins. The Viking has 4,080 and cannot buy it.
+With 7,920 extra coins supplied, he walks to the Conjurer, buys the ring
+on turn 316 and pays the whole debt. A second reload leaves one working
+ring. A staged local death captures Thokk, and removing the ring keeps
+her soul. This checks one stock sequence. Building.Prepare can replace
+a shop item during restocking, so this route cannot guarantee recovery.
+
+### Wave 64 • overland comparisons (FOE-22, FOE-23 and GOD-42)
+
+The Conjurer now walks to Oldman through the original terrain. Neutral
+actors stay in place. One moving Fume replaces the hostile pack. Each
+branch checks refusal before clearance, the actual kill and DemonBane.
+
+| Fume start | Return with 16 arrows purchased | Return with 33 purchased | Restock outcome |
+| --- | ---: | ---: | --- |
+| East (69,8) | 336 | 437 | Six arrows left, all Ice charges saved, 4 XP |
+| West (14,11) | 306 | 398 | No arrows left, three Ice charges spent, 0 XP |
+
+Both shorter routes spent three Ice charges. All four ended with 20 HP.
+These are two seeded routes with different pursuit and travel times.
+
+The castle extension adds Strength 55 at the village and delays reading
+Time Stop. After retreating the Viking re-enters on the same potion,
+waits for Phase to end and defeats Gymir with the starting mace. In
+11 unseeded runs the fight took 12–14 swings. The Viking crossed the
+south door and tree and reached Gioll (47,0) on turns 253–274 with
+38–41 HP. Reload preserves the dead guardian, one Mimming in inventory
+and the remaining Time Stop. Harbard and Freyr are beyond this test.
+
+A separate trial at (42,2) exposed [#141](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/141).
+The Fume crossed the north edge on turn 338, alive with 3 HP. The field
+was clear and Oldman rewarded the Conjurer on turn 343. The dialogue
+claims every monster is dead. No kill XP was awarded.
+
+### Wave 64 • a paid route to Eitri (GOD-44)
+
+Slot 8, seed 11. Pay 12 for an anvil, sell the starting soul ring for
+5,000 and spend 840 on Invisibility and 3,240 on three Phasing doses.
+That leaves 1,908 coins. Two transfers skip travel to the Deep Caves
+and to the field north of Nidavellir. No gear is granted.
+
+1. Walk into the Great Caves, drink the first potion with seed 10,
+   recover the scroll and enchant the anvil on turn 190. Let Phase expire.
+2. Cross the inward wall on the second dose. Wait on the Armory stairs
+   for Phase to expire. Exchange the platinum anvil on turn 301.
+3. Reload and use the third potion to leave. On turn 362 the Viking
+   is back north with 30 HP, one Dwarven Arm and Uorik alive.
+
 ## Next milestones
 
-1. Continue from the outdoor return with the remaining Phasing potion. Connect the castle approach to combat and the guarded Gioll stairs. Join the fortress flight and return without selecting a restart seed.
-2. Repeat the Fume comparison with overland travel and forest obstacles. Separate failure to reach Oldman from combat and reward failures.
-3. Try to recover the sold soul-trapping ring. Combine the anvil and paid access gear for the Armory and close the gap from the village to the Deep Caves.
+1. Continue from the outdoor return with the remaining Phasing potion. Continue from the Gioll border to the guarded stairs. Join the fortress flight and return without selecting a restart seed.
+2. Compare a fleeing Fume with a kill. Check when the forest counts as clear and whether a returning hostile can change reward eligibility.
+3. Look for an affordable alternative to selling the soul-trapping ring. Close the gap from the village to the Deep Caves or walk from there toward Nidavellir.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
