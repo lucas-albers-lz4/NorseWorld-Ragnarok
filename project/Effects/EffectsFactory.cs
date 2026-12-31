@@ -2070,6 +2070,8 @@ namespace NWR.Effects
         public static void e_Ice(EffectID effectID, NWCreature creature, object source, ItemState state, InvokeMode invokeMode, EffectExt ext)
         {
             AuxUtils.ExStub(" The ... ray hits the <monster>.");
+            // Thawing ends the timed effect on the victim. Only a new cast fires a ray.
+            if (invokeMode == InvokeMode.im_FinAction) return;
             IceRay ray = new IceRay();
             ray.Exec(creature, EffectID.eid_Ice, invokeMode, ext, WandRayMsg(EffectID.eid_Ice, source));
         }

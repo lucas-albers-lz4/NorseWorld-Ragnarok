@@ -91,5 +91,11 @@ namespace NWR.Tests.Integration
         {
             Clear(0, turns: 23, xpGain: 12, chargesLeft: 0);
         }
+
+        [Test]
+        public void LastArrow_IceRunsOutAndFumeThawsBeforeRecoveryKill()
+        {
+            Clear(1, turns: 26, xpGain: 12, chargesLeft: 0);
+        }
     }
 }
