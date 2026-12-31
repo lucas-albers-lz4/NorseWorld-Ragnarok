@@ -1698,6 +1698,15 @@ After reload the hero steps east, then west through the vortex to the
 forest. A second reload confirms both ship and treasure remain at sea.
 The route uses known coordinates and leaves creatures active.
 
+### Returning from the forest with Thokk’s soul
+
+GOD-48 starts the slot 8 Viking in the village with the original mace,
+armor and soul ring. The route tracks Thokk’s position each turn without
+moving her or clearing the forest. It saves immediately after the kill,
+removes the ring on the first action after reload and walks back to the
+starting square. A second reload checks that the ring still holds Thokk
+and Balder has yet to appear. Delivery to Hela remains a separate test.
+
 ## Next milestones
 
 1. Compare random river landings and the supplies needed to recover from a poor landing.
