@@ -1275,10 +1275,33 @@ new wear tag. Insanity snapshots have no persistent item IDs and match
 worn rings in inventory order. Additional work should test that assumption
 under form changes and inventory reordering.
 
+### Wave 69 • quest deliveries and overlapping effects
+
+- GOD-44 now follows the earned Dwarven Arm to Tyr on the same seeded
+  Viking route. Back in the village on turn 1224, allow 399 turns for
+  approach and restocking. Ashes costs 1560 of 1908. Bifrost collapses
+  on turn 1709 and Tyr receives the arm on 1729 with the Viking at 67 HP.
+  Reload confirms the handoff. This uses map and stock knowledge, the
+  direct shop helper and scripted Eitri exchange. Selling the starting
+  soul ring rules out using that ring for Thokk.
+- FOE-27 stages Thokk in the ring and moves Hela beside the Viking.
+  Supply an orb, Recall and 100 protected turns. Hela keeps the ring
+  whether given it before or after imprisonment. Self-targeting follows
+  her into Vanaheim. Recall works with Hela alive. FOE-28 seals Vanaheim
+  with walls to force a failed landing (#143), then opens one tile.
+- ITEM-32–35 supply rings and shorten effects to isolate forced turns,
+  a cursed drop and lethal venom at Insanity expiry (#144). The venom
+  case checks both survival state and inventory ownership. A separate
+  physical hit spends Second Life. Recovery must preserve only an unused rescue.
+- The private Midgard SDL check queues two waits before resuming its
+  child process (#142). The saved turn changed from 2 to 3 before the
+  fix and from 2 to 4 afterwards. The Conjurer separately checks five
+  individual casts followed by a move.
+
 ## Next milestones
 
 1. Reduce the supplied equipment and Strength needed for Mimming. Compare what can be earned on the journey.
-2. Check whether a player can recover an imprisoned hostile and how the orb handles repeated use and full destinations.
-3. Connect the earned Dwarven Arm to Tyr. Explore an affordable way out of the Deep Caves for the Blacksmith with the platinum anvil.
+2. Check automatic return from Vanaheim and follow an imprisoned Thokk.
+3. Explore an affordable way out of the Deep Caves for the Blacksmith with the platinum anvil.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
