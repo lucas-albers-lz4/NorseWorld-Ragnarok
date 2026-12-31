@@ -17,6 +17,27 @@ Preferred isolated runs (Linux, Python 3.8+, .NET 11 SDK, JDK)
   python3 dev_info/validate_gameplay.py --gui-only --all-heroes
   python3 dev_info/validate_gameplay.py --headless-only
 
+Optional isolation and shutdown checks
+--------------------------------------
+  python3 dev_info/validate_gameplay.py --parallel-headless --all-heroes
+
+The default full run keeps the original fixture order. The optional
+parallel run asks the compiled runner for fixture names, assigns each
+class once to one of three private sessions and runs Tier C separately.
+Use the combined headless.log for guide reporting and tier-b-*.log for
+each group's call stacks. Compare a failure with a standalone --fixtures
+run and with the original order. Preserve the first failure.
+
+For #112, from a staged desktop directory containing NWR.Tests.dll run
+  SDL_AUDIODRIVER=dummy SDL_VIDEODRIVER=dummy dotnet NWR.Tests.dll --sdl-lifetime
+  SDL_AUDIODRIVER=dummy SDL_VIDEODRIVER=x11 xvfb-run -a dotnet NWR.Tests.dll --sdl-lifetime
+
+Each probe draws a frame and disposes the system twice for 20 cycles.
+It checks for active SDL subsystems after each shutdown. Git on PATH
+applies project/net11/ZRLib/sdl-lifetime.patch to private build copies.
+Review the patch and the checked source hashes when changing the ZRLib
+pin. The external checkout stays untouched.
+
 For the SDL launch and relaunch checks (#118), run
   python3 -B -m unittest discover -s dev_info -p test_play_session.py
 The driver waits for a fresh menu marker before searching for the
