@@ -999,7 +999,7 @@ namespace NWR.Game
         private int fFormHealth;
 
         internal bool HasPotionForm { get { return fOriginalForm >= 0 && !Prowling; } }
-        internal bool RestrictedForm { get { return HasPotionForm && !Entry.Flags.Contains(CreatureFlags.esUseItems); } }
+        public bool RestrictedForm { get { return HasPotionForm && !Entry.Flags.Contains(CreatureFlags.esUseItems); } }
 
         internal Item HeldRestoration
         {

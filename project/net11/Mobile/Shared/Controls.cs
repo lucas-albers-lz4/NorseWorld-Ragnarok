@@ -43,6 +43,8 @@ public sealed partial class Midgard
         }
     }
 
+    static bool HeldRestoration(Item item) => item.InUse && item.Entry.Sign == "Wand_Restoration";
+
     string ItemName(Item item) => item.GetName(game.Player.Blindness);
     string LoadLabel => $"Weight {game.Player.TotalWeight:0.##} / {game.Player.MaxItemsWeight:0.##}";
 
@@ -78,7 +80,8 @@ public sealed partial class Midgard
                 if (selected == null) return new("Inventory", "This item is no longer in your pack.");
                 string info = $"Weight {selected.Weight:0.##}   ·   {LoadLabel}";
                 if (selected.Equipment && selected.InUse) {
-                    options.Add(new("Remove", Command.Remove, choice.Id));
+                    if (HeldRestoration(selected)) options.Add(new("Use wand", Command.Use, choice.Id));
+                    if (!p.RestrictedForm) options.Add(new("Remove", Command.Remove, choice.Id));
                 } else {
                     if (selected.Entry.Sign == "ImprisoningOrb") options.Add(new("Use orb", Command.AimOrb, choice.Id));
                     if (selected.Kind == ItemKind.ik_Food) options.Add(new("Eat", Command.Use, choice.Id));
@@ -174,10 +177,10 @@ public sealed partial class Midgard
         }
         CreatureAction? action = choice.Command switch {
             Command.PickUp when p.CanTake(item, false) => CreatureAction.caItemPickup,
-            Command.Use when item.Kind is ItemKind.ik_Food or ItemKind.ik_Potion => CreatureAction.caItemUse,
+            Command.Use when item.Kind is ItemKind.ik_Food or ItemKind.ik_Potion || HeldRestoration(item) => CreatureAction.caItemUse,
             Command.Drop when !(item.Equipment && item.InUse) => CreatureAction.caItemDrop,
             Command.Equip when p.CanBeUsed(item) => CreatureAction.caItemWear,
-            Command.Remove when item.Equipment && item.InUse => CreatureAction.caItemRemove,
+            Command.Remove when item.Equipment && item.InUse && !p.RestrictedForm => CreatureAction.caItemRemove,
             _ => null
         };
         if (action == null) return false;
