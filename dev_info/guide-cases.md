@@ -371,6 +371,7 @@ For each location compare preparation, safe arrival, the objective and an escape
 | SHOP-09 | 18-22,50-52 | combat trade | Buy a second stack of arrows, reload, buy a longbow and spend the full merged stack before collecting DemonBane. | ShopTests.SecondArrowPurchase_MergesIntoEquippedStackAndFundsForestFightAfterReload |
 | SHOP-10 | 50-52,58 | quests trade saves | Sell the soul ring to finance Phasing, reload, supply the shortfall, buy it back and verify Thokk capture after another reload. | GreatCavesScrollTests.SoldSoulRing_AfterPhasingPurchaseCanBeBoughtBackWithExtraCoins |
 | SHOP-11 | 39-41,43,50-52,58 | quests shops scrolls saves | Check a fresh Blacksmith world for zero-count loot. Pick up Deep Caves Enchantment and sell it or upgrade an anvil after reload. | CaveLootTests.Blacksmith_CaveEnchantment_CanBeSoldOrUpgradeAnvilAfterReload |
+| SHOP-12 | 39-41,43,50-52,58 | quests shops saves | Buy the cave kit in a generated Blacksmith world, keep the soul ring and compare cave proceeds with the cost of two more doses. | GeneratedSmithTests.GeneratedBlacksmith_BuysCaveKitAndKeepsSoulRing |
 
 ## Discoverable combinations
 

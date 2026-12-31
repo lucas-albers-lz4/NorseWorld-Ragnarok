@@ -1523,6 +1523,14 @@ climb left the hero trapped on grass. Rechecking the tile now preserves
 one active effect. Waiting advances its timer and reloading preserves it.
 A return to the pit after escape still triggers a fresh fall.
 
+### Wave 90 — Generated Blacksmith supplies
+
+SHOP-12 uses seeds 71, 69 and 11 for the world, start and shopping.
+The Blacksmith buys the anvil, Invisibility and Phasing by turn 967
+without moving or repairing items. Reload preserves both rings and 68
+coins. Four Fire wands on the first cave layer quote 2,272 coins, enough
+for two more doses. Retrieval and sale are still unverified.
+
 ## Next milestones
 
 1. Reduce dependence on the selected Levitation lesson and Traveling rolls.
