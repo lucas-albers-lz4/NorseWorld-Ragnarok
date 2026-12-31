@@ -17,6 +17,92 @@ namespace NWR.Tests.Guide
     [TestFixture]
     public class SeaArtifactTests
     {
+        private static Item Treasure(NWField sea, out Item ship)
+        {
+            ship = (Item)sea.Items.FindByCLSID(GlobalVars.iid_Skidbladnir);
+            Assert.IsNotNull(ship);
+            Assert.AreEqual(2, sea.Items.Count);
+            var artifact = sea.Items[sea.Items[0] == ship ? 1 : 0];
+            CollectionAssert.Contains(LostArtifactGenerationTests.Lost, artifact.Entry.Sign);
+            Assert.AreEqual(PlaceID.pid_Water, sea.GetTile(artifact.PosX, artifact.PosY).BackBase);
+            return artifact;
+        }
+
+        [Test]
+        public void Blacksmith_WalksToForestVortexAndBringsShipAndArtifactHome()
+        {
+            using var seed = new SeededEngine(71);
+            using var game = HarnessBootstrap.Init(AppDomain.CurrentDomain.BaseDirectory);
+            // Cave builders reseed the RNG. Resume deterministic generation
+            // before linking the forest to a dry landing on the ship's island.
+            var host = (TestHost)GlobalVars.nwrHost;
+            int labels = 0;
+            SeededEngine links = null;
+            host.OnProgressLabel = () => {
+                if (++labels == game.LayersCount) links = new SeededEngine(1);
+            };
+            try {
+                game.InitBegin();
+                Assert.IsNotNull(links);
+            } finally {
+                host.OnProgressLabel = null;
+                links?.Dispose();
+            }
+            using (new SeededEngine(69)) {
+                game.SelectHero("Blacksmith", "Sailor");
+                game.InitEnd();
+            }
+            var hero = game.Player;
+            var village = hero.CurrentField.Coords.Clone();
+            using (new SeededEngine(11)) {
+                var ring = hero.FindItem("Ring_SoulTrapping");
+                if (ring.InUse) VillageShop.Equip(game, ring, false);
+                VillageShop.Pay(hero, VillageShop.FindSupply(game, "Ring_Invisibility", 475));
+                VillageShop.Equip(game, hero.FindItem("Ring_Invisibility"), true);
+            }
+            Assert.AreEqual(1160, hero.Money);
+            Assert.IsNull(hero.FindItem("Skidbladnir"));
+            Assert.AreEqual(0, hero.GetAbility(AbilityID.Ab_Swimming));
+
+            using var route = new SeededEngine(105);
+            var forest = game.GetField(GlobalVars.Layer_Midgard, 4, 4);
+            var sea = game.GetField(GlobalVars.Layer_Midgard, 5, 7);
+            // Identify the generated treasure before combat can add floor drops.
+            var relic = Treasure(sea, out var ship);
+            string sign = relic.Entry.Sign;
+            Assert.IsNull(hero.FindItem(sign));
+            var gate = forest.FindGate(5, 14);
+            Assert.IsNotNull(gate);
+            var landing = gate.TargetPos.Clone();
+            var origin = forest.Coords.Clone();
+            Assert.AreEqual(PlaceID.pid_Vortex, gate.CLSID);
+            Assert.AreEqual(sea.Coords, gate.TargetField);
+            OdinRoute.Walk(hero, forest.GetLayerTileCoords(4, 14), askPassage: true);
+            QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtEast);
+            Assert.AreSame(sea, hero.CurrentField);
+            Assert.AreEqual(gate.TargetPos, hero.Location);
+            QuestAcquisitionTests.WalkTo(hero, ship.PosX, ship.PosY);
+            QuestAcquisitionTests.Collect(hero, ship);
+            Reach(hero, relic.Location);
+            Assert.IsTrue(hero.Sail);
+            QuestAcquisitionTests.Collect(hero, relic);
+            int sailing = hero.Turn;
+            game.SaveGame(SaveLoadScenarios.TestSlot);
+            game.LoadGame(SaveLoadScenarios.TestSlot);
+            hero = game.Player;
+            Assert.AreEqual(sailing, hero.Turn);
+            Assert.IsTrue(hero.Sail);
+            Assert.IsFalse(game.TimeStop);
+            Reach(hero, landing);
+            CheckReturn(game, sign, GlobalVars.Layer_Midgard, origin);
+            var home = game.GetField(GlobalVars.Layer_Midgard, village.X, village.Y);
+            OdinRoute.Walk(hero, home.GetLayerTileCoords(57, 12), askPassage: true);
+            game.SaveGame(SaveLoadScenarios.TestSlot);
+            game.LoadGame(SaveLoadScenarios.TestSlot);
+            CheckReturn(game, sign, GlobalVars.Layer_Midgard, village);
+            Console.WriteLine("Collected {0} afloat on turn {1}, back in the village on turn {2}", sign, sailing, game.Player.Turn);
+        }
+
         private static Gate Exit(NWField sea)
         {
             // The two links draw their sea endpoints independently. Use a
@@ -111,13 +197,8 @@ namespace NWR.Tests.Guide
                     Assert.AreEqual(1, hero.GetAbility(AbilityID.Ab_Swimming));
                 }
                 var sea = game.GetField(GlobalVars.Layer_Midgard, 5, 7);
-                var ship = (Item)sea.Items.FindByCLSID(GlobalVars.iid_Skidbladnir);
-                Assert.IsNotNull(ship);
-                Assert.AreEqual(2, sea.Items.Count);
-                var artifact = sea.Items[sea.Items[0] == ship ? 1 : 0];
+                var artifact = Treasure(sea, out var ship);
                 sign = artifact.Entry.Sign;
-                CollectionAssert.Contains(LostArtifactGenerationTests.Lost, sign);
-                Assert.AreEqual(PlaceID.pid_Water, sea.GetTile(artifact.PosX, artifact.PosY).BackBase);
                 Assert.IsNull(hero.FindItem(sign));
                 Assert.IsNull(hero.FindItem("Skidbladnir"));
                 var gate = Exit(sea);

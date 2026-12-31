@@ -1622,10 +1622,20 @@ reaches the War Vest, but the depth warning prevents pickup. Sailing to
 the same tile permits pickup and return to the forest. The vest and
 ship survive reload.
 
+LOST-12 starts a Blacksmith in a generated village and pays for
+Invisibility. World seed 71 and link seed 1 put the destination vortex
+on the ship’s island. With hero seed 69, shopping seed 11 and travel
+seed 105, the hero walks to the vortex, collects Skidbladnir and sails
+to the Amulet of Might. Reload on turn 182 preserves sailing. A second
+reload in the village confirms one ship and one amulet. The return
+turn varies with the encounters on the way back.
+The route uses known locations and retains the generated creatures.
+Landings on other islands remain untested.
+
 ## Next milestones
 
 1. Fund the crossing to Tyr after the pick axe detour and reduce dependence on selected Traveling rolls.
 2. Compare black gem prices and availability across generated worlds.
-3. Test a return trip from Slaeter’s Sea by reaching Skidbladnir from the forest without staged travel.
+3. Test sea landings away from Skidbladnir and check routes back to the forest.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
