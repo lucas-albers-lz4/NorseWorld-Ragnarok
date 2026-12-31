@@ -2826,7 +2826,10 @@ namespace NWR.Creatures
             for (int i = 0; i < num; i++) {
                 Effect effect = fEffects[i];
                 EffectID eff = (EffectID)effect.CLSID;
-                if (eff == EffectID.eid_Paralysis || eff == EffectID.eid_Sleep || eff == EffectID.eid_Stoning || eff == EffectID.eid_CaughtInNet) {
+                // Insanity still runs the player's AI during skipped turns.
+                if (eff == EffectID.eid_Paralysis || eff == EffectID.eid_Sleep ||
+                    eff == EffectID.eid_Swoon || eff == EffectID.eid_HurtleThroughTime ||
+                    eff == EffectID.eid_Stoning || eff == EffectID.eid_CaughtInNet) {
                     return false;
                 }
             }
