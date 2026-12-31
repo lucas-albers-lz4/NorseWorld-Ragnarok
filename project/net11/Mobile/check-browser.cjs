@@ -537,7 +537,36 @@ async function checkMagicItem(page, fixture, tap, action) {
     const saved = turn => page.getByText('Turn ' + turn + ' saved on this device').waitFor({timeout:12000});
     await resume(action === 'ocarina' ? 1 : 0);
     const before = await saveDigests(page);
-    if (action === 'recharge') {
+    if (action === 'identify') {
+        const source = 'scroll of identification';
+        const wand = page.getByRole('button', {name:/wand/i});
+        const aim = () => tap('Inventory', source, 'Read');
+        await aim();
+        const appearance = await wand.innerText({timeout:7000});
+        assert.doesNotMatch(appearance, /wishing/i);
+        await page.screenshot({path:'identify-target.png'});
+        await tap('Close');
+        assert.equal(await page.locator('#turn').innerText(), 'Turn 0');
+        assert.deepEqual(await saveDigests(page), before);
+        await aim();
+        await tap(appearance);
+        await saved(1);
+        await resume(1);
+        await tap('Inventory');
+        await page.getByRole('button', {name:'wand of wishing (2)', exact:true}).waitFor({timeout:7000});
+        assert.equal(await page.getByRole('button', {name:source, exact:true}).count(), 0);
+        await tap('wand of wishing (2)', 'Make a wish');
+        await page.getByRole('textbox', {name:'Item name'}).fill('ring of invisibility');
+        await tap('Wish');
+        await saved(2);
+        await resume(2);
+        await tap('Inventory');
+        await page.getByRole('button', {name:/ring of invisibility/i}).waitFor({timeout:7000});
+        assert.equal(await wand.innerText(), 'wand of wishing (1)');
+        await page.screenshot({path:'identify-wish.png'});
+        await tap('Close');
+        console.log('OK offline Identification, free cancellation and wish after reload');
+    } else if (action === 'recharge') {
         const source = 'scroll of recharging', empty = 'wand of wishing (0)';
         const aim = () => tap('Inventory', source, 'Read');
         const button = name => page.getByRole('button', {name, exact:true});
@@ -1121,6 +1150,8 @@ async function run() {
             await checkVampire(page, process.env.MIDGARD_VAMPIRE_FIXTURE, tap, state);
         if (process.env.MIDGARD_MELEE_FIXTURE)
             await checkThokk(page, tap, process.env.MIDGARD_MELEE_FIXTURE, process.env.MIDGARD_THOKK_FIXTURE);
+        if (process.env.MIDGARD_IDENTIFY_FIXTURE)
+            await checkMagicItem(page, process.env.MIDGARD_IDENTIFY_FIXTURE, tap, 'identify');
         if (process.env.MIDGARD_RECHARGE_FIXTURE)
             await checkMagicItem(page, process.env.MIDGARD_RECHARGE_FIXTURE, tap, 'recharge');
         if (process.env.MIDGARD_VICTORY_FIXTURE)

@@ -59,10 +59,12 @@ An existing save resumes automatically.
   Aim ray**. Pick a direction to fire and keep the gem, or close the
   panel for free. **Actions → Shoot** throws the equipped gem instead.
 - In **Inventory**, choose a scroll and tap **Read**. Knowledge,
-  Cartography, Recall, Traveling, Transport, Blessing, Recharging and
+  Cartography, Recall, Traveling, Transport, Blessing, Identification, Recharging and
   Time Stop are supported. Transport takes you to the Bazaar. Reading
   it on the Bazaar’s layer takes you back to the village.
-  For Blessing or Recharging, choose another item in your pack or equipped gear.
+  For Blessing, Identification or Recharging, choose another item in your
+  pack or equipped gear. Identification shows the item’s current name
+  until you choose it.
   Close to cancel for free. Choosing a target spends the scroll and
   one turn, even if the item stays unchanged.
   Ordinary Traveling teleports you locally. Blessed Traveling sends you
@@ -504,6 +506,11 @@ Use a fresh disposable `StairsTest` Android emulator with the debug APK
 and run `python3 check-android.py "$serial" "$evidence/stairs" --stairs "$MIDGARD_STAIRS_FIXTURE"`.
 The supplied forest save starts on stairs at (37,2). Go down to the
 caves at (15,13) on turn 1, then back up to the forest on turn 2.
+
+Set `MIDGARD_IDENTIFY_FIXTURE` to a ZIP path outside the site for Smoke
+and the offline Chrome check. Cancel once, identify the masked wand,
+reload and wish for a ring of invisibility. After another reload the
+ring should be in the pack and the wand should have one charge left.
 
 Set `MIDGARD_RECHARGE_FIXTURE` for the offline Chrome check. Read the scroll of
 Recharging, close the picker without spending a turn, then read it again
