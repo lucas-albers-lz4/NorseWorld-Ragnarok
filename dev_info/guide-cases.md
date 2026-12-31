@@ -206,6 +206,13 @@ Separate the seven lost artifacts from the six quest objectives. The equipment t
 | ITEM-47 | 31-32,39 | powers potions | Die of venom during expiry or wake-up. Verify no movement recovery notice. | RecoveryMessageTests.PoisonOnExpiryOrWakeup_NeverAnnouncesMovement |
 | ITEM-48 | 31,35 | combat wands | Keep a paid Death wand target through paralysis and fire once after control returns. | ForcedInputTests.PaidDeathWand_CannotFireUntilParalysisEnds |
 | ITEM-49 | 31,40 | equipment travel | Accept a Locus Mastery landing during paralysis without a second action. | ForcedInputTests.LocusMastery_CanChooseLandingDuringParalysis |
+| ITEM-50 | 32 | potions saves | Drink Venom and resume the countdown after reloading. | VenomDrinkTests.Venom_CountsDownThroughReloadAndKillsOnFinalTick |
+| ITEM-51 | 32 | potions equipment | Remove Immunity after drinking and check for latent poison. | VenomDrinkTests.ImmunityRing_ResistsTheDrinkWithoutLeavingLatentVenom |
+| ITEM-52 | 32 | potions remedies | Drink blessed Curing on the final action. | VenomCureTests.BlessedCuringOnLastAction_NeutralizesVenomBeforeFatalTick |
+| ITEM-53 | 32 | potions powers | Remain asleep until the lethal tick. | VenomCureTests.UncuredVenom_KillsOnSecondForcedTurnBeforeWaking |
+| ITEM-54 | 32 | potions | Compare the full Venom range across all three item states. | VenomDrinkTests.Venom_BlessingAndCurseKeepTheSameDeadlineRange |
+| ITEM-55 | 32 | potions | Keep the earliest deadline across shorter and longer doses. | VenomDrinkTests.Venom_ExtraDosesKeepOneEarliestDeadline |
+| ITEM-56 | 32 | potions powers | Check elapsed time after Insanity ends. | VenomDrinkTests.Venom_InsanityDoesNotRefundElapsedTurns |
 | WISH-01 | 36-38,50 | wishes wands | Request a counted multiword stack. Reject trailing unknown text, missing names, zero, overflow and a multi-ring request. | GuideWishTests.WishQuantity_UsesTheEntireStackableItemName |
 | WISH-02 | 37,57-59 | wishes wands quests | Check quest substitutions after reload and try using an empty wand. | QuestAcquisitionTests.WishForQuestItems_SubstitutesPersist_EmptyWandCannotWish |
 | WISH-03 | 37-38,49-50 | wishes wands | Compare 12 green lumps at Luck 11 and 13. Try the singular, plural, blessed and cursed names, a ring bonus and printed wand charges. Check rejection costs and reload. | GuideWishTests.WishModifiers_CompareEnglishNamesAndQuantitiesAcrossLuckBoundary |

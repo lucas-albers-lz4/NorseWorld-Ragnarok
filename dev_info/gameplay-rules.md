@@ -4,6 +4,20 @@ This page records deliberate choices that affect how people play. **Approved** r
 
 ## Approved
 
+### Venom [#154](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/154)
+
+Poison resistance prevents a dose from taking hold. Otherwise Venom
+kills in 1–200 turns, counting the drinking turn. A one-turn roll can
+kill immediately. Blessing and cursing leave this range unchanged.
+Shortening a harmful condition usually helps, but shortening the time
+to find an antidote would make blessed Venom more dangerous.
+
+Another dose can bring the deadline closer. It can never extend it.
+A single blessed Curing potion clears the poison, even on the last
+available action. Other existing cures still work. Sleep and Insanity
+use up time. Saving and reloading preserves the deadline. Venom causes
+direct death and bypasses Second Life.
+
 ### Orb of imprisoning [#145](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/145)
 
 At morality −10 or lower, successfully banishing another creature from
