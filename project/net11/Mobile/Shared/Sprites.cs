@@ -12,7 +12,7 @@ internal static class Sprites
     public static int[]? Get(string key) => Images.GetValueOrDefault(key)?.Value;
 
     // Keep the original for portraits. Fit only the opaque artwork into the
-    // upper part of a map cell so the terrain remains visible at its feet.
+    // lower part of a map cell to leave landmarks such as peaks visible.
     static readonly System.Runtime.CompilerServices.ConditionalWeakTable<int[], int[]> MapSprites = new();
 
     public static int[]? Occupant(string name)
@@ -38,7 +38,7 @@ internal static class Sprites
         double scale = Math.Min(1, Math.Min(24.0 / w, 21.0 / h));
         int dw = Math.Max(1, (int)Math.Round(w * scale));
         int dh = Math.Max(1, (int)Math.Round(h * scale));
-        int dx = (Width - dw) / 2, dy = (25 - dh) / 2;
+        int dx = (Width - dw) / 2, dy = 8 + (21 - dh) / 2;
         var result = new int[Width * Height];
         // Sample pixel centers. No interpolation or blending with hidden layers.
         for (int y = 0; y < dh; y++)
