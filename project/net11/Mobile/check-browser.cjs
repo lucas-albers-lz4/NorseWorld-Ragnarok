@@ -441,7 +441,7 @@ async function checkTravel(page, fixture, tap, disks) {
         // The red exit can lead to Muspelheim or the Wasteland.
         assert.match(await exportReport(page), /^Layer: 41[12]$/m);
     } else {
-        const scroll = 'scroll of traveling';
+        const scroll = 'scroll of traveling (b)';
         await tap('Inventory', scroll, 'Close');
         assert.deepEqual(await saveDigests(page), before);
         await tap('Inventory', scroll, 'Read');
