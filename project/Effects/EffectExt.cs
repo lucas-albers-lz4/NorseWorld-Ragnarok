@@ -29,6 +29,7 @@ namespace NWR.Effects
 
         public EffectParams ReqParams;
         internal bool PendingToolUse;
+        internal bool OrbConsumed;
 
         public EffectExt()
         {

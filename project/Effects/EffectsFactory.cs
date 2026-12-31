@@ -2184,30 +2184,36 @@ namespace NWR.Effects
 
         public static void e_Imprisoning(EffectID effectID, NWCreature creature, object source, ItemState state, InvokeMode invokeMode, EffectExt ext)
         {
-            AuxUtils.ExStub("todo: target msg 'Imprison which?'");
-            NWCreature victim = (NWCreature)ext.GetParam(EffectParams.ep_Creature);
-
-            if (victim.Entry.Flags.HasIntersect(CreatureFlags.esSwimming, CreatureFlags.esPlant)) {
+            var victim = (NWCreature)ext.GetParam(EffectParams.ep_Creature);
+            ext.OrbConsumed = false;
+            if (OrbResisted(victim)) {
                 GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_OrbHasNoPower));
-            } else {
-                if (victim.Imprisonable) {
-                    var prison = GlobalVars.nwrGame.GetField(GlobalVars.Layer_Vanaheim, 0, 0);
-                    if (!victim.TryRandomLanding(prison, StaticData.MapArea, true, out int x, out int y)) {
-                        GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_NothingHappens));
-                        return;
-                    }
-                    victim.TransferTo(GlobalVars.Layer_Vanaheim, 0, 0, x, y, StaticData.MapArea, true, false);
-                    if (creature.IsPlayer) {
-                        GlobalVars.nwrHost.ShowText(creature, BaseLocale.Format(RS.rs_ScreamsAndDisappearsInThickenedAir, new object[]{ victim.Name }));
-                        if (((Player)creature).Morality <= -10 && creature.LayerID != GlobalVars.Layer_Vanaheim) {
-                            creature.TransferTo(GlobalVars.Layer_Vanaheim, 0, 0, -1, -1, StaticData.MapArea, true, false);
-                            string msg = BaseLocale.GetStr(RS.rs_SphereMiredYouInItselfAndDisappears);
-                            GlobalVars.nwrHost.ShowText(creature, msg, new LogFeatures(LogFeatures.lfDialog));
-                        }
-                    }
-                } else {
-                    GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_TooMightyAndDoesntSubjectedToIt));
-                }
+                return;
+            }
+            if (!victim.Imprisonable) {
+                GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_TooMightyAndDoesntSubjectedToIt));
+                return;
+            }
+
+            var prison = GlobalVars.nwrGame.GetField(GlobalVars.Layer_Vanaheim, 0, 0);
+            bool backfire = OrbBackfires(creature, victim);
+            int hx = -1, hy = -1;
+            if (!victim.TryRandomLanding(prison, StaticData.MapArea, true, out int x, out int y) ||
+                (backfire && !creature.FindLanding(prison, StaticData.MapArea, out hx, out hy, x, y))) {
+                GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_NothingHappens));
+                return;
+            }
+            if (victim == creature && creature is Player self) {
+                self.EnterOrbPrison(x, y);
+                return;
+            }
+            victim.TransferTo(GlobalVars.Layer_Vanaheim, 0, 0, x, y, StaticData.MapArea, true, false);
+            if (!creature.IsPlayer) return;
+            GlobalVars.nwrHost.ShowText(creature, BaseLocale.Format(RS.rs_ScreamsAndDisappearsInThickenedAir, new object[]{ victim.Name }));
+            if (backfire) {
+                ((Player)creature).EnterOrbPrison(hx, hy);
+                ext.OrbConsumed = true;
+                GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_SphereMiredYouInItselfAndDisappears), new LogFeatures(LogFeatures.lfDialog));
             }
         }
 

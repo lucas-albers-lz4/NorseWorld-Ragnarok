@@ -3429,10 +3429,11 @@ namespace NWR.Creatures
 
         // Random sampling can miss sparse destinations. ExtPoint.Empty also
         // represents (0,0), so report success independently of the coordinates.
-        internal bool FindLanding(NWField field, ExtRect area, out int x, out int y)
+        internal bool FindLanding(NWField field, ExtRect area, out int x, out int y, int reservedX = -1, int reservedY = -1)
         {
             for (y = Math.Max(0, area.Top); y <= Math.Min(field.Height - 1, area.Bottom); y++) {
                 for (x = Math.Max(0, area.Left); x <= Math.Min(field.Width - 1, area.Right); x++) {
+                    if (x == reservedX && y == reservedY) continue;
                     if (CanLand(field, x, y)) return true;
                 }
             }
@@ -4611,6 +4612,7 @@ namespace NWR.Creatures
                 case ItemKind.ik_Tool:
                 case ItemKind.ik_MusicalTool:
                     item.ApplyEffects(this, InvokeMode.im_Use, extData);
+                    fin_remove = extData != null && extData.OrbConsumed && item.Entry.Sign == "ImprisoningOrb";
                     break;
 
                 case ItemKind.ik_Wand:
