@@ -41,13 +41,23 @@ namespace NWR.Effects.Rays
                 if (c != null && c.HasAffect(EffectID.eid_Death)) {
                     RaceID race = c.Entry.Race;
                     if (race == RaceID.crDefault || race == RaceID.crHuman) {
-                        if (c.IsPlayer) {
-                            c.Death(BaseLocale.GetStr(RS.rs_KilledByDeathRay), null);
-                        } else {
-                            c.Death(BaseLocale.Format(RS.rs_TheXIsDestroyed, new object[]{ c.Name }), null);
-                        }
+                        Kill(c, Creature);
                     }
                 }
+            }
+        }
+
+        private static void Kill(NWCreature victim, NWCreature attacker)
+        {
+            // PostDeath reads LastAttacker synchronously, including soul capture.
+            victim.LastAttacker = attacker;
+            string message = victim.IsPlayer ? BaseLocale.GetStr(RS.rs_KilledByDeathRay)
+                : BaseLocale.Format(RS.rs_TheXIsDestroyed, new object[]{ victim.Name });
+            victim.Death(message, attacker);
+            victim.Space.DoEvent(EventID.event_Killed, victim, null, attacker);
+            if (attacker != null && attacker.IsPlayer && !victim.IsPlayer) {
+                attacker.Experience += attacker.GetAttackExp(victim);
+                attacker.KnowIt(victim.CLSID);
             }
         }
     }

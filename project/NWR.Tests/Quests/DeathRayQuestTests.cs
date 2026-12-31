@@ -133,21 +133,114 @@ namespace NWR.Tests.Quests
         }
 
         [Test]
-        public void Balder_DirectDeathKillsThokkWithoutSoulCredit()
+        public void Balder_DirectDeathCapturesThokk_ReloadAndOfferToHela()
         {
-            using (new SeededEngine(59))
-            using (var game = PrepareLane(2)) {
-                var ring = game.Player.FindItem("Ring_SoulTrapping");
-                game.Player.WearItem(ring);
-                Assert.IsTrue(ring.InUse);
-                Assert.AreEqual(0, ring.Bonus);
-                var thokk = Place(game, GlobalVars.cid_Thokk, 1);
-                Assert.IsNull(thokk.LastAttacker);
-                Fire(game);
-                Assert.AreEqual(CreatureState.Dead, thokk.State);
-                Assert.IsNull(thokk.LastAttacker);
-                Assert.AreEqual(0, ring.Bonus);
-                Assert.IsNull(game.FindCreature(GlobalVars.cid_Balder));
+            using (new SeededEngine(59)) {
+                int earned;
+                using (var game = PrepareLane(2)) {
+                    var hero = game.Player;
+                    var ring = hero.FindItem("Ring_SoulTrapping");
+                    hero.WearItem(ring);
+                    Assert.IsTrue(ring.InUse);
+                    Assert.AreEqual(0, ring.Bonus);
+                    var thokk = Place(game, GlobalVars.cid_Thokk, 1);
+                    Assert.IsNull(thokk.LastAttacker);
+                    earned = hero.Experience + hero.GetAttackExp(thokk);
+                    int knowledge = (hero.Memory.Find("Thokk") as Knowledge)?.RefsCount ?? 0;
+                    int turn = hero.Turn;
+                    Fire(game);
+                    Assert.AreEqual(CreatureState.Dead, thokk.State);
+                    Assert.AreSame(hero, thokk.LastAttacker);
+                    Assert.AreEqual(GlobalVars.cid_Thokk, ring.Bonus);
+                    Assert.AreEqual(earned, hero.Experience);
+                    Assert.AreEqual(knowledge + 1, ((Knowledge)hero.Memory.Find("Thokk")).RefsCount);
+                    game.ProcessGameStep();
+                    Assert.AreEqual(turn + 1, hero.Turn);
+                    QuestAcquisitionTests.Act(game, CreatureAction.caItemRemove, ring.UID);
+                    Assert.IsFalse(ring.InUse);
+                    game.SaveGame(Slot);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+                using (var game = TravelTests.Load(Slot)) {
+                    var hero = game.Player;
+                    var ring = hero.FindItem("Ring_SoulTrapping");
+                    Assert.AreEqual(earned, hero.Experience);
+                    Assert.IsFalse(ring.InUse);
+                    Assert.AreEqual(GlobalVars.cid_Thokk, ring.Bonus);
+                    Assert.IsNull(game.FindCreature(GlobalVars.cid_Balder));
+                    TestWorld.ApplyEffect(hero, NWR.Effects.EffectID.eid_Invulnerable);
+                    var hela = TestWorld.PlaceCreatureNearPlayer(game, GlobalVars.cid_Hela);
+                    QuestAcquisitionTests.Act(game, CreatureAction.caWait, 0);
+                    Assert.AreSame(ring, hela.FindItem("Ring_SoulTrapping"));
+                    Assert.AreSame(hela, ring.Owner);
+                    Assert.IsNull(hero.FindItem("Ring_SoulTrapping"));
+                    Assert.IsTrue(QuestValidationTests.RequireQuest(game, GlobalVars.iid_SoulTrapping_Ring).IsComplete);
+                    var balder = game.FindCreature(GlobalVars.cid_Balder);
+                    Assert.IsNotNull(balder);
+                    Assert.AreEqual(CreatureState.Alive, balder.State);
+                    Assert.AreSame(game.GetField(GlobalVars.Layer_Asgard, 1, 0), balder.CurrentField);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
+            }
+        }
+
+        [Test]
+        public void DirectDeath_ReplacesStaleAttackerAndOnlyOverwritesWornRing()
+        {
+            foreach (bool worn in new[] { false, true }) {
+                using (new SeededEngine(59))
+                using (var game = PrepareLane(2)) {
+                    var hero = game.Player;
+                    var ring = hero.FindItem("Ring_SoulTrapping");
+                    if (worn) hero.WearItem(ring);
+                    else hero.RemoveItem(ring);
+                    Assert.AreEqual(worn, ring.InUse);
+                    ring.Bonus = GlobalVars.cid_Thokk;
+                    var rat = hero.CurrentField.AddCreature(19, 10, game.FindDataEntry("Rat").GUID);
+                    rat.LastAttacker = game.FindCreature(GlobalVars.cid_Hela);
+                    Assert.IsNotNull(rat.LastAttacker);
+                    Fire(game);
+                    Assert.AreEqual(CreatureState.Dead, rat.State);
+                    Assert.AreSame(hero, rat.LastAttacker);
+                    Assert.AreEqual(worn, ring.InUse);
+                    Assert.AreEqual(worn ? rat.CLSID : GlobalVars.cid_Thokk, ring.Bonus);
+                }
+            }
+        }
+
+        [Test]
+        public void DirectDeath_AllyAndEnemyShotsDoNotCreditPreviousPlayerAttack()
+        {
+            foreach (bool ally in new[] { true, false }) {
+                using (new SeededEngine(59))
+                using (var game = PrepareLane(2))
+                using (var aim = new NWR.Effects.EffectExt()) {
+                    var hero = game.Player;
+                    var ring = hero.FindItem("Ring_SoulTrapping");
+                    hero.WearItem(ring);
+                    Assert.IsTrue(ring.InUse);
+                    int xp = hero.Experience;
+                    hero.Alignment = Alignment.am_Lawful_Good;
+                    var caster = hero.CurrentField.AddCreature(19, 10, game.FindDataEntry("Swordsman").GUID);
+                    caster.Alignment = ally ? Alignment.am_Lawful_Good : Alignment.am_Lawful_Evil;
+                    if (ally) caster.IsMercenary = true;
+                    Assert.AreEqual(ally, caster.Mercenary);
+                    Assert.AreEqual(!ally, caster.IsEnemy(hero));
+                    var thokk = Place(game, GlobalVars.cid_Thokk, 2);
+                    thokk.LastAttacker = hero;
+                    var wand = Item.CreateItem(caster, game.FindDataEntry("Wand_Death").GUID, true);
+                    wand.State = ItemState.is_Normal;
+                    wand.Bonus = 2;
+                    aim.ReqParams = new NWR.Effects.EffectParams(NWR.Effects.EffectParams.ep_Direction);
+                    aim.SetParam(NWR.Effects.EffectParams.ep_Direction, Directions.DtWest);
+                    caster.UseItem(wand, aim);
+                    Assert.AreEqual(1, wand.Bonus);
+                    Assert.AreEqual(CreatureState.Dead, thokk.State);
+                    Assert.AreSame(caster, thokk.LastAttacker);
+                    Assert.AreEqual(0, ring.Bonus);
+                    Assert.AreEqual(xp, hero.Experience);
+                    LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                }
             }
         }
     }
