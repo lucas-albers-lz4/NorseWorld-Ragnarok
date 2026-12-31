@@ -172,7 +172,9 @@ class Driver:
                          r"NWGameSpace\.(loadGame|loadPlayer|saveGame)|Critical error", recent):
                 raise RuntimeError(recent[-1200:])
             if action == "load":
-                return all(part + "Load(): ok" in recent for part in ("player", "terrains", "journal"))
+                # Journal parsing precedes position restoration and ambient audio.
+                return "FilesWindow: load complete" in recent and all(
+                    part + "Load(): ok" in recent for part in ("player", "terrains", "journal"))
             # The journal is written last. A nonempty file can still be open.
             return "journalSave(): ok" in recent and all(p.is_file() and p.stat().st_size for p in paths)
 

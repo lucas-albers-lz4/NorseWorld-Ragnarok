@@ -106,6 +106,7 @@ namespace NWR.GUI
                             NWMainWindow.Instance.Clear();
                             GlobalVars.nwrGame.LoadGame(index);
                             Hide();
+                            Logger.Write("FilesWindow: load complete");
                         }
                         break;
 
