@@ -1093,10 +1093,48 @@ GOD-39 and GOD-40 exercise immediate return XP. ITEM-12 now checks
 that a lethal directed Black Gem also fills a worn ring. The life
 transfer and thrown-gem questions in #122 remain separate.
 
+### Wave 63 • moving Weird Fume (FOE-21)
+
+Both branches load the same Conjurer on turn 165 after buying 16 arrows and
+a bow. The starting Ice wand has 12 charges. The encounter uses an open
+forest with a mobile Fume and Oldman, a staged approach and the same combat
+seed. After 16 shots the Fume has 9 HP. Both branches finish with 20 HP,
+leave Oldman unharmed and receive DemonBane through scripted dialogue.
+
+| Finish | Return turn | Coins | Arrows left | Ice charges left | XP |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ice | 202 | 666 | 0 | 9 | 0 |
+| Buy 17 extra arrows before leaving | 279 | 503 | 1 | 12 | 4 |
+
+Shopping takes 67 of the 77 extra turns. Direct Ice kill XP remains unchanged.
+The comparison excludes overland travel and measures one combat sequence.
+
+### Wave 63 • Gymir’s north wall (GOD-42)
+
+The original outdoor return save was unavailable. The slot 8 Viking starts
+at (59,11) with supplied Levitation, one blessed Time Stop and one normal
+Phasing potion. With map and actor knowledge he crosses six field borders
+in 217 turns including the step east. Levitation clears the mountain but
+the wall stops him. One potion permits entry. A fresh load inside the wall
+preserves both timers. He steps next to Gymir, who still has Mimming,
+then retreats outside with 30 HP. Four unseeded trials passed.
+
+### Wave 63 • Great Caves scroll (GOD-43)
+
+On slot 8, seed 2, the Viking pays 840 for Invisibility on turn 34,
+sells the starting soul-trapping ring for 5,000 and pays 1,080 for
+Phasing on turn 299. That leaves 4,080 coins and no ring for Thokk.
+A transfer skips travel to (65,6) in the Deep Caves. He walks down
+the stairs at (73,8). Ordinary pathfinding finds no route to the scroll.
+Seed 10 gives a long Phasing roll. He picks up Enchantment on turn 323
+with 20 turns of Phase left, reloads and climbs back on turn 336 with
+30 HP. The old slot has a zero-count scroll. This checks ownership,
+effect duration and the return trip. Scroll use remains separate.
+
 ## Next milestones
 
-1. Continue from the outdoor return with the remaining Phasing potion. Scout the castle route and compare the guarded Gioll stairs. Join the fortress flight and return without selecting a restart seed.
-2. Compare the extra purchase and Ice against a moving Fume from the same starting save. Track the time spent shopping, HP, XP and ammunition.
-3. For the Armory route, earn the access gear and reach the Great Caves scroll on foot.
+1. Continue from the outdoor return with the remaining Phasing potion. Connect the castle approach to combat and the guarded Gioll stairs. Join the fortress flight and return without selecting a restart seed.
+2. Repeat the Fume comparison with overland travel and forest obstacles. Separate failure to reach Oldman from combat and reward failures.
+3. Try to recover the sold soul-trapping ring. Combine the anvil and paid access gear for the Armory and close the gap from the village to the Deep Caves.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.

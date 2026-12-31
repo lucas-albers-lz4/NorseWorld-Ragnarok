@@ -126,6 +126,7 @@ The Weird Fume is adjacent and the engine seed selects the growth outcome. This 
 | FOE-18 | 18-22,34-36 | combat wands | Use Ice after the last arrow against a stationary Weird Fume. Verify the reserve remains on the floor. | FumeFallbackTests.LastArrow_ChargedIceLeavesReserveOnFloor |
 | FOE-19 | 18-22,34-36 | combat wands | Start with an empty Ice wand and recover the staged arrows to finish the same encounter. | FumeFallbackTests.LastArrow_EmptyIceRecoversAndFiresReserve |
 | FOE-20 | 18-22,34-36 | combat wands | Spend the last Ice charge and recover arrows. A thawing Fume must not invoke a new Ice ray. | FumeFallbackTests.LastArrow_IceRunsOutAndFumeThawsBeforeRecoveryKill |
+| FOE-21 | 18-22,34-36 | combat wands shops quests | Compare Ice and a paid arrow restock against a moving Fume from one save. Check costs and the DemonBane reward. | MovingFumeTests.SameConjurer_ComparesIceWithPaidRestockAgainstMovingFume |
 
 ## Magic items, artifacts, wands and wishes
 
@@ -299,6 +300,8 @@ For each location compare preparation, safe arrival, the objective and an escape
 | GOD-39 | 3,35,41 | combat equipment wands | A mirror shield returns the beam. Verify XP once on a kill and none with Second Life. | ElementalSoulCreditTests.MirrorShield_CreditsShooterDeathOnceAndSkipsSecondLife |
 | GOD-40 | 3,10 | combat powers | Compare a Scyld ray killing on the outbound path with one killing on return. | RayTests.ScyldRay_OnlyAwardsTheReflectorForAReturnKill |
 | GOD-41 | 58-59 | quests combat | Earn Gjall after delivering Mjollnir, sound it afloat, reload and surface. Verify victory, ownership and both quest states. | ArtifactRouteTests.EarnGjall_SoundAfloat_ReloadAndWinWithoutDeliveringHorn |
+| GOD-42 | 39-41,58 | quests travel potions saves | Approach Gymir from the village, compare Levitation and Phasing, reload in the wall and exit with the same potion. | CastleApproachTests.LevitationCrossesMountain_OnePotionCrossesCastleWallAndBackAfterReload |
+| GOD-43 | 31,39-41,43 | locations travel potions shops scrolls | Buy Invisibility and Phasing. Walk from the Deep Caves to Enchantment, reload and return with the scroll. | GreatCavesScrollTests.PaidInvisibilityAndPhasing_DescendCollectReloadAndClimbWithEnchantment |
 | LAND-14 | 31,58 | locations traps scrolls | Read normal, blessed or cursed Cartography at the same entrance. Compare a hidden trap, a known trap, the stairs and an adjacent field before and after leaving and reloading. Track scroll use and turns. | EitriRouteTests.Cartography_StairsAndTrapDiscoveryPersistIndependentlyAcrossFields |
 | LAND-15 | 31 | locations scrolls remedies | Read a normal map scroll while confused. Check the current field and a distant tile in the previous field against LAND-14. | EitriRouteTests.ConfusedCartography_NormalScrollStillMapsTheCurrentField |
 | LAND-16 | 47,58 | locations skills | Eat a supplied Breleor corpse or read seeded Knowledge. Reload and spend one skill turn to map distant stairs and pit terrain like a normal scroll. The trap stays concealed. | LearnedMapTests.BreleorAndKnowledge_OneSkillTurnMapsLikeANormalScrollAfterReload |
