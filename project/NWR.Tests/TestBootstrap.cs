@@ -44,7 +44,8 @@ namespace NWR.Tests
         public void ShowMessage(string text) { Messages.Add(text); }
 
         public void ProgressInit(int stageCount) { }
-        public void ProgressLabel(string stageLabel) { }
+        public Action OnProgressLabel { get; set; }
+        public void ProgressLabel(string stageLabel) { OnProgressLabel?.Invoke(); }
         public void ProgressStep() { }
         public void ProgressDone() { }
 

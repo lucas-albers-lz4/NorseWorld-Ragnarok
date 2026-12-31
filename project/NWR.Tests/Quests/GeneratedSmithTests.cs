@@ -2,8 +2,10 @@ using System;
 using NUnit.Framework;
 using NWR.Creatures;
 using NWR.Game;
+using NWR.Game.Types;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
+using ZRLib.Core;
 
 namespace NWR.Tests.Quests
 {
@@ -37,7 +39,23 @@ namespace NWR.Tests.Quests
         {
             using var seed = new SeededEngine(71);
             using var game = HarnessBootstrap.Init(AppDomain.CurrentDomain.BaseDirectory);
-            game.InitBegin();
+            // The cave and Muspelheim builders replace BSLib's RNG. Start a
+            // fresh stream at the final layer, before GenWorld lays the roads
+            // and links the forest and caves. Leave production generation intact.
+            var host = (TestHost)GlobalVars.nwrHost;
+            int labels = 0;
+            SeededEngine links = null;
+            host.OnProgressLabel = () => {
+                if (++labels == game.LayersCount) links = new SeededEngine(91);
+            };
+            try {
+                game.InitBegin();
+                Assert.AreEqual(game.LayersCount, labels);
+                Assert.IsNotNull(links);
+            } finally {
+                host.OnProgressLabel = null;
+                links?.Dispose();
+            }
             using (new SeededEngine(69)) {
                 game.SelectHero("Blacksmith", "Smith");
                 game.InitEnd();
@@ -77,13 +95,66 @@ namespace NWR.Tests.Quests
             Console.WriteLine("Generated Blacksmith on turn {0} has {1} satiety and {2} potential Fire wand proceeds",
                 turn, hero.Satiety, quote);
             Assert.GreaterOrEqual(quote + hero.Money, 2 * cost);
-            // A generated food source exists, but reaching it still depends
-            // on terrain and creatures. Do not move the hero or the drop.
-            var forest = game.GetField(hero.LayerID, 2, 1);
-            var herb = forest.Items.FindByCLSID(game.FindDataEntry("StrangeHerb").GUID);
-            Assert.AreSame(forest, herb.Owner);
-            Assert.AreEqual(1, herb.Count);
+            ForageAndSellFireWand(game);
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
+        private static void ForageAndSellFireWand(NWGameSpace game)
+        {
+            using var seed = new SeededEngine(91);
+            var hero = game.Player;
+            var village = hero.CurrentField;
+            var forest = game.GetField(hero.LayerID, 3, 2);
+            OdinRoute.Walk(hero, forest.GetLayerTileCoords(49, 15), askPassage: true);
+            var herb = QuestAcquisitionTests.CollectAt(hero, "StrangeHerb", 49, 15);
+            Assert.AreEqual(1, herb.Count);
+            QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, herb.UID);
+            Assert.AreEqual(Player.SatietyMax - 1, hero.Satiety);
+            Assert.IsNull(hero.FindItem("StrangeHerb"));
+            Console.WriteLine("Ate herb on turn " + hero.Turn);
+
+            var stairs = game.GetField(hero.LayerID, 4, 4);
+            Assert.AreEqual(PlaceID.pid_StairsDown, stairs.GetTile(53, 3).ForeBase);
+            OdinRoute.Walk(hero, stairs.GetLayerTileCoords(53, 3), askPassage: true);
+            QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtNadir);
+            var cave = game.GetField(GlobalVars.Layer_Svartalfheim1, 1, 2);
+            Assert.AreSame(cave, hero.CurrentField);
+            var landing = hero.Location;
+            OdinRoute.Walk(hero, cave.GetLayerTileCoords(25, 11));
+            var wand = QuestAcquisitionTests.CollectAt(hero, "Wand_Fire", 25, 11);
+            Assert.AreEqual(1, wand.Count);
+            Assert.AreEqual(4, wand.Bonus);
+            Console.WriteLine("Collected Fire on turn " + hero.Turn);
+            OdinRoute.Walk(hero, cave.GetLayerTileCoords(landing));
+            QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtZenith);
+            Assert.AreSame(stairs, hero.CurrentField);
+            OdinRoute.Walk(hero, village.GetLayerTileCoords(57, 12), askPassage: true);
+
+            var shop = village.FindBuilding(55, 6);
+            Assert.AreEqual(BuildingID.bid_ConjurerShop, shop.ID);
+            for (int i = 0; i < 60 && !shop.Area.Contains(hero.PosX, hero.PosY); i++)
+                FieldPlay.StepToShop(game, shop, true);
+            Assert.AreSame(shop, village.FindBuilding(hero.PosX, hero.PosY));
+            var merchant = (NWCreature)shop.Holder;
+            Assert.IsTrue(wand.Ware && merchant.CanBuy(wand, hero));
+            Assert.AreEqual(284, wand.GetTradePrice(merchant, hero));
+            int till = merchant.Money;
+            Assert.AreEqual(68, hero.Money);
+            merchant.Buy(wand, hero, true);
+            Assert.AreEqual(till - 284, merchant.Money);
+            Assert.AreSame(village, wand.Owner);
+            int turn = hero.Turn;
+            game.SaveGame(SaveLoadScenarios.TestSlot);
+            game.LoadGame(SaveLoadScenarios.TestSlot);
+            hero = game.Player;
+            FieldPlay.RequireControl(game);
+            Assert.AreEqual(turn, hero.Turn);
+            Assert.AreEqual(352, hero.Money);
+            Assert.IsNull(hero.FindItem("Wand_Fire"));
+            Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Ring_SoulTrapping"));
+            Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Potion_Phasing"));
+            Assert.IsTrue(hero.FindItem("Ring_Invisibility").InUse);
+            Console.WriteLine("Fire sale on turn {0}, purse {1}, satiety {2}", turn, hero.Money, hero.Satiety);
         }
     }
 }
