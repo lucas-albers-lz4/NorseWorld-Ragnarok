@@ -93,56 +93,85 @@ namespace NWR.Tests.Quests
             using (new SeededEngine(2))
             using (var game = TravelTests.Load()) {
                 BuySupplies(game);
-                var hero = game.Player;
-                var cave = game.GetField(GlobalVars.Layer_Svartalfheim3, 1, 0);
-                var scroll = (Item)cave.Items.FindByCLSID(game.FindDataEntry("Scroll_Enchantment").GUID);
-                Assert.AreEqual(new ExtPoint(61, 8), scroll.Location);
-                Assert.AreEqual(ItemState.is_Normal, scroll.State);
-                Assert.IsNull(hero.FindItem("Scroll_Enchantment"));
+                FetchScroll(game, walk: false);
+            }
+        }
 
+        [Test]
+        public void Blacksmith_FundsRoundTripWithoutSellingSoulRing()
+        {
+            SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", Slot);
+            using (new SeededEngine(2))
+            using (var game = TravelTests.Load()) {
+                using (new SeededEngine(69)) game.SelectHero("Blacksmith", "Smith");
+                var hero = game.Player;
+                Assert.AreEqual(2000, hero.Money);
+                VillageShop.Pay(hero, VillageShop.FindSupply(game, "Ring_Invisibility", 80));
+                VillageShop.Pay(hero, VillageShop.FindSupply(game, "Potion_Phasing", 475));
+                VillageShop.Equip(game, hero.FindItem("Ring_Invisibility"), true);
+                FetchScroll(game, walk: true);
+                Assert.AreEqual(80, game.Player.Money);
+                Assert.AreEqual(1, QuestAcquisitionTests.CountItems(game.Player, "Ring_SoulTrapping"));
+                Assert.AreSame(game.Player, game.Player.FindItem("Ring_SoulTrapping").Owner);
+            }
+        }
+
+        private static void FetchScroll(NWGameSpace game, bool walk)
+        {
+            var hero = game.Player;
+            var cave = game.GetField(GlobalVars.Layer_Svartalfheim3, 1, 0);
+            var scroll = (Item)cave.Items.FindByCLSID(game.FindDataEntry("Scroll_Enchantment").GUID);
+            Assert.AreEqual(new ExtPoint(61, 8), scroll.Location);
+            Assert.AreEqual(ItemState.is_Normal, scroll.State);
+            Assert.IsNull(hero.FindItem("Scroll_Enchantment"));
+
+            if (walk) {
+                QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, hero.FindItem("FoodRation").UID);
+                EitriRouteTests.DescendToGreatCaves(game);
+            } else {
                 // Stage just the long transfer to the Deep Caves. Use the
                 // existing stairs, rock, creatures and loose scroll from here.
                 hero.TransferTo(GlobalVars.Layer_Svartalfheim2, 1, 0, 65, 6, StaticData.MapArea, true, false);
                 Assert.AreEqual(GlobalVars.Land_DeepCaves, hero.CurrentField.LandID);
                 QuestAcquisitionTests.WalkTo(hero, 73, 8);
                 QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtNadir);
-                Assert.AreSame(cave, hero.CurrentField);
-                Assert.AreEqual(GlobalVars.Land_GreatCaves, cave.LandID);
-                var stairs = new ExtPoint(49, 15);
-                Assert.AreEqual(stairs, hero.Location);
-                Assert.IsTrue(hero.GetStep(scroll.Location).IsEmpty, "No ordinary path from these stairs");
-
-                // Use a long but legal duration for the round trip.
-                var potion = hero.FindItem("Potion_Phasing");
-                using (new SeededEngine(10))
-                    QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, potion.UID);
-                Assert.IsNull(hero.FindItem("Potion_Phasing"));
-                Assert.IsFalse(hero.GetStep(scroll.Location).IsEmpty);
-                QuestAcquisitionTests.WalkTo(hero, 61, 8);
-                QuestAcquisitionTests.Collect(hero, scroll);
-                Assert.AreSame(scroll, hero.FindItem("Scroll_Enchantment"));
-                int pickup = hero.Turn, phase = hero.Effects.FindEffectByID(EffectID.eid_Phase).Duration;
-                game.SaveGame(Slot);
-                game.LoadGame(Slot);
-                hero = game.Player;
-                Assert.AreEqual(pickup, hero.Turn);
-                Assert.AreEqual(phase, hero.Effects.FindEffectByID(EffectID.eid_Phase).Duration);
-                Assert.AreSame(hero.FindItem("Ring_Invisibility"), hero.Effects.FindEffectByID(EffectID.eid_Invisibility).Source);
-                // Slot 8 predates the floor loot quantity fix. Verify the
-                // actual item rather than summing the legacy zero count.
-                scroll = hero.FindItem("Scroll_Enchantment");
-                Assert.IsNotNull(scroll);
-                Assert.AreSame(hero, scroll.Owner);
-                Assert.AreEqual(ItemState.is_Normal, scroll.State);
-                QuestAcquisitionTests.WalkTo(hero, stairs.X, stairs.Y);
-                QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtZenith);
-                Assert.AreEqual(GlobalVars.Land_DeepCaves, hero.CurrentField.LandID);
-                Assert.AreEqual(new ExtPoint(73, 8), hero.Location);
-                Assert.AreSame(scroll, hero.FindItem("Scroll_Enchantment"));
-                Console.WriteLine("Scroll turn {0}, Phasing left {1}, returned turn {2} with {3} HP",
-                    pickup, phase, hero.Turn, hero.HPCur);
-                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
+            Assert.AreSame(cave, hero.CurrentField);
+            Assert.AreEqual(GlobalVars.Land_GreatCaves, cave.LandID);
+            var stairs = new ExtPoint(49, 15);
+            Assert.AreEqual(stairs, hero.Location);
+            Assert.IsTrue(hero.GetStep(scroll.Location).IsEmpty, "No ordinary path from these stairs");
+
+            // Use a long but legal duration for the round trip.
+            var potion = hero.FindItem("Potion_Phasing");
+            using (new SeededEngine(10))
+                QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, potion.UID);
+            Assert.IsNull(hero.FindItem("Potion_Phasing"));
+            Assert.IsFalse(hero.GetStep(scroll.Location).IsEmpty);
+            QuestAcquisitionTests.WalkTo(hero, 61, 8);
+            QuestAcquisitionTests.Collect(hero, scroll);
+            Assert.AreSame(scroll, hero.FindItem("Scroll_Enchantment"));
+            int pickup = hero.Turn, phase = hero.Effects.FindEffectByID(EffectID.eid_Phase).Duration;
+            game.SaveGame(Slot);
+            game.LoadGame(Slot);
+            hero = game.Player;
+            Assert.AreEqual(pickup, hero.Turn);
+            Assert.AreEqual(phase, hero.Effects.FindEffectByID(EffectID.eid_Phase).Duration);
+            Assert.AreSame(hero.FindItem("Ring_Invisibility"), hero.Effects.FindEffectByID(EffectID.eid_Invisibility).Source);
+            // Slot 8 predates the floor loot quantity fix. Verify the
+            // actual item rather than summing the legacy zero count.
+            scroll = hero.FindItem("Scroll_Enchantment");
+            Assert.IsNotNull(scroll);
+            Assert.AreSame(hero, scroll.Owner);
+            Assert.AreEqual(ItemState.is_Normal, scroll.State);
+            QuestAcquisitionTests.WalkTo(hero, stairs.X, stairs.Y);
+            QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtZenith);
+            Assert.AreEqual(GlobalVars.Land_DeepCaves, hero.CurrentField.LandID);
+            Assert.AreEqual(new ExtPoint(73, 8), hero.Location);
+            Assert.AreSame(scroll, hero.FindItem("Scroll_Enchantment"));
+            Console.WriteLine("Scroll turn {0}, Phasing left {1}, returned turn {2} with {3} HP",
+                pickup, phase, hero.Turn, hero.HPCur);
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }
     }
 }
