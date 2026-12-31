@@ -111,16 +111,16 @@ namespace NWR.Tests.Integration.Scenarios
             }
             string detail = "sha256 cs=" + csHash.Substring(0, 12) + " java=" + javaHash.Substring(0, 12) +
                 " bytes " + csLen + "/" + javaLen;
-            // #136 and #125 change only the ring descriptions in entries 360 and 370.
+            // #136, #125 and #145 update the soul trapping, draining and orb descriptions.
             // Pin both files so any other edit fails comparison.
             if ((name == "en_db.xml" &&
-                csHash == "8730d7a8eca232564124fce53af3d29ee8c5a71d1382de679b07a502fcc1bdd6" &&
+                csHash == "230b3b9c727e07e8ed81c5e27e37d03d8fdeaecd8c7f08f54615be02aa4f1311" &&
                 javaHash == "22d82990a1ac10aea53cd06dbdebe1dbed3b962acc00d25c63e40dc76b631e91") ||
                 (name == "ru_db.xml" &&
-                csHash == "7bca71c6778e790c669de7186b06438e2feeda2987776e7185d08076571f8e17" &&
+                csHash == "add13f90676a407d516e6aaa8b213633b62bb0d97c17d4b29ebd359fac47d317" &&
                 javaHash == "36f78e0ffa9e9c664991f68186639edf958ac066d20ba31a4cc508671eb5ad16")) {
                 checks.Add(DiffCheck.Pass("lang:" + name,
-                    "KNOWN_DIFF " + detail + " (soul trapping #136 and draining #125)"));
+                    "KNOWN_DIFF " + detail + " (soul trapping #136, draining #125 and imprisonment #145)"));
             } else if (name == "ru_dlg_oldman.xml" &&
                 csHash == "b1e6f1cb2747bba7efc81191e3572fa995139e75b3acd24d18210128322929f0" &&
                 javaHash == "bdc6c4dc572977107c18d3280af1fd232ab78b7361ebffddc9cddd148056e8c3") {

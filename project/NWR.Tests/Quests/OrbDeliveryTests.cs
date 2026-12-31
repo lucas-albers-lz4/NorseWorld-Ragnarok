@@ -159,7 +159,9 @@ namespace NWR.Tests.Quests
                     messages.Clear();
                     Defeat(game, rat);
                     if (hero.CurrentField == prison) Act(game, CreatureAction.caWait, 0);
-                    Assert.AreNotSame(prison, hero.CurrentField);
+                    Assert.AreSame(game.GetField(GlobalVars.Layer_Svartalfheim3, 1, 2), hero.CurrentField);
+                    Assert.AreEqual(backfire ? -10 : 100, hero.Morality);
+                    Assert.AreEqual(backfire ? 0 : 1, CountItems(hero, Orb));
                     Assert.AreEqual(0, prison.Creatures.Count);
                     CollectionAssert.Contains(messages, BaseLocale.GetStr(RS.rs_VanaheimIsEmpty));
                     saved = Snapshot(hero);

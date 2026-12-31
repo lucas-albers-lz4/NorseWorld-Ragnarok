@@ -1007,7 +1007,7 @@
     </Entry>
     <Entry ID="202">
       <Name>Orb of imprisoning</Name>
-      <Desc>The orb of imprisoning is used to banish all but the most powerful of creatures to @Vanaheim@, a plane that torn away from the Tree of Worlds. It is a very powerful tool for those who confront creatures they cannot best. If person has low morality, the orb will backfire, sucking the user into Vanaheim to release all of the creatures imprisoned there. Once all other creatures are dead, the user will be returned to their own plane without the orb. The lower a user's morality, the higher the likelihood they will be imprisoned by the orb. The user may voluntarily travel to Vanaheim by selecting their own square when using the orb.</Desc>
+      <Desc>The orb banishes most creatures to @Vanaheim@. At morality -10 or lower, successfully banishing another creature from outside Vanaheim draws you in too and consumes this orb. Target yourself to enter voluntarily and keep the orb. When no hostile prisoners remain, you return near your departure point. You can also escape by Recall. Neither journey resets your morality.</Desc>
       <Morphology>Orb of imprisoning[,,,,,,,,,,,]</Morphology>
     </Entry>
     <Entry ID="203">

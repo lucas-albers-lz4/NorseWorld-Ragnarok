@@ -2074,7 +2074,7 @@
     <Text>Killed by a {0}.</Text>
   </RS>
   <RS ID="691">
-    <Text>As Vanaheim is empty, you are set free.</Text>
+    <Text>No hostile prisoners remain. You are free.</Text>
   </RS>
   <RS ID="692">
     <Text>{0}, holder - {1}</Text>
