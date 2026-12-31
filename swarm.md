@@ -304,3 +304,11 @@ exposed #141. Track a returning hostile before and after reward and reload.
 No policy changes. All ten SDL jobs, 455 engine methods, 266 guide methods,
 19 scenarios and 1,000 + 100 sequences (15 and 10064) passed. Logs in
 ~/.local/state/nwr-validation/wave64. Quota remaining 72%.
+
+### Wave 65 — From village to caves and back (#111, #141)
+
+GOD-44 now walks the cave legs. GOD-45 retains the ring with a Blacksmith.
+GOD-42 reaches Niflheim. FOE-24 confirms the live reward condition.
+All ten SDL runs, 457 engine methods, 268 guide methods, 19 scenarios
+and 1,000 + 100 sequences (15 and 10065) passed. See the matrix for
+assists and ~/.local/state/nwr-validation/wave65 for logs. Quota 71%.
