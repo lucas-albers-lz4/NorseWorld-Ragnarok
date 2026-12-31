@@ -10,10 +10,14 @@ Keep gameplay, action costs and shared controls in the C# engine and
 Shared. Each client owns its input, storage, file export and lifecycle.
 Test shared changes on both clients. A client-only fix can ship after that
 client passes its checks. Keep physical phone acceptance open under #131.
-Both clients use the C# engine at `7074f83d839841fa57267913ed8b91b376a6cb39`
+Both clients build the C# engine from the same checkout
 with one host override for locating data. The desktop default is unchanged.
 Each app unpacks its own copy of the Viking slot 8 fixture and static game
 data into a writable sandbox. Nothing reads or replaces desktop saves.
+Fresh Viking quick starts fill missing loot quantities and place four
+distinct lost artifacts using the regular world generator. The Crypt,
+Wasteland, Slaeter’s Sea and Muspelheim each receive one. Existing
+checkpoints keep their contents, including older games without relics.
 
 Use the eight directions and Wait. Gold corners mark the player. Dim
 terrain is explored but out of sight. Both clients use the same 11×9 map
@@ -302,6 +306,11 @@ The first check cancels a deliberate attack, confirms it and restarts
 on turn 187. The second loads the capture on turn 194, opens and closes
 the equipped ring without losing the prompt, then removes it. A restart
 on turn 195 must show Thokk in the packed ring.
+
+For a separate visible undead melee check, set `MIDGARD_VAMPIRE_FIXTURE`
+to a ZIP path outside the site during Smoke and the Chrome test. This
+stages a Vampire next to the Viking. Chrome cancels for free, confirms
+one attack, checks the combat message and reloads the saved turn.
 
 ### Crypt through touch controls
 
