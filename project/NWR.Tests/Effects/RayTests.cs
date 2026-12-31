@@ -451,10 +451,84 @@ namespace NWR.Tests.Effects
                         Assert.AreEqual(2 - i, wand.Bonus);
                         Assert.That(hp - hit.HPCur, Is.InRange(6, 21));
                         Assert.AreEqual(100, spared.HPCur);
-                        Assert.That(ratHP - behind.HPCur, Is.InRange(6, 21));
+                        if (grantAbility) Assert.AreEqual(ratHP, behind.HPCur);
+                        else Assert.That(ratHP - behind.HPCur, Is.InRange(6, 21));
                     }
                     LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
                 }
+            }
+        }
+
+        [Test]
+        public void OffensiveWands_AbsorptionStopsDamageAndStatusBeforeResistance()
+        {
+            foreach (var sign in new[] { "Wand_Fire", "Wand_Ice", "Wand_Flaying", "Wand_Stoning" }) {
+                using (new SeededEngine(69))
+                using (var game = Start()) {
+                    var first = Rat(game.Player, 1);
+                    var behind = Rat(game.Player, 2);
+                    first.HPCur = 30;
+                    first.SetAbility(AbilityID.Ab_RayAbsorb, 1);
+                    first.SetAbility(AbilityID.Resist_Ray, 1);
+                    AimWest(game, sign);
+                    Assert.AreEqual(40, first.HPCur, sign);
+                    Assert.AreEqual(100, behind.HPCur, sign);
+                    foreach (var target in new[] { first, behind }) {
+                        Assert.IsNull(target.Effects.FindEffectByID(EffectID.eid_Stoning), sign);
+                        Assert.IsNull(target.Effects.FindEffectByID(EffectID.eid_Ice), sign);
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void FireWand_InterveningRatTakesBothHitsOnMirrorShieldReturn()
+        {
+            using (new SeededEngine(69))
+            using (var game = Start()) {
+                var hero = game.Player;
+                var rat = Rat(hero, 1);
+                var mirror = Rat(hero, 2);
+                var behind = Rat(hero, 3);
+                var shield = Item.CreateItem(mirror, game.FindDataEntry("MirrorShield").GUID, true);
+                shield.InUse = true;
+                Assert.AreSame(shield, mirror.GetItemByEquipmentKind(BodypartType.bp_LHand));
+                hero.HPMax = hero.HPCur = 100;
+                var rec = EffectsData.dbEffects[(int)EffectID.eid_Fire];
+                var saved = rec.Magnitude;
+                try {
+                    rec.Magnitude = new MNXRange(3, 3);
+                    AimWest(game, "Wand_Fire");
+                } finally {
+                    rec.Magnitude = saved;
+                }
+                Assert.AreEqual(100, behind.HPCur);
+                Assert.AreEqual(100, mirror.HPCur);
+                string hit = BaseLocale.Format(RS.rs_CreatureIncinerated, new object[]{ rat.Name });
+                Assert.AreEqual(2, ((TestHost)GlobalVars.nwrHost).Messages.FindAll(m => m == hit).Count);
+                Assert.That(rat.HPCur, Is.InRange(58, 88));
+                Assert.That(hero.HPCur, Is.InRange(79, 94));
+            }
+        }
+
+        [Test]
+        public void FireVision_OneTileReflectsWithoutRangeForAReturn()
+        {
+            using (new SeededEngine(69))
+            using (var game = Start())
+            using (var aim = new EffectExt()) {
+                var hero = game.Player;
+                var mirror = Rat(hero, 1);
+                mirror.SetAbility(AbilityID.Ab_RayReflect, 1);
+                int hp = hero.HPCur;
+                aim.ReqParams = new EffectParams(EffectParams.ep_Direction);
+                aim.SetParam(EffectParams.ep_Direction, Directions.DtWest);
+                EffectsFactory.e_FireVision(EffectID.eid_FireVision, hero, null, ItemState.is_Normal, InvokeMode.im_Use, aim);
+                Assert.AreEqual(100, mirror.HPCur);
+                Assert.AreEqual(hp, hero.HPCur);
+                CollectionAssert.Contains(((TestHost)GlobalVars.nwrHost).Messages,
+                    BaseLocale.Format(RS.rs_RayReflected, new object[]{ mirror.Name }));
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
         }
 

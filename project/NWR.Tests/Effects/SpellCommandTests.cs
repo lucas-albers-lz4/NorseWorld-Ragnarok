@@ -4,6 +4,7 @@ using NWR.Creatures;
 using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
+using NWR.Items;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
 using ZRLib.Core;
@@ -213,14 +214,23 @@ namespace NWR.Tests.Effects
                 CollectionAssert.Contains(Host.Messages, BaseLocale.GetStr(RS.rs_YouNowReflect));
                 Assert.AreEqual(0, hero.GetAbility(AbilityID.Ab_RayReflect));
                 var guard = TestWorld.PlaceCreatureNearPlayer(GlobalVars.nwrGame, GlobalVars.cid_Guardsman);
-                int hp = hero.HPCur, guardHP = guard.HPCur;
-                EffectsFactory.FireHit(EffectID.eid_Fire, guard, hero, 3);
-                Assert.AreEqual(hp - 3, hero.HPCur);
-                Assert.AreEqual(guardHP, guard.HPCur);
+                hero.HPMax = hero.HPCur = guard.HPMax = guard.HPCur = 100;
+                var wand = Item.CreateItem(guard, hero.Space.FindDataEntry("Wand_Fire").GUID, true);
+                wand.State = ItemState.is_Normal;
+                wand.Bonus = 2;
+                using var aim = new EffectExt();
+                aim.ReqParams = new EffectParams(EffectParams.ep_Direction);
+                aim.SetParam(EffectParams.ep_Direction,
+                    Directions.GetDirByCoords(guard.PosX, guard.PosY, hero.PosX, hero.PosY));
+                guard.UseItem(wand, aim);
+                Assert.That(hero.HPCur, Is.InRange(79, 94));
+                Assert.AreEqual(100, guard.HPCur);
+                int hp = hero.HPCur;
                 hero.SetAbility(AbilityID.Ab_RayReflect, 1);
-                EffectsFactory.FireHit(EffectID.eid_Fire, guard, hero, 3);
-                Assert.AreEqual(hp - 3, hero.HPCur);
-                Assert.AreEqual(guardHP - 3, guard.HPCur);
+                guard.UseItem(wand, aim);
+                Assert.AreEqual(hp, hero.HPCur);
+                Assert.That(guard.HPCur, Is.InRange(79, 94));
+                Assert.AreEqual(0, wand.Bonus);
             });
             Cast(EffectID.eid_Entomb, 7, 13, hero => {
                 var west = hero.CurrentField.GetTile(hero.PosX - 1, hero.PosY);

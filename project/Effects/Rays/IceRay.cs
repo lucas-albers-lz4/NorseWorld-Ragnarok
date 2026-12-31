@@ -26,7 +26,7 @@ using ZRLib.Core;
 
 namespace NWR.Effects.Rays
 {
-    public sealed class IceRay : EffectRay
+    public sealed class IceRay : MagicRay
     {
         public override void TileProc(int aX, int aY, ref bool  refContinue)
         {
@@ -44,7 +44,7 @@ namespace NWR.Effects.Rays
                 refContinue = false;
             } else {
                 NWCreature c = (NWCreature)f.FindCreature(aX, aY);
-                if (c != null && c.HasAffect(EffectID.eid_Ice)) {
+                if (c != null && !Defended(c, ref refContinue)) {
                     c.AddEffect(EffectID.eid_Ice, ItemState.is_Normal, EffectAction.ea_Persistent, false, BaseLocale.GetStr(RS.rs_YouAreFrozen));
                     Effect e = c.Effects.FindEffectByID(EffectID.eid_Ice);
                     if (e != null && e.Magnitude >= 30) {

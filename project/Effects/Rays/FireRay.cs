@@ -25,7 +25,7 @@ using NWR.Universe;
 
 namespace NWR.Effects.Rays
 {
-    public sealed class FireRay : EffectRay
+    public sealed class FireRay : MagicRay
     {
         public override void TileProc(int aX, int aY, ref bool  aContinue)
         {
@@ -39,8 +39,8 @@ namespace NWR.Effects.Rays
                 aContinue = false;
             } else {
                 NWCreature c = (NWCreature)fld.FindCreature(aX, aY);
-                if (c != null) {
-                    EffectsFactory.FireHit(EffectID.eid_Fire, Creature, c, RandomHelper.GetBoundedRnd(6, 21));
+                if (c != null && !Defended(c, ref aContinue)) {
+                    EffectsFactory.FireHit(c, RandomHelper.GetBoundedRnd(6, 21));
                 }
             }
         }

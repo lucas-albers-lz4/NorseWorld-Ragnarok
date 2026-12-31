@@ -24,7 +24,7 @@ using NWR.Universe;
 
 namespace NWR.Effects.Rays
 {
-    public sealed class StoningRay : EffectRay
+    public sealed class StoningRay : MagicRay
     {
         public override void TileProc(int aX, int aY, ref bool  refContinue)
         {
@@ -34,7 +34,7 @@ namespace NWR.Effects.Rays
                 refContinue = false;
             } else {
                 NWCreature c = (NWCreature)f.FindCreature(aX, aY);
-                if (c != null && c.HasAffect(EffectID.eid_Stoning)) {
+                if (c != null && !Defended(c, ref refContinue)) {
                     c.AddEffect(EffectID.eid_Stoning, ItemState.is_Normal, EffectAction.ea_Persistent, true, "");
                 }
             }

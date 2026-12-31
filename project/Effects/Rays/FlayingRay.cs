@@ -27,7 +27,7 @@ using ZRLib.Core;
 
 namespace NWR.Effects.Rays
 {
-    public sealed class FlayingRay : EffectRay
+    public sealed class FlayingRay : MagicRay
     {
         public override void TileProc(int aX, int aY, ref bool  refContinue)
         {
@@ -45,7 +45,7 @@ namespace NWR.Effects.Rays
                 refContinue = false;
             } else {
                 NWCreature c = (NWCreature)f.FindCreature(aX, aY);
-                if (c != null && c.HasAffect(EffectID.eid_Flaying)) {
+                if (c != null && !Defended(c, ref refContinue)) {
                     c.ApplyDamage(RandomHelper.GetBoundedRnd(13, 36), DamageKind.Radiation, null, BaseLocale.Format(RS.rs_TheXIsMelted, new object[]{ c.Name }));
                 }
             }

@@ -4880,9 +4880,11 @@ namespace NWR.Effects
             }
         }
 
-        public static void FireHit(EffectID effectID, NWCreature anAttacker, NWCreature aVictim, int aDmg)
+        // Fire and Fire Vision resolve defenses on the beam path before rolling damage.
+        internal static void FireHit(NWCreature victim, int damage)
         {
-            HitByRay(EffectID.eid_Fire, anAttacker, aVictim, aDmg, BaseLocale.Format(RS.rs_CreatureIncinerated, new object[]{ aVictim.Name }), BaseLocale.GetStr(RS.rs_BurntToCrisp));
+            GlobalVars.nwrHost.ShowText(victim, BaseLocale.Format(RS.rs_CreatureIncinerated, new object[]{ victim.Name }));
+            victim.ApplyDamage(damage, DamageKind.Radiation, null, BaseLocale.GetStr(RS.rs_BurntToCrisp));
         }
 
         private static void Geology_PrepareTile(NWField fld, NWCreature creature, EffectExt ext, ExtPoint p, NWTile aTile)
@@ -5146,22 +5148,6 @@ namespace NWR.Effects
                 AuxUtils.ExStub("rsList(rs_StoningRayIsZapped]");
             } finally {
                 creature.CurrentField.Normalize();
-            }
-        }
-
-        private static void HitByRay(EffectID effectID, NWCreature attacker, NWCreature victim, int damage, string hitMsg, string deathMsg)
-        {
-            AuxUtils.ExStub("todo: распространить на все эффекты с лучом и прямым уроном");
-            NWCreature cr;
-            if (victim.GetAbility(AbilityID.Ab_RayReflect) <= 0) {
-                cr = victim;
-            } else {
-                cr = attacker;
-            }
-            if (cr.HasAffect(effectID)) {
-                AuxUtils.ExStub("todo: aMsg := 'x отразил луч' + aMsg;");
-                GlobalVars.nwrHost.ShowText(victim, hitMsg);
-                cr.ApplyDamage(damage, DamageKind.Radiation, null, deathMsg);
             }
         }
 
