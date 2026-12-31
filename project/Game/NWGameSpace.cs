@@ -2449,7 +2449,7 @@ namespace NWR.Game
                         if (ring != null && ring != fProtectedRing) {
                             ring.Bonus = creature.CLSID;
                             if (creature.CLSID == GlobalVars.cid_Thokk) fProtectedRing = ring;
-                            ShowText(fPlayer, BaseLocale.GetStr(RS.rs_NewSoul));
+                            ShowText(fPlayer, BaseLocale.GetStr(fProtectedRing == ring ? RS.rs_ThokkCaptured : RS.rs_NewSoul));
                         }
                     }
                 } else {

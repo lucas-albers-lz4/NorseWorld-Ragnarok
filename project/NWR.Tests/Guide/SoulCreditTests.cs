@@ -97,6 +97,7 @@ namespace NWR.Tests.Guide
                 hero.WearItem(ring);
                 KillWithoutAttacker(game, "Thokk");
                 Assert.AreEqual(GlobalVars.cid_Thokk, ring.Bonus);
+                CollectionAssert.Contains(((TestHost)GlobalVars.nwrHost).Messages, BaseLocale.GetStr(RS.rs_ThokkCaptured));
                 hero.AddEffect(EffectID.eid_Sleep, ItemState.is_Normal, EffectAction.ea_Persistent, 2, "");
                 game.TurnState = TurnState.Skip;
                 game.SaveGame(Slot);

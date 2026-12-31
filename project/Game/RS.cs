@@ -1248,8 +1248,9 @@ namespace NWR.Game
             rs_RayDissipates = 1525,
             rs_RayAbsorbed = 1526,
             rs_YouReflectRay = 1527,
+            rs_ThokkCaptured = 1528,
 
             rs_First = 1,
-            rs_Last = 1527;
+            rs_Last = 1528;
     }
 }

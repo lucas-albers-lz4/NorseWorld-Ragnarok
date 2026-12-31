@@ -4340,4 +4340,7 @@ You are struck down by an unseen force.</Text>
   <RS ID="1527">
     <Text>You reflect the ray.</Text>
   </RS>
+  <RS ID="1528">
+    <Text>Thokk's soul is in your ring. Remove it on your next action to keep her soul.</Text>
+  </RS>
 </Texts>
