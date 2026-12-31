@@ -10,6 +10,10 @@ Console.WriteLine($"OK  Decoded {art.Length} classic sprites");
 
 var folder = Directory.CreateTempSubdirectory("midgard-");
 try {
+    if (args is ["--wasteland", var start]) {
+        WastelandChecks.Run(Path.Combine(folder.FullName, "wasteland"), File.ReadAllBytes(start));
+        return;
+    }
     byte[] checkpoint;
     using (new SeededEngine(110))
         BlessingChecks.Run(Path.Combine(folder.FullName, "blessing"));

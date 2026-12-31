@@ -1654,6 +1654,9 @@ the village. Reload confirms one vest and no remaining Recall scroll.
 This test selects shop refreshes and a favorable exit and uses known
 coordinates. The same exit can lead to Muspelheim. The eruption
 advances through ordinary turns, so a distant landing can be fatal.
+The [touch replay](../project/net11/Mobile/README.md#wasteland-expedition-through-touch-controls)
+starts from the first merchant on turn 103. It verifies the purchase
+prices, Crossroads, summit and cargo after reload on turn 180.
 
 ### Muspelheim by glass ocarina
 

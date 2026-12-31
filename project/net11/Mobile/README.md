@@ -139,9 +139,8 @@ magic costs and new game recovery. Use `--all-heroes` for all six classes.
 The first section of the browser and Android routes uses the same starting
 save, so no randomized world navigation is needed.
 
-The optional environment variable below writes a staged checkpoint for
-the browser in the evidence directory. It contains a nearby elder and
-a trained spellcaster. This fixture never ships with the site.
+The optional environment variables below write checkpoints for the
+browser and Android tests. These fixtures never ship with the site.
 
 ```sh
 evidence=$(mktemp -d)
@@ -176,6 +175,26 @@ the following command with its serial. The test refuses existing saves.
 ```sh
 python3 check-android.py emulator-5556 "$evidence/android"
 ```
+
+### Wasteland expedition through touch controls
+
+From the repository root, run the engine test to export its Blacksmith
+save, then replay the expedition with the shared mobile controls.
+
+```sh
+route=$(mktemp -d)
+MIDGARD_WASTELAND_START="$route/start.zip" python3 dev_info/validate_gameplay.py --fixtures WastelandAccessTests &&
+  dotnet run --project project/net11/Mobile/Smoke --disable-build-servers -- --wasteland "$route/start.zip"
+```
+
+The checkpoint starts on turn 103 before the first purchase. Reloading
+on turn zero can change stock during the opening wait. The replay uses
+known directions and selected shop and travel rolls. It buys and pays for
+a pick and three scrolls, blesses Traveling, takes the red exit, digs
+into the summit and recalls home. Reload on turn 180 must show the War
+Vest, the pick, 62 gold and no remaining scrolls from those purchases.
+This optional check covers the shared controls without starting a browser
+or emulator.
 
 ### Occupied terrain (#133)
 
