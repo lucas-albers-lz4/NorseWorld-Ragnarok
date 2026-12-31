@@ -540,3 +540,13 @@ All six shared hero starts passed. See wave84/platform for evidence.
 11/11 jobs passed in 134 s, 508 engine methods, 315 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10084). Evidence in
 ~/.local/state/nwr-validation/wave84. Quota remaining 56%.
+
+### Wave 85 — Touch scroll reading (#131)
+
+Four scrolls use the existing engine commands. Android and Chrome
+confirmed Recall cancellation, consumption and restoration. The
+shared 120-tick time jump check now isolates its RNG after an unrelated
+wall walk diverged at turn 14. The game still rolls the full duration.
+11/11 jobs passed in 128 s, 508 engine methods, 315 linked checks,
+19 scenarios and 1,000 + 100 sequences (15 and 10085). Evidence in
+~/.local/state/nwr-validation/wave85. Quota remaining 55%.
