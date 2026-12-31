@@ -4,6 +4,9 @@ const openSave = new Promise((resolve,reject) => {
   request.onerror = () => reject(request.error);
   request.onsuccess = () => resolve(request.result);
 });
+// Bind this tab to the first checkpoint it read. Both slots share a
+// revision so an old tab cannot replace even a newly created manual save.
+let revision;
 window.village = {
   downloadReport(text) {
     const link = document.createElement("a");
@@ -23,7 +26,12 @@ window.village = {
   async load(slot = "current") {
     const db = await openSave;
     return new Promise((resolve,reject) => {
-      const get = db.transaction("slots").objectStore("slots").get(slot);
+      const slots = db.transaction("slots").objectStore("slots");
+      if (revision === undefined && slot === "current") {
+        const version = slots.get("revision");
+        version.onsuccess = () => { revision = version.result ?? 0; };
+      }
+      const get = slots.get(slot);
       get.onsuccess = () => resolve(get.result ?? null);
       get.onerror = () => reject(get.error);
     });
@@ -32,9 +40,20 @@ window.village = {
     const db = await openSave;
     return new Promise((resolve,reject) => {
       const tx = db.transaction("slots","readwrite");
-      tx.oncomplete = () => resolve();
+      const slots = tx.objectStore("slots");
+      const version = slots.get("revision");
+      const expected = revision;
+      tx.oncomplete = () => { revision = expected + 1; resolve(); };
       tx.onabort = () => reject(tx.error);
-      tx.objectStore("slots").put(bytes,slot);
+      version.onsuccess = () => {
+        if ((version.result ?? 0) !== expected) {
+          reject(new Error("Another tab saved this game. Reload to resume its progress."));
+          tx.abort();
+          return;
+        }
+        slots.put(bytes,slot);
+        slots.put(expected + 1,"revision");
+      };
     });
   },
   draw(bytes, id = "field") {

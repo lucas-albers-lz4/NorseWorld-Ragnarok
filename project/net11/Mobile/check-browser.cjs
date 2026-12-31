@@ -46,6 +46,35 @@ async function damagedStartup(browser, url) {
     }
 }
 
+async function staleTab(browser, url) {
+    const context = await browser.newContext();
+    try {
+        const a = await context.newPage(), b = await context.newPage();
+        const click = (p, name) => p.getByRole('button', {name, exact:true}).click();
+        await a.goto(url);
+        await click(a, 'Quick start · Viking');
+        for (let n = 1; n <= 3; n++) {
+            await click(a, 'Wait');
+            await a.getByText('Turn ' + n + ' saved on this device').waitFor();
+            if (n === 1) {
+                await b.goto(url);
+                await b.getByText('Turn 1', {exact:true}).waitFor();
+            }
+        }
+        await click(a, 'Menu');
+        await click(a, 'Save game');
+        await a.getByText('Manual save · Turn 3').waitFor();
+        const before = await saveDigests(a);
+        await click(b, 'Wait');
+        await b.getByRole('alert').filter({hasText:'Another tab saved'}).waitFor();
+        await assert.rejects(b.evaluate(() => village.store(new Uint8Array([0]), 'manual')), /Another tab saved/);
+        assert.deepEqual(await saveDigests(a), before);
+        await b.reload();
+        await b.getByText('Turn 3', {exact:true}).waitFor();
+        console.log('OK stale tab cannot overwrite either slot and resumes turn 3');
+    } finally { await context.close(); }
+}
+
 async function run() {
     const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome' });
     try {
@@ -169,6 +198,7 @@ async function run() {
         console.log('OK named Conjurer, spell and offline resume');
         console.log('OK offline inventory, equipment, restart, manual save and restore');
         await damagedStartup(browser, page.url());
+        await staleTab(browser, page.url());
     } finally {
         await browser.close();
     }
