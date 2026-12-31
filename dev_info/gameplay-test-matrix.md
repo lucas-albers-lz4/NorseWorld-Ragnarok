@@ -1763,6 +1763,15 @@ Back in the village on turn 1,031, the Viking has 57 HP and 940 gold.
 The third reload at home checks all three deliveries in the same world.
 The route uses known positions and selected ocarina landings.
 
+### Resolving wish names
+
+WISH-05 checks that an exact localized item name takes priority over
+a partial match. Previously, asking for an anvil gave a platinum anvil
+because that name appeared first. The same overlap affected diamond,
+shield and sword. Database order still breaks ties among identical
+names. Without an exact match the existing partial lookup still runs.
+Quest substitutions and charge costs are unchanged.
+
 ## Next milestones
 
 1. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.

@@ -232,6 +232,24 @@ namespace NWR.Tests.Guide
             Assert.AreEqual(items + 1, hero.Items.Count, sign);
         }
 
+        [Test]
+        public void ExactWishName_WinsOverEarlierPartialMatch()
+        {
+            using var seed = new SeededEngine(38);
+            using var game = Start();
+            var hero = game.Player;
+            var wand = Supply(hero, "Wand_Wishing");
+            wand.Bonus = 6;
+            foreach (string sign in new[] { "Anvil", "PlatinumAnvil", "Gem_Diamond", "DiamondNeedle", "Shield_1", "Sword_1" })
+                WishForOne(hero, wand, sign, 0);
+            Assert.AreEqual(0, wand.Bonus);
+            Assert.AreEqual(6, hero.Turn);
+            game.SaveGame(Slot);
+            game.LoadGame(Slot);
+            Assert.AreEqual(1, Count(game.Player, "Anvil"));
+            Assert.AreEqual(1, Count(game.Player, "PlatinumAnvil"));
+        }
+
         // WISH-03, printed pp. 37–38, 49–50. Keep the requests fixed and
         // put Luck on either side of the guide's quantity and bonus limit.
         [Test]

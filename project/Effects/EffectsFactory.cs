@@ -5046,15 +5046,19 @@ namespace NWR.Effects
 
         private static int FindWishItem(string str)
         {
-            int num = GlobalVars.dbItems.Count;
-            for (int i = 0; i < num; i++) {
+            // An exact localized name (e.g. "anvil") takes precedence over
+            // an earlier fragment ("platinum anvil"). Preserve database order
+            // for duplicate names and the existing inflected-name fallback.
+            int partialMatch = -1;
+            for (int i = 0; i < GlobalVars.dbItems.Count; i++) {
                 int id = GlobalVars.dbItems[i];
                 DataEntry entry = GlobalVars.nwrDB.GetEntry(id);
-                if (entry is DeclinableEntry declinable && declinable.HasNounMorpheme(str)) {
-                    return id;
+                if (entry.Name == str) return id;
+                if (partialMatch == -1 && entry is DeclinableEntry declinable && declinable.HasNounMorpheme(str)) {
+                    partialMatch = id;
                 }
             }
-            return -1;
+            return partialMatch;
         }
 
         private static int IsTabooItem(string sign)
