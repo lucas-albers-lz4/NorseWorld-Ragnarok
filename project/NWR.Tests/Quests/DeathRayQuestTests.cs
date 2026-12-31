@@ -16,7 +16,7 @@ namespace NWR.Tests.Quests
     {
         private const int Slot = SaveLoadScenarios.TestSlot;
 
-        private static NWGameSpace PrepareLane(int length)
+        internal static NWGameSpace PrepareLane(int length)
         {
             SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", Slot);
             var game = TravelTests.Load(Slot);
@@ -31,7 +31,7 @@ namespace NWR.Tests.Quests
             return game;
         }
 
-        private static NWCreature Place(NWGameSpace game, int id, int distance)
+        internal static NWCreature Place(NWGameSpace game, int id, int distance)
         {
             var actor = game.FindCreature(id);
             Assert.IsNotNull(actor, game.GetDataEntry(id).Sign);
@@ -41,7 +41,7 @@ namespace NWR.Tests.Quests
             return actor;
         }
 
-        private static void Fire(NWGameSpace game)
+        internal static void Fire(NWGameSpace game)
         {
             var wand = TestWorld.SpawnItem(game.Player, "Wand_Death", 1, true);
             wand.State = ItemState.is_Normal;
