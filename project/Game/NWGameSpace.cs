@@ -70,6 +70,7 @@ namespace NWR.Game
         private const byte RagnarokStarted = 1;
         private const byte BridgeCollapsed = 2;
         private const byte OutcomeReported = 4;
+        private const byte ThokkProtected = 8;
         public static readonly char[] RGP_Sign = new char[]{ 'R', 'G', 'P' };
         public static readonly char[] RGT_Sign = new char[]{ 'R', 'G', 'T' };
 
@@ -82,6 +83,7 @@ namespace NWR.Game
         private readonly Player fPlayer;
         private readonly NWDateTime fTime;
         private TurnState fTurnState;
+        private Item fProtectedRing;
         private readonly Journal fJournal;
         private List<Quest> fQuests;
 
@@ -866,9 +868,18 @@ namespace NWR.Game
             DoPlayerAction(CreatureAction.caMove, direction);
         }
 
-        public void DoPlayerAction(CreatureAction action, int aExt)
+        // A captured Thokk survives the rest of the beam and every automatic
+        // turn until the player can choose whether to take off the ring.
+        internal void BeginPlayerAction()
+        {
+            if (fProtectedRing != null && fTurnState == TurnState.Wait && !fPlayer.Prowling &&
+                fPlayer.HasTurn() && !HasForcedTurns()) fProtectedRing = null;
+        }
+
+        public void DoPlayerAction(CreatureAction action, int aExt, EffectExt spellTarget = null)
         {
             PauseDigging();
+            if (action != CreatureAction.caItemUse) BeginPlayerAction();
             NWField fld = fPlayer.CurrentField;
             switch (action) {
                 case CreatureAction.caWait:
@@ -983,13 +994,14 @@ namespace NWR.Game
                                 new EffectExt { PendingToolUse = true });
                             return;
                         }
+                        BeginPlayerAction();
                         fPlayer.UseItem(item, null);
                         break;
                     }
 
                 case CreatureAction.caSpellUse:
                     {
-                        fPlayer.UseSpell((EffectID)(aExt), null);
+                        fPlayer.UseSpell((EffectID)aExt, spellTarget);
                         break;
                     }
 
@@ -1224,7 +1236,7 @@ namespace NWR.Game
                         byte events = 0;
                         if (header.Version.Revision >= WorldEventsRevision) {
                             events = dis.ReadByte();
-                            if ((events & ~(RagnarokStarted | BridgeCollapsed | OutcomeReported)) != 0 ||
+                            if ((events & ~(RagnarokStarted | BridgeCollapsed | OutcomeReported | ThokkProtected)) != 0 ||
                                     (events & (RagnarokStarted | OutcomeReported)) == OutcomeReported) {
                                 throw new InvalidDataException("Invalid world event flags in terrain save");
                             }
@@ -1239,6 +1251,12 @@ namespace NWR.Game
                         dis.ReadWear(header);
                         if (header.Version.Revision >= DiggingRevision) LoadDigging(dis, header.Version.Revision);
                         if (dis.BaseStream.Length - dis.BaseStream.Position == 0) {
+                            fProtectedRing = null;
+                            if ((events & ThokkProtected) != 0) {
+                                fProtectedRing = WornSoulRing();
+                                if (fProtectedRing == null || fProtectedRing.Bonus != GlobalVars.cid_Thokk)
+                                    throw new InvalidDataException("Protected Thokk soul missing from worn ring");
+                            }
                             IsRagnarok = (events & RagnarokStarted) != 0;
                             fOutcomeReported = (events & OutcomeReported) != 0;
                             BifrostCollapsed = (events & BridgeCollapsed) != 0;
@@ -1366,6 +1384,8 @@ namespace NWR.Game
                             if (fOutcomeReported) events |= OutcomeReported;
                         }
                         if (BifrostCollapsed) events |= BridgeCollapsed;
+                        if (fProtectedRing != null && fProtectedRing == WornSoulRing() &&
+                            fProtectedRing.Bonus == GlobalVars.cid_Thokk) events |= ThokkProtected;
                         header.Version.Revision = creatureRevision;
                         if (deliveries != 0 && creatureRevision < DeliveryRevision) {
                             header.Version.Revision = DeliveryRevision;
@@ -2079,6 +2099,7 @@ namespace NWR.Game
 
                 ClearDigging();
                 fFileIndex = -1;
+                fProtectedRing = null;
                 IsRagnarok = false;
                 fOutcomeReported = false;
                 BifrostCollapsed = false;
@@ -2406,6 +2427,12 @@ namespace NWR.Game
             return cr;
         }
 
+        private Item WornSoulRing()
+        {
+            var ring = (Item)fPlayer.Items.FindByCLSID(GlobalVars.iid_SoulTrapping_Ring);
+            return ring != null && ring.InUse ? ring : null;
+        }
+
         public void PostDeath(NWCreature creature)
         {
             if (creature == null) {
@@ -2416,13 +2443,13 @@ namespace NWR.Game
                 RaceID race = creature.Entry.Race;
 
                 if (creature.CLSID != GlobalVars.cid_Hela) {
-                    if (race == RaceID.crDefault || race == RaceID.crHuman) {
-                        if (creature.LastAttacker != null && creature.LastAttacker.IsPlayer) {
-                            Item item = (Item)fPlayer.Items.FindByCLSID(GlobalVars.iid_SoulTrapping_Ring);
-                            if (item != null && item.InUse) {
-                                item.Bonus = creature.CLSID;
-                                ShowText(fPlayer, BaseLocale.GetStr(RS.rs_NewSoul));
-                            }
+                    if (!creature.IsPlayer && creature.CurrentField != null && creature.CurrentField == fPlayer.CurrentField &&
+                        (race == RaceID.crDefault || race == RaceID.crHuman)) {
+                        var ring = WornSoulRing();
+                        if (ring != null && ring != fProtectedRing) {
+                            ring.Bonus = creature.CLSID;
+                            if (creature.CLSID == GlobalVars.cid_Thokk) fProtectedRing = ring;
+                            ShowText(fPlayer, BaseLocale.GetStr(RS.rs_NewSoul));
                         }
                     }
                 } else {

@@ -1352,6 +1352,7 @@ namespace NWR.Game
             }
 
             // Run normal identification, charge and action handling just once.
+            Space.BeginPlayerAction();
             UseItem(tool, ext);
             if (Space.TurnState == TurnState.Wait) Space.TurnState = TurnState.Done;
         }
