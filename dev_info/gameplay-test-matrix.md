@@ -1077,8 +1077,8 @@ sampled hit. The Archer recovered the arrow but left the bolt on the
 ground and fired back. These are individual outcomes, not hit rates.
 
 **Ice.** Against a stationary Weird Fume with a staged reserve of 20
-arrows, a charged Ice wand finished on turn 5. Recovery without Ice
-finished on turn 23. One Ice charge followed by recovery took 26 turns.
+arrows, a charged Ice wand finished on turn 4 after the Wave 67 fixture cleanup. Recovery without Ice
+finished on turn 23. One Ice charge followed by recovery took 24 turns. A stale tile occupant previously caused an unnecessary sidestep and return.
 Thawing previously tried to cast a ray from the victim without a wand.
 The fix leaves damage, duration and XP unchanged.
 

@@ -32,6 +32,9 @@ namespace NWR.Tests.Integration
                 int layer = GlobalVars.Layer_Svartalfheim3;
                 var field = game.GetField(layer, 1, 2);
                 TestWorld.ClearCreatures(field);
+                // A stale actor behind the Fume makes the driver sidestep to
+                // avoid hitting a bystander, adding a move each way for recovery.
+                for (int x = 0; x < 19; x++) Assert.IsNull(field.FindCreature(x, 10));
                 field.Items.Clear();
                 field.FillBackground(PlaceID.pid_Floor);
                 field.FillForeground(PlaceID.pid_Undefined);
@@ -83,7 +86,7 @@ namespace NWR.Tests.Integration
         [Test]
         public void LastArrow_ChargedIceLeavesReserveOnFloor()
         {
-            Clear(6, turns: 5, xpGain: 0, chargesLeft: 3);
+            Clear(6, turns: 4, xpGain: 0, chargesLeft: 3);
         }
 
         [Test]
@@ -95,7 +98,7 @@ namespace NWR.Tests.Integration
         [Test]
         public void LastArrow_IceRunsOutAndFumeThawsBeforeRecoveryKill()
         {
-            Clear(1, turns: 26, xpGain: 12, chargesLeft: 0);
+            Clear(1, turns: 24, xpGain: 12, chargesLeft: 0);
         }
     }
 }
