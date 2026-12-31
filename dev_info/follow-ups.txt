@@ -33,7 +33,11 @@ Deferred mechanics
   these four spells. This used staged stats and inspected menu rows.
 - #101. Switching and the single apprenticeship are approved in principle.
   Mastery and training progression remain undecided. See class-progression.md.
-- #92. If startup fails again, preserve the first exception, harness.log
+- #92. The original Mono failure has not recurred on .NET 11.
+  Waves 59–79 logged 601 passing EquipmentSlotTests and RecallTests
+  checks. Two fresh concurrent runs during wave 80 each passed the
+  same 29 tests without retries. Reopen with the first exception if
+  it recurs. Preserve the stack, harness.log
   and private game before running another test. The XML stream leak
   was fixed in 2d43481. A locked database now reports the load error
   directly (a71d8e6). A failed English translation no longer leaves

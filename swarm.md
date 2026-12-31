@@ -492,3 +492,14 @@ acceptance and restart. See the matrix for fixture limitations.
 11/11 jobs passed in 127 s, 505 engine methods, 312 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10079). Evidence in
 ~/.local/state/nwr-validation/wave79. Quota remaining 58%.
+
+### Wave 80 — From the village to Freyr and back from Eitri
+
+The Viking earns DemonBane and uses confused Traveling to reach
+Valhalla. The Blacksmith brings the Dwarven Arm home. GOD-42 and
+GOD-46 retain their selected seeds and map knowledge. For #92 two
+simultaneous isolated equipment and Recall checks passed 29/29 each.
+The Mono trigger remains unknown. Keep the recurrence procedure.
+11/11 jobs passed in 140 s, 505 engine methods, 312 linked checks,
+19 scenarios and 1,000 + 100 sequences (15 and 10080). Evidence in
+~/.local/state/nwr-validation/wave80. Quota remaining 58%.
