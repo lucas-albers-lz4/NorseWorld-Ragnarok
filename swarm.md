@@ -259,3 +259,14 @@ sequences. Shared mobile Smoke passed all six starts. Logs retained in
 cover new games and controlled recovery. Old saves retain their original
 contents. 76% quota remained. Next apply the approved ring restrictions
 in #140. The scope of reflected kills and soul replacement is under review.
+
+### Wave 61 — Locus Mastery (#140)
+
+All ten SDL starts passed. The initial headless run found a missing
+wake-up step in the test and an assumption that a random summit had
+a clear retreat tile. The generated case now recalls from the summit.
+Slot 8 still checks the retreat. Rerun passed 445 tests, 252 linked
+methods, 19 scenarios, 138 Java comparisons and 1,000 + 100 sequences
+(seed 10061). Shared Smoke, offline Chrome and a disposable Android
+AVD confirmed a landing with no extra cost or premature save.
+See ~/.local/state/nwr-validation/wave61. Quota remaining 75%.
