@@ -296,8 +296,8 @@ internal sealed class ThokkChecks(Midgard app)
     {
         void Bless(Item item)
         {
-            var options = app.Open(touch.Option("Scroll_Blessing", Command.AimBlessing), false);
-            touch.Commit(options.Choices.Single(c => c.Command == Command.Bless && c.Target == item.UID));
+            var options = app.Open(touch.Option("Scroll_Blessing", Command.AimItemScroll), false);
+            touch.Commit(options.Choices.Single(c => c.Command == Command.ApplyItemScroll && c.Target == item.UID));
             if (item.State != ItemState.is_Blessed) throw new Exception("Blessing failed");
         }
         Take("Scroll_Knowledge", 33, 14);

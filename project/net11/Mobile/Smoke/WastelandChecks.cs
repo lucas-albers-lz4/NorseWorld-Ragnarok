@@ -39,8 +39,8 @@ internal static class WastelandChecks
         }
         touch.At(GlobalVars.Land_Village, 115, "54, 11");
         var travel = hero.FindItem("Scroll_Traveling");
-        var targets = app.Open(touch.Option("Scroll_Blessing", Command.AimBlessing), false);
-        touch.Commit(targets.Choices.Single(c => c.Command == Command.Bless && c.Target == travel.UID));
+        var targets = app.Open(touch.Option("Scroll_Blessing", Command.AimItemScroll), false);
+        touch.Commit(targets.Choices.Single(c => c.Command == Command.ApplyItemScroll && c.Target == travel.UID));
         if (travel.State != ItemState.is_Blessed) throw new Exception("Traveling was not blessed");
     }
 

@@ -60,8 +60,8 @@ internal static class MuspelheimChecks
         if (!hero.HasMovement(Movements.mkFly)) throw new Exception("Missing Levitation lesson");
         var stop = Take("Scroll_TimeStop");
         Take("Scroll_Blessing");
-        var targets = app.Open(touch.Option("Scroll_Blessing", Command.AimBlessing), false);
-        touch.Commit(targets.Choices.Single(c => c.Command == Command.Bless && c.Target == stop.UID));
+        var targets = app.Open(touch.Option("Scroll_Blessing", Command.AimItemScroll), false);
+        touch.Commit(targets.Choices.Single(c => c.Command == Command.ApplyItemScroll && c.Target == stop.UID));
         if (stop.State != ItemState.is_Blessed) throw new Exception("Time Stop was not blessed");
         Take("Scroll_Recall");
         var wand = Take("Wand_Wishing");

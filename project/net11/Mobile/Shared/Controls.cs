@@ -14,7 +14,7 @@ public enum Command
     Heroes, Create, Spells, Aim, Cast, Shoot, Fire, Talk, Speaker, Topic,
     Inventory, Actions, Character, Menu, Ground, Item, Journal, Help,
     ConfirmRestart, ConfirmLoad, ConfirmSave, Save, Load, Diagnostics, ExportReport, ConfirmExport, ExportSave, Inspect, InspectMap,
-    PickUp, Drop, Equip, Remove, Use, Wait, LandingRow, Land, AimOrb, ConfirmOrb, ConfirmBackfire, UseOrb, DrinkGround, Stairs, Read, ScrollUnavailable, AimGem, UseGem, HoleWarning, Dig, AimPick, Buy, Sell, Pay, AimShip, LaunchShip, AimBlessing, Bless, EnterWish, Wish, AimOcarina, PlayOcarina, Melee, ConfirmMelee, Attack
+    PickUp, Drop, Equip, Remove, Use, Wait, LandingRow, Land, AimOrb, ConfirmOrb, ConfirmBackfire, UseOrb, DrinkGround, Stairs, Read, ScrollUnavailable, AimGem, UseGem, HoleWarning, Dig, AimPick, Buy, Sell, Pay, AimShip, LaunchShip, AimItemScroll, ApplyItemScroll, EnterWish, Wish, AimOcarina, PlayOcarina, Melee, ConfirmMelee, Attack
 }
 
 public record Choice(string Label, Command Command, int Id = 0, int Target = -1)
@@ -23,7 +23,7 @@ public record Choice(string Label, Command Command, int Id = 0, int Target = -1)
         Command.Menu or Command.Ground or Command.Item or Command.Journal or Command.Help or Command.Diagnostics or Command.ConfirmExport or Command.Inspect or Command.InspectMap or
         Command.ConfirmLoad or Command.ConfirmRestart or Command.ConfirmSave or
         Command.Heroes or Command.Spells or Command.Aim or Command.AimShip or Command.AimPick or Command.AimGem or Command.AimOrb or Command.ConfirmOrb or Command.ConfirmBackfire or Command.Shoot or
-        Command.Talk or Command.Speaker or Command.Topic or Command.ScrollUnavailable or Command.AimBlessing or Command.EnterWish or Command.AimOcarina or Command.Melee or Command.ConfirmMelee;
+        Command.Talk or Command.Speaker or Command.Topic or Command.ScrollUnavailable or Command.AimItemScroll or Command.EnterWish or Command.AimOcarina or Command.Melee or Command.ConfirmMelee;
 }
 public record Panel(string Title, string Text, params Choice[] Choices);
 
@@ -109,7 +109,7 @@ public sealed partial class Midgard
     {
         warning = null;
         pendingLaunch = null;
-        pendingBlessing = null;
+        pendingItemScroll = null;
         pendingWish = null;
         pendingOcarina = null;
         pendingAttack = null;
@@ -167,7 +167,7 @@ public sealed partial class Midgard
                     // Keep masked scrolls indistinguishable until the player tries to read one.
                     if (CanRead(selected)) {
                         if (UntargetedScroll(selected)) options.Add(new ReadScroll(selected, Turn));
-                        else if (IsBlessing(selected)) options.Add(new BlessingPrompt(selected, Turn));
+                        else if (IsItemScroll(selected)) options.Add(new ItemScrollPrompt(selected, Turn, selected.Entry.Effects[0].EffID));
                         else if (p.Blindness || !selected.Identified) options.Add(new("Read", Command.ScrollUnavailable));
                         else info += "\nReading this scroll isn’t supported here yet.";
                     }
@@ -181,7 +181,7 @@ public sealed partial class Midgard
             case Command.ScrollUnavailable:
                 return new("Cannot read", "Reading this scroll isn’t supported here yet. You keep the scroll and your turn.");
             case Command.EnterWish: return EnterWish(choice);
-            case Command.AimBlessing: return AimBlessing(choice);
+            case Command.AimItemScroll: return AimItemScroll(choice);
             case Command.AimShip: return AimShip(choice);
             case Command.AimOcarina: return AimOcarina(choice);
             case Command.AimPick: return AimPick(choice);
@@ -275,7 +275,7 @@ public sealed partial class Midgard
         if (choice.Command == Command.Land) return false;
         MovementFeedback = "";
         if (choice.Command is Command.Buy or Command.Sell or Command.Pay) return Trade(choice);
-        if (choice.Command == Command.Bless) return Bless(choice);
+        if (choice.Command == Command.ApplyItemScroll) return ApplyItemScroll(choice);
         if (choice.Command == Command.LaunchShip) return LaunchShip(choice);
         if (choice.Command == Command.Wish) return MakeWish(choice, input);
         if (choice.Command == Command.PlayOcarina) return PlayOcarina(choice);
