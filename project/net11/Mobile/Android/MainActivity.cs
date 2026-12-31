@@ -106,7 +106,11 @@ public class MainActivity : Activity
         board.AddView(title = Label("", 19));
         title.SetTextColor(Amber);
         board.AddView(stats = Label("", 15));
-        board.AddView(village = new Village(this), Weight(false));
+        village = new Village(this) { ContentDescription = "Map · Inspect terrain" };
+        village.Click += (_, _) => {
+            if (failureReport == null && !generating) SelectChoice(village.Selection);
+        };
+        board.AddView(village, Weight(false));
         board.AddView(message = Label("", 15));
         message.SetMaxLines(2);
 
@@ -327,6 +331,39 @@ public class MainActivity : Activity
         readonly Bitmap bitmap = Bitmap.CreateBitmap(Midgard.Width, Midgard.Height, Bitmap.Config.Argb8888!);
         readonly Paint paint = new() { FilterBitmap = false, AntiAlias = false };
         readonly Rect target = new();
+        Choice? pressed;
+        // Keyboard and accessibility clicks without coordinates inspect the hero's tile.
+        public Choice Selection => pressed ?? new("", Command.Inspect, 5, 4);
+
+        Choice? TileAt(float x, float y)
+        {
+            if (x < target.Left || x >= target.Right || y < target.Top || y >= target.Bottom) return null;
+            return new("", Command.Inspect,
+                (int)((x - target.Left) * 11 / target.Width()),
+                (int)((y - target.Top) * 9 / target.Height()));
+        }
+
+        public override bool OnTouchEvent(MotionEvent? e)
+        {
+            if (e == null) return false;
+            switch (e.ActionMasked) {
+                case MotionEventActions.Down:
+                    pressed = TileAt(e.GetX(), e.GetY());
+                    return pressed != null;
+                case MotionEventActions.Move:
+                    if (pressed != TileAt(e.GetX(), e.GetY())) pressed = null;
+                    break;
+                case MotionEventActions.Up:
+                    if (pressed != null && pressed == TileAt(e.GetX(), e.GetY())) PerformClick();
+                    pressed = null;
+                    break;
+                case MotionEventActions.PointerDown:
+                case MotionEventActions.Cancel:
+                    pressed = null;
+                    break;
+            }
+            return true;
+        }
 
         public void SetFrame(int[] pixels) =>
             bitmap.SetPixels(pixels, 0, Midgard.Width, 0, 0, Midgard.Width, Midgard.Height);
