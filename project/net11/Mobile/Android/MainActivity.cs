@@ -16,8 +16,8 @@ public class MainActivity : Activity
     string Manual => checkpoint + ".manual";
     TextView title = null!, stats = null!, message = null!, status = null!;
     Village village = null!;
-    readonly List<Button> buttons = [];
-    bool landscape, generating, gameOver;
+    readonly List<Button> buttons = [], tabs = [];
+    bool landscape, generating, resolving, gameOver;
     const int CreateDocument = 1;
     string? failureReport;
     byte[]? pendingExport;
@@ -30,7 +30,7 @@ public class MainActivity : Activity
         StartSession();
     }
 
-    void StartSession(bool recovering = false)
+    async void StartSession(bool recovering = false)
     {
         bool loadingSave = false;
         try {
@@ -40,11 +40,15 @@ public class MainActivity : Activity
             game = new Midgard(Path.Combine(CacheDir!.AbsolutePath, "world"), bytes);
             failureReport = null;
             BuildLayout(game.Dead);
+            bool forced = game.ForcedTurnPending;
+            if (!await FinishTurn()) return;
             if (!loadingSave) SelectChoice(new("", Command.Heroes), true);
             Refresh(recovering ? "Recovered manual save" : loadingSave ? "Resumed on this device" : "Viking · Village");
             // Only replace the broken autosave once the manual save loads and renders.
-            if (recovering) WriteSave(checkpoint, bytes!);
+            if (forced) Save(checkpoint);
+            else if (recovering) WriteSave(checkpoint, bytes!);
         } catch (Exception e) {
+            if (IsDestroyed || IsFinishing) return;
             game?.Dispose();
             game = null;
             failureReport = Midgard.FailureReport("Android", e);
@@ -101,6 +105,7 @@ public class MainActivity : Activity
         int pad = (int)(Resources.DisplayMetrics!.Density * 12);
         root.SetPadding(pad, pad * 3, pad, pad * 4);
         buttons.Clear();
+        tabs.Clear();
         gameOver = dead;
         if (gameOver) {
             root.Orientation = Orientation.Vertical;
@@ -165,15 +170,16 @@ public class MainActivity : Activity
             var cell = Weight(true);
             cell.SetMargins(4, 6, 4, 6);
             toolbar.AddView(tab, cell);
+            tabs.Add(tab);
         }
         (landscape ? board : padView).AddView(toolbar, new LinearLayout.LayoutParams(-1, pad * 5));
         padView.AddView(status = Label("", 14));
         SetContentView(root);
     }
 
-    void SelectChoice(Choice choice, bool quick = false)
+    async void SelectChoice(Choice choice, bool quick = false)
     {
-        if (game == null || generating) return;
+        if (game == null || generating || resolving) return;
         if (choice.Command is Command.ExportReport or Command.ExportSave) {
             ExportFile(choice.Command == Command.ExportSave);
             return;
@@ -187,10 +193,13 @@ public class MainActivity : Activity
             try {
                 panel = game.Open(choice, File.Exists(Manual));
                 if (choice.Command == Command.Topic) {
+                    if (!await FinishTurn()) return;
                     Save(checkpoint);
                     Refresh("Saved on this device");
+                    if (game.Dead) return;
                 }
             } catch (Exception e) {
+                if (IsDestroyed || IsFinishing) return;
                 if (choice.Command == Command.Topic) StopGame(e);
                 else status.Text = e.GetBaseException().Message;
                 return;
@@ -233,6 +242,7 @@ public class MainActivity : Activity
         failureReport = Midgard.FailureReport("Android", error);
         status.Text = "Stopped · " + error.GetBaseException().Message;
         foreach (var button in buttons) button.Enabled = false;
+        foreach (var tab in tabs) tab.Enabled = true;
         ShowFailure();
     }
 
@@ -298,10 +308,27 @@ public class MainActivity : Activity
         File.Move(path + ".tmp", path, true);
     }
 
+    // A checkpoint is safe only after automatic turns and any landing choice.
+    async Task<bool> FinishTurn()
+    {
+        if (game!.ForcedTurnPending) {
+            resolving = true;
+            try {
+                if (!await game.ResolveForcedTurnsAsync(() => Refresh("Automatic turns"),
+                    () => IsDestroyed || IsFinishing)) return false;
+            } finally { resolving = false; }
+        }
+        if (!game.ChoosingLanding) return true;
+        Refresh("Choose a landing to finish this turn");
+        return false;
+    }
+
     async void Execute(Choice? choice, int index = -1, string name = "")
     {
         var command = choice?.Command;
-        if (generating || failureReport != null || game == null || (!game.Ready && command is not (Command.Create or Command.Load))) return;
+        if (generating || resolving || failureReport != null || game == null) return;
+        if (game.ChoosingLanding ? command != Command.Land :
+            !game.Ready && command is not (Command.Create or Command.Load)) return;
         try {
             if (choice == null) game.Act(index);
             else if (command == Command.Create) {
@@ -315,10 +342,7 @@ public class MainActivity : Activity
                 Refresh("Action unavailable");
                 return;
             }
-            if (game.ChoosingLanding) {
-                Refresh("Choose a landing to finish this turn");
-                return;
-            }
+            if (!await FinishTurn()) return;
             string path = command == Command.Save ? Manual : checkpoint;
             Save(path);
             Refresh(command switch {
@@ -347,6 +371,8 @@ public class MainActivity : Activity
         status.Text = note;
         village.SetFrame(game.Render());
         village.Invalidate();
+        village.Enabled = !resolving;
+        foreach (var tab in tabs) tab.Enabled = !resolving;
         foreach (var button in buttons) button.Enabled = failureReport == null && game.Ready && !game.ChoosingLanding;
     }
 
@@ -375,7 +401,7 @@ public class MainActivity : Activity
 
         public override bool OnTouchEvent(MotionEvent? e)
         {
-            if (e == null) return false;
+            if (!Enabled || e == null) return false;
             switch (e.ActionMasked) {
                 case MotionEventActions.Down:
                     pressed = TileAt(e.GetX(), e.GetY());

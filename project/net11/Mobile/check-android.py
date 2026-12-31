@@ -14,8 +14,12 @@ fixtures.add_argument("--orb", type=Path, help="Run only orb targeting on a fres
 fixtures.add_argument("--locus", type=Path, help="Run only Locus Mastery targeting on a fresh LocusTest AVD")
 fixtures.add_argument("--terrain", type=Path, help="Run only mountain inspection using this checkpoint on a fresh Wave58Test AVD")
 fixtures.add_argument("--death", type=Path, help="Run game-over checks using a dead checkpoint on a fresh DeathTest AVD")
+fixtures.add_argument("--sleep", type=Path, help="Resume a turn-zero sleeping hero on a fresh SleepTest AVD")
+parser.add_argument("--forced-landing", type=Path, help="Also check Locus Mastery during forced turns with --sleep")
 parser.add_argument("--recovery", type=Path, help="Live Viking turn-2 manual save for --death")
 args = parser.parse_args()
+if args.forced_landing and not args.sleep:
+    parser.error("--forced-landing requires --sleep")
 if bool(args.death) != bool(args.recovery):
     parser.error("Supply --death and --recovery together")
 if not re.fullmatch(r"emulator-\d+", args.serial):
@@ -76,25 +80,83 @@ def require_fixture_device(name):
         parser.error(f"Use a disposable {name} emulator for this fixture")
 
 
+def verify_file(name, expected):
+    if adb("exec-out", "run-as", package, "cat", "files/" + name) != expected:
+        raise AssertionError(f"Unexpected contents of {name}")
+
+def seed(name, data):
+    adb("shell", "-T", "run-as", package, "dd", "of=files/" + name, "bs=65536", data=data)
+    verify_file(name, data)
+
+
 if args.death:
     require_fixture_device("DeathTest")
+if args.sleep:
+    require_fixture_device("SleepTest")
 
 # Never clear, uninstall or overwrite a tester's saved progress.
 if "files" in shell("run-as", package, "ls").splitlines() and ".zip" in shell("run-as", package, "ls", "files"):
     parser.error("This installation already has a checkpoint. Use a fresh emulator.")
+
+if args.sleep:
+    sleep = args.sleep.read_bytes()
+    landing = args.forced_landing.read_bytes() if args.forced_landing else None
+    if not sleep or landing == b"":
+        parser.error("Empty forced-turn fixture")
+    shell("run-as", package, "mkdir", "-p", "files")
+    seed("viking.zip", sleep)
+    seed("viking.zip.manual", sleep)
+    launch()
+    find("MIDGARD.*Turn 4", timeout=55)
+    find("HP 30/30.*33, 11")
+    screenshot("awake")
+    wake = adb("exec-out", "run-as", package, "cat", "files/viking.zip")
+    if not wake or wake == sleep:
+        raise AssertionError("Waking did not replace the sleeping checkpoint")
+    shell("am", "force-stop", package)
+    launch()
+    find("MIDGARD.*Turn 4", timeout=55)
+    verify_file("viking.zip", wake)
+    tap("Wait")
+    find("MIDGARD.*Turn 5")
+    tap("Menu", "Load game", "Load saved game")
+    find("MIDGARD.*Turn 4", timeout=45)
+    find("HP 30/30.*33, 11")
+    verify_file("viking.zip.manual", sleep)
+    print("OK  Android Sleep, automatic wake-up, restart, Wait and manual load")
+
+    if landing:
+        shell("am", "force-stop", package)
+        seed("viking.zip", landing)
+        launch()
+        find("Locus Mastery.*", timeout=55)
+        find("MIDGARD.*Turn 5")
+        find("HP .*11, 9")
+        screenshot("forced-landing")
+        left, top, right, bottom = find("Map · Inspect terrain")
+        scale = min((right - left) / 352, (bottom - top) / 270)
+        x = round((left + right) / 2 + 32 * scale)
+        y = round((top + bottom) / 2)
+        shell("input", "tap", str(x), str(y))
+        find("Land at 12, 9")
+        verify_file("viking.zip", landing)
+        tap("Land at 12, 9")
+        find("MIDGARD.*Turn 8", timeout=30)
+        find("HP .*12, 9")
+        screenshot("forced-landed")
+        shell("am", "force-stop", package)
+        launch()
+        find("MIDGARD.*Turn 8", timeout=55)
+        find("HP .*12, 9")
+        verify_file("viking.zip.manual", sleep)
+        print("OK  Android forced turn paused for landing, resumed and persisted at 12, 9")
+    raise SystemExit(0)
+
 if args.death:
     dead = args.death.read_bytes()
     live = args.recovery.read_bytes()
     if not dead or not live or dead == live:
         parser.error("Supply distinct nonempty dead and live checkpoints")
-
-    def verify_file(name, expected):
-        if adb("exec-out", "run-as", package, "cat", "files/" + name) != expected:
-            raise AssertionError(f"Unexpected contents of {name}")
-
-    def seed(name, data):
-        adb("shell", "-T", "run-as", package, "dd", "of=files/" + name, "bs=65536", data=data)
-        verify_file(name, data)
 
     def reject_visible(pattern):
         # Inspect the complete UI dump that satisfied the preceding find().
