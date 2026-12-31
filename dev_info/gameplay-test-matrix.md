@@ -1851,7 +1851,8 @@ The SHOP-12 Blacksmith takes the Deep Caves checkpoint on turn 2,819.
 The generated Vampire carrying the Knowledge Helm is undead. The melee
 menu must include it when adjacent and visible. When it leaves sight,
 the replay waits. The Blacksmith picks up the helm on turn 2,879 and
-returns to Midgard on turn 3,044. Reload preserves the helm, Platinum
+returns to Midgard. Two runs reached the surface on turns 3,011 and
+3,044. Reload preserves the helm, Platinum
 Anvil and one unused Phasing dose. The replay uses selected rolls and
 map knowledge. No items or transfers are supplied.
 
