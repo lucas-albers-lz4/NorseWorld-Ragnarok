@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using BSLib;
 using NUnit.Framework;
 using NWR.Creatures;
@@ -14,13 +15,87 @@ using static NWR.Tests.Quests.QuestAcquisitionTests;
 
 namespace NWR.Tests.Quests
 {
-    // Reconstruct the outdoor return on slot8. Stage the position, Strength 55, Levitation,
-    // two blessed Time Stops, one Phasing potion, Insulation, Recall and Ashes.
-    // Leave the map and actors intact.
+    // Start slot 8 in Gods Fortress, skipping the journey there. The driver
+    // knows the stock, terrain, traps and occupants. Leave all actors and items intact.
     [TestFixture]
     public class CastleApproachTests
     {
         private const int Slot = SaveLoadScenarios.TestSlot;
+
+        private static void PrepareAtFortress(NWGameSpace game)
+        {
+            var hero = game.Player;
+            hero.TransferTo(GlobalVars.Layer_GodsFortress, 0, 0, 33, 14, StaticData.MapArea, true, false);
+            // Snapshot the floor lists before pickup removes entries from them.
+            var items = hero.CurrentField.Items;
+            var blessings = new List<Item>();
+            var potions = new List<Item>();
+            for (int i = 0; i < items.Count; i++) {
+                var item = items[i];
+                if (item.Entry.Sign == "Scroll_Blessing") blessings.Add(item);
+                if (item.Entry.Sign == "Potion_Strength") potions.Add(item);
+            }
+            Assert.AreEqual(13, potions.Count);
+            int needed = potions.Count + 2; // Bless every dose and both Time Stops.
+            Assert.GreaterOrEqual(blessings.Count, needed);
+            var knowledge = CollectAt(hero, "Scroll_Knowledge", 33, 14);
+            var stop = CollectAt(hero, "Scroll_TimeStop", 33, 14);
+            CollectAt(hero, "Scroll_Recall", 33, 15);
+            CollectAt(hero, "Scroll_Recall", 33, 16);
+            foreach (var scroll in blessings.GetRange(0, needed)) {
+                WalkTo(hero, scroll.PosX, scroll.PosY);
+                Collect(hero, scroll);
+            }
+            void Bless(Item item) {
+                FieldPlay.UseScrollOn(game, hero.FindItem("Scroll_Blessing"), EffectID.eid_Blessing, item);
+                Assert.AreEqual(ItemState.is_Blessed, item.State);
+            }
+            Bless(stop);
+            WalkTo(hero, 37, 5);
+            WalkTo(hero, 47, 5);
+            CollectAt(hero, "Potion_Phasing", 44, 15);
+            Assert.AreEqual(18, hero.Strength);
+            foreach (var potion in potions) {
+                WalkTo(hero, potion.PosX, potion.PosY);
+                Collect(hero, potion);
+                Bless(potion);
+                int before = hero.Strength;
+                Act(game, CreatureAction.caItemUse, potion.UID);
+                Assert.GreaterOrEqual(hero.Strength - before, 1);
+                Assert.LessOrEqual(hero.Strength - before, 4);
+            }
+            Assert.IsNull(hero.FindItem("Potion_Strength"));
+            Assert.AreEqual(13, CountItems(hero, "Vial"));
+            Console.WriteLine("Thirteen blessed potions raised Strength from 18 to " + hero.Strength);
+            WalkTo(hero, 47, 5);
+            WalkTo(hero, 60, 5);
+            WalkTo(hero, 56, 16);
+            var wand = PickUpWand(hero, 56, stage: false);
+            Wish(hero, wand, "ring of ashes", spendTurn: true);
+            Wish(hero, wand, "ring of insulation", spendTurn: true);
+            Wish(hero, wand, "scroll of time stop", spendTurn: true);
+            Assert.AreEqual(1, wand.Bonus);
+            Assert.IsNotNull(hero.FindItem("Ring_Ashes"));
+            Assert.IsNotNull(hero.FindItem("Ring_Insulation"));
+            Assert.AreEqual(2, CountItems(hero, "Scroll_TimeStop"));
+            for (int i = 0; i < hero.Items.Count; i++) {
+                var item = hero.Items[i];
+                if (item.Entry.Sign == "Scroll_TimeStop" && item != stop) {
+                    Bless(item);
+                    break;
+                }
+            }
+            Assert.IsNull(hero.FindItem("Scroll_Blessing"));
+            Assert.AreEqual(0, hero.GetAbility(AbilityID.Ab_Levitation));
+            Assert.IsFalse(hero.CanMove(game.GetField(GlobalVars.Layer_Midgard, 5, 5), 47, 10));
+            Act(game, CreatureAction.caItemUse, knowledge.UID);
+            Assert.AreEqual(1, hero.GetAbility(AbilityID.Ab_Levitation));
+            Act(game, CreatureAction.caItemUse, hero.FindItem("Scroll_Recall").UID);
+            Assert.AreEqual(GlobalVars.Land_Village, hero.CurrentField.LandID);
+            Assert.AreEqual(1, CountItems(hero, "Scroll_Recall"));
+            Console.WriteLine("First Recall to village on turn {0} at {1}", hero.Turn, hero.Location);
+            OdinRoute.Walk(hero, hero.CurrentField.GetLayerTileCoords(59, 11));
+        }
 
         private static void WalkFromVillage(NWGameSpace game)
         {
@@ -82,22 +157,13 @@ namespace NWR.Tests.Quests
         public void LevitationCrossesMountain_OnePotionCrossesCastleWallAndBackAfterReload()
         {
             SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", Slot);
-            // Control roaming enemies as well as the later guardian encounters.
-            using var stream = new SeededEngine(65);
+            // One stream across all reloads. Knowledge teaches Levitation on this route.
+            using var stream = new SeededEngine(76);
             int phase, stop, turn, hp;
             ExtPoint landing;
             using (var game = TravelTests.Load()) {
                 var hero = game.Player;
-                hero.TransferTo(GlobalVars.Layer_Midgard, 2, 2, 59, 11, StaticData.MapArea, true, false);
-                Assert.IsFalse(hero.CanMove(game.GetField(GlobalVars.Layer_Midgard, 5, 5), 47, 10));
-                hero.Strength = 55;
-                hero.SetAbility(AbilityID.Ab_Levitation, 1);
-                for (int i = 0; i < 2; i++)
-                    TestWorld.SpawnItem(hero, "Scroll_TimeStop", 1, true).State = ItemState.is_Blessed;
-                TestWorld.SpawnItem(hero, "Scroll_Recall", 1, true).State = ItemState.is_Normal;
-                TestWorld.SpawnItem(hero, "Ring_Ashes", 1, true).State = ItemState.is_Normal;
-                TestWorld.SpawnItem(hero, "Ring_Insulation", 1, true).State = ItemState.is_Normal;
-                TestWorld.SpawnItem(hero, "Potion_Phasing", 1, true).State = ItemState.is_Normal;
+                PrepareAtFortress(game);
                 Act(game, CreatureAction.caMove, Directions.DtEast);
                 Assert.AreEqual(new ExtPoint(60, 11), hero.Location);
                 WalkFromVillage(game);
@@ -124,7 +190,7 @@ namespace NWR.Tests.Quests
                 Assert.AreEqual(phase, hero.Effects.FindEffectByID(EffectID.eid_Phase).Duration);
                 Assert.AreEqual(stop, hero.Effects.FindEffectByID(EffectID.eid_TimeStop).Duration);
                 Assert.IsNull(hero.FindItem("Potion_Phasing"));
-                Assert.AreEqual(1, CountItems(hero, "Vial"));
+                Assert.AreEqual(14, CountItems(hero, "Vial"));
                 Act(game, CreatureAction.caMove, Directions.DtSouth);
                 CheckCastle(game, 12);
                 Assert.IsTrue(hero.IsNear(game.FindCreature(GlobalVars.cid_Gymir).Location));
