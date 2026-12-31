@@ -15,6 +15,7 @@ fixtures.add_argument("--orb", type=Path, help="Run only orb targeting on a fres
 fixtures.add_argument("--locus", type=Path, help="Run only Locus Mastery targeting on a fresh LocusTest AVD")
 fixtures.add_argument("--terrain", type=Path, help="Run only mountain inspection using this checkpoint on a fresh Wave58Test AVD")
 fixtures.add_argument("--death", type=Path, help="Run game-over checks using a dead checkpoint on a fresh DeathTest AVD")
+fixtures.add_argument("--shop", type=Path, help="Buy, sell and settle shop credit on a fresh ShopTest AVD")
 fixtures.add_argument("--sail", type=Path, help="Launch Skidbladnir and return to shore on a fresh SailTest AVD")
 fixtures.add_argument("--dig", type=Path, help="Swing a pick and dig a shaft on a fresh DigTest AVD")
 fixtures.add_argument("--gem", type=Path, help="Cancel and fire a black gem on a fresh GemTest AVD")
@@ -104,6 +105,8 @@ def seed(name, data):
     verify_file(name, data)
 
 
+if args.shop:
+    require_fixture_device("ShopTest")
 if args.sail:
     require_fixture_device("SailTest")
 if args.dig:
@@ -122,6 +125,45 @@ if args.sleep:
 # Never clear, uninstall or overwrite a tester's saved progress.
 if "files" in shell("run-as", package, "ls").splitlines() and ".zip" in shell("run-as", package, "ls", "files"):
     parser.error("This installation already has a checkpoint. Use a fresh emulator.")
+
+if args.shop:
+    fixture = args.shop.read_bytes()
+    if not fixture:
+        parser.error("Empty shop fixture")
+    shell("run-as", package, "mkdir", "-p", "files")
+    seed("viking.zip", fixture)
+    launch()
+    find("MIDGARD.*Turn 0", timeout=55)
+    find("HP .*37, 10")
+    tap("Actions", "Shop")
+    find(r"Shop · .*\n2000 gold · Debt 0\n.*")
+    reject_visible("Pick up · leather armor")
+    tap("Buy on credit · 96 gold · leather armor")
+    find("MIDGARD.*Turn 0")
+    tap("Actions", "Shop")
+    find(r"Shop · .*\n2000 gold · Debt 96\n.*")
+    screenshot("shop-credit")
+    tap("Close", "Inventory", "leather armor", "Sell for 40 gold")
+    find("MIDGARD.*Turn 0")
+    tap("Actions", "Shop")
+    find(r"Shop · .*\n2000 gold · Debt 56\n.*")
+    screenshot("shop-resale")
+    tap("Pay 56 gold")
+    find("MIDGARD.*Turn 0")
+    settled = adb("exec-out", "run-as", package, "cat", "files/viking.zip")
+    if not settled or settled == fixture:
+        raise AssertionError("Same-turn trade did not update the checkpoint")
+    shell("am", "force-stop", package)
+    launch()
+    find("MIDGARD.*Turn 0", timeout=55)
+    find("HP .*37, 10")
+    verify_file("viking.zip", settled)
+    tap("Actions", "Shop")
+    find(r"Shop · .*\n1944 gold · Debt 0\n.*")
+    reject_visible("Pay .* gold")
+    screenshot("shop-settled")
+    print("OK  Android shop credit, resale and payment after same-turn restart")
+    raise SystemExit(0)
 
 if args.sail:
     fixture = args.sail.read_bytes()

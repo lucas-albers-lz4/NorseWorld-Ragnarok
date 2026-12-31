@@ -260,6 +260,8 @@ Set `MIDGARD_SHOP_FIXTURE` to check an offline credit purchase, stale
 tab rejection, sale and payment without advancing the turn. The fixture
 places a Blacksmith in the smithy. The armor costs 96 gold on credit
 and sells for 40. Paying the remaining 56 leaves 1,944 gold.
+For a fresh disposable `ShopTest` emulator with the debug APK, run
+`python3 check-android.py "$serial" "$evidence/shop" --shop "$MIDGARD_SHOP_FIXTURE"`.
 
 Set `MIDGARD_SAIL_FIXTURE` to check launching, cargo pickup, offline
 reload at sea and return to shore. The fixture stages the approach
