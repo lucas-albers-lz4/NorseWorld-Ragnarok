@@ -40,6 +40,28 @@ namespace NWR.Effects.Rays
             LineProc(x, y, ref travel);
         }
 
+        protected NWCreature Attacker => Reflected ? null : Creature;
+
+        protected void Damage(NWCreature victim, int damage, string deathMessage)
+        {
+            // PostDeath reads LastAttacker inside ApplyDamage. Second Life may
+            // still prevent a lethal hit, in which case preserve the prior attack.
+            var previous = victim.LastAttacker;
+            if (damage >= victim.HPCur) victim.LastAttacker = Attacker;
+            try {
+                victim.ApplyDamage(damage, DamageKind.Radiation, null, deathMessage);
+            } finally {
+                if (victim.State != CreatureState.Dead) victim.LastAttacker = previous;
+            }
+        }
+
+        // Fire and Fire Vision resolve defenses on the beam path before rolling damage.
+        protected void FireHit(NWCreature victim, int damage)
+        {
+            GlobalVars.nwrHost.ShowText(victim, BaseLocale.Format(RS.rs_CreatureIncinerated, new object[]{ victim.Name }));
+            Damage(victim, damage, BaseLocale.GetStr(RS.rs_BurntToCrisp));
+        }
+
         protected bool Defended(NWCreature target, ref bool travel)
         {
             if (target.State == CreatureState.Dead) return true;

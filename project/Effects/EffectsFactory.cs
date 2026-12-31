@@ -4884,13 +4884,6 @@ namespace NWR.Effects
             }
         }
 
-        // Fire and Fire Vision resolve defenses on the beam path before rolling damage.
-        internal static void FireHit(NWCreature victim, int damage)
-        {
-            GlobalVars.nwrHost.ShowText(victim, BaseLocale.Format(RS.rs_CreatureIncinerated, new object[]{ victim.Name }));
-            victim.ApplyDamage(damage, DamageKind.Radiation, null, BaseLocale.GetStr(RS.rs_BurntToCrisp));
-        }
-
         private static void Geology_PrepareTile(NWField fld, NWCreature creature, EffectExt ext, ExtPoint p, NWTile aTile)
         {
             bool res = false;

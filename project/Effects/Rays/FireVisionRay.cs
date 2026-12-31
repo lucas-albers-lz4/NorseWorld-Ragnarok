@@ -34,7 +34,7 @@ namespace NWR.Effects.Rays
             } else {
                 NWCreature c = (NWCreature)f.FindCreature(aX, aY);
                 if (c != null && !Defended(c, ref aContinue)) {
-                    EffectsFactory.FireHit(c, RandomHelper.GetBoundedRnd(2, 40));
+                    FireHit(c, RandomHelper.GetBoundedRnd(2, 40));
                 }
                 aContinue = (c == null);
             }

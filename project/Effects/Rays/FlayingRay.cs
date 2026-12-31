@@ -46,7 +46,7 @@ namespace NWR.Effects.Rays
             } else {
                 NWCreature c = (NWCreature)f.FindCreature(aX, aY);
                 if (c != null && !Defended(c, ref refContinue)) {
-                    c.ApplyDamage(RandomHelper.GetBoundedRnd(13, 36), DamageKind.Radiation, null, BaseLocale.Format(RS.rs_TheXIsMelted, new object[]{ c.Name }));
+                    Damage(c, RandomHelper.GetBoundedRnd(13, 36), BaseLocale.Format(RS.rs_TheXIsMelted, new object[]{ c.Name }));
                 }
             }
         }
