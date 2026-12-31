@@ -265,11 +265,25 @@ For Gungnir the Viking collects Phasing from the fortress and crosses the
 Bazaar’s west wall into the Temple. The replay chooses “Do nothing for now”
 before each sacrifice, repeats each final tap and checks that only the third
 sacrifice awards a spear. The Viking takes Gungnir to Odin in Valhalla and
-returns home. The final reload checks all five deliveries and all three
-captives’ fates. The test supplies no items or transfers.
+returns home. A village reload checks all five deliveries and all three
+captives’ fates.
 
-Pass both checkpoint paths to the browser test using the same environment
-variables. It cancels an attack, confirms one attack and reloads. It then
+For Gjall, the Viking collects a Death wand, descends into Mimer’s Well
+and waits for Aspenth to swim into the firing lane. The Viking recovers
+the horn, climbs out and wishes for a ring of ashes before crossing
+Bifrost. Heimdall accepts the horn and starts Ragnarök. The replay reloads
+the battle, checks all six deliveries and waits for the outcome. Victory
+must appear in the status message and character sheet both live and after
+a fresh start from the final save. The test supplies no items, transfers
+or staged casualties.
+
+To export the last turn before victory, also set
+`MIDGARD_EARNED_VICTORY_FIXTURE="$route/earned-victory.zip"` on the
+command above. This saves a checkpoint before each battle turn and keeps
+only the last one. The battle is still active when the save opens.
+
+Pass the melee and Thokk checkpoint paths to the browser test using the same
+environment variables. It cancels an attack, confirms one attack and reloads. It then
 loads the captured soul, removes the ring and checks its contents offline
 after another reload.
 

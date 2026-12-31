@@ -17,8 +17,18 @@ internal sealed partial class ThokkChecks(Midgard app)
     public static void Run(string root)
     {
         using var seed = new SeededEngine(57);
-        using var app = new Midgard(root);
-        new ThokkChecks(app).Capture();
+        byte[] victory;
+        int won;
+        using (var app = new Midgard(root)) {
+            var replay = new ThokkChecks(app);
+            replay.Capture();
+            replay.DeliverHorn();
+            won = app.Turn;
+            victory = app.Checkpoint();
+        }
+        using var resumed = new Midgard(root, victory);
+        new ThokkChecks(resumed).CheckVictory(won);
+        Console.WriteLine($"OK  Victory on turn {won} still visible after restarting");
     }
 
     readonly TouchRoute touch = new(app);
@@ -172,7 +182,7 @@ internal sealed partial class ThokkChecks(Midgard app)
         Drink("Curing");
         if (hero.Confused) throw new Exception("Still confused in Asgard");
         Walk(40, 11);
-        touch.Commit(app.Open(new("", Command.Actions), false).Choices.Single(c => c.Command == Command.Stairs));
+        Stairs();
         if (hero.LayerID != GlobalVars.Layer_GodsFortress) throw new Exception("Missed the fortress");
         Console.WriteLine($"Reached the fortress on turn {app.Turn}");
 
@@ -227,7 +237,10 @@ internal sealed partial class ThokkChecks(Midgard app)
     void Wish(Item wand, string name)
     {
         int turn = app.Turn, charges = wand.Bonus;
-        var prompt = app.Open(touch.Option("Wand_Wishing", Command.EnterWish), false);
+        // The fortress has another wishing wand. Select the charged one by UID.
+        var pack = app.Open(new("", Command.Inventory), false);
+        var details = app.Open(pack.Choices.Single(c => c.Command == Command.Item && c.Id == wand.UID), false);
+        var prompt = app.Open(details.Choices.Single(c => c.Command == Command.EnterWish), false);
         if (!app.Perform(prompt.Choices.Single(c => c.Command == Command.Wish), name) ||
             app.Turn != turn + 1 || wand.Bonus != charges - 1)
             throw new Exception("Failed wish " + name);
@@ -372,7 +385,7 @@ internal sealed partial class ThokkChecks(Midgard app)
         Drink("Phasing");
         touch.Move(8, 3);
         if (!hero.Location.Equals(29, 7)) throw new Exception("Missed the Armory stairs");
-        touch.Commit(app.Open(new("", Command.Actions), false).Choices.Single(c => c.Command == Command.Stairs));
+        Stairs();
         touch.Move(4, hero.Effects.FindEffectByID(EffectID.eid_Phase).Duration);
         var arm = Exchange(payment);
 
