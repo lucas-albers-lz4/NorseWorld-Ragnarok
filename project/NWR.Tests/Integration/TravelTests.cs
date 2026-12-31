@@ -528,7 +528,9 @@ namespace NWR.Tests.Integration
         [Test]
         public void GlassOcarina_MuspelheimExitOnlyReachesPreviouslyVisitedFields()
         {
-            using (new SeededEngine(58)) {
+            // This landing is away from the hel dragon and spreading lava.
+            // Rejecting the forest spends another full turn in Muspelheim.
+            using (new SeededEngine(74)) {
                 SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
                 using var game = Load();
                 var hero = game.Player;
@@ -556,9 +558,13 @@ namespace NWR.Tests.Integration
                 Assert.AreSame(hero, origin.FindCreature(oldX, oldY));
                 CollectionAssert.Contains(host.Messages, BaseLocale.GetStr(RS.rs_NothingHappens));
                 game.ProcessGameStep();
+                Assert.AreEqual(CreatureState.Alive, hero.State);
+                Assert.AreSame(origin, hero.CurrentField);
                 Assert.AreEqual(turn + 1, hero.Turn);
                 // Stage one remembered section among many sharing the same land name.
                 known.Visited = true;
+                // Terrain regeneration reseeds the engine on each Muspelheim turn.
+                using var returnTrip = new SeededEngine(4);
                 game.DoPlayerAction(CreatureAction.caItemUse, instrument.UID);
                 host.AnswerLand(GlobalVars.Land_Forest);
                 Assert.AreSame(known, hero.CurrentField);
@@ -744,6 +750,9 @@ namespace NWR.Tests.Integration
                     game.SaveGame(Slot);
                 }
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+                // Muspelheim regeneration replaced the outbound seed. Pin the
+                // village return separately, away from the field boundary.
+                using (new SeededEngine(4))
                 using (var game = Load()) {
                     var player = game.Player;
                     Assert.AreEqual(snapshot, PlayerSnapshot.Describe(player));
@@ -763,6 +772,7 @@ namespace NWR.Tests.Integration
                     Assert.AreSame(guard, CheckEscort(player));
                     game.ProcessGameStep();
                     Assert.AreEqual(2, player.Turn);
+                    Assert.AreEqual(CreatureState.Alive, guard.State);
                     Assert.AreEqual(GlobalVars.Land_Village, player.CurrentField.LandID);
                     Assert.AreSame(player, player.CurrentField.FindCreature(player.PosX, player.PosY));
                     Assert.AreSame(guard, CheckEscort(player));
