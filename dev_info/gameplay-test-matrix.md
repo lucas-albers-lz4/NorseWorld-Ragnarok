@@ -973,7 +973,7 @@ The checked-in [item catalog](fixtures/catalogs/items.json) has 238 entries incl
 | Set Recall | 1 | 1 | Passed cross-layer replacement, the Bazaar and a fresh Conjurer’s SDL menu. Confirmed the menu hides it at zero MP and restores it after a supplied Restore Magic. |
 | Illusory Self | 3 | 6 | Passed the five versus six MP threshold. One escort and no duplicated gear. Check duration and expiry. |
 | Infravision | 4 | 12 | In the dark Temple, neither spell nor entrance amulet extended sight. The range check reached two tiles. The circular map showed Guardians two and four tiles away and hid the one at six. |
-| Reflect | 5 | 11 | The caster takes both consecutive Fire wand shots and the same eight melee damage as before casting. Granting RayReflect redirects damage to the guard. Both shots also hit the rat behind the caster. |
+| Reflect | 5 | 11 | The caster takes both consecutive Fire wand shots and the same eight melee damage as before casting. Both shots also hit the rat behind the caster. Granting RayReflect returns both shots to the guard and protects the rat. |
 | Entomb | 7 | 13 | Answering west left open floor, floor under a living rat and solid rock unchanged. |
 | Draw Life | 9 | 11 | With bare hands, gauntlets or a mace, targeting a guard and landing a hit left the caster’s current and maximum HP unchanged. Only the hit damaged the guard. |
 
@@ -1003,10 +1003,34 @@ past both targets to exclude healing on level-up and extra kills beyond
 the test lane. Returned kills currently have no credited attacker while
 the rule remains open. The Hel dragon attack described in #138 is deferred.
 
+## Lost artifact access
+
+LOST-04 scans every field, creature and nested inventory after creation.
+The three starts use initial seeds 60–62. Some builders reseed during
+generation. The Wasteland item count varies, so the route checks use
+the same slot 8 world. None of the seven lost artifacts appeared in
+the survey. [#139](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/139)
+tracks placement. The [English glass ocarina description](../languages/en_db.xml#L2429)
+calls its destination Muspelheim and refers to the return as exiting chaos.
+
+| Location | What the test establishes | What was supplied |
+| --- | --- | --- |
+| Wasteland | A pick clears the summit. Phasing needs the cone replaced with a tree. Both routes retrieve a ring, step back and return to the village with Recall. Reload keeps one ring. | Adjacent start, Ring of Ashes, tools, skills and Recall |
+| Slaeter’s Sea | Both routes use the actual forest vortex. Swim two tiles and sail back or reshape the water and walk back. The original Skidbladnir fits after dropping a vial, at 80/80. Return and reload preserve the ship. | Approach, Time Stop, movement skills and weight setup |
+| Muspelheim | On returning by glass ocarina, an unknown destination fails. One remembered forest section permits travel only there. A separate well control has no legal landing and keeps the party together. | Ocarina, a staged forest visit and a well visit in the control |
+| Crypt | The world survey checks all three fields. | No retrieval attempted without an artifact |
+
+The ocarina check exposed a separate escort landing problem. A nearby
+square could refer to a neighboring map, and (0,0) could be mistaken for
+a failed search. LAND-19 confines the guard to a single legal corner.
+The return test checks the party immediately on arrival and after the
+world turn. An additional isolated replay of the saved return with
+seeds 0–31 kept the guard with the hero in all 32 runs.
+
 ## Next milestones
 
 1. Continue from the outdoor return with the remaining Phasing potion. Scout the castle route and compare the guarded Gioll stairs. Join the fortress flight and return without selecting a restart seed.
 2. Compare longbow and crossbow tactics against archers. Compare arrow recovery with a second purchased stack and the Ice fallback. Check the Ellegiant's boulder and Slinn's luck penalty on monster ray paths.
-3. Compare Fire and other offensive rays with Death in [G17](guide-coverage.md). For the Armory route, earn the access gear and reach the Great Caves scroll on foot.
+3. Check enemy and reflected kill credit for offensive rays in [G17](guide-coverage.md). For the Armory route, earn the access gear and reach the Great Caves scroll on foot.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.

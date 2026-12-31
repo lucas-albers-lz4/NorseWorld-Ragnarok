@@ -59,13 +59,13 @@ Continue with G23 unless a more urgent case fits the current route. G01–G24 co
 
 | ID | Pages | Comparison | Status | Starting points |
 |---|---|---|---|---|
-| G17 | 2–3, 34–39 | **Ray defenses.** Send identical rays at normal, resistant, reflecting and absorbing targets. Check the caster, target, next creature, blocking terrain and charge consumption. | Planned | WAND-08 and WAND-10 exercise Death defenses and return range. GOD-24 to GOD-30 cover quest encounters. Compare other offensive rays against [the approved rules](gameplay-rules.md) in #136. |
+| G17 | 2–3, 34–39 | **Ray defenses.** Send identical rays at normal, resistant, reflecting and absorbing targets. Check the caster, target, next creature, blocking terrain and charge consumption. | Planned | WAND-08 and WAND-10 exercise Death defenses and return range. GOD-24 to GOD-30 cover quest encounters. WAND-12 to WAND-14 and SPELL-05 check additional offensive rays under [the approved rules](gameplay-rules.md) in #136. |
 | G18 | 34–35, 47 | **Cancellation.** Compare self and enemy targets. Track innate powers, silver mantle bonuses and special attacks after removal and reload. | Planned | WAND-09 and WAND-11 on the validation branch cover ability suppression, Wyvern breath, armor, stacked rings, reload and re-equipping (#135). Verify on master. |
 | G19 | 33, 47–48 | **Spell outcomes.** Test Infravision through darkness, Reflect across consecutive rays, Entomb against blocked tiles and Draw Life with weapon or glove controls. Check the actual effect separately from MP spending. | Decision needed | [SPELL-04 to SPELL-08](strategy-guide-tests.md) cover all four costs and outcomes. Effects still need a rule under [#91](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/91) |
 | G20 | 27–29 | **Extinction.** Choose an ordinary species, a protected one and the hero’s own species in throwaway worlds. Check existing creatures and later generation after reload. | Verified | SCROLL-01 through SCROLL-04 cover all three targets and confused readings. |
 | G21 | 31, 58 | **Cartography.** Compare normal, blessed and cursed scrolls. Check known terrain and trap visibility independently across field transitions. | Verified | [LAND-14 and LAND-15](strategy-guide-tests.md) and [Java](fixtures/ab/README.txt). Only blessing reveals hidden traps. A curse erases distant terrain memory but preserves discovery flags. In C# a confused reader still maps this field. |
 | G22 | 34, 47–48 | **Borrowed abilities.** Compare a learned skill with one supplied by a creature form. Restore the hero and test each source independently. | Verified | [SKILL-05 and FORM-03](guide-cases.md). Crush damaged a rat after reload. Restoration removed Crush. Learned Diagnosis still reported HP. Each skill cost one turn and no MP. |
-| G23 | 52, 60–61 | **Artifact access.** Use fixed seeds for the Crypt, Wasteland, Slaeter’s Sea and Chaos. Record uniqueness, safe approach and an actual escape carrying the artifact. | Planned | LOST-04, LAND-10 to LAND-12 |
+| G23 | 52, 60–61 | **Artifact access.** Check placement and extraction in the Crypt, Wasteland, Slaeter’s Sea and Muspelheim. | Defect | LOST-04 found none of the seven lost artifacts in three worlds ([#139](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/139)). LAND-09 to LAND-12 and LAND-17 to LAND-19 cover travel and substitute loot. Actual lost artifact retrieval remains open. |
 | G24 | 62–64 | **Recovery and isolation.** Compare free and occupied hands when grabbed or trapped. Run a ghost level separately from a clean world and verify the original save stays intact. | Unsupported | TRAP-04 and TRAP-37 to TRAP-39 cover staged obstacles, a phase trap and two melee attackers. No creature hold occurs, so release is unverified ([#134](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/134)). [TRAP-05 to TRAP-07](strategy-guide-tests.md) cover generation, reload, removal, malformed lists and the untouched starting slot. See [save compatibility](test-harness.txt). |
 
 ## Chapter review
@@ -560,11 +560,11 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 
 | Page | Entry | Candidate identifier | Status | Related work |
 |---:|---|---|---|---|
-| 34 | Fire | `Wand_Fire` | Unreviewed | WAND-01, WAND-02 |
+| 34 | Fire | `Wand_Fire` | Unreviewed | WAND-01, WAND-02, WAND-12, WAND-13, SPELL-05 |
 | 34 | Displacement | `Wand_Displacement` | Unreviewed | — |
 | 34 | Armoring | `Wand_Armoring` | Unreviewed | — |
 | 34 | Deanimation | `Wand_Deanimation` | Unreviewed | — |
-| 34 | Ice | `Wand_Ice` | Unreviewed | — |
+| 34 | Ice | `Wand_Ice` | Unreviewed | WAND-12 tests absorption only. |
 | 34 | Cancellation | `Wand_Cancellation` | Planned | G18, WAND-09, WAND-11 and #135 |
 | 35 | Evocation | `Wand_Evocation` | Unreviewed | — |
 | 35 | Death | `Wand_Death` | Planned | WAND-08, WAND-10, GOD-24 to GOD-30, #136 and #137. Verify on master. |
@@ -575,8 +575,8 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 36 | Wishing | `Wand_Wishing` | Unreviewed | WISH-01 to WISH-04, ITEM-22 and FORM-18 |
 | 38 | Healing | `Wand_Healing` | Unreviewed | — |
 | 38 | Transmutation | `Wand_Transmutation` | Unreviewed | — |
-| 38 | Stoning | `Wand_Stoning` | Unreviewed | — |
-| 38 | Flaying | `Wand_Flaying` | Unreviewed | — |
+| 38 | Stoning | `Wand_Stoning` | Unreviewed | WAND-12 tests absorption only. |
+| 38 | Flaying | `Wand_Flaying` | Unreviewed | WAND-12 tests absorption only. |
 | 38 | Restoration | `Wand_Restoration` | Unreviewed | FORM-03, FORM-10, FORM-11, SKILL-05, [#102](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/102) |
 | 38 | Chaos | `Wand_Chaos` | Unreviewed | — |
 | 39 | Light | `Wand_Light` | Unreviewed | — |
@@ -621,7 +621,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 42 | Wooden flute | `WoodenFlute` | Unreviewed | — |
 | 42 | Tongs | `Tongs` | Unreviewed | — |
 | 42 | Empty vial | `Vial` | Unreviewed | MIX-07 |
-| 42 | Ocarina | `Ocarina` | Unreviewed | LAND-09 |
+| 42 | Ocarina | `Ocarina` | Unreviewed | LAND-09, LAND-12, LAND-18 (glass variant) |
 | 42 | Anvil | `Anvil` | Planned | GOD-06, GOD-19, ITEM-05 |
 | 43 | Green stone | `GreenStone` | Unreviewed | — |
 | 43 | Pick axe | `PickAxe` | Planned | TRAP-08 and TRAP-10 remove entrances. TRAP-22 to TRAP-32 cover vertical work and SHOP-07 breaches a door. Check tree felling separately. |
