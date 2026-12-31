@@ -598,6 +598,7 @@ namespace NWR.GUI
 
         private void UseInvItem(Item item)
         {
+            if (GlobalVars.nwrGame.TurnState == TurnState.Skip) return;
             if (NWMainWindow.Instance.TargetData == null) {
                 if (item.EquipmentKind == BodypartType.bp_None || item.IsRestorationWand) {
                     if (item.Entry.Sign.Equals("RedBag")) {

@@ -84,6 +84,7 @@ namespace NWR.GUI
 
         private void OnSkillsSelect(object Sender, MouseButton Button, LBItem Item)
         {
+            if (GlobalVars.nwrGame.TurnState == TurnState.Skip) return;
             if (Button == MouseButton.mbRight) {
                 int idx = (int)Item.Data;
                 switch (fMode) {

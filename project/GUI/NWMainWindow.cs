@@ -1012,6 +1012,7 @@ namespace NWR.GUI
                 EventID actionEvent = ResolveUserActionEvent(key, shift, pendingToolUse);
                 if (pendingToolUse) {
                     if (actionEvent != EventID.event_Nothing) {
+                        if (fGameSpace.TurnState == TurnState.Skip) return;
                         int direction = actionEvent == EventID.event_PlayerMoveUp ? Directions.DtZenith : Directions.DtNadir;
                         fTargetData.Ext.SetParam(EffectParams.ep_Direction, direction);
                         UseTarget();
@@ -2066,6 +2067,13 @@ namespace NWR.GUI
             try {
                 var evtRec = StaticData.dbEvent[(int)eventID];
 
+                // These paths open mutable dialogs without going through DoPlayerAction.
+                // Keep the menu, save/load, cancellation and read-only views available.
+                if (fGameSpace?.TurnState == TurnState.Skip &&
+                    (eventID == EventID.event_Dialog || eventID == EventID.event_Skills ||
+                     eventID == EventID.event_Pack || eventID == EventID.event_Party ||
+                     eventID == EventID.event_PlayerMoveUp || eventID == EventID.event_PlayerMoveDown)) return;
+
                 if (eventID < EventID.event_First || eventID > EventID.event_Last) {
                     return;
                 }
@@ -2748,8 +2756,15 @@ namespace NWR.GUI
             }
         }
 
+        // Locus Mastery asks for a destination during the automatic turn itself.
+        private bool ChoosingLanding => fTargetData?.EffID == EffectID.eid_Relocation &&
+            fTargetData.Target == EffectTarget.et_PlaceFar;
+
         private void ClickTarget(ShiftStates shift)
         {
+            // A wand or spell can already be paid for when paralysis begins.
+            // Leave the prompt intact and let the player aim once control returns.
+            if (fGameSpace.TurnState == TurnState.Skip && !ChoosingLanding) return;
             Player player = fGameSpace.Player;
             NWField fld = player.CurrentField;
 
@@ -2907,6 +2922,7 @@ namespace NWR.GUI
                 }
             }
 
+            if (fGameSpace.TurnState == TurnState.Skip && !ChoosingLanding) return;
             fGameSpace.Player.UseEffect(fTargetData.EffID, fTargetData.Source, fTargetData.InvMode, fTargetData.Ext);
 
             if (fTargetData != null) {
