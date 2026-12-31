@@ -20,7 +20,7 @@ public sealed partial class Midgard
         if (!Ready || ChoosingLanding) yield break;
         var p = game.Player;
         var field = p.CurrentField;
-        foreach (var c in Visible(true)) {
+        foreach (var c in Visible(true, includeUndead: true)) {
             if (field.FindCreature(c.PosX, c.PosY) != c) continue;
             int dir = Directions.GetDirByCoords(p.PosX, p.PosY, c.PosX, c.PosY);
             yield return new(c, field, Turn, dir, LocationLabel(c));

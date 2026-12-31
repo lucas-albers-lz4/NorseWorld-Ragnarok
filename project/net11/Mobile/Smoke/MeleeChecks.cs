@@ -1,5 +1,6 @@
 using NWR.Creatures;
 using NWR.Game;
+using NWR.Game.Types;
 using NWR.Mobile;
 using NWR.Tests.Integration.Scenarios;
 using ZRLib.Map;
@@ -45,9 +46,28 @@ internal static class MeleeChecks
         guard.TransferTo(hero.LayerID, field.Coords.X, field.Coords.Y, 35, 11, StaticData.MapArea, true, false);
         if (app.Perform(moved) || app.Position != "33, 11" || app.Turn != 0)
             throw new Exception("Attacking an empty square must not walk instead");
-        field.AddCreature(34, 11, GlobalVars.cid_Guardsman);
+        var vampire = field.AddCreature(34, 11, GlobalVars.nwrGame.FindDataEntry("Vampire").GUID);
         if (app.Perform(moved) || Targets().Choices.Any(c => c.Id == guard.UID))
             throw new Exception("Accepted a replacement or distant guard");
+
+        // Undead are active combatants. Even a confirmed attack must stop
+        // if the target disappears from view or dies before the final tap.
+        if (vampire.State != CreatureState.Undead) throw new Exception("Expected an undead Vampire");
+        Choice AimVampire()
+        {
+            var target = Targets().Choices.Single(c => c.Command == Command.ConfirmMelee && c.Id == vampire.UID);
+            return app.Open(target, false).Choices.Single(c => c.Command == Command.Attack);
+        }
+        var unseen = AimVampire();
+        var tile = field.GetTile(34, 11);
+        tile.ExcludeState(BaseTile.TS_SEEN);
+        if (app.Perform(unseen) || Targets().Choices.Any(c => c.Id == vampire.UID) || app.Turn != 0)
+            throw new Exception("Accepted an unseen Vampire");
+        tile.IncludeState(BaseTile.TS_SEEN);
+        var dead = AimVampire();
+        vampire.Death("", null);
+        if (app.Perform(dead) || Targets().Choices.Any(c => c.Id == vampire.UID) || app.Turn != 0)
+            throw new Exception("Accepted a dead Vampire");
         app.Restore(start);
 
         var previous = Confirm();

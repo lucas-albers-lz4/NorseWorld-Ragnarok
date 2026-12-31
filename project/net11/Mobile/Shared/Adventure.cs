@@ -66,13 +66,14 @@ public sealed partial class Midgard
         new(title, "Choose a direction", Enumerable.Range(0, 9).Where(i => i != 4)
             .Select(i => new Choice(Labels[i] + "  " + Actions[i], action, id, i)).ToArray());
 
-    IEnumerable<NWCreature> Visible(bool adjacent)
+    IEnumerable<NWCreature> Visible(bool adjacent, bool includeUndead = false)
     {
         var p = game.Player;
         var field = p.CurrentField;
         for (int i = 0; i < field.Creatures.Count; i++) {
             var c = field.Creatures[i];
-            if (c == p || c.State != CreatureState.Alive || !field.IsValid(c.PosX, c.PosY)) continue;
+            if (c == p || !field.IsValid(c.PosX, c.PosY)) continue;
+            if (c.State != CreatureState.Alive && !(includeUndead && c.State == CreatureState.Undead)) continue;
             if (adjacent && !p.IsNear(c.Location)) continue;
             if (game.IsCreatureVisible(c, field.GetTile(c.PosX, c.PosY))) yield return c;
         }
