@@ -1502,6 +1502,29 @@ namespace NWR.GUI
             }
         }
 
+        // SDL drains its input queue before the regular game step. Finish
+        // an accepted command before dispatching another press, even when
+        // a child window handled the previous one. Leave idle digging and
+        // forced turns on the normal frame clock.
+        private void FinishPendingAction()
+        {
+            if (fGameSpace != null && fGameSpace.TurnState == TurnState.Done) {
+                ProcessGameStep();
+            }
+        }
+
+        public override void ProcessKeyDown(KeyEventArgs eventArgs)
+        {
+            FinishPendingAction();
+            base.ProcessKeyDown(eventArgs);
+        }
+
+        public override void ProcessMouseDown(MouseEventArgs eventArgs)
+        {
+            FinishPendingAction();
+            base.ProcessMouseDown(eventArgs);
+        }
+
         protected override void DoKeyDownEvent(KeyEventArgs eventArgs)
         {
             try {

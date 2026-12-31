@@ -754,7 +754,7 @@ namespace NWR.GUI
             }
         }
 
-        public void ProcessKeyDown(KeyEventArgs eventArgs)
+        public virtual void ProcessKeyDown(KeyEventArgs eventArgs)
         {
             if (fActiveControl != null) {
                 if (KeyPreview) {
@@ -796,7 +796,7 @@ namespace NWR.GUI
             }
         }
 
-        public void ProcessMouseDown(MouseEventArgs eventArgs)
+        public virtual void ProcessMouseDown(MouseEventArgs eventArgs)
         {
             eventArgs.X -= fLeft;
             eventArgs.Y -= fTop;

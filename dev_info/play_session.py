@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -315,6 +316,25 @@ def midgard_audio(driver, inventory):
     step("shot")
 
 
+def queued_waits(driver):
+    from new_game import read_player
+
+    # Hold only the private SDL child while X queues two distinct key presses.
+    # Both arrive in one event poll, independent of the speed of the CI host.
+    before = read_player(7)["turn"]
+    driver.process.send_signal(signal.SIGSTOP)
+    try:
+        driver.input("key", "period", "period")
+    finally:
+        driver.process.send_signal(signal.SIGCONT)
+    driver.command("shot", True)
+    driver.command("save 6", False)
+    after = read_player(6)["turn"]
+    if after != before + 2:
+        raise RuntimeError(f"Two queued waits advanced turn {before} to {after}")
+    print("OK  Two queued SDL waits cost two turns")
+
+
 def drive(mode, hero):
     driver = Driver()
     try:
@@ -334,6 +354,7 @@ def drive(mode, hero):
             inventory = smoke_test(driver, mode != "smoke", trade=mode == "midgard")
             if mode == "midgard":
                 midgard_audio(driver, inventory)
+                queued_waits(driver)
         else:
             print(HELP)
             for line in sys.stdin:
