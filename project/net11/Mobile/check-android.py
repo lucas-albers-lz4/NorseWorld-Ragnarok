@@ -15,6 +15,7 @@ fixtures.add_argument("--orb", type=Path, help="Run only orb targeting on a fres
 fixtures.add_argument("--locus", type=Path, help="Run only Locus Mastery targeting on a fresh LocusTest AVD")
 fixtures.add_argument("--terrain", type=Path, help="Run only mountain inspection using this checkpoint on a fresh Wave58Test AVD")
 fixtures.add_argument("--death", type=Path, help="Run game-over checks using a dead checkpoint on a fresh DeathTest AVD")
+fixtures.add_argument("--stairs", type=Path, help="Descend and return on a fresh StairsTest AVD")
 fixtures.add_argument("--sleep", type=Path, help="Resume a turn-zero sleeping hero on a fresh SleepTest AVD")
 parser.add_argument("--forced-landing", type=Path, help="Also check Locus Mastery during forced turns with --sleep")
 parser.add_argument("--recovery", type=Path, help="Live Viking turn-2 manual save for --death")
@@ -90,6 +91,8 @@ def seed(name, data):
     verify_file(name, data)
 
 
+if args.stairs:
+    require_fixture_device("StairsTest")
 if args.death:
     require_fixture_device("DeathTest")
 if args.sleep:
@@ -98,6 +101,36 @@ if args.sleep:
 # Never clear, uninstall or overwrite a tester's saved progress.
 if "files" in shell("run-as", package, "ls").splitlines() and ".zip" in shell("run-as", package, "ls", "files"):
     parser.error("This installation already has a checkpoint. Use a fresh emulator.")
+
+if args.stairs:
+    stairs = args.stairs.read_bytes()
+    if not stairs:
+        parser.error("Empty stairs fixture")
+    shell("run-as", package, "mkdir", "-p", "files")
+    seed("viking.zip", stairs)
+    launch()
+    find("MIDGARD.*Turn 0", timeout=55)
+    find("HP .*37, 2")
+    tap("Actions", "Go down")
+    find("MIDGARD.*Turn 1", timeout=30)
+    find("HP .*15, 13")
+    screenshot("caves")
+    tap("Actions", "Go up")
+    find("MIDGARD.*Turn 2", timeout=30)
+    find("HP .*37, 2")
+    checkpoint = adb("exec-out", "run-as", package, "cat", "files/viking.zip")
+    if not checkpoint or checkpoint == stairs:
+        raise AssertionError("Stair travel did not update the checkpoint")
+    shell("am", "force-stop", package)
+    launch()
+    find("MIDGARD.*Turn 2", timeout=55)
+    find("HP .*37, 2")
+    verify_file("viking.zip", checkpoint)
+    screenshot("forest-restored")
+    tap("Actions")
+    find("Go down")
+    print("OK  Android forest and cave stairs, two turns and restart")
+    raise SystemExit(0)
 
 if args.sleep:
     sleep = args.sleep.read_bytes()
