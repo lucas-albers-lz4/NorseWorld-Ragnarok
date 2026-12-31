@@ -110,7 +110,7 @@ else if (panel != null)
     bool hasSave, quick, generating, canRecover, confirmingRecovery;
     string heroName = "";
     string wishText = "";
-    void Close() { quick = false; panel = null; }
+    void Close() { game?.DismissWand(panel); quick = false; panel = null; }
     Midgard? game;
     string? error, failureReport, reportStatus;
     bool busy, disposed;

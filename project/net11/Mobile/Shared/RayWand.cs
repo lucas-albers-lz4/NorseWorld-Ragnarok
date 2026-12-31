@@ -11,7 +11,13 @@ public sealed partial class Midgard
     sealed record WandRay(WandAim Aim, int Index)
         : Choice(Labels[Index] + "  " + Actions[Index], Command.FireWand, Aim.Id, Index);
 
-    WandAim? pendingWand;
+    Panel? pendingWand;
+
+    // Android can report a dismissal after a different compass has opened.
+    public void DismissWand(Panel? panel)
+    {
+        if (ReferenceEquals(panel, pendingWand)) pendingWand = null;
+    }
 
     WandAim? RayWandOption(Item wand)
     {
@@ -27,14 +33,14 @@ public sealed partial class Midgard
     {
         if (choice is not WandAim aim || aim != RayWandOption(aim.Wand))
             return new("Inventory", "You cannot use this wand now.");
-        pendingWand = aim;
-        return new(ItemName(aim.Wand), "Choose a direction. The ray can reflect back at you.",
+        return pendingWand = new(ItemName(aim.Wand), "Choose a direction. The ray can reflect back at you.",
             Enumerable.Range(0, Moves.Length).Where(i => i != 4).Select(i => new WandRay(aim, i)).ToArray());
     }
 
     bool FireWand(Choice choice)
     {
-        if (choice is not WandRay ray || !ReferenceEquals(ray.Aim, pendingWand) ||
+        if (choice is not WandRay ray || pendingWand == null ||
+            !pendingWand.Choices.Any(option => ReferenceEquals(option, ray)) ||
             ray.Aim != RayWandOption(ray.Aim.Wand) || ray.Id != ray.Aim.Id || ray.Index != ray.Target) return false;
         pendingWand = null;
         var ext = new EffectExt();

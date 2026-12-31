@@ -232,7 +232,11 @@ public class MainActivity : Activity
                 } else dialog.SetCustomTitle(heading);
                 dialog.SetItems(panel.Choices.Select(c => c.Label).ToArray(), (_, e) => SelectChoice(panel.Choices[e.Which]));
             }
-            dialog.Show();
+            var shown = dialog.Show();
+            // A direction is performed synchronously by SelectChoice before
+            // the list dismisses. Back, Close and outside taps only dismiss.
+            if (choice.Command == Command.AimWand && shown != null)
+                shown.DismissEvent += (_, _) => game?.DismissWand(panel);
             return;
         }
         Execute(choice);
