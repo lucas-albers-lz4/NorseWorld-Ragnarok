@@ -11,14 +11,14 @@ public enum Command
 {
     Heroes, Create, Spells, Aim, Cast, Shoot, Fire, Talk, Speaker, Topic,
     Inventory, Actions, Character, Menu, Ground, Item, Journal, Help,
-    ConfirmRestart, ConfirmLoad, ConfirmSave, Save, Load, Diagnostics, ExportReport,
+    ConfirmRestart, ConfirmLoad, ConfirmSave, Save, Load, Diagnostics, ExportReport, Inspect, InspectMap,
     PickUp, Drop, Equip, Remove, Use, Wait
 }
 
 public record Choice(string Label, Command Command, int Id = 0, int Target = -1)
 {
     public bool OpensPanel => Command is Command.Inventory or Command.Actions or Command.Character or
-        Command.Menu or Command.Ground or Command.Item or Command.Journal or Command.Help or Command.Diagnostics or
+        Command.Menu or Command.Ground or Command.Item or Command.Journal or Command.Help or Command.Diagnostics or Command.Inspect or Command.InspectMap or
         Command.ConfirmLoad or Command.ConfirmRestart or Command.ConfirmSave or
         Command.Heroes or Command.Spells or Command.Aim or Command.Shoot or
         Command.Talk or Command.Speaker or Command.Topic;
@@ -86,8 +86,10 @@ public sealed partial class Midgard
                     options.Add(new("Pick up · " + ItemName(item), Command.PickUp, item.UID));
                 return new("On the ground", options.Count == 0 ? "Nothing here to pick up." : LoadLabel, options.ToArray());
             case Command.Actions:
-                return new("Actions", $"Turn {Turn}   ·   {Position}", new("Talk", Command.Talk), new("Shoot", Command.Shoot), new("Pick up", Command.Ground),
+                return new("Actions", $"Turn {Turn}   ·   {Position}", new("Talk", Command.Talk), new("Shoot", Command.Shoot), new("Inspect terrain", Command.InspectMap), new("Pick up", Command.Ground),
                     new("Wait one turn", Command.Wait), new("Recent messages", Command.Journal));
+            case Command.Inspect: return Inspect(choice.Id, choice.Target);
+            case Command.InspectMap: return InspectMap();
             case Command.Character:
                 return new($"{p.Name} · {p.Entry.Name}", $"{Health}\nLevel {p.Level}   ·   Experience {p.Experience}\n\n" +
                     $"Strength {p.Strength}\nDexterity {p.Dexterity}\nConstitution {p.Constitution}\n" +
@@ -116,7 +118,7 @@ public sealed partial class Midgard
                 return new("Load manual save?", "This replaces the current autosave with your manual save.",
                     new Choice("Load saved game", Command.Load));
             case Command.Help:
-                return new("How to play", "Gold corners mark your character. Tap a direction to move or attack. Wait passes one turn.\n\nInventory lets you equip, remove or drop gear. Actions lets you pick up items, shoot in a direction or talk to an adjacent neighbor. Spells lists magic you can cast. Close the targeting panel to cancel. Browsing costs no turns.\n\nProgress saves automatically on this device. Use Save game to keep one separate checkpoint before restarting.");
+                return new("How to play", "Gold corners mark your character. Tap a map tile to inspect visible creatures and terrain. Tap a direction to move or attack. Wait passes one turn.\n\nInventory lets you equip, remove or drop gear. Actions lets you pick up items, shoot in a direction or talk to an adjacent neighbor. Spells lists magic you can cast. Close the targeting panel to cancel. Browsing costs no turns.\n\nProgress saves automatically on this device. Use Save game to keep one separate checkpoint before restarting.");
             default: throw new ArgumentOutOfRangeException(nameof(choice));
         }
     }

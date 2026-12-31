@@ -10,6 +10,7 @@ Console.WriteLine($"OK  Decoded {art.Length} classic sprites");
 var folder = Directory.CreateTempSubdirectory("midgard-");
 try {
     byte[] checkpoint;
+    InspectionChecks.Run(Path.Combine(folder.FullName, "inspection"));
     AdventureChecks.Run(Path.Combine(folder.FullName, "adventure"), args.Contains("--all-heroes"));
     using (var test = new Midgard(Path.Combine(folder.FullName, "controls"))) {
         Choice Find(Command panel, string text) => test.Open(new("", panel), false).Choices.Single(c => c.Label.Contains(text));
@@ -42,6 +43,7 @@ try {
         game.Act(3);
         Require(game, 2, "32, 11");
         checkpoint = game.Checkpoint();
+        if (Environment.GetEnvironmentVariable("MIDGARD_RECOVERY_FIXTURE") is string path) File.WriteAllBytes(path, checkpoint);
     }
     using (var route = new Midgard(Path.Combine(folder.FullName, "barriers"))) {
         for (int i = 0; i < 9; i++) route.Act(3);
