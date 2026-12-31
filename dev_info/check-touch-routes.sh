@@ -17,9 +17,13 @@ export MIDGARD_MUSPELHEIM_RESULT="$routes/expected.txt"
 export MIDGARD_MUSPELHEIM_VILLAGE="$routes/village.zip"
 export MIDGARD_CRYPT_START="$routes/deep.zip"
 export MIDGARD_CRYPT_RESULT="$routes/crypt.txt"
+export MIDGARD_EYES_START="$routes/eyes.zip"
+export MIDGARD_EYES_RESULT="$routes/eyes.txt"
+export MIDGARD_EYES_MIXED_START="$routes/mixed.zip"
+export MIDGARD_EYES_MIXED_RESULT="$routes/mixed.txt"
 export MIDGARD_ENCHANT_START="$routes/anvil.zip"
 python3 dev_info/validate_gameplay.py --compact --fixtures \
-    SeaArtifactTests WastelandAccessTests RiverLandingTests MuspelheimRouteTests ThokkRouteTests GeneratedSmithTests \
+    EyeAcquisitionTests SeaArtifactTests WastelandAccessTests RiverLandingTests MuspelheimRouteTests ThokkRouteTests GeneratedSmithTests \
     | sed '/: warning [A-Z][A-Z]*[0-9]/d'
 
 # Use a new process per journey to isolate global game state. Build Smoke once.
@@ -37,3 +41,5 @@ replay --sea "$MIDGARD_SEA_START"
 replay --sea-retreat "$MIDGARD_SEA_RETREAT_START"
 replay --wasteland "$MIDGARD_WASTELAND_START"
 replay --river "$MIDGARD_WASTELAND_START"
+replay --eyes "$MIDGARD_EYES_START"
+replay --eyes-mixed "$MIDGARD_EYES_MIXED_START"
