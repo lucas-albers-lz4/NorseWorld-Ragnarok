@@ -188,6 +188,26 @@ the following command with its serial. The test refuses existing saves.
 python3 check-android.py emulator-5556 "$evidence/android"
 ```
 
+### Thokk through touch controls
+
+Run this from the repository root. The two environment variables are
+optional and export test checkpoints before the first attack and after
+capturing Thokk’s soul.
+
+```sh
+route=$(mktemp -d)
+MIDGARD_MELEE_FIXTURE="$route/melee.zip" MIDGARD_THOKK_FIXTURE="$route/thokk.zip" \
+  dotnet run --project project/net11/Mobile/Smoke --disable-build-servers -- --thokk-route
+```
+
+The replay starts with the quick-start Viking in slot 8. It uses seed 57
+and full map and creature locations to choose directions. Each step,
+attack and inventory action uses the shared touch controls. After a reload,
+it checks that inspecting terrain and opening the ring leave the removal
+prompt active. It then removes the ring, walks home and checks that a
+second reload preserves one unequipped ring holding Thokk’s soul.
+This stops before the exchange with Hela.
+
 ### Muspelheim through touch controls
 
 From the repository root, export a Viking at the fortress entrance and

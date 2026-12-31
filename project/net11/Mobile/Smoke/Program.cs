@@ -10,6 +10,10 @@ Console.WriteLine($"OK  Decoded {art.Length} classic sprites");
 
 var folder = Directory.CreateTempSubdirectory("midgard-");
 try {
+    if (args is ["--thokk-route"]) {
+        ThokkChecks.Run(Path.Combine(folder.FullName, "thokk"));
+        return;
+    }
     if (args is ["--muspelheim", var fortressStart]) {
         MuspelheimChecks.Run(Path.Combine(folder.FullName, "muspelheim"), File.ReadAllBytes(fortressStart));
         return;
