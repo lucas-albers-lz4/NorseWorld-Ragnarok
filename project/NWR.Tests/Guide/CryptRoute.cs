@@ -32,7 +32,7 @@ namespace NWR.Tests.Guide
 
         internal static void RecoverHelm(NWGameSpace game)
         {
-            game.LoadGame(Slot);
+            using (new SeededEngine(97)) game.LoadGame(Slot);
             using var branch = new SeededEngine(97);
             var hero = game.Player;
             var deep = game.GetField(GlobalVars.Layer_Svartalfheim2, 0, 0);
@@ -58,10 +58,11 @@ namespace NWR.Tests.Guide
             GeneratedSmithTests.WalkDeep(game, 0, 0, 26, 7, returning: true);
             Act(game, CreatureAction.caMove, Directions.DtZenith);
             Assert.AreEqual(GlobalVars.Land_Caves, hero.CurrentField.LandID);
-            var stairs = game.GetField(hero.LayerID, 1, 2);
-            OdinRoute.Walk(hero, stairs.GetLayerTileCoords(61, 8));
+            using var home = new SeededEngine(94);
+            // Avoid attacking creatures that block the shortest path home.
+            GeneratedSmithTests.WalkDeep(game, 1, 2, 61, 8, returning: true);
             Act(game, CreatureAction.caMove, Directions.DtZenith);
-            Assert.AreSame(relic, hero.FindItem("KnowledgeHelm"));
+            Assert.AreSame(relic, hero.FindItem("KnowledgeHelm"), $"Helm owner after ascent: {relic.Owner}");
 
             int turn = hero.Turn;
             game.SaveGame(Slot);
