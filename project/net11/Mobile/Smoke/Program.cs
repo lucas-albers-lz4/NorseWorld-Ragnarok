@@ -64,6 +64,7 @@ try {
     InspectionChecks.Run(Path.Combine(folder.FullName, "inspection"));
     await RelocationChecks.Run(Path.Combine(folder.FullName, "relocation"));
     MeleeChecks.Run(Path.Combine(folder.FullName, "melee"));
+    HornChecks.Run(Path.Combine(folder.FullName, "horn"));
     SoulChecks.Run(Path.Combine(folder.FullName, "soul"));
     OrbChecks.Run(Path.Combine(folder.FullName, "orb"));
     QuickStartChecks.Run(Path.Combine(folder.FullName, "loot"));

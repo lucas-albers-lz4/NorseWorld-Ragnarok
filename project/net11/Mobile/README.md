@@ -68,6 +68,9 @@ An existing save resumes automatically.
 - Select an identified, charged wand of wishing in **Inventory** and
   tap **Make a wish**. Type an item name and choose **Wish**. Closing
   before submission is free. A failed wish still uses a charge and turn.
+- To start Ragnarök yourself, select Gjall in **Inventory** and tap
+  **Sound Gjall**. Choose **Start Ragnarök** to spend one turn or close
+  the confirmation for free. Sounding it yourself keeps the horn.
 - Choose **Play ocarina** on the glass ocarina. Without Musical Acuity,
   confirm with **Play anyway** to travel without picking the destination.
   Once trained, choose a land you have visited.
