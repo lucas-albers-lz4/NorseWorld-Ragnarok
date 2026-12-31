@@ -37,6 +37,8 @@ internal static class ShopChecks
         stock.Identified = true;
         int price = stock.GetTradePrice(hero, seller), coins = hero.Money, till = seller.Money;
         var checkpoint = app.Checkpoint();
+        if (Environment.GetEnvironmentVariable("MIDGARD_SHOP_FIXTURE") is string path)
+            File.WriteAllBytes(path, checkpoint);
 
         // Reproduce the desktop inventory's in-shop branch on the same stock.
         if (!hero.CanTake(stock, true) || !hero.CanBuy(stock, seller)) throw new Exception("Invalid shop fixture");
@@ -70,9 +72,14 @@ internal static class ShopChecks
         stock.Count++;
         Reject(buy);
         stock.Count--;
-        hero.SubMoney(1);
+        // Reject both the old quote and a fresh one with one gold too little.
+        int removed = coins - price + 1;
+        hero.SubMoney(removed);
         Reject(buy);
-        hero.AddMoney(1);
+        Reject(app.Open(entry, false).Choices.Single(c => c.Command == Command.Buy && c.Id == stock.UID));
+        if (hero.Money != price - 1 || hero.GetDebt(seller.Name) != 0 || field.Items.IndexOf(stock) < 0)
+            throw new Exception("Unaffordable stock changed the shop or the purse");
+        hero.AddMoney(removed);
         seller.SubMoney(1);
         Reject(buy);
         seller.AddMoney(1);

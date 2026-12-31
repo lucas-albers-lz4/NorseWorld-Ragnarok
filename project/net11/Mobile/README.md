@@ -20,7 +20,7 @@ terrain is explored but out of sight. Both clients use the same 11×9 map
 and classic 32×30 sprites. The shared renderer reads the bundled TGA
 files directly and draws terrain, visible items and creatures in order.
 A missing creature sprite gets cyan corners. A missing barrier sprite
-gets coral corners. Rendering uses static frames. Audio, shopping, recruitment, training
+gets coral corners. Rendering uses static frames. Audio, recruitment, training
 and general item targeting are still pending. Some item and dialogue prompts remain unavailable.
 Clearing app or site data discards both saves.
 
@@ -58,6 +58,10 @@ An existing save resumes automatically.
   Cartography, Recall and Time Stop are supported. Unsupported scrolls
   stay in your pack and cost no turn. Reading while confused can have
   dangerous consequences, including a long jump through time.
+- In a shop, open **Actions → Shop** to see prices. Buying on credit
+  closes the doors. Choose **Pay** to settle as much as you can. The
+  doors reopen when you owe that merchant nothing. Selling from
+  **Inventory** pays down that shop’s debt first. Trading takes no turn.
 - In **Inventory**, choose a pick axe, tap **Swing pickaxe** and choose
   a direction to clear adjacent terrain. Closing the direction panel
   cancels for free. A swing takes one turn and leaves you in place.
@@ -142,6 +146,7 @@ export MIDGARD_ORB_FIXTURE="$evidence/orb.zip"
 export MIDGARD_BACKFIRE_FIXTURE="$evidence/backfire.zip"
 export MIDGARD_STAIRS_FIXTURE="$evidence/stairs.zip"
 export MIDGARD_GEM_FIXTURE="$evidence/gem.zip"
+export MIDGARD_SHOP_FIXTURE="$evidence/shop.zip"
 export MIDGARD_DIG_FIXTURE="$evidence/dig.zip"
 export MIDGARD_SCROLL_FIXTURE="$evidence/scroll.zip"
 export MIDGARD_LOCUS_FIXTURE="$evidence/locus.zip"
@@ -242,6 +247,11 @@ Use a fresh disposable `StairsTest` Android emulator with the debug APK
 and run `python3 check-android.py "$serial" "$evidence/stairs" --stairs "$MIDGARD_STAIRS_FIXTURE"`.
 The supplied forest save starts on stairs at (37,2). Go down to the
 caves at (15,13) on turn 1, then back up to the forest on turn 2.
+
+Set `MIDGARD_SHOP_FIXTURE` to check an offline credit purchase, stale
+tab rejection, sale and payment without advancing the turn. The fixture
+places a Blacksmith in the smithy. The armor costs 96 gold on credit
+and sells for 40. Paying the remaining 56 leaves 1,944 gold.
 
 With `MIDGARD_DIG_FIXTURE` set, Chrome checks cancellation, felling a tree
 and walking through the opening after reload. It checks one pick swing per tap via

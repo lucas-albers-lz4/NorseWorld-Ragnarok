@@ -366,6 +366,58 @@ async function checkDigging(page, fixture, tap) {
     console.log('OK offline wand digging, canceled descent and no-rope climb refusal after reload');
 }
 
+async function checkShop(page, fixture, tap) {
+    const bytes = require('node:fs').readFileSync(fixture);
+    await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
+    const before = await saveDigests(page);
+    const armor = 'Buy on credit · 96 gold · leather armor';
+    const shop = async (coins, debt) => {
+        await page.reload({waitUntil:'domcontentloaded'});
+        await tap('Actions', 'Shop');
+        assert.equal(await page.locator('#turn').innerText(), 'Turn 0');
+        assert.equal(await page.locator('#position').innerText(), '37, 10');
+        assert.ok((await page.locator('.details').innerText()).startsWith(coins + ' gold · Debt ' + debt + '\n'));
+        assert.equal(await page.getByRole('button', {name:/^Pick up/}).count(), 0);
+    };
+    const saved = async balance => {
+        // Trading doesn't advance time. Wait for the new receipt, not a turn change.
+        await page.locator('#status').filter({hasText:balance + ' · Saved'}).waitFor({timeout:10000});
+        const slots = await saveDigests(page);
+        assert.deepEqual(slots[1], before[1]);
+        return slots;
+    };
+
+    await shop(2000, 0);
+    assert.ok(await page.getByRole('button', {name:/^Buy on credit/}).count() > 1);
+    assert.deepEqual(await saveDigests(page), before);
+    const stale = await page.context().newPage();
+    try {
+        await stale.goto(page.url(), {waitUntil:'domcontentloaded'});
+        const press = name => stale.getByRole('button', {name, exact:true}).tap();
+        await press('Actions');
+        await press('Shop');
+        await tap(armor);
+        const purchased = await saved('2000 gold · Debt 96');
+        assert.notDeepEqual(purchased[0], before[0]);
+        await press(armor);
+        await stale.getByRole('alert').filter({hasText:'Another tab saved'}).waitFor();
+        assert.deepEqual(await saveDigests(page), purchased);
+    } finally { await stale.close(); }
+    await shop(2000, 96);
+    assert.equal(await page.getByRole('button', {name:armor}).count(), 0);
+    await tap('Close', 'Inventory', 'leather armor', 'Sell for 40 gold');
+    await saved('2000 gold · Debt 56');
+    await shop(2000, 56);
+    await page.getByRole('button', {name:armor, exact:true}).waitFor();
+    await tap('Pay 56 gold');
+    const paid = await saved('1944 gold · Debt 0');
+    await shop(1944, 0);
+    assert.equal(await page.getByRole('button', {name:/^Pay /}).count(), 0);
+    await tap('Close');
+    assert.deepEqual(await saveDigests(page), paid);
+    console.log('OK offline turn-zero shop purchase, stale tab, sale credit and payment across reloads');
+}
+
 async function checkStairs(page, fixture, tap) {
     const bytes = require('node:fs').readFileSync(fixture);
     await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
@@ -706,6 +758,8 @@ async function run() {
         }
         console.log('OK named Conjurer, spell and offline resume');
         console.log('OK offline inventory, equipment, restart, manual save and restore');
+        if (process.env.MIDGARD_SHOP_FIXTURE)
+            await checkShop(page, process.env.MIDGARD_SHOP_FIXTURE, tap);
         if (process.env.MIDGARD_GEM_FIXTURE)
             await checkGem(page, process.env.MIDGARD_GEM_FIXTURE, tap, state);
         if (process.env.MIDGARD_SCROLL_FIXTURE)
