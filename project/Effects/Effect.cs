@@ -89,6 +89,20 @@ namespace NWR.Effects
             return result;
         }
 
+        private static bool CanChooseLanding(NWCreature creature, int land)
+        {
+            if (!creature.IsPlayer || creature.Effects.FindEffectByID(EffectID.eid_LocusMastery) == null ||
+                creature.Effects.FindEffectByID(EffectID.eid_Sleep) != null) return false;
+
+            // Asgard comprises Valhalla and Vigrid. The ring limits only
+            // the choice of destination, never the relocation itself.
+            return land != GlobalVars.Land_Valhalla && land != GlobalVars.Land_Vigrid &&
+                land != GlobalVars.Land_Bifrost && land != GlobalVars.Land_Nidavellir &&
+                land != GlobalVars.Land_Niflheim && land != GlobalVars.Land_Ocean &&
+                land != GlobalVars.Land_GiollRiver && land != GlobalVars.Land_Armory &&
+                land != GlobalVars.Land_Jotenheim && land != GlobalVars.Land_MimerRealm;
+        }
+
         public void Execute()
         {
             try {
@@ -130,9 +144,7 @@ namespace NWR.Effects
                         if (field == null) {
                             return;
                         }
-                        int lid = field.LandID;
-                        bool LocusValid = (eid == EffectID.eid_Relocation) && creature.IsPlayer && creature.Effects.FindEffectByID(EffectID.eid_LocusMastery) != null && lid != GlobalVars.Land_Valhalla && lid != GlobalVars.Land_Vigrid && lid != GlobalVars.Land_Bifrost && lid != GlobalVars.Land_Nidavellir && lid != GlobalVars.Land_Niflheim && lid != GlobalVars.Land_Ocean;
-                        if (LocusValid) {
+                        if (eid == EffectID.eid_Relocation && CanChooseLanding(creature, field.LandID)) {
                             EffectExt ext = new EffectExt();
                             ext.ReqParams = new EffectParams(EffectParams.ep_Place);
                             GlobalVars.nwrHost.InitTarget(EffectID.eid_Relocation, Source, mode, ext);

@@ -17,7 +17,7 @@ namespace NWR.Tests.Guide
     [TestFixture]
     public class LocusMealTests
     {
-        // FOOD-06. Characterize the current region check. The text for the
+        // FOOD-06. Follow the ring description. The text for the
         // sleep ray calls its effect a trance. There is no separate trance ID.
         [Test]
         public void KnilbMeal_LocusChoiceAcrossRegionsAndDuringSleep()
@@ -33,13 +33,18 @@ namespace NWR.Tests.Guide
                     // The two fields on Layer_Asgard are Valhalla and Vigrid.
                     foreach (int land in new[] { GlobalVars.Land_Valhalla, GlobalVars.Land_Vigrid,
                         GlobalVars.Land_Bifrost, GlobalVars.Land_Ocean, GlobalVars.Land_Nidavellir,
-                        GlobalVars.Land_Niflheim })
-                        CheckJump(game, land, worn, false);
-                    // The ring description also excludes these four regions.
-                    foreach (int land in new[] { GlobalVars.Land_GiollRiver, GlobalVars.Land_Armory,
+                        GlobalVars.Land_Niflheim, GlobalVars.Land_GiollRiver, GlobalVars.Land_Armory,
                         GlobalVars.Land_Jotenheim, GlobalVars.Land_MimerRealm })
-                        CheckJump(game, land, worn, true);
-                    CheckJump(game, GlobalVars.Land_Caves, worn, true, asleep: true);
+                        CheckJump(game, land, worn, false);
+                    CheckJump(game, GlobalVars.Land_Caves, worn, false, asleep: true);
+                    using (new SeededEngine(1)) {
+                        game.ProcessGameStep(); // Sleep expires on the skipped turn.
+                        Assert.AreEqual(TurnState.Done, game.TurnState);
+                        game.ProcessGameStep(); // Finish the wake-up step before asking for input.
+                    }
+                    Assert.IsNull(game.Player.Effects.FindEffectByID(EffectID.eid_Sleep));
+                    Assert.IsNull(((TestHost)GlobalVars.nwrHost).PendingTarget);
+                    CheckJump(game, GlobalVars.Land_Caves, worn, true);
                     LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
                 }
             }
