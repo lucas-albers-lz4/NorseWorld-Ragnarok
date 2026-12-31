@@ -1385,10 +1385,21 @@ zero orbs and morality −10. Voluntary entry leaves one orb and morality
 Desktop and touch checks exercise cancellation and resistant targets.
 The prison and inventory are staged for these tests.
 
+### Wave 77 — Venom (#154)
+
+ITEM-50 through ITEM-56 cover the documented 1–200 turn clock.
+Both the archived Java definition and the previous C# definition
+omit the decrement flag. A normal dose with seed 14 previously
+stayed at nine turns. It now reaches eight after the first turn and
+kills on turn nine if uncured. Compare identical seeded rolls for
+all three potion states. Repeat-dose and Insanity tests set explicit
+timers. Sleep and blessed Curing use a shortened two-turn deadline.
+Immunity prevents an active dose even after the ring comes off.
+
 ## Next milestones
 
 1. Reduce the supplied equipment and Strength needed for Mimming. Compare what can be earned on the journey.
-2. Check Venom duration and expiry, including repeat doses and cures (#154).
+2. Recheck thrown black gem rewards against the worn-ring exception (#122).
 3. Fund the next Armory trip without selling the starting soul ring. Two Phasing doses would require another 2092 coins.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.

@@ -463,3 +463,12 @@ built at df3c71d before the desktop-only decoder and driver fixes.
 11/11 jobs passed in 132 s, 496 engine methods, 303 linked checks with
 the updated index, 19 scenarios and 1,000 + 100 sequences (15 and 10076).
 Evidence in ~/.local/state/nwr-validation/wave76. Quota remaining 59%.
+
+### Wave 77 — Venom (#154)
+
+An unresisted dose now counts down on the drinking turn, through
+reload and during Insanity. Another dose cannot postpone the deadline.
+The owner approved a flat 1–200 turns, independent of item state.
+11/11 jobs passed in 135 s, 503 engine methods, 310 linked checks,
+19 scenarios and 1,000 + 100 sequences (15 and 10077). Evidence in
+~/.local/state/nwr-validation/wave77. Quota remaining 59%.
