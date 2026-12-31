@@ -2,6 +2,7 @@ using System;
 using BSLib;
 using NUnit.Framework;
 using NWR.Creatures;
+using NWR.Database;
 using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
@@ -14,7 +15,7 @@ using static NWR.Tests.Quests.QuestAcquisitionTests;
 namespace NWR.Tests.Quests
 {
     // Reconstruct the outdoor return on slot8. Stage the position, Strength 55, Levitation,
-    // one blessed Time Stop and one Phasing potion. Leave the map and actors intact.
+    // two blessed Time Stops, one Phasing potion and Insulation. Leave the map and actors intact.
     [TestFixture]
     public class CastleApproachTests
     {
@@ -54,7 +55,7 @@ namespace NWR.Tests.Quests
             }
             Assert.AreSame(castle, hero.CurrentField);
             Assert.IsTrue(game.TimeStop);
-            Assert.IsNull(hero.FindItem("Scroll_TimeStop"));
+            Assert.AreEqual(1, CountItems(hero, "Scroll_TimeStop"));
             Console.WriteLine("North of Gymir on turn {0} with {1} HP", hero.Turn, hero.HPCur);
         }
 
@@ -81,13 +82,16 @@ namespace NWR.Tests.Quests
         {
             SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", Slot);
             int phase, stop, turn, hp;
+            ExtPoint landing;
             using (var game = TravelTests.Load()) {
                 var hero = game.Player;
                 hero.TransferTo(GlobalVars.Layer_Midgard, 2, 2, 59, 11, StaticData.MapArea, true, false);
                 Assert.IsFalse(hero.CanMove(game.GetField(GlobalVars.Layer_Midgard, 5, 5), 47, 10));
                 hero.Strength = 55;
                 hero.SetAbility(AbilityID.Ab_Levitation, 1);
-                TestWorld.SpawnItem(hero, "Scroll_TimeStop", 1, true).State = ItemState.is_Blessed;
+                for (int i = 0; i < 2; i++)
+                    TestWorld.SpawnItem(hero, "Scroll_TimeStop", 1, true).State = ItemState.is_Blessed;
+                TestWorld.SpawnItem(hero, "Ring_Insulation", 1, true).State = ItemState.is_Normal;
                 TestWorld.SpawnItem(hero, "Potion_Phasing", 1, true).State = ItemState.is_Normal;
                 Act(game, CreatureAction.caMove, Directions.DtEast);
                 Assert.AreEqual(new ExtPoint(60, 11), hero.Location);
@@ -141,7 +145,89 @@ namespace NWR.Tests.Quests
                 Assert.AreEqual(hp, game.Player.HPCur);
                 Assert.AreEqual(stop, game.Player.Effects.FindEffectByID(EffectID.eid_TimeStop).Duration);
                 Console.WriteLine("Gioll with Mimming on turn {0}, HP {1}, Time Stop {2}", turn, hp, stop);
+
+                // Keep the earlier trek unseeded. Fix only the new time gate,
+                // melee rolls and staircase landing for the Gioll comparison.
+                using (new SeededEngine(65)) TakeStairsWithMimming(game);
+                CheckLanding(game);
+                turn = game.Player.Turn;
+                hp = game.Player.HPCur;
+                landing = game.Player.Location;
+                game.SaveGame(Slot);
             }
+            using (var game = TravelTests.Load()) {
+                CheckLanding(game);
+                Assert.AreEqual(turn, game.Player.Turn);
+                Assert.AreEqual(hp, game.Player.HPCur);
+                Assert.AreEqual(landing, game.Player.Location);
+                Console.WriteLine("Niflheim {0} with Mimming on turn {1}, HP {2}", landing, turn, hp);
+            }
+        }
+
+        private static void TakeStairsWithMimming(NWGameSpace game)
+        {
+            var hero = game.Player;
+            var field = hero.CurrentField;
+            var guard = game.FindCreature(GlobalVars.cid_Harbard);
+            Assert.AreSame(guard, field.FindCreature(63, 8));
+            Assert.AreEqual(PlaceID.pid_StairsDown, field.GetTile(63, 8).ForeBase);
+
+            // The castle scroll may run out en route. Reading the second one
+            // at Gioll also opens a magic gate. Route around the new occupants.
+            int before = field.Creatures.Count;
+            Act(game, CreatureAction.caItemUse, hero.FindItem("Scroll_TimeStop").UID);
+            Assert.Greater(field.Creatures.Count, before);
+            Assert.IsNull(hero.FindItem("Scroll_TimeStop"));
+            FieldPlay.Approach(game, guard, 25);
+            int dir = Directions.GetDirByCoords(hero.PosX, hero.PosY, 63, 8);
+            var mace = hero.PrimaryWeapon;
+            var sword = hero.FindItem("Mimming");
+            Assert.AreEqual("Mace", mace.Entry.Sign);
+            Assert.IsFalse(mace.Entry.Flags.Contains(ItemFlags.if_MagicWeapon));
+            Assert.IsTrue(sword.Entry.Flags.Contains(ItemFlags.if_MagicWeapon));
+            int health = guard.HPCur;
+            var messages = ((TestHost)GlobalVars.nwrHost).Messages;
+            messages.Clear();
+            Act(game, CreatureAction.caAttackMelee, dir);
+            Assert.AreEqual(health, guard.HPCur);
+            CollectionAssert.Contains(messages, BaseLocale.GetStr(RS.rs_ThisCreatureCanOnlyBeHitWithMagicalWeapons));
+
+            Act(game, CreatureAction.caItemRemove, mace.UID);
+            Act(game, CreatureAction.caItemWear, sword.UID);
+            Assert.AreSame(sword, hero.PrimaryWeapon);
+            int start = hero.Turn;
+            while (guard.State == CreatureState.Alive) {
+                Assert.Less(hero.Turn - start, 60);
+                Assert.IsTrue(game.TimeStop);
+                Assert.AreSame(guard, field.FindCreature(63, 8));
+                Act(game, CreatureAction.caAttackMelee, dir);
+            }
+            Assert.AreEqual(CreatureState.Dead, guard.State);
+            Assert.AreSame(hero, guard.LastAttacker);
+            Console.WriteLine("Harbard, {0} HP, defeated in {1} Mimming swings on turn {2}",
+                health, hero.Turn - start, hero.Turn);
+
+            Act(game, CreatureAction.caMove, dir);
+            Assert.AreEqual(new ExtPoint(63, 8), hero.Location);
+            Assert.AreEqual(0, hero.GetAbility(AbilityID.Resist_Cold));
+            Act(game, CreatureAction.caItemWear, hero.FindItem("Ring_Insulation").UID);
+            Assert.Greater(hero.GetAbility(AbilityID.Resist_Cold), 0);
+            Act(game, CreatureAction.caMove, Directions.DtNadir);
+        }
+
+        private static void CheckLanding(NWGameSpace game)
+        {
+            var hero = game.Player;
+            Assert.AreSame(game.GetField(GlobalVars.Layer_Niflheim, 2, 0), hero.CurrentField);
+            Assert.AreEqual(CreatureState.Alive, hero.State);
+            Assert.IsTrue(game.TimeStop);
+            Assert.IsTrue(hero.FindItem("Ring_Insulation").InUse);
+            Assert.Greater(hero.GetAbility(AbilityID.Resist_Cold), 0);
+            Assert.AreEqual(1, CountItems(hero, "Mimming"));
+            Assert.AreSame(hero.FindItem("Mimming"), hero.PrimaryWeapon);
+            Assert.AreEqual(QuestItemState.Founded, game.CheckQuestItem(GlobalVars.iid_Mimming, GlobalVars.cid_Freyr));
+            Assert.AreEqual(CreatureState.Dead, game.FindCreature(GlobalVars.cid_Harbard).State);
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }
 
         private static void TakeMimmingAndLeave(NWGameSpace game)
