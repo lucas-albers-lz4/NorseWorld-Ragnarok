@@ -1559,6 +1559,14 @@ earns 55 XP and raises 21/50 HP to 22/51 before ordinary recovery.
 The Viking picks the gem back up. The alternate throw misses and
 breaks the gem without a reward.
 
+### swimming and shipboard artifact recovery
+
+LOST-11 stages the Viking’s trip to the fortress and the ship, selects a
+Swimming lesson, removes sea creatures and supplies Time Stop. Swimming
+reaches the War Vest, but the depth warning prevents pickup. Sailing to
+the same tile permits pickup and return to the forest. The vest and
+ship survive reload.
+
 ## Next milestones
 
 1. Reduce dependence on the selected Levitation lesson and Traveling rolls.
