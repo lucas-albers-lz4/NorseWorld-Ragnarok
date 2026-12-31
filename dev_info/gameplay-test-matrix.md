@@ -26,7 +26,7 @@ The [Phase 1 desktop reference](phase1-reference.md) pins the tested build and r
 | Sage | Sai, grey cloak, stylus, identification scroll, 3–5 charged wands, writing 1 | Consume the scroll. Keep the target identified and preserve its knowledge record. |
 | Alchemist | Sai, leather armor, speed potion, alchemy 1 | Drink the potion. Preserve duration, magnitude and speed, then check the last tick and expiry. |
 | Blacksmith | Silver sword, scale mail, ingot, ironworking 1 | Verify missing tool checks. Forge a steel knife of weight 2 from the ingot of weight 3. Keep the remaining steel of weight 1, equipment and total weight. |
-| Conjurer | Sai, grey cloak, 2–3 charged wands, spellcasting 1, maximum MP 5 | Cast Set Recall. Keep four MP and the exact marker layer, field and tile after 100 waits and reload. |
+| Conjurer | Sai, grey cloak, 2–3 charged wands, spellcasting 1, maximum MP 5 | Cast Set Recall. Keep four MP and the exact marker layer, field and tile after 100 waits with NPCs frozen and reload. |
 
 All six must be alive with positive HP and the chosen class at turn zero in Midgard village (layer 401, field 2,2). Require food, a curing potion, a soul-trapping ring and 1,000 coins (2,000 for Blacksmith). Use the starting map to skip trap destinations for the ordinary movement check. Try other keypad directions if blocked. Require one tile and one turn for the successful step. Save, quit, relaunch, load and save again. Compare decoded player data including name, position, turn, stats, selected skills and inventory. The comparison covers selected player fields. World state needs separate checks.
 
