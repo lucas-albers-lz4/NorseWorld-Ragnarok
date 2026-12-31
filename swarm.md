@@ -286,3 +286,13 @@ Rerun passed 451 tests, 258 linked methods, 19 scenarios, 138 Java
 comparisons including known differences and 1,000 + 100 sequences
 (seeds 15 and 10062). See ~/.local/state/nwr-validation/wave62.
 Quota remaining 74%. Master verification remains open.
+
+### Wave 63 — Quest routes and shopping (#111)
+
+GOD-41–43 and FOE-21 passed. See the matrix for the seeded horn victory,
+staged village and cave approaches, sold soul ring and paired Fume costs.
+All ten SDL jobs, 451 engine methods, 262 linked methods, 19 scenarios
+and 1,000 + 100 sequences (15 and 10063) passed. Count method names only.
+The five extra OK lines are nested DemonBane milestones. The same issue
+inflated earlier raw counts (Wave 62 had 447 methods and four milestones).
+Logs in ~/.local/state/nwr-validation/wave63. Quota remaining 73%.
