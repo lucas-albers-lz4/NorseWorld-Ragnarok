@@ -32,7 +32,8 @@ public sealed partial class Midgard : IDisposable
             input.CopyTo(output);
         }
         game = HarnessBootstrap.Init(root);
-        Restore(checkpoint);
+        try { Restore(checkpoint); }
+        catch { game.Dispose(); throw; }
     }
 
     public void Restore(byte[]? checkpoint)
@@ -40,7 +41,9 @@ public sealed partial class Midgard : IDisposable
         if (checkpoint != null) {
             using var archive = new ZipArchive(new MemoryStream(checkpoint));
             foreach (var part in Parts) {
-                using var input = archive.GetEntry("rgame_9." + part)!.Open();
+                var entry = archive.GetEntry("rgame_9." + part)
+                    ?? throw new InvalidDataException("Incomplete checkpoint");
+                using var input = entry.Open();
                 using var output = File.Create(FileName(part));
                 input.CopyTo(output);
             }
