@@ -47,6 +47,7 @@ public sealed partial class Midgard
 
     public Panel Open(Choice choice, bool hasSave)
     {
+        if (choice.Command != Command.Topic) replies.Clear();
         if (ChoosingLanding) return LandingOptions(choice);
         var p = game.Player;
         var options = new List<Choice>();

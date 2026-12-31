@@ -135,17 +135,20 @@ public sealed partial class Midgard
 
     Panel Neighbors()
     {
+        replies.Clear();
         var list = Visible(true).Where(c => c.Brain is SentientBrain)
             .Select(c => new Choice(LocationLabel(c), Command.Speaker, c.UID)).ToArray();
         return new("Talk", list.Length == 0 ? "Stand beside someone to talk." : "Choose a neighbor", list);
     }
 
-    readonly List<TopicEntry> replies = [];
+    // A delayed tap on a previous topic must not invoke the new reply
+    // occupying the same row (e.g. accepting Eitri's trade).
+    readonly Dictionary<int, TopicEntry> replies = [];
+    int nextReplyId;
     NWCreature? speaker;
 
     Panel Conversations(int id)
     {
-        replies.Clear();
         speaker = Visible(true).FirstOrDefault(c => c.UID == id);
         if (speaker?.Brain is not SentientBrain brain) return Neighbors();
         var options = new List<Choice>();
@@ -160,8 +163,9 @@ public sealed partial class Midgard
     void AddTopic(List<Choice> options, TopicEntry? topic, string label)
     {
         if (topic == null || speaker == null || !DialogScript.Check(speaker, game.Player, topic.Condition)) return;
-        options.Add(new(Expand(label), Command.Topic, speaker!.UID, replies.Count));
-        replies.Add(topic);
+        int id = nextReplyId++;
+        options.Add(new(Expand(label), Command.Topic, speaker.UID, id));
+        replies.Add(id, topic);
     }
 
     string Expand(string text) => (text ?? "").Replace("#player#", game.Player.Name)
@@ -170,8 +174,7 @@ public sealed partial class Midgard
     Panel Reply(Choice choice)
     {
         if (speaker == null || choice.Id != speaker.UID || !Visible(true).Contains(speaker) ||
-            (uint)choice.Target >= replies.Count) return Neighbors();
-        var topic = replies[choice.Target];
+            !replies.TryGetValue(choice.Target, out var topic)) return Neighbors();
         replies.Clear();
         var brain = speaker.Brain;
         if (!DialogScript.Check(speaker, game.Player, topic.Condition) ||
