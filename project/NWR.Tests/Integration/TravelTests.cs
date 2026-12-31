@@ -618,6 +618,32 @@ namespace NWR.Tests.Integration
             }
         }
 
+        [Test]
+        public void EscortTransfer_OnlyLocalLandingIsTheOriginCorner()
+        {
+            using (new SeededEngine(5)) {
+                SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+                using var game = Load();
+                var hero = game.Player;
+                var guard = (NWCreature)hero.CurrentField.FindCreature(34, 11);
+                hero.RecruitMercenary(guard, guard, false);
+                var field = game.GetField(GlobalVars.Layer_Midgard, 2, 3);
+                for (int y = 0; y <= 5; y++)
+                for (int x = 0; x <= 5; x++) {
+                    var tile = field.GetTile(x, y);
+                    tile.Background = PlaceID.pid_Grass;
+                    tile.Foreground = (ushort)(x == y && x <= 1 ? PlaceID.pid_Undefined : PlaceID.pid_Tree);
+                }
+                Assert.IsNull(field.FindCreature(0, 0));
+                Assert.IsNull(field.FindCreature(1, 1));
+                hero.TransferTo(hero.LayerID, 2, 3, 1, 1, StaticData.MapArea, true, true);
+                Assert.AreSame(guard, field.FindCreature(0, 0));
+                Assert.AreSame(guard, CheckEscort(hero));
+                Assert.AreSame(hero, field.FindCreature(1, 1));
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
         private static NWCreature CheckEscort(Player player, bool requireWalkable = true)
         {
             var party = ((LeaderBrain)player.Brain).Members;
@@ -734,6 +760,7 @@ namespace NWR.Tests.Integration
                     Assert.AreSame(instrument, host.PendingTarget.Source);
                     host.AnswerLand(GlobalVars.Land_Village);
                     Assert.IsNull(host.PendingTarget);
+                    Assert.AreSame(guard, CheckEscort(player));
                     game.ProcessGameStep();
                     Assert.AreEqual(2, player.Turn);
                     Assert.AreEqual(GlobalVars.Land_Village, player.CurrentField.LandID);

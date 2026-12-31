@@ -1238,6 +1238,20 @@ namespace NWR.Game
             return false;
         }
 
+        private bool TryEscortLanding(NWField field, NWCreature member, out ExtPoint landing)
+        {
+            // GetNearestPlace also sees adjacent maps, but TransferTo expects local
+            // coordinates. Report success separately because (0,0) is a usable tile.
+            var choices = new List<ExtPoint>();
+            for (int x = PosX - 4; x <= PosX + 4; x++)
+            for (int y = PosY - 4; y <= PosY + 4; y++) {
+                if (field.IsValid(x, y) && member.CanLand(field, x, y))
+                    choices.Add(new ExtPoint(x, y));
+            }
+            landing = choices.Count == 0 ? ExtPoint.Empty : RandomHelper.GetRandomItem(choices);
+            return choices.Count > 0;
+        }
+
         public override void TransferTo(int layerID, int fX, int fY, int pX, int pY, ExtRect area, bool obligatory, bool controlled)
         {
             try {
@@ -1274,13 +1288,13 @@ namespace NWR.Game
                         for (int i = 1; i < num; i++) {
                             NWCreature member = party.Members[i];
 
-                            // The member is still on the previous map. Check the landing tile here.
-                            ExtPoint pt = HoleLandings != null ? HoleLandings[i] : field.GetNearestPlace(PosX, PosY, 4, true, member.Movements);
-                            if (HoleLandings != null || !pt.IsEmpty) {
-                                member.TransferTo(layerID, fX, fY, pt.X, pt.Y, area, obligatory, true);
-                            } else {
+                            ExtPoint pt;
+                            if (HoleLandings != null) pt = HoleLandings[i];
+                            else if (!TryEscortLanding(field, member, out pt)) {
                                 Logger.Write("Player.transferTo().transferParty().getNearestPlace() failed");
+                                continue;
                             }
+                            member.TransferTo(layerID, fX, fY, pt.X, pt.Y, area, obligatory, true);
                         }
                     } catch (Exception ex) {
                         Logger.Write("Player.transferTo().transferParty(): " + ex.Message);
