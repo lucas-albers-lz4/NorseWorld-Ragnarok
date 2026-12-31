@@ -423,3 +423,16 @@ Keep #151 open for premature messages and #145 pending a decision.
 11/11 jobs passed in 119 s, 482 engine methods, 293 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10073). Evidence in
 ~/.local/state/nwr-validation/wave73. Quota remaining 62%.
+
+### Wave 74 — Restore control and transformation options
+
+#151 movement notices wait until control returns. #153 retains the paid
+wand target during paralysis and permits landing decisions, tested via
+desktop handlers without live SDL. #152 shared touch tests restored
+the Ice Dragon via one held wand charge or a Transformation potion
+on its tile. Platform-specific tests remain useful.
+
+11/11 jobs passed in 125 s, 488 engine methods, 299 linked checks,
+19 scenarios and 1,000 + 100 sequences (15 and 10074). Evidence in
+~/.local/state/nwr-validation/wave74. Quota remaining 62%. Owner approved
+both #145 orb decisions including Recall. Prioritize them before #154.
