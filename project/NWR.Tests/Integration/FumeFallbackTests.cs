@@ -31,7 +31,7 @@ namespace NWR.Tests.Integration
                 var hero = game.Player;
                 int layer = GlobalVars.Layer_Svartalfheim3;
                 var field = game.GetField(layer, 1, 2);
-                field.Creatures.Clear();
+                TestWorld.ClearCreatures(field);
                 field.Items.Clear();
                 field.FillBackground(PlaceID.pid_Floor);
                 field.FillForeground(PlaceID.pid_Undefined);

@@ -163,7 +163,7 @@ namespace NWR.Tests.Integration
                     field.AddCreature(site.x, site.y, game.FindDataEntry("WeirdFume").GUID);
                 } else {
                     var field = game.GetField(GlobalVars.Layer_Midgard, 4, 4);
-                    field.Creatures.Clear();
+                    TestWorld.ClearCreatures(field);
                     field.Items.Clear();
                     field.FillBackground(PlaceID.pid_Grass);
                     field.FillForeground(PlaceID.pid_Undefined);
