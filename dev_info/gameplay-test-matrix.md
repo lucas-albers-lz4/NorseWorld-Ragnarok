@@ -1479,6 +1479,17 @@ after reload and preserves the manual slot. Android verifies the
 coordinates and turn count, then restarts on the original staircase.
 Holes and wells are outside this check.
 
+### Wave 85 — Reading scrolls on touch devices (#131)
+
+The supplied shared checkpoint includes Scrolls of Knowledge, Cartography,
+Time Stop, Recall and Enchantment. The first four use the engine's item
+action. Enchantment is an unsupported control. Unknown names remain
+masked. Both mobile clients check cancellation, Recall consumption and
+the destination after restart. The shared check shortens confused Time
+Stop to 120 ticks, cancels after three, then runs through recovery.
+Use the test harness's scoped random engine to keep later NPC movement
+independent of the time jump.
+
 ## Next milestones
 
 1. Reduce dependence on the selected Levitation lesson and Traveling rolls.

@@ -51,6 +51,10 @@ An existing save resumes automatically.
   As an Ice Dragon, select the equipped Wand of Restoration and tap
   **Use wand** to change back. If a Transformation potion lies on your
   tile, **Actions → Pick up** also offers **Drink** for that potion.
+- In **Inventory**, choose a scroll and tap **Read**. Knowledge,
+  Cartography, Recall and Time Stop are supported. Unsupported scrolls
+  stay in your pack and cost no turn. Reading while confused can have
+  dangerous consequences, including a long jump through time.
 - On a staircase, open **Actions** and choose **Go down** or **Go up**.
   Closing Actions leaves you on the same tile and costs no turn. The
   stair command does not cover holes or wells.
@@ -124,6 +128,7 @@ export MIDGARD_RECOVERY_FIXTURE="$evidence/turn2.zip"
 export MIDGARD_ORB_FIXTURE="$evidence/orb.zip"
 export MIDGARD_BACKFIRE_FIXTURE="$evidence/backfire.zip"
 export MIDGARD_STAIRS_FIXTURE="$evidence/stairs.zip"
+export MIDGARD_SCROLL_FIXTURE="$evidence/scroll.zip"
 export MIDGARD_LOCUS_FIXTURE="$evidence/locus.zip"
 export MIDGARD_TERRAIN_FIXTURE="$evidence/terrain.zip"
 export MIDGARD_TERRAIN_GALLERY="$evidence/terrain.ppm"
@@ -222,6 +227,12 @@ Use a fresh disposable `StairsTest` Android emulator with the debug APK
 and run `python3 check-android.py "$serial" "$evidence/stairs" --stairs "$MIDGARD_STAIRS_FIXTURE"`.
 The supplied forest save starts on stairs at (37,2). Go down to the
 caves at (15,13) on turn 1, then back up to the forest on turn 2.
+
+Keep `MIDGARD_SCROLL_FIXTURE` set to replay Recall in Chrome. On a fresh
+disposable `ScrollTest` emulator with the debug APK, run
+`python3 check-android.py "$serial" "$evidence/scroll" --scroll "$MIDGARD_SCROLL_FIXTURE"`.
+Move west once, close the item panel without reading and then read Recall.
+Restarting should restore (33,11) on turn 2 without the spent scroll.
 
 ## Offline browser
 
