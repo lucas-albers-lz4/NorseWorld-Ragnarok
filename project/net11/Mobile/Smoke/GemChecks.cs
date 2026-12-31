@@ -26,6 +26,8 @@ internal static class GemChecks
             return panel.Choices.Single(c => c.Target == 3);
         }
         var start = app.Checkpoint();
+        if (Environment.GetEnvironmentVariable("MIDGARD_GEM_FIXTURE") is string path)
+            File.WriteAllBytes(path, start);
         var west = Aim();
         app.Open(new("", Command.Inventory), false);
         if (app.Turn != 0 || rat.HPCur != 100 || app.Perform(west with { Target = 4 }))

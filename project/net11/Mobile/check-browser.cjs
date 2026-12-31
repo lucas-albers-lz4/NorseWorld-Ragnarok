@@ -194,6 +194,33 @@ async function checkDeath(page, fixture, tap, state, manual) {
     await resumeDead();
 }
 
+async function checkGem(page, fixture, tap, state) {
+    const bytes = require('node:fs').readFileSync(fixture);
+    await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
+    await page.reload({waitUntil:'domcontentloaded'});
+    await state(0, 33, 10);
+    const before = await saveDigests(page);
+    const aim = () => tap('Inventory', 'black gem', 'Aim ray');
+    await aim();
+    await tap('Close');
+    await state(0, 33, 10);
+    assert.deepEqual(await saveDigests(page), before);
+
+    await aim();
+    await tap('← West');
+    await page.getByText('Turn 1 saved on this device').waitFor({timeout:10000});
+    await state(1, 33);
+    const saved = await saveDigests(page);
+    assert.notDeepEqual(saved[0], before[0]);
+    assert.deepEqual(saved[1], before[1]);
+    await page.reload({waitUntil:'domcontentloaded'});
+    await state(1, 33);
+    await aim();
+    await tap('Close');
+    assert.deepEqual(await saveDigests(page), saved);
+    console.log('OK offline gem cancellation, one westward ray, healing and retained gem after reload');
+}
+
 async function checkScroll(page, fixture, tap, state) {
     const bytes = require('node:fs').readFileSync(fixture);
     await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
@@ -421,7 +448,7 @@ async function run() {
         page.on('pageerror', console.error);
         page.on('console', m => { if(m.type()==='error') console.error(m.text().slice(0,650)); });
         await page.goto(process.argv[2] || 'http://127.0.0.1:48761/', { waitUntil: 'domcontentloaded' });
-        const state = async (turn, x) => {
+        const state = async (turn, x, hp = 30) => {
             await page.waitForSelector('button');
             await page.waitForFunction(n => document.querySelector('#turn')?.innerText === 'Turn ' + n &&
                 document.querySelector('#status')?.innerText !== 'Saving…', turn, {timeout:10000});
@@ -432,7 +459,7 @@ async function run() {
             }, null, {timeout:10000});
             assert.equal(await page.locator('#turn').innerText(), 'Turn ' + turn);
             assert.equal(await page.locator('#position').innerText(), x + ', 11');
-            assert.match(await page.locator('.stats').innerText(), /HP 30\/30\s+MP 0\/0/);
+            assert.equal((await page.locator('.stats b').innerText()).replace(/\s+/g, ' '), `HP ${hp}/30 MP 0/0`);
         };
         const tap = async (...names) => {
             for (const name of names)
@@ -568,6 +595,8 @@ async function run() {
         }
         console.log('OK named Conjurer, spell and offline resume');
         console.log('OK offline inventory, equipment, restart, manual save and restore');
+        if (process.env.MIDGARD_GEM_FIXTURE)
+            await checkGem(page, process.env.MIDGARD_GEM_FIXTURE, tap, state);
         if (process.env.MIDGARD_SCROLL_FIXTURE)
             await checkScroll(page, process.env.MIDGARD_SCROLL_FIXTURE, tap, state);
         if (process.env.MIDGARD_STAIRS_FIXTURE)
