@@ -1536,6 +1536,13 @@ Fire on cave seed 92. Sales bring in 2,347 coins. Two Phasing doses
 cost 1,080 each. After reload on turn 2,025 the hero has three doses,
 both rings, the anvil and 255 coins.
 
+From the village the Blacksmith returns to the caves. The Deep Caves
+contain a generated Enchantment scroll at (67, 0) in field (1, 2).
+The route uses known traps and creature positions to wait out blocked
+passages. With approach seeds 93 and 91 the hero upgrades the anvil on
+turn 2,576. Reload preserves the Platinum Anvil, both rings, three
+Phasing doses and 255 coins. No item repairs or transfers are required.
+
 SHOP-14 builds three Bazaar tool shops in isolation. Each has 75 items.
 Seeds 2 and 69 offer one black gem for 9,600 coins, while seed 91 has
 none. These examples do not establish a stock rate.
@@ -1559,7 +1566,7 @@ earns 55 XP and raises 21/50 HP to 22/51 before ordinary recovery.
 The Viking picks the gem back up. The alternate throw misses and
 breaks the gem without a reward.
 
-### swimming and shipboard artifact recovery
+### Swimming and shipboard artifact recovery
 
 LOST-11 stages the Viking’s trip to the fortress and the ship, selects a
 Swimming lesson, removes sea creatures and supplies Time Stop. Swimming
@@ -1571,6 +1578,6 @@ ship survive reload.
 
 1. Reduce dependence on the selected Levitation lesson and Traveling rolls.
 2. Compare black gem prices and availability across generated worlds.
-3. Test the generated Blacksmith’s route to the Enchantment scroll and Eitri.
+3. Carry the generated Blacksmith’s Platinum Anvil out of the Deep Caves and reach Eitri.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
