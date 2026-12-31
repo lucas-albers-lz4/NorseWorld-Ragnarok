@@ -281,6 +281,13 @@ if args.ocarina:
     seed("viking.zip", fixture)
     launch()
     find("MIDGARD.*Turn 1", timeout=55)
+    tap("Character")
+    find(r".*Active effects\n.*Time stop\n.*Abilities\n.*Skills\n.*")
+    reject_visible(r".*Musical acuity \(\d+\).*")
+    tap("Close")
+    find("MIDGARD.*Turn 1")
+    verify_file("viking.zip", fixture)
+
     play = ("Inventory", "glass ocarina", "Play ocarina")
     tap(*play)
     find("Play anyway")
@@ -293,6 +300,31 @@ if args.ocarina:
     tap(*play, "Play anyway")
     away = restart_at(2)
     check_layer(2, (411,), land=392)  # Muspelheim
+    previous = shell("wm", "user-rotation").split()
+    try:
+        for rotation, orientation in [(0, "portrait"), (1, "landscape")]:
+            shell("wm", "user-rotation", "lock", str(rotation))
+            find("MIDGARD.*Turn 2", timeout=45, rotation=rotation)
+            tap("Character")
+            left, top, right, bottom = find(
+                r".*Active effects\n.*Time stop\n.*Abilities\n.*Musical acuity \(1\)\n.*Skills\n.*")
+            screenshot("character-" + orientation)
+            # Android exposes the entire text in one node, even when clipped.
+            # Exercise the actual dialog scroller on smaller displays.
+            root = ET.fromstring(adb("exec-out", "cat", "/sdcard/midgard-test.xml"))
+            if any(n.get("package") == package and n.get("scrollable") == "true" for n in root.iter("node")):
+                x = str((left + right) // 2)
+                for _ in range(3):
+                    shell("input", "swipe", x, str(bottom - 20), x, str(top + 20), "200")
+                find("Close")
+                screenshot("character-" + orientation + "-end")
+            tap("Close")
+            find("MIDGARD.*Turn 2")
+            verify_file("viking.zip", away)
+    finally:
+        shell("wm", "user-rotation", *previous)
+    print("OK  Android Character effects, new ability and skills across rotation and restart", flush=True)
+
     tap(*play)
     find("Village")
     reject_visible("Play anyway")
