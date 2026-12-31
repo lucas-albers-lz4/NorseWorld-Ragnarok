@@ -37,7 +37,7 @@ namespace NWR.Tests.Quests
             return game;
         }
 
-        private static void AssertArmQuest(NWGameSpace game, QuestItemState expected)
+        internal static void AssertArmQuest(NWGameSpace game, QuestItemState expected)
         {
             Assert.AreEqual(expected, game.CheckQuestItem(GlobalVars.iid_DwarvenArm, GlobalVars.cid_Tyr));
             for (int i = 0; i < game.QuestsCount; i++) {
@@ -515,17 +515,7 @@ namespace NWR.Tests.Quests
                 WaitOutPhasing(game);
 
                 ClimbBackToForest(game);
-                var field = CrossMountainBorder(game);
-                WalkToWall(game);
-                Assert.IsFalse(hero.CanMove(field, 27, 5));
-                DrinkPhasing(game);
-                Assert.IsTrue(hero.CanMove(field, 27, 5));
-                for (int i = 0; i < 3; i++) Move(game, Directions.DtSouthEast);
-                Assert.AreEqual(29, hero.PosX);
-                Assert.AreEqual(7, hero.PosY);
-                Assert.IsNull(hero.FindItem("Amulet_Ethereality"));
-                Assert.Greater(hero.HPCur, 0);
-                game = ExchangeAndReturn(game, temporaryPhase: true);
+                game = TradeAcrossMountain(game);
                 DeliverArm(game);
                 int turn = game.Player.Turn, hp = game.Player.HPCur;
                 using (var restored = Reload(game)) {
@@ -535,6 +525,22 @@ namespace NWR.Tests.Quests
                     Console.WriteLine("Tyr retained the arm after reload on turn {0}, HP {1}", turn, hp);
                 }
             }
+        }
+
+        internal static NWGameSpace TradeAcrossMountain(NWGameSpace game)
+        {
+            var hero = game.Player;
+            var field = CrossMountainBorder(game);
+            WalkToWall(game);
+            Assert.IsFalse(hero.CanMove(field, 27, 5));
+            DrinkPhasing(game);
+            Assert.IsTrue(hero.CanMove(field, 27, 5));
+            for (int i = 0; i < 3; i++) Move(game, Directions.DtSouthEast);
+            Assert.AreEqual(29, hero.PosX);
+            Assert.AreEqual(7, hero.PosY);
+            Assert.IsNull(hero.FindItem("Amulet_Ethereality"));
+            Assert.Greater(hero.HPCur, 0);
+            return ExchangeAndReturn(game, temporaryPhase: true);
         }
 
         private static void DeliverArm(NWGameSpace game)

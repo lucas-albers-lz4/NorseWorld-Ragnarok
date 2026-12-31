@@ -4,6 +4,7 @@ using NUnit.Framework;
 using NWR.Creatures;
 using NWR.Effects;
 using NWR.Game;
+using NWR.Game.Quests;
 using NWR.Game.Types;
 using NWR.Items;
 using NWR.Tests.Integration;
@@ -183,6 +184,45 @@ namespace NWR.Tests.Quests
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
                 FundArmoryTrip(game);
             }
+            CompleteArmoryTrip();
+        }
+
+        private static void CompleteArmoryTrip()
+        {
+            using var seed = new SeededEngine(79);
+            var game = TravelTests.Load();
+            var hero = game.Player;
+            QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, hero.FindItem("FoodRation").UID);
+            var forest = game.GetField(GlobalVars.Layer_Midgard, 4, 4);
+            OdinRoute.Walk(hero, forest.GetLayerTileCoords(27, 16), askPassage: true);
+
+            // The trade checkpoint replaces the game before the return trip.
+            using var returned = EitriRouteTests.TradeAcrossMountain(game);
+            hero = returned.Player;
+            var village = returned.GetField(GlobalVars.Layer_Midgard, 2, 2);
+            OdinRoute.Walk(hero, village.GetLayerTileCoords(33, 11), askPassage: true);
+            int turn = hero.Turn;
+            returned.SaveGame(Slot);
+            returned.LoadGame(Slot);
+            hero = returned.Player;
+            FieldPlay.RequireControl(returned);
+            Assert.AreEqual(GlobalVars.Land_Village, hero.CurrentField.LandID);
+            Assert.AreEqual(turn, hero.Turn);
+            Assert.Greater(hero.Satiety, 0);
+            Assert.AreEqual(386, hero.Money);
+            Assert.IsNull(hero.FindItem("Potion_Phasing"));
+            Assert.IsNull(hero.FindItem("PlatinumAnvil"));
+            Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "DwarvenArm"));
+            Assert.AreSame(hero, hero.FindItem("DwarvenArm").Owner);
+            EitriRouteTests.AssertArmQuest(returned, QuestItemState.Founded);
+            foreach (string id in new[] { "Ring_SoulTrapping", "Ring_Invisibility" }) {
+                Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, id));
+                Assert.AreSame(hero, hero.FindItem(id).Owner);
+                Assert.IsTrue(hero.FindItem(id).InUse);
+            }
+            Console.WriteLine("Smith brought the Arm home on turn {0} with {1} HP and {2} satiety",
+                turn, hero.HPCur, hero.Satiety);
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }
 
         private static void FundArmoryTrip(NWGameSpace game)
