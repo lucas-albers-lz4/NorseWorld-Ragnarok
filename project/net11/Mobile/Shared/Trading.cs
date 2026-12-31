@@ -35,7 +35,7 @@ public sealed partial class Midgard
     }
 
     bool CanOffer(Item item) => item.Ware && !(item.Equipment && item.InUse) &&
-        !(game.Player.Sail && game.Player.FindItem("Skidbladnir") == item);
+        !ActiveShip(item);
 
     Panel ShopPanel(Building shop)
     {

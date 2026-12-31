@@ -13,6 +13,8 @@ try {
     byte[] checkpoint;
     using (new SeededEngine(108))
         ShopChecks.Run(Path.Combine(folder.FullName, "shop"));
+    using (new SeededEngine(109))
+        SailingChecks.Run(Path.Combine(folder.FullName, "sailing"));
     using (new SeededEngine(101))
         DiggingChecks.Run(Path.Combine(folder.FullName, "digging"));
     using (new SeededEngine(95))
