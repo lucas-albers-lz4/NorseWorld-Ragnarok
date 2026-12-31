@@ -130,7 +130,9 @@ namespace NWR.Tests.Guide
                     if (mode == "absorb") hero.SetAbility(AbilityID.Ab_RayAbsorb, 1);
                     hero.HPMax = 100;
                     hero.HPCur = 41;
-                    int turn = hero.Turn;
+                    int turn = hero.Turn, heroXP = hero.Experience, mirrorLevel = mirror.Level;
+                    int mirrorXP = mirror.Experience + mirror.GetAttackExp(middle);
+                    if (mode == "exact") mirrorXP += mirror.GetAttackExp(hero);
                     var data = EffectsData.dbEffects[(int)EffectID.eid_Death];
                     var saved = data.Magnitude;
                     try {
@@ -143,9 +145,13 @@ namespace NWR.Tests.Guide
                     }
                     Assert.AreEqual(CreatureState.Alive, behind.State, mode);
                     Assert.AreEqual(CreatureState.Alive, mirror.State, mode);
-                    Assert.AreEqual(1, mirror.HPCur, mode);
+                    // A lethal return can level the reflector and refill its HP.
+                    Assert.AreEqual(mirror.Level == mirrorLevel ? 1 : mirror.HPMax_Renamed, mirror.HPCur, mode);
                     Assert.AreEqual(CreatureState.Dead, middle.State, mode);
-                    Assert.IsNull(middle.LastAttacker);
+                    Assert.AreSame(mirror, middle.LastAttacker);
+                    if (mode == "exact") Assert.AreSame(mirror, hero.LastAttacker);
+                    Assert.AreEqual(mirrorXP, mirror.Experience, mode);
+                    Assert.AreEqual(heroXP, hero.Experience, mode);
                     Assert.IsNull(middle.Effects.FindEffectByID(EffectID.eid_Immortal));
                     Assert.AreEqual(mode == "exact" ? CreatureState.Dead : CreatureState.Alive, hero.State, mode);
                     var messages = ((TestHost)GlobalVars.nwrHost).Messages;

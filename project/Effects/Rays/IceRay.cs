@@ -54,8 +54,7 @@ namespace NWR.Effects.Rays
                         } else {
                             tmp = BaseLocale.Format(RS.rs_TheXIsFrozen, new object[]{ c.Name });
                         }
-                        c.LastAttacker = Attacker;
-                        c.Death(tmp, null);
+                        Kill(c, tmp);
                     }
                 }
             }

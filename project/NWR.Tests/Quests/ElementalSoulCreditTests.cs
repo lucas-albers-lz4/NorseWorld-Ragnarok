@@ -59,15 +59,16 @@ namespace NWR.Tests.Quests
             }
         }
 
-        private static void Shoot(NWCreature caster, EffectID ray)
+        private static void Shoot(NWCreature caster, EffectID ray, int direction = Directions.DtWest)
         {
             using var aim = new EffectExt();
             aim.ReqParams = new EffectParams(EffectParams.ep_Direction);
-            aim.SetParam(EffectParams.ep_Direction, Directions.DtWest);
+            aim.SetParam(EffectParams.ep_Direction, direction);
             if (ray == EffectID.eid_FireVision) {
                 EffectsFactory.e_FireVision(ray, caster, null, ItemState.is_Normal, InvokeMode.im_Use, aim);
             } else {
-                var sign = ray == EffectID.eid_Fire ? "Wand_Fire" : ray == EffectID.eid_Ice ? "Wand_Ice" : "Wand_Flaying";
+                var sign = ray == EffectID.eid_Death ? "Wand_Death" : ray == EffectID.eid_Fire ? "Wand_Fire"
+                    : ray == EffectID.eid_Ice ? "Wand_Ice" : "Wand_Flaying";
                 var wand = Item.CreateItem(caster, caster.Space.FindDataEntry(sign).GUID, true);
                 wand.State = ItemState.is_Normal;
                 wand.Bonus = 2;
@@ -126,6 +127,8 @@ namespace NWR.Tests.Quests
                 PrimeLethalHit(caster, ray);
                 var mirror = game.Player.CurrentField.AddCreature(18, 10, game.FindDataEntry("Rat").GUID);
                 mirror.SetAbility(AbilityID.Ab_RayReflect, 1);
+                int heroXP = game.Player.Experience, casterXP = caster.Experience, mirrorXP = mirror.Experience;
+                int reward = mirror.GetAttackExp(caster);
                 Shoot(caster, ray);
                 Assert.AreEqual(CreatureState.Alive, mirror.State);
                 // Fire Vision has no range left for a return step.
@@ -134,9 +137,44 @@ namespace NWR.Tests.Quests
                     Assert.AreSame(game.Player, caster.LastAttacker);
                 } else {
                     Assert.AreEqual(CreatureState.Dead, caster.State, ray.ToString());
-                    Assert.IsNull(caster.LastAttacker, ray.ToString());
+                    Assert.AreSame(mirror, caster.LastAttacker, ray.ToString());
+                    mirrorXP += reward;
                 }
+                Assert.AreEqual(mirrorXP, mirror.Experience);
+                Assert.AreEqual(casterXP, caster.Experience);
+                Assert.AreEqual(heroXP, game.Player.Experience);
                 Assert.AreEqual(GlobalVars.cid_Thokk, game.Player.FindItem("Ring_SoulTrapping").Bonus);
+            }
+        }
+
+        [Test]
+        public void MirrorShield_CreditsShooterDeathOnceAndSkipsSecondLife()
+        {
+            foreach (var ray in new[] { EffectID.eid_Death, EffectID.eid_Fire, EffectID.eid_Flaying, EffectID.eid_Ice })
+            foreach (bool secondLife in new[] { false, true }) {
+                if (secondLife && ray == EffectID.eid_Ice) continue; // Encasing bypasses Second Life.
+                using var seed = new SeededEngine(136);
+                using var game = Start();
+                var hero = game.Player;
+                var shield = TestWorld.SpawnItem(hero, "MirrorShield", 1, true);
+                hero.WearItem(shield);
+                Assert.AreSame(shield, hero.GetItemByEquipmentKind(BodypartType.bp_LHand));
+                var caster = Caster(game, false);
+                var previous = game.FindCreature(GlobalVars.cid_Hela);
+                Assert.IsNotNull(previous);
+                caster.LastAttacker = previous;
+                PrimeLethalHit(caster, ray);
+                if (secondLife)
+                    caster.AddEffect(EffectID.eid_Immortal, ItemState.is_Normal, EffectAction.ea_Persistent, 10, "");
+                int expected = hero.Experience + (secondLife ? 0 : hero.GetAttackExp(caster));
+                int casterXP = caster.Experience, hp = hero.HPCur, level = hero.Level;
+                Shoot(caster, ray, Directions.DtEast);
+                Assert.AreEqual(secondLife ? CreatureState.Alive : CreatureState.Dead, caster.State, ray.ToString());
+                Assert.AreSame(secondLife ? previous : hero, caster.LastAttacker, ray.ToString());
+                Assert.IsNull(caster.Effects.FindEffectByID(EffectID.eid_Immortal));
+                Assert.AreEqual(expected, hero.Experience, ray.ToString());
+                Assert.AreEqual(casterXP, caster.Experience);
+                Assert.AreEqual(level == hero.Level ? hp : hero.HPMax_Renamed, hero.HPCur);
             }
         }
 

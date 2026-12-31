@@ -819,6 +819,37 @@ namespace NWR.Tests.Effects
         }
 
         [Test]
+        public void ScyldRay_OnlyAwardsTheReflectorForAReturnKill()
+        {
+            foreach (bool surviveOutbound in new[] { false, true }) {
+                using var seed = new SeededEngine(74);
+                using var game = Start();
+                var hero = game.Player;
+                var scyld = hero.CurrentField.AddCreature(hero.PosX - 2, hero.PosY, GlobalVars.cid_Scyld);
+                var rat = Rat(hero, 1);
+                rat.HPCur = 1;
+                rat.LastAttacker = hero;
+                if (surviveOutbound)
+                    rat.AddEffect(EffectID.eid_Immortal, ItemState.is_Normal, EffectAction.ea_Persistent, 10, "");
+                hero.SetAbility(AbilityID.Ab_RayReflect, 1);
+                int xp = hero.Experience, casterXP = scyld.Experience;
+                int reward = surviveOutbound ? hero.GetAttackExp(rat) : 0;
+                var rec = EffectsData.dbEffects[(int)EffectID.eid_Scyld_Ray];
+                var saved = rec.Magnitude;
+                try {
+                    rec.Magnitude = new MNXRange(3, 3);
+                    Breathe(scyld, SkillID.Sk_Scyld_Ray, hero, rat.Location, hero.Location, rat.Location, scyld.Location);
+                } finally {
+                    rec.Magnitude = saved;
+                }
+                Assert.AreEqual(CreatureState.Dead, rat.State);
+                Assert.AreSame(surviveOutbound ? hero : scyld, rat.LastAttacker);
+                Assert.AreEqual(xp + reward, hero.Experience);
+                Assert.AreEqual(casterXP, scyld.Experience);
+            }
+        }
+
+        [Test]
         public void ElleGiant_BoulderStopsAtFirstCreatureDespiteRayDefenses()
         {
             using (new SeededEngine(74))

@@ -11,15 +11,16 @@ namespace NWR.Effects.Rays
     public abstract class MagicRay : EffectRay
     {
         private readonly List<(int X, int Y)> path = new();
-        protected bool Reflected { get; private set; }
+        private NWCreature reflector;
+        private NWCreature Attacker => reflector ?? Creature;
 
         protected override bool Trace(int x, int y, int x2, int y2, bool skipFirst, int magnitude)
         {
             path.Clear();
             path.Add((Creature.PosX, Creature.PosY));
-            Reflected = false;
+            reflector = null;
             bool completed = AuxUtils.DoLine(x, y, x2, y2, Outbound, skipFirst);
-            if (!Reflected) return completed;
+            if (reflector == null) return completed;
 
             // The directed line includes its first tile plus magnitude further tiles.
             // Replay actual coordinates so even a shallow line retraces the same squares.
@@ -40,7 +41,24 @@ namespace NWR.Effects.Rays
             LineProc(x, y, ref travel);
         }
 
-        protected NWCreature Attacker => Reflected ? null : Creature;
+        private static void Reward(NWCreature attacker, NWCreature victim)
+        {
+            if (attacker == victim) return;
+            attacker.Experience += attacker.GetAttackExp(victim);
+            if (attacker.IsPlayer) attacker.KnowIt(victim.CLSID);
+        }
+
+        // Death and encasing in ice bypass ApplyDamage. Only direct Death
+        // already awards player XP. Any lethal return belongs to its reflector.
+        protected void Kill(NWCreature victim, string message)
+        {
+            victim.LastAttacker = Attacker;
+            var source = EffID == EffectID.eid_Death ? Attacker : reflector;
+            victim.Death(message, source);
+            if (source == null) return;
+            victim.Space.DoEvent(EventID.event_Killed, victim, null, source);
+            if (reflector != null || source.IsPlayer) Reward(source, victim);
+        }
 
         protected void Damage(NWCreature victim, int damage, string deathMessage)
         {
@@ -49,7 +67,8 @@ namespace NWR.Effects.Rays
             var previous = victim.LastAttacker;
             if (damage >= victim.HPCur) victim.LastAttacker = Attacker;
             try {
-                victim.ApplyDamage(damage, DamageKind.Radiation, null, deathMessage);
+                victim.ApplyDamage(damage, DamageKind.Radiation, reflector, deathMessage);
+                if (reflector != null && victim.State == CreatureState.Dead) Reward(reflector, victim);
             } finally {
                 if (victim.State != CreatureState.Dead) victim.LastAttacker = previous;
             }
@@ -68,11 +87,11 @@ namespace NWR.Effects.Rays
             if (target.GetAbility(AbilityID.Ab_RayReflect) > 0 ||
                 target.GetItemByEquipmentKind(BodypartType.bp_LHand)?.Entry.Sign == "MirrorShield") {
                 travel = false;
-                string message = Reflected ? BaseLocale.GetStr(RS.rs_RayDissipates)
+                string message = reflector != null ? BaseLocale.GetStr(RS.rs_RayDissipates)
                     : target.IsPlayer ? BaseLocale.GetStr(RS.rs_YouReflectRay)
                     : BaseLocale.Format(RS.rs_RayReflected, new object[]{ target.Name });
                 GlobalVars.nwrHost.ShowText(target, message);
-                Reflected = true;
+                reflector ??= target;
                 return true;
             }
             if (target.GetAbility(AbilityID.Ab_RayAbsorb) > 0) {

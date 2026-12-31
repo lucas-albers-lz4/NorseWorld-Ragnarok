@@ -51,21 +51,8 @@ namespace NWR.Effects.Rays
                 return;
             }
 
-            Kill(target, Attacker);
-        }
-
-        private static void Kill(NWCreature victim, NWCreature attacker)
-        {
-            // PostDeath reads LastAttacker synchronously, including soul capture.
-            victim.LastAttacker = attacker;
-            string message = victim.IsPlayer ? BaseLocale.GetStr(RS.rs_KilledByDeathRay)
-                : BaseLocale.Format(RS.rs_TheXIsDestroyed, new object[]{ victim.Name });
-            victim.Death(message, attacker);
-            victim.Space.DoEvent(EventID.event_Killed, victim, null, attacker);
-            if (attacker != null && attacker.IsPlayer && !victim.IsPlayer) {
-                attacker.Experience += attacker.GetAttackExp(victim);
-                attacker.KnowIt(victim.CLSID);
-            }
+            Kill(target, target.IsPlayer ? BaseLocale.GetStr(RS.rs_KilledByDeathRay)
+                : BaseLocale.Format(RS.rs_TheXIsDestroyed, new object[]{ target.Name }));
         }
     }
 }
