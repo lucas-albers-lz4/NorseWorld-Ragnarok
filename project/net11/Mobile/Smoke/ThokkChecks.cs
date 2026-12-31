@@ -20,11 +20,7 @@ internal sealed partial class ThokkChecks(Midgard app)
         byte[] victory;
         int won;
         using (var app = new Midgard(root)) {
-            // Resume the original slot 8 replay after its 271 startup draws.
-            // Artifact placement can now consume a different number of rolls.
-            var rolls = new Random(57);
-            for (int i = 0; i < 271; i++) rolls.Next();
-            using var route = new SeededEngine(rolls);
+            using var route = VikingReplay.AfterStartup();
             var replay = new ThokkChecks(app);
             replay.Capture();
             replay.DeliverHorn();
@@ -73,6 +69,7 @@ internal sealed partial class ThokkChecks(Midgard app)
         if (thokk.State != CreatureState.Dead || thokk.LastAttacker != hero)
             throw new Exception("The Viking did not defeat Thokk");
         int won = app.Turn;
+        if (app.Turn != VikingReplay.Capture) throw new Exception("Unexpected Capture turn " + app.Turn);
         void Protected()
         {
             var ring = hero.FindItem(sign);
@@ -101,6 +98,7 @@ internal sealed partial class ThokkChecks(Midgard app)
             Step(FieldPlay.StepTowards(hero, home, askPassage: true));
         }
         int back = app.Turn;
+        if (app.Turn != VikingReplay.Home) throw new Exception("Unexpected Home turn " + app.Turn);
         // Seed before restoring so the village's next stock rotation is repeatable.
         using var village = new SeededEngine(3);
         app.Restore(app.Checkpoint());
@@ -121,6 +119,7 @@ internal sealed partial class ThokkChecks(Midgard app)
         touch.Move(east, 2);
         touch.Move(northeast);
         touch.Buy("Potion_Mead", 60);
+        if (app.Turn != VikingReplay.Mead) throw new Exception("Unexpected Mead turn " + app.Turn);
         Deliver();
     }
 
@@ -188,6 +187,7 @@ internal sealed partial class ThokkChecks(Midgard app)
         if (hero.Confused) throw new Exception("Still confused in Asgard");
         Walk(40, 11);
         Stairs();
+        if (app.Turn != VikingReplay.Fortress) throw new Exception("Unexpected Fortress turn " + app.Turn);
         if (hero.LayerID != GlobalVars.Layer_GodsFortress) throw new Exception("Missed the fortress");
         Console.WriteLine($"Reached the fortress on turn {app.Turn}");
 
@@ -214,6 +214,7 @@ internal sealed partial class ThokkChecks(Midgard app)
             throw new Exception("Expected arrival with Thokk before Hela's exchange");
         Drink("Curing");
         int delivered = app.Turn;
+        if (app.Turn != VikingReplay.Balder) throw new Exception("Unexpected Balder turn " + app.Turn);
 
         CheckDelivery(delivered);
         app.Restore(app.Checkpoint());

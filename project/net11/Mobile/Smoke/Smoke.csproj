@@ -4,4 +4,5 @@
   <ItemGroup><Compile Include="$(Repo)/project/NWR.Tests/Integration/RoutePlanning.cs" /></ItemGroup>
   <ItemGroup><Compile Include="$(Repo)/project/NWR.Tests/Integration/TestWorld.cs" /></ItemGroup>
   <ItemGroup><Compile Include="$(Repo)/project/NWR.Tests/Integration/Scenarios/SeededEngine.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="$(Repo)/project/NWR.Tests/Integration/Scenarios/VikingReplay.cs" /></ItemGroup>
 </Project>

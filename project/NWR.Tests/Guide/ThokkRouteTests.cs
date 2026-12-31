@@ -20,10 +20,23 @@ namespace NWR.Tests.Guide
         [Test]
         public void Viking_CapturesThokkWalksHomeAndDeliversHerSoulToHela()
         {
+            RunViking(queued: false);
+        }
+
+        [Test]
+        public void QueuedReactions_MatchTouchThroughBaldersRelease()
+        {
+            RunViking(queued: true);
+        }
+
+        private static void RunViking(bool queued)
+        {
             const int slot = SaveLoadScenarios.TestSlot;
             using var seed = new SeededEngine(57);
             SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", slot);
             using var game = TravelTests.Load(slot);
+            ((TestHost)GlobalVars.nwrHost).ForwardQueuedEvents = queued;
+            using var route = queued ? VikingReplay.AfterStartup() : null;
             var hero = game.Player;
             var home = hero.CurrentField.GetLayerTileCoords(hero.Location);
             var thokk = game.FindCreature(GlobalVars.cid_Thokk);
@@ -50,6 +63,7 @@ namespace NWR.Tests.Guide
             Assert.AreSame(hero, thokk.LastAttacker);
             Assert.IsTrue(game.ThokkRemovalPending);
             int won = hero.Turn;
+            if (queued) Assert.AreEqual(VikingReplay.Capture, won);
             game.SaveGame(slot);
             game.LoadGame(slot);
             hero = game.Player;
@@ -61,6 +75,9 @@ namespace NWR.Tests.Guide
             Assert.IsFalse(game.ThokkRemovalPending);
             Assert.IsFalse(ring.InUse);
             OdinRoute.Walk(hero, home, askPassage: true);
+            if (queued) Assert.AreEqual(VikingReplay.Home, hero.Turn);
+            // Touch seeds the merchant rotation before restoring at home.
+            using var village = queued ? new SeededEngine(3) : null;
             game.SaveGame(slot);
             game.LoadGame(slot);
             hero = game.Player;
@@ -74,7 +91,14 @@ namespace NWR.Tests.Guide
             Assert.IsNull(game.FindCreature(GlobalVars.cid_Balder));
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             Console.WriteLine($"Captured Thokk on turn {won}, home on turn {hero.Turn} with {hero.HPCur} HP");
-            DeliverSoul(game);
+            DeliverSoul(game, queued);
+            if (queued) {
+                Assert.AreEqual(VikingReplay.Balder, game.Player.Turn);
+                return;
+            }
+
+            // Keep the original six deliveries including the race to cure
+            // Fever on returning from Tyr. Touch returns healthy instead.
             DeliverMimmingAndReturn(game);
             DeliverArmAndReturn(game);
             DeliverHammerAndReturn(game);
@@ -82,18 +106,20 @@ namespace NWR.Tests.Guide
             DeliverHornAndWin(game);
         }
 
-        private static void DeliverSoul(NWGameSpace game)
+        private static void DeliverSoul(NWGameSpace game, bool queued)
         {
             // Use the same Viking and world. Confused Traveling can reach
             // other layers. Select two landing rolls, keeping all inhabitants.
-            using var hunt = new SeededEngine(58);
             var hero = game.Player;
             Assert.AreEqual(1000, hero.Money);
-            using (new SeededEngine(2))
+            using (queued ? null : new SeededEngine(2))
                 VillageShop.Pay(hero, VillageShop.FindSupply(game, "Potion_Mead", 160));
             Assert.AreEqual(940, hero.Money);
+            if (queued) Assert.AreEqual(VikingReplay.Mead, hero.Turn);
+            using var hunt = new SeededEngine(58);
             var forest = game.GetField(GlobalVars.Layer_Midgard, 2, 3);
-            var kobold = (NWCreature)forest.FindCreature(64, 13);
+            var kobold = (NWCreature)(queued ? forest.FindCreature(62, 3) : forest.FindCreature(64, 13));
+            Assert.IsNotNull(kobold);
             Assert.AreEqual("Kobold", kobold.Entry.Sign);
             var scroll = kobold.FindItem("Scroll_Traveling");
             Assert.IsNotNull(scroll);
@@ -108,6 +134,7 @@ namespace NWR.Tests.Guide
             WalkTo(hero, 40, 11, 90);
             Act(game, CreatureAction.caMove, Directions.DtZenith);
             Assert.AreEqual(GlobalVars.Layer_GodsFortress, hero.LayerID);
+            if (queued) Assert.AreEqual(VikingReplay.Fortress, hero.Turn);
             Console.WriteLine($"Reached the fortress on turn {hero.Turn} with {hero.HPCur} HP");
 
             // Collect fortress supplies and spend three charges from the
