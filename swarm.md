@@ -521,3 +521,13 @@ pre-merge parity check and the separate master soul-ring difference.
 11/11 jobs passed in 126 s, 507 engine methods, 314 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10082). Evidence in
 ~/.local/state/nwr-validation/wave82. Quota remaining 57%.
+
+### Wave 83 — Thrown black gems (#122)
+
+Award one maximum and current HP per qualifying kill. A worn ring
+diverts eligible souls, including repeated species. An ineligible
+victim still grants HP. Existing Thokk protection and breakage remain.
+The recovered gem gave a second reward on a second kill.
+11/11 jobs passed in 133 s, 508 engine methods, 315 linked checks,
+19 scenarios and 1,000 + 100 sequences (15 and 10083). Evidence in
+~/.local/state/nwr-validation/wave83. Quota remaining 56%.
