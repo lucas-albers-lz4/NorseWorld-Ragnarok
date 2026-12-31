@@ -512,3 +512,12 @@ separate questions. BODY-05 and BODY-06 document the staged cases.
 11/11 jobs passed in 138 s, 507 engine methods, 314 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10081). Evidence in
 ~/.local/state/nwr-validation/wave81. Quota remaining 57%.
+
+### Wave 82 — The Blacksmith delivers the Arm to Tyr
+
+GOD-46 uses a foraged herb and shop proceeds to cross Bifrost.
+Reload confirms one delivery. See dev_info/net11.md for the exact
+pre-merge parity check and the separate master soul-ring difference.
+11/11 jobs passed in 126 s, 507 engine methods, 314 linked checks,
+19 scenarios and 1,000 + 100 sequences (15 and 10082). Evidence in
+~/.local/state/nwr-validation/wave82. Quota remaining 57%.
