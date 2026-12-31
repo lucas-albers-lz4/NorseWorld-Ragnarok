@@ -535,6 +535,37 @@ async function checkMagicItem(page, fixture, tap, action) {
         await page.getByText('Turn ' + turn, {exact:true}).waitFor();
     }
     const saved = turn => page.getByText('Turn ' + turn + ' saved on this device').waitFor({timeout:12000});
+    if (action === 'enchant') {
+        await page.reload({waitUntil:'domcontentloaded'});
+        await page.getByText(/^Turn [1-9][0-9]+$/).waitFor();
+        const turn = Number((await page.locator('#turn').innerText()).split(' ')[1]);
+        const before = await saveDigests(page);
+        const scroll = page.getByRole('button', {name:/scroll/i});
+        const anvil = page.getByRole('button', {name:'anvil', exact:true});
+        const aim = async () => {
+            await tap('Inventory');
+            const name = await scroll.innerText({timeout:7000});
+            assert.doesNotMatch(name, /enchantment/i);
+            await tap(name, 'Read');
+            await anvil.waitFor({timeout:7000});
+        };
+        await aim();
+        await tap('Close');
+        assert.equal(await page.locator('#turn').innerText(), 'Turn ' + turn);
+        assert.deepEqual(await saveDigests(page), before);
+        await aim();
+        await tap('anvil');
+        await saved(turn + 1);
+        await resume(turn + 1);
+        await tap('Inventory');
+        await page.getByRole('button', {name:'platinum anvil', exact:true}).waitFor({timeout:7000});
+        assert.equal(await anvil.count(), 0);
+        assert.equal(await scroll.count(), 0);
+        await page.screenshot({path:'platinum-anvil.png'});
+        await tap('Close');
+        console.log('OK offline Enchantment, free cancellation and Platinum Anvil on turn', turn + 1);
+        return;
+    }
     await resume(action === 'ocarina' ? 1 : 0);
     const before = await saveDigests(page);
     if (action === 'identify') {
@@ -1150,6 +1181,8 @@ async function run() {
             await checkVampire(page, process.env.MIDGARD_VAMPIRE_FIXTURE, tap, state);
         if (process.env.MIDGARD_MELEE_FIXTURE)
             await checkThokk(page, tap, process.env.MIDGARD_MELEE_FIXTURE, process.env.MIDGARD_THOKK_FIXTURE);
+        if (process.env.MIDGARD_ENCHANT_START)
+            await checkMagicItem(page, process.env.MIDGARD_ENCHANT_START, tap, 'enchant');
         if (process.env.MIDGARD_IDENTIFY_FIXTURE)
             await checkMagicItem(page, process.env.MIDGARD_IDENTIFY_FIXTURE, tap, 'identify');
         if (process.env.MIDGARD_RECHARGE_FIXTURE)
