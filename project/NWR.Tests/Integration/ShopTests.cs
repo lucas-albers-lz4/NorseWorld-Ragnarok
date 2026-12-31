@@ -490,6 +490,41 @@ namespace NWR.Tests.Integration
         }
 
         [Test]
+        public void ShieldSale_OffsetsOnlyTheBuyingSmithsDebtAndPaysTheSurplus()
+        {
+            StageCredit();
+            using var game = HarnessBootstrap.Init(Root);
+            // Compare partial repayment, exact settlement and cash back from
+            // the same real credit purchase. Stage prior repayments only.
+            foreach (int difference in new[] { 1, 0, -1 }) {
+                game.LoadGame(Slot);
+                CheckLoad();
+                var hero = game.Player;
+                var smith = Merchant(hero);
+                var other = (NWCreature)hero.CurrentField.FindBuilding(44, 8).Holder;
+                Assert.AreNotEqual(smith.Name, other.Name);
+                hero.AddDebt(other.Name, 10);
+                var shield = hero.FindItem("IronShield");
+                Assert.IsTrue(shield.Ware && smith.CanBuy(shield, hero));
+                int offer = shield.GetTradePrice(smith, hero);
+                Assert.Greater(offer, 1);
+                int balance = offer + difference;
+                Assert.Less(balance, hero.GetDebt(smith.Name));
+                hero.SubDebt(smith.Name, hero.GetDebt(smith.Name) - balance);
+                int coins = hero.Money, till = smith.Money;
+                smith.Buy(shield, hero, true);
+                int surplus = Math.Max(-difference, 0);
+                Assert.AreEqual(Math.Max(difference, 0), hero.GetDebt(smith.Name));
+                Assert.AreEqual(10, hero.GetDebt(other.Name));
+                Assert.AreEqual(coins + surplus, hero.Money);
+                Assert.AreEqual(till - surplus, smith.Money);
+                Assert.IsNull(hero.FindItem("IronShield"));
+                Assert.AreSame(hero.CurrentField, shield.Owner);
+            }
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
+        [Test]
         public void UnpaidShield_InteriorStepAndStationarySmithAcrossEquipmentAndPayment()
         {
             StageCredit();

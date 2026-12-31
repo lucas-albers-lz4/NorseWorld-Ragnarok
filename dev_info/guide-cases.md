@@ -383,6 +383,7 @@ For each location compare preparation, safe arrival, the objective and an escape
 | SHOP-12 | 39-41,43,50-52,58 | quests shops saves | Buy the cave kit in a generated Blacksmith world, keep the soul ring and fund Phasing, enchant the anvil in the Deep Caves and trade it with Eitri. Sell a Stoning wand to fund Ashes and deliver the Dwarven Arm to Tyr. Check ownership and completion after reload. Repeat delivery without Levitation using a pick axe and purchased Relocation. From a separate Deep Caves save, defeat the Vampire carrying the Knowledge Helm and return to Midgard. | GeneratedSmithTests.GeneratedBlacksmith_BuysCaveKitAndKeepsSoulRing |
 | SHOP-13 | 22,41,45,48,50-52 | quests shops equipment combat | Fund a black gem with three fortress scrolls and aim at a Wight in Grynr Halls after reload. | BlackGemTradeTests.Viking_SellsFortressScrollsAndUsesPaidGemAgainstGrynrWightAfterReload |
 | SHOP-14 | 22,41,45,50-52 | shops equipment | Compare generated tool shop stock and the black gem price with the Viking’s initial purse. | BazaarTests.GeneratedToolShop_BlackGemIsOptionalAndCostsMoreThanStartingPurse |
+| SHOP-15 | 39,51 | shops equipment trade | Sell the shield to the smith while owing one coin more than the offer, exactly the offer or one coin less. Keep a second debt unchanged and pay only the surplus in cash. | ShopTests.ShieldSale_OffsetsOnlyTheBuyingSmithsDebtAndPaysTheSurplus |
 
 ## Discoverable combinations
 

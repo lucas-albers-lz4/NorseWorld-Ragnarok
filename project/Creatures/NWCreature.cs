@@ -939,16 +939,16 @@ namespace NWR.Creatures
                 ((Player)this).AddDebt(seller.Name, price);
             } else {
                 if (fIsTrader && seller.IsPlayer) {
-                    int debt = ((Player)seller).GetDebt(base.Name);
+                    int debt = ((Player)seller).GetDebt(Name);
                     if (debt == 0) {
                         SubMoney(price);
                         seller.AddMoney(price);
                     } else {
                         if (debt >= price) {
-                            ((Player)seller).SubDebt(base.Name, price);
+                            ((Player)seller).SubDebt(Name, price);
                         } else {
                             int rem = price - debt;
-                            ((Player)seller).SubDebt(base.Name, debt);
+                            ((Player)seller).SubDebt(Name, debt);
                             SubMoney(rem);
                             seller.AddMoney(rem);
                         }

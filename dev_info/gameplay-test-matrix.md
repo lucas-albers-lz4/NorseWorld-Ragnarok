@@ -1669,6 +1669,16 @@ living hero with one relic and one ocarina and no relic left at the
 source. This uses known locations and a selected lesson. It leaves the
 Muspelheim terrain and inhabitants intact.
 
+### Sale against an outstanding purchase
+
+SHOP-15 loads an unpaid Iron Shield purchase and stages three remaining
+balances with the smith. The 125-coin sale reduces 126 owed to one.
+With 125 owed the sale settles the account. With 124 owed the hero
+receives one coin from the smith’s till. Another merchant’s balance
+stays unchanged. Before the fix the sale paid 125 cash and left all
+126 owed because the two sides of the trade used different names for
+the smith.
+
 ## Next milestones
 
 1. Compare random river landings and the supplies needed to recover from a poor landing.
