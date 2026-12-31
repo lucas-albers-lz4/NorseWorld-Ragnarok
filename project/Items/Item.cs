@@ -1042,7 +1042,9 @@ namespace NWR.Items
             State = (ItemState)StreamUtils.ReadByte(stream);
             // The creature stream already includes equipment bonuses. Only
             // speed modifiers and item-sourced effects need rebuilding.
-            fWearState = (WearState)StreamUtils.ReadByte(stream);
+            byte wear = StreamUtils.ReadByte(stream);
+            if (wear > (byte)WearState.AbilityCanceled) throw new InvalidDataException("Invalid item wear state");
+            fWearState = (WearState)wear;
             if (InUse && Owner is NWCreature && !IsRestorationWand) {
                 var creature = (NWCreature)Owner;
                 creature.SpeedMod += GetAttribute(ItemAttribute.ia_Mdf_Speed);

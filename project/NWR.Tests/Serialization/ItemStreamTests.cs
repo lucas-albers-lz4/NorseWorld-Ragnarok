@@ -94,6 +94,28 @@ namespace NWR.Tests.Serialization
         }
 
         [Test]
+        public void InvalidWearStateCannotActivateAnItemOnLoad()
+        {
+            var game = TestBootstrap.EnsureGame(null);
+            var ring = new Item(game, null) { CLSID = game.FindDataEntry("Ring_Invisibility").GUID, Count = 1 };
+            using var buffer = new MemoryStream();
+            using var writer = new BinaryWriter(buffer);
+            ring.SaveToStream(writer, NWGameSpace.RGF_Version);
+            writer.Flush();
+            var bytes = buffer.ToArray();
+            // Only the four-byte weight follows the wear byte in an ordinary item.
+            int index = bytes.Length - sizeof(float) - 1;
+            Assert.AreEqual(0, bytes[index]);
+            foreach (byte invalid in new byte[] { 3, 255 }) {
+                bytes[index] = invalid;
+                using var reader = new BinaryReader(new MemoryStream(bytes));
+                var loaded = new Item(game, game.Player);
+                Assert.Throws<InvalidDataException>(() => loaded.LoadFromStream(reader, NWGameSpace.RGF_Version));
+                Assert.IsFalse(loaded.InUse);
+            }
+        }
+
+        [Test]
         public void ContainerRoundTrip()
         {
             NWGameSpace game = TestBootstrap.EnsureGame(null);
