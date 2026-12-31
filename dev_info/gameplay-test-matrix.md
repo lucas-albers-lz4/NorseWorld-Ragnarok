@@ -1054,7 +1054,7 @@ replace Thokk in the ring. These tests keep the existing XP rules.
 
 FOOD-06 compares knilb meal jumps with and without Locus Mastery.
 [#140](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/140)
-tracks the disputed destination prompts. In FOOD-09, after Phasing
+now enforces random landings in all listed regions and during Sleep. The first awake cave jump restores targeting with no extra turn. In FOOD-09, after Phasing
 expires inside rock, Relocation moves the hero out. With Delusion
 the hero remains there through 40 waits. An adjacent floor permits
 a step out. From the center, the tested escape needs another potion.

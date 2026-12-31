@@ -595,7 +595,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 39 | Protection | `Ring_Protection` | Unreviewed | — |
 | 39 | Agility | `Ring_Agility` | Unreviewed | — |
 | 39 | Relocation | `Ring_Relocation` | Unreviewed | G10 verifies random jumps, removal and persistence. FOOD-07 and FOOD-08 check phase holes. FOOD-09 verifies escape from solid rock after Phasing expires. |
-| 40 | Locus mastery | `Ring_LocusMastery` | Defect | FOOD-04, FOOD-05 and FOOD-08 cover ordinary and blocked choices. FOOD-06 finds four regions and sleep still permit a choice ([#140](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/140)). |
+| 40 | Locus mastery | `Ring_LocusMastery` | Planned | FOOD-04, FOOD-05 and FOOD-08 cover ordinary and blocked choices. FOOD-06 checks restricted regions, sleep and waking on the validation branch ([#140](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/140)). |
 | 40 | Ashes | `Ring_Ashes` | Unreviewed | LAND-05, LAND-06 |
 | 40 | Immunity | `Ring_Immunity` | Unreviewed | — |
 | 40 | Insulation | `Ring_Insulation` | Unreviewed | LAND-04 |

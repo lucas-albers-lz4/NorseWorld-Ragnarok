@@ -4,6 +4,17 @@ This page records deliberate choices that affect how people play. **Approved** r
 
 ## Approved
 
+### Ring of Locus Mastery [#140](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/140)
+
+The worn ring lets an awake hero choose where to land during relocation.
+Choosing costs no extra turn. The current tile keeps the hero in place.
+An occupied or impassable destination triggers the normal random fallback.
+
+During Sleep and in Asgard (Valhalla and Vigrid), Nidavellir, the Ocean,
+River Gioll, Bifrost, Niflheim, the Armory, Jotenheim and Mimer’s Realm,
+the jump still happens but the destination is random. The choice returns
+when the hero is awake in an unrestricted area.
+
 ### Lost artifacts [#139](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/139)
 
 Each new world draws four different lost artifacts at random from the

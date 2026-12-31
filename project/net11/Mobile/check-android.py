@@ -9,7 +9,9 @@ import xml.etree.ElementTree as ET
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("serial", help="emulator serial from adb devices")
 parser.add_argument("evidence", type=Path)
-parser.add_argument("--terrain", type=Path, help="Run only mountain inspection using this checkpoint on a fresh Wave58Test AVD")
+fixtures = parser.add_mutually_exclusive_group()
+fixtures.add_argument("--locus", type=Path, help="Run only Locus Mastery targeting on a fresh LocusTest AVD")
+fixtures.add_argument("--terrain", type=Path, help="Run only mountain inspection using this checkpoint on a fresh Wave58Test AVD")
 args = parser.parse_args()
 if not re.fullmatch(r"emulator-\d+", args.serial):
     parser.error("Use a disposable Android emulator")
@@ -64,20 +66,44 @@ def screenshot(name):
     (args.evidence / (name + ".png")).write_bytes(adb("exec-out", "screencap", "-p"))
 
 
-def require_terrain_device():
-    if adb("emu", "avd", "name").decode().splitlines()[0] != "Wave58Test":
-        parser.error("Use a disposable Wave58Test emulator for terrain checks")
+def require_fixture_device(name):
+    if adb("emu", "avd", "name").decode().splitlines()[0] != name:
+        parser.error(f"Use a disposable {name} emulator for this fixture")
 
 
 # Never clear, uninstall or overwrite a tester's saved progress.
 if "files" in shell("run-as", package, "ls").splitlines() and ".zip" in shell("run-as", package, "ls", "files"):
     parser.error("This installation already has a checkpoint. Use a fresh emulator.")
-if args.terrain:
-    require_terrain_device()
-    fixture = args.terrain.read_bytes()
+if args.terrain or args.locus:
+    require_fixture_device("LocusTest" if args.locus else "Wave58Test")
+    fixture = (args.locus or args.terrain).read_bytes()
     shell("run-as", package, "mkdir", "-p", "files")
     adb("shell", "-T", "run-as", package, "dd", "of=files/viking.zip", "bs=65536", data=fixture)
     launch()
+    if args.locus:
+        find("MIDGARD.*Turn 3", timeout=55)
+        tap("Wait")
+        find("Locus Mastery.*", timeout=20)
+        screenshot("prompt")
+        if adb("exec-out", "run-as", package, "cat", "files/viking.zip") != fixture:
+            raise AssertionError("Unresolved relocation replaced the autosave")
+        left, top, right, bottom = find("Map · Inspect terrain")
+        scale = min((right - left) / 352, (bottom - top) / 270)
+        x = round((left + right) / 2 + 32 * scale)
+        y = round((top + bottom) / 2 - 30 * scale)
+        shell("input", "tap", str(x), str(y))
+        find("Land at 11, 9")
+        screenshot("choice")
+        tap("Land at 11, 9")
+        find("HP .*11, 9")
+        find("MIDGARD.*Turn 4")
+        screenshot("landed")
+        shell("am", "force-stop", package)
+        launch()
+        find("HP .*11, 9", timeout=30)
+        find("MIDGARD.*Turn 4")
+        print("OK  Locus Mastery restored at 11, 9 on turn 4")
+        raise SystemExit(0)
     previous = shell("wm", "user-rotation").split()
     try:
         for rotation, orientation in [(0, "portrait"), (1, "landscape")]:

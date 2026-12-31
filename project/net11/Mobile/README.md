@@ -101,6 +101,7 @@ a trained spellcaster. This fixture never ships with the site.
 evidence=$(mktemp -d)
 export MIDGARD_TEST_FIXTURE="$evidence/elder.zip"
 export MIDGARD_RECOVERY_FIXTURE="$evidence/turn2.zip"
+export MIDGARD_LOCUS_FIXTURE="$evidence/locus.zip"
 export MIDGARD_TERRAIN_FIXTURE="$evidence/terrain.zip"
 export MIDGARD_TERRAIN_GALLERY="$evidence/terrain.ppm"
 dotnet run --project Smoke --disable-build-servers -- --all-heroes
@@ -136,6 +137,20 @@ python3 check-android.py emulator-5556 "$evidence/android" --terrain "$MIDGARD_T
 Check the screenshots in both orientations. The snowcap should be visible
 above the Halcyon immediately north of the gold marker. Tap the tile to
 confirm both names without advancing a turn.
+
+### Locus Mastery (#140)
+
+Tap a map tile to confirm a landing. For a distant destination, open
+Actions, choose the row and then the column. Closing the panel returns
+to the map with the choice pending. The previous autosave stays intact
+until the landing is resolved. Confirming costs no extra turn.
+
+Keep the Locus fixture variable exported for the browser check. On a
+fresh disposable AVD named `LocusTest`, run the following separately.
+
+```sh
+python3 check-android.py emulator-5556 "$evidence/locus" --locus "$MIDGARD_LOCUS_FIXTURE"
+```
 
 ### Recovery
 
