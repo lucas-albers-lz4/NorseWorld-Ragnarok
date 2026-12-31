@@ -21,6 +21,7 @@ try {
     using (new SeededEngine(71))
         WishChecks.Run(Path.Combine(folder.FullName, "wish"));
     byte[] checkpoint;
+    OcarinaChecks.Run(Path.Combine(folder.FullName, "ocarina"));
     using (new SeededEngine(110))
         BlessingChecks.Run(Path.Combine(folder.FullName, "blessing"));
     using (new SeededEngine(108))

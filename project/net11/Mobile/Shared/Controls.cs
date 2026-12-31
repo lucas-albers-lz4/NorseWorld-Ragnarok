@@ -14,7 +14,7 @@ public enum Command
     Heroes, Create, Spells, Aim, Cast, Shoot, Fire, Talk, Speaker, Topic,
     Inventory, Actions, Character, Menu, Ground, Item, Journal, Help,
     ConfirmRestart, ConfirmLoad, ConfirmSave, Save, Load, Diagnostics, ExportReport, ConfirmExport, ExportSave, Inspect, InspectMap,
-    PickUp, Drop, Equip, Remove, Use, Wait, LandingRow, Land, AimOrb, ConfirmOrb, ConfirmBackfire, UseOrb, DrinkGround, Stairs, Read, ScrollUnavailable, AimGem, UseGem, HoleWarning, Dig, AimPick, Buy, Sell, Pay, AimShip, LaunchShip, AimBlessing, Bless, EnterWish, Wish
+    PickUp, Drop, Equip, Remove, Use, Wait, LandingRow, Land, AimOrb, ConfirmOrb, ConfirmBackfire, UseOrb, DrinkGround, Stairs, Read, ScrollUnavailable, AimGem, UseGem, HoleWarning, Dig, AimPick, Buy, Sell, Pay, AimShip, LaunchShip, AimBlessing, Bless, EnterWish, Wish, AimOcarina, PlayOcarina
 }
 
 public record Choice(string Label, Command Command, int Id = 0, int Target = -1)
@@ -23,7 +23,7 @@ public record Choice(string Label, Command Command, int Id = 0, int Target = -1)
         Command.Menu or Command.Ground or Command.Item or Command.Journal or Command.Help or Command.Diagnostics or Command.ConfirmExport or Command.Inspect or Command.InspectMap or
         Command.ConfirmLoad or Command.ConfirmRestart or Command.ConfirmSave or
         Command.Heroes or Command.Spells or Command.Aim or Command.AimShip or Command.AimPick or Command.AimGem or Command.AimOrb or Command.ConfirmOrb or Command.ConfirmBackfire or Command.Shoot or
-        Command.Talk or Command.Speaker or Command.Topic or Command.ScrollUnavailable or Command.AimBlessing or Command.EnterWish;
+        Command.Talk or Command.Speaker or Command.Topic or Command.ScrollUnavailable or Command.AimBlessing or Command.EnterWish or Command.AimOcarina;
 }
 public record Panel(string Title, string Text, params Choice[] Choices);
 
@@ -111,6 +111,7 @@ public sealed partial class Midgard
         pendingLaunch = null;
         pendingBlessing = null;
         pendingWish = null;
+        pendingOcarina = null;
         pendingDescent = null;
         if (choice.Command != Command.Topic) replies.Clear();
         if (Dead && choice.Command is not (Command.Menu or Command.ConfirmLoad or Command.ConfirmExport
@@ -151,6 +152,7 @@ public sealed partial class Midgard
                 if (ActiveShip(selected)) return new(ItemName(selected), info + "\nSailing. Move onto land to disembark.");
                 if (ShipOption(selected) is { } ship) options.Add(ship);
                 if (WishOption(selected) is { } wish) options.Add(wish);
+                if (OcarinaOption(selected) is { } tune) options.Add(tune);
                 AddDigChoices(selected, options);
                 if (selected.Equipment && selected.InUse) {
                     if (HeldRestoration(selected)) options.Add(new("Use wand", Command.Use, choice.Id));
@@ -178,6 +180,7 @@ public sealed partial class Midgard
             case Command.EnterWish: return EnterWish(choice);
             case Command.AimBlessing: return AimBlessing(choice);
             case Command.AimShip: return AimShip(choice);
+            case Command.AimOcarina: return AimOcarina(choice);
             case Command.AimPick: return AimPick(choice);
             case Command.AimGem:
                 var gem = Items(false).FirstOrDefault(i => i.UID == choice.Id && CanAimGem(i));
@@ -275,6 +278,7 @@ public sealed partial class Midgard
         if (choice.Command == Command.Bless) return Bless(choice);
         if (choice.Command == Command.LaunchShip) return LaunchShip(choice);
         if (choice.Command == Command.Wish) return MakeWish(choice, input);
+        if (choice.Command == Command.PlayOcarina) return PlayOcarina(choice);
         if (choice.Command == Command.Dig) return Dig(choice);
         if (choice.Command == Command.Stairs) {
             var move = CurrentStairs();
