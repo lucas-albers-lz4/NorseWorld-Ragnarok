@@ -23,6 +23,54 @@ namespace NWR.Tests.Quests
     {
         private const int Slot = SaveLoadScenarios.TestSlot;
 
+        [Test]
+        public void FortressKnowledge_ThreeUnselectedLessonsAndRecallAfterReload()
+        {
+            SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", Slot);
+            using var stream = new SeededEngine(58);
+            int reward = TravelTests.ForestRoute("Viking", Slot);
+            var skills = new[] { SkillID.Sk_Ironworking, SkillID.Sk_Animation, SkillID.Sk_GolemCreation };
+            using (var game = TravelTests.Load(reward)) {
+                var hero = game.Player;
+                ReachAsgard(game);
+                Act(game, CreatureAction.caMove, Directions.DtZenith);
+                Assert.AreEqual(GlobalVars.Layer_GodsFortress, hero.LayerID);
+                WalkTo(hero, 33, 14);
+                var items = hero.CurrentField.Items;
+                var knowledge = CollectAt(hero, "Scroll_Knowledge", 33, 14);
+                int id = knowledge.CLSID;
+                for (int n = 1; n <= 3; n++) {
+                    if (n > 1) {
+                        knowledge = (Item)items.FindByCLSID(id);
+                        Assert.IsNotNull(knowledge);
+                        WalkTo(hero, knowledge.PosX, knowledge.PosY);
+                        Collect(hero, knowledge);
+                    }
+                    int turn = hero.Turn;
+                    Assert.AreEqual(0, hero.GetSkill(skills[n - 1]));
+                    Act(game, CreatureAction.caItemUse, knowledge.UID);
+                    Assert.IsNull(hero.FindItem("Scroll_Knowledge"));
+                    Assert.AreEqual(turn + 1, hero.Turn);
+                    Assert.AreEqual(1, hero.GetSkill(skills[n - 1]));
+                }
+                Assert.IsNull(items.FindByCLSID(id));
+                Assert.AreEqual(0, hero.GetAbility(AbilityID.Ab_Levitation));
+                CollectAt(hero, "Scroll_Recall", 33, 15);
+                game.SaveGame(Slot);
+            }
+            using (var game = TravelTests.Load()) {
+                var hero = game.Player;
+                foreach (var skill in skills) Assert.AreEqual(1, hero.GetSkill(skill));
+                Assert.AreEqual(0, hero.GetAbility(AbilityID.Ab_Levitation));
+                int turn = hero.Turn;
+                Act(game, CreatureAction.caItemUse, hero.FindItem("Scroll_Recall").UID);
+                Assert.AreEqual(turn + 1, hero.Turn);
+                Assert.IsNull(hero.FindItem("Scroll_Recall"));
+                Assert.AreEqual(GlobalVars.Land_Village, hero.CurrentField.LandID);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
         private static void PrepareAtFortress(NWGameSpace game)
         {
             var hero = game.Player;
