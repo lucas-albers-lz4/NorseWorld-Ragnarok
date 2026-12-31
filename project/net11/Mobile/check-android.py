@@ -16,6 +16,7 @@ fixtures.add_argument("--locus", type=Path, help="Run only Locus Mastery targeti
 fixtures.add_argument("--terrain", type=Path, help="Run only mountain inspection using this checkpoint on a fresh Wave58Test AVD")
 fixtures.add_argument("--death", type=Path, help="Run game-over checks using a dead checkpoint on a fresh DeathTest AVD")
 fixtures.add_argument("--blessing", type=Path, help="Bless Traveling before reading it on a fresh TravelTest AVD")
+fixtures.add_argument("--ocarina", type=Path, help="Play the glass ocarina and return to the Village on a fresh OcarinaTest AVD")
 fixtures.add_argument("--wish", type=Path, help="Cancel and submit a wish on a fresh WishTest AVD")
 fixtures.add_argument("--travel", type=Path, help="Read blessed Traveling on a fresh TravelTest AVD")
 parser.add_argument("--crossroads", type=Path, help="Also test the pressed disk and red exit with --travel")
@@ -122,6 +123,8 @@ def seed(name, data):
     verify_file(name, data)
 
 
+if args.ocarina:
+    require_fixture_device("OcarinaTest")
 if args.wish:
     require_fixture_device("WishTest")
 if args.travel or args.blessing:
@@ -191,7 +194,7 @@ if args.wish:
     print("OK  Android hero name after wishing")
     raise SystemExit(0)
 
-if args.travel or args.blessing:
+if args.travel or args.blessing or args.ocarina:
     def restart_at(turn):
         find(f"MIDGARD.*Turn {turn}", timeout=30)
         saved = adb("exec-out", "run-as", package, "cat", "files/viking.zip")
@@ -199,12 +202,13 @@ if args.travel or args.blessing:
         launch()
         find(f"MIDGARD.*Turn {turn}", timeout=55)
         verify_file("viking.zip", saved)
+        return saved
 
-    def check_layer(turn, layers):
-        # On a fresh TravelTest the system document picker defaults to Downloads.
+    def check_layer(turn, layers, land=None):
+        # On a fresh emulator the system document picker defaults to Downloads.
         name = "Midgard-report.txt"
         if name in shell("ls", "/sdcard/Download").splitlines():
-            parser.error("Use a fresh TravelTest without an existing report")
+            parser.error("Use a fresh emulator without an existing report")
         tap("Menu", "Diagnostics", "Export report")
         x1, y1, x2, y2 = find("Save", picker=True)
         shell("input", "tap", str((x1+x2)//2), str((y1+y2)//2))
@@ -213,9 +217,49 @@ if args.travel or args.blessing:
         report = shell("cat", path).splitlines()
         if f"Turn: {turn}" not in report or not any(f"Layer: {layer}" in report for layer in layers):
             raise AssertionError(f"Expected layer in {layers} on turn {turn}, saw {report[:8]}")
+        if land is not None and f"Land: {land}" not in report:
+            raise AssertionError(f"Expected land {land} on turn {turn}, saw {report[:8]}")
         print(next(line for line in report if line.startswith("Layer: ")), flush=True)
         shell("mv", "-n", path, f"/sdcard/Download/Midgard-turn-{turn}.txt")
 
+if args.ocarina:
+    fixture = args.ocarina.read_bytes()
+    if not fixture:
+        parser.error("Empty ocarina fixture")
+    shell("run-as", package, "mkdir", "-p", "files")
+    seed("viking.zip", fixture)
+    launch()
+    find("MIDGARD.*Turn 1", timeout=55)
+    play = ("Inventory", "glass ocarina", "Play ocarina")
+    tap(*play)
+    find("Play anyway")
+    reject_visible("Village")
+    screenshot("ocarina-untrained")
+    tap("Close")
+    find("MIDGARD.*Turn 1")
+    verify_file("viking.zip", fixture)
+
+    tap(*play, "Play anyway")
+    away = restart_at(2)
+    check_layer(2, (411,), land=392)  # Muspelheim
+    tap(*play)
+    find("Village")
+    reject_visible("Play anyway")
+    screenshot("ocarina-trained")
+    tap("Close")
+    find("MIDGARD.*Turn 2")
+    verify_file("viking.zip", away)
+
+    tap(*play, "Village")
+    restart_at(3)
+    check_layer(3, (401,), land=371)  # Village in Midgard
+    screenshot("ocarina-village")
+    tap("Inventory")
+    find("glass ocarina")
+    print("OK  Android ocarina cancellations, Muspelheim and trained Village return after restart")
+    raise SystemExit(0)
+
+if args.travel or args.blessing:
     fixture = (args.travel or args.blessing).read_bytes()
     if not fixture:
         parser.error("Empty Traveling fixture")

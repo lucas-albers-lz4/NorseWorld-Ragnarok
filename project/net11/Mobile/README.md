@@ -327,7 +327,9 @@ disposable `WishTest` emulator with the debug APK, run
 
 With `MIDGARD_OCARINA_FIXTURE`, the hero starts in the village under
 Time Stop. Play without training, reload in Muspelheim and choose
-Village after learning Musical Acuity.
+Village after learning Musical Acuity. On a fresh disposable
+`OcarinaTest` emulator with the debug APK, run
+`python3 check-android.py "$serial" "$evidence/ocarina" --ocarina "$MIDGARD_OCARINA_FIXTURE"`.
 
 Set `MIDGARD_SHOP_FIXTURE` to check an offline credit purchase, stale
 tab rejection, sale and payment without advancing the turn. The fixture
