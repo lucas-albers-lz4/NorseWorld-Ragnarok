@@ -1878,6 +1878,13 @@ shop floor and the soul ring still equipped. This proves acquisition
 in a favorable world. It does not prove a safe exit from the Bazaar
 or guarantee sufficient stock in other worlds.
 
+SHOP-17 selects a Bazaar with only two Eyes. The Viking sells the
+scrolls in the village, buys one Eye and waits outside for fresh stock.
+Reload after each of the three village purchases checks the number of
+Eyes and the remaining purse. The final two purchases leave the same
+five Eyes and 2,122 gold as SHOP-16. Neither route uses wishes.
+Stock timing and Recall landings are selected for these examples.
+
 ## Next milestones
 
 1. Check alternate artifact landings and routes back to the village.

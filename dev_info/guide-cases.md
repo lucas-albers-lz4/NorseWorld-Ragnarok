@@ -393,6 +393,7 @@ For each location compare preparation, safe arrival, the objective and an escape
 | SHOP-14 | 22,41,45,50-52 | shops equipment | Compare generated tool shop stock and the black gem price with the Viking’s initial purse. | BazaarTests.GeneratedToolShop_BlackGemIsOptionalAndCostsMoreThanStartingPurse |
 | SHOP-15 | 39,51 | shops equipment trade | Sell the shield to the smith while owing one coin more than the offer, exactly the offer or one coin less. Keep a second debt unchanged and pay only the surplus in cash. | ShopTests.ShieldSale_OffsetsOnlyTheBuyingSmithsDebtAndPaysTheSurplus |
 | SHOP-16 | 18,50-52,58 | shops equipment quests travel saves | In a generated Bazaar stocking five Eyes, sell two fortress Enchantment scrolls, pay for all five Eyes without wishing and verify the purse, debt and remaining stock after reload. | EyeAcquisitionTests.Viking_BuysFiveEyesWithoutWishing |
+| SHOP-17 | 18,50-52,58 | shops equipment quests travel saves | When the Bazaar holds two Eyes, buy three in the village through shop refreshes. Reload after each purchase, then buy the last two in the Bazaar. Verify five Eyes, remaining cash and Bazaar debt after reload. | EyeAcquisitionTests.Viking_BuysThreeVillageEyesAndTwoBazaarEyes |
 
 ## Discoverable combinations
 
