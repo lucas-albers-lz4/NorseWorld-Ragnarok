@@ -18,8 +18,9 @@ public class MainActivity : Activity
     Village village = null!;
     readonly List<Button> buttons = [];
     bool landscape, generating;
-    const int CreateReport = 1;
-    string? failureReport, pendingReport;
+    const int CreateDocument = 1;
+    string? failureReport;
+    byte[]? pendingExport;
     static readonly Color Amber = Color.Rgb(255, 208, 132);
     static readonly Color Night = Color.Rgb(16, 29, 32);
 
@@ -64,7 +65,7 @@ public class MainActivity : Activity
                 error.AddView(recover);
             }
             var export = new Button(this) { Text = "Export report" };
-            export.Click += (_, _) => ExportReport();
+            export.Click += (_, _) => ExportFile(false);
             error.AddView(export);
             SetContentView(error);
         }
@@ -154,8 +155,8 @@ public class MainActivity : Activity
     void SelectChoice(Choice choice, bool quick = false)
     {
         if (game == null || generating) return;
-        if (choice.Command == Command.ExportReport) {
-            ExportReport();
+        if (choice.Command is Command.ExportReport or Command.ExportSave) {
+            ExportFile(choice.Command == Command.ExportSave);
             return;
         }
         if (failureReport != null) {
@@ -177,7 +178,7 @@ public class MainActivity : Activity
             }
             var dialog = new AlertDialog.Builder(this);
             dialog.SetNegativeButton(quick ? "Quick start · Viking" : choice.Command == Command.Menu ? "Resume" : "Close", (_, _) => { });
-            if (panel.Choices.Length == 0 || choice.Command is Command.ConfirmRestart or Command.ConfirmSave or Command.ConfirmLoad or Command.Diagnostics) {
+            if (panel.Choices.Length == 0 || choice.Command is Command.ConfirmRestart or Command.ConfirmSave or Command.ConfirmLoad or Command.ConfirmExport or Command.Diagnostics) {
                 dialog.SetTitle(panel.Title);
                 dialog.SetMessage(panel.Text);
                 if (choice.Command == Command.ConfirmRestart) {
@@ -221,48 +222,49 @@ public class MainActivity : Activity
         var dialog = new AlertDialog.Builder(this);
         dialog.SetTitle("Game stopped");
         dialog.SetMessage("You can save a text report of the error on this device.");
-        dialog.SetPositiveButton("Export report", (_, _) => ExportReport());
+        dialog.SetPositiveButton("Export report", (_, _) => ExportFile(false));
         dialog.SetNegativeButton("Close", (_, _) => { });
         dialog.Show();
     }
 
-    void ExportReport()
+    void ExportFile(bool manual)
     {
         try {
-            // Freeze the report before the picker backgrounds the game.
-            pendingReport = failureReport ?? game!.DiagnosticReport("Android");
+            // Capture the requested file before the picker backgrounds the game.
+            pendingExport = manual ? File.ReadAllBytes(Manual)
+                : System.Text.Encoding.UTF8.GetBytes(failureReport ?? game!.DiagnosticReport("Android"));
             using var intent = new Intent(Intent.ActionCreateDocument);
             intent.AddCategory(Intent.CategoryOpenable);
-            intent.SetType("text/plain");
+            intent.SetType(manual ? "application/zip" : "text/plain");
             intent.PutExtra(Intent.ExtraLocalOnly, true);
-            intent.PutExtra(Intent.ExtraTitle, "Midgard-report.txt");
-            StartActivityForResult(intent, CreateReport);
+            intent.PutExtra(Intent.ExtraTitle, manual ? "Midgard-manual.zip" : "Midgard-report.txt");
+            StartActivityForResult(intent, CreateDocument);
         } catch (Exception) {
-            pendingReport = null;
-            Toast.MakeText(this, "Could not start report export", ToastLength.Long)?.Show();
+            pendingExport = null;
+            Toast.MakeText(this, "Could not start export", ToastLength.Long)?.Show();
         }
     }
 
     protected override async void OnActivityResult(int requestCode, Result resultCode, Intent? data)
     {
         base.OnActivityResult(requestCode, resultCode, data);
-        if (requestCode != CreateReport) return;
-        var report = pendingReport;
-        pendingReport = null;
+        if (requestCode != CreateDocument) return;
+        var payload = pendingExport;
+        pendingExport = null;
         if (resultCode == Result.Canceled) return;
-        if (resultCode != Result.Ok || data?.Data is not { Scheme: "content" } uri || report == null) {
-            Toast.MakeText(this, "Report unavailable. Try exporting again.", ToastLength.Long)?.Show();
+        if (resultCode != Result.Ok || data?.Data is not { Scheme: "content" } uri || payload == null) {
+            Toast.MakeText(this, "File unavailable. Try exporting again.", ToastLength.Long)?.Show();
             return;
         }
         try {
             var resolver = ContentResolver!;
             await Task.Run(() => {
                 using var stream = resolver.OpenOutputStream(uri) ?? throw new IOException();
-                stream.Write(System.Text.Encoding.UTF8.GetBytes(report));
+                stream.Write(payload);
             });
-            Toast.MakeText(this, "Report saved", ToastLength.Short)?.Show();
+            Toast.MakeText(this, "File saved", ToastLength.Short)?.Show();
         } catch (Exception) {
-            Toast.MakeText(this, "Could not write report. Try another folder.", ToastLength.Long)?.Show();
+            Toast.MakeText(this, "Could not write file. Try another folder.", ToastLength.Long)?.Show();
         }
     }
 

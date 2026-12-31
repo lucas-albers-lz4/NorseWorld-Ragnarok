@@ -205,6 +205,16 @@ async function run() {
         await state(34, 32);
         await page.reload({waitUntil:'domcontentloaded'});
         await state(34, 32);
+        const slots = await saveDigests(page);
+        assert.notDeepEqual(slots[0], slots[1]);
+        await tap('Menu', 'Export manual save', 'Close', 'Menu', 'Export manual save');
+        const [backup] = await Promise.all([page.waitForEvent('download'), tap('Export ZIP')]);
+        assert.equal(backup.suggestedFilename(), 'midgard-manual.zip');
+        const bytes = require('node:fs').readFileSync(await backup.path());
+        assert.deepEqual([...require('node:crypto').createHash('sha256').update(bytes).digest()], slots[1]);
+        assert.deepEqual(await saveDigests(page), slots);
+        await state(34, 32);
+        console.log('OK offline manual export matches turn 30 without changing turn 34');
         await tap('Character','Close','Menu','Load game','Load saved game');
         await page.getByText('Loaded manual save', {exact:true}).waitFor({timeout:10000});
         await state(30, 32);

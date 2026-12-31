@@ -9,11 +9,19 @@ const openSave = new Promise((resolve,reject) => {
 let revision;
 window.village = {
   downloadReport(text) {
+    window.village.downloadFile(text, "midgard-report.txt", "text/plain;charset=utf-8");
+  },
+  async downloadManual() {
+    const bytes = await window.village.load("manual");
+    if (!bytes) throw new Error("Manual save missing");
+    window.village.downloadFile(bytes, "midgard-manual.zip", "application/zip");
+  },
+  downloadFile(payload, filename, type) {
     const link = document.createElement("a");
-    const url = URL.createObjectURL(new Blob([text], {type:"text/plain;charset=utf-8"}));
+    const url = URL.createObjectURL(new Blob([payload], {type}));
     try {
       link.href = url;
-      link.download = "midgard-report.txt";
+      link.download = filename;
       document.body.append(link);
       link.click();
     } finally {
