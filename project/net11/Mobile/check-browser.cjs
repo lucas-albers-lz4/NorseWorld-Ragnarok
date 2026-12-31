@@ -194,7 +194,7 @@ async function checkDeath(page, fixture, tap, state, manual) {
     await resumeDead();
 }
 
-async function checkOrb(page, fixture, tap) {
+async function prepareOrb(page, fixture, tap) {
     const bytes = require('node:fs').readFileSync(fixture);
     await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
     await page.reload({waitUntil:'domcontentloaded'});
@@ -205,6 +205,45 @@ async function checkOrb(page, fixture, tap) {
         await page.getByRole('button', {name:/orb of imprisoning/i}).tap({timeout:7000});
         await tap('Use orb');
     }
+    return {before, aim};
+}
+
+async function checkBackfire(page, fixture, tap, state) {
+    const {before, aim} = await prepareOrb(page, fixture, tap);
+    async function targetGuard() {
+        await aim();
+        await page.getByRole('button', {name:/34, 11/}).tap({timeout:7000});
+        const warning = page.getByRole('dialog', {name:'Risk the Orb?'});
+        await warning.getByText(/pull you into Vanaheim and destroy this orb/).waitFor({timeout:7000});
+    }
+    await targetGuard();
+    await tap('Close');
+    await state(0, 33);
+    assert.deepEqual(await saveDigests(page), before);
+    await targetGuard();
+    await tap('Use anyway');
+    await page.getByText('Turn 1 saved on this device').waitFor({timeout:10000});
+    const saved = await saveDigests(page);
+    assert.notDeepEqual(saved[0], before[0]);
+    assert.deepEqual(saved[1], before[1]);
+    async function imprisoned() {
+        await page.getByText('Turn 1', {exact:true}).waitFor();
+        await tap('Inventory');
+        const pack = page.getByRole('dialog', {name:'Inventory'});
+        await pack.waitFor();
+        assert.doesNotMatch(await pack.innerText(), /orb of imprisoning/i);
+        await tap('Close', 'Menu', 'Diagnostics');
+        assert.match(await exportReport(page), /^Layer: 410$/m); // Layer_Vanaheim in RDatabase.xml
+    }
+    await imprisoned();
+    await page.reload({waitUntil:'domcontentloaded'});
+    await imprisoned();
+    assert.deepEqual(await saveDigests(page), saved);
+    console.log('OK offline orb backfire cancellation, consumption and Vanaheim reload');
+}
+
+async function checkOrb(page, fixture, tap) {
+    const {before, aim} = await prepareOrb(page, fixture, tap);
     await aim();
     await tap('Yourself', 'Close');
     assert.deepEqual(await saveDigests(page), before);
@@ -466,6 +505,8 @@ async function run() {
             await inspectTerrain(page, process.env.MIDGARD_TERRAIN_FIXTURE);
         if (process.env.MIDGARD_ORB_FIXTURE)
             await checkOrb(page, process.env.MIDGARD_ORB_FIXTURE, tap);
+        if (process.env.MIDGARD_BACKFIRE_FIXTURE)
+            await checkBackfire(page, process.env.MIDGARD_BACKFIRE_FIXTURE, tap, state);
         if (process.env.MIDGARD_LOCUS_FIXTURE)
             await chooseLanding(page, process.env.MIDGARD_LOCUS_FIXTURE, tap);
         if (process.env.MIDGARD_SLEEP_FIXTURE)
