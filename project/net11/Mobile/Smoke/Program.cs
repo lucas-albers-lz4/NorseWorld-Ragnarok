@@ -10,6 +10,10 @@ Console.WriteLine($"OK  Decoded {art.Length} classic sprites");
 
 var folder = Directory.CreateTempSubdirectory("midgard-");
 try {
+    if (args is ["--eyes" or "--eyes-mixed", var eyeStart]) {
+        EyeChecks.Run(Path.Combine(folder.FullName, "eyes"), File.ReadAllBytes(eyeStart), args[0] == "--eyes-mixed");
+        return;
+    }
     if (args is ["--thokk-route"]) {
         ThokkChecks.Run(Path.Combine(folder.FullName, "thokk"));
         return;

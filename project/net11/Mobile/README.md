@@ -362,6 +362,36 @@ It waits when the Vampire leaves sight and attacks through the melee menu
 when visible. A reload on the surface verifies the helm, Platinum Anvil
 and final dose. No items or transfers are supplied by the replay.
 
+### Buying five Eyes of Sertrud through touch controls
+
+Each replay starts with the same generated Viking as its engine test.
+Both use map and stock knowledge, seeded travel and shop refreshes.
+The Viking collects two Enchantment scrolls in the fortress and sells
+them for 7,500 gold. No wishes, items or transfers are supplied.
+
+* `--eyes` buys all five Eyes at the Bazaar.
+* `--eyes-mixed` buys three in the village, reloading after each purchase
+  and waiting for two restocks. It buys the final two at the Bazaar.
+  The engine helper settles immediately and waits six turns for the shop
+  exit to open. Touch opens it on payment, so the replay carries 1,200 gold
+  of debt through the first reload, waits those six turns and then pays.
+  It checks the balance and doors before and after settlement.
+
+The replays stop in the Bazaar. They check the equipped soul ring, settled
+debt and five Eyes after reload. The result files compare the Eye count,
+turn and remaining gold with the engine. Run from the repository root.
+
+```sh
+(
+  route=$(mktemp -d)
+  export MIDGARD_EYES_START="$route/eyes.zip" MIDGARD_EYES_RESULT="$route/eyes.txt"
+  export MIDGARD_EYES_MIXED_START="$route/mixed.zip" MIDGARD_EYES_MIXED_RESULT="$route/mixed.txt"
+  python3 dev_info/validate_gameplay.py --fixtures EyeAcquisitionTests &&
+    dotnet run --project project/net11/Mobile/Smoke -c Release -- --eyes "$MIDGARD_EYES_START" &&
+    dotnet run --project project/net11/Mobile/Smoke -c Release --no-build -- --eyes-mixed "$MIDGARD_EYES_MIXED_START"
+)
+```
+
 ### Muspelheim through touch controls
 
 From the repository root, export separate turn-zero Vikings in the village

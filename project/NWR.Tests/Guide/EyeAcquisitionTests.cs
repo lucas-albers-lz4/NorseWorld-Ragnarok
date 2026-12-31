@@ -26,7 +26,8 @@ namespace NWR.Tests.Guide
         {
             using var seed = new SeededEngine(71);
             using var game = HarnessBootstrap.Init(AppDomain.CurrentDomain.BaseDirectory);
-            MuspelheimRouteTests.ReachFortress(game, bazaarSeed: useVillage ? 2 : 40);
+            string export = useVillage ? "MIDGARD_EYES_MIXED" : "MIDGARD_EYES";
+            MuspelheimRouteTests.ReachFortress(game, bazaarSeed: useVillage ? 2 : 40, exportVariable: export + "_START");
             var hero = game.Player;
             Assert.AreEqual(0, CountItems(hero, Eye));
             using var route = new SeededEngine(69);
@@ -123,6 +124,8 @@ namespace NWR.Tests.Guide
             Assert.AreEqual(2122, hero.Money);
             Assert.AreEqual(5, CountItems(hero, Eye));
             Assert.IsTrue(hero.FindItem("Ring_SoulTrapping").InUse);
+            if (Environment.GetEnvironmentVariable(export + "_RESULT") is string path)
+                System.IO.File.WriteAllText(path, $"{CountItems(hero, Eye)} {turn} {hero.Money}");
             Console.WriteLine("Reloaded in the Bazaar with five purchased Eyes on turn " + turn);
         }
     }

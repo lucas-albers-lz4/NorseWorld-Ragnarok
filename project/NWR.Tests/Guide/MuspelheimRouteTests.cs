@@ -91,7 +91,7 @@ namespace NWR.Tests.Guide
                 System.IO.File.WriteAllText(path, $"{relic} {hero.Turn} {hero.Money}");
         }
 
-        internal static void ReachFortress(NWGameSpace game, int? bazaarSeed = null)
+        internal static void ReachFortress(NWGameSpace game, int? bazaarSeed = null, string exportVariable = "MIDGARD_MUSPELHEIM_VILLAGE")
         {
             var host = (TestHost)GlobalVars.nwrHost;
             // Both the relic and five-Eye routes share this generated village.
@@ -134,7 +134,7 @@ namespace NWR.Tests.Guide
             }
             var hero = game.Player;
             Assert.AreEqual(1000, hero.Money);
-            if (!bazaarSeed.HasValue && Environment.GetEnvironmentVariable("MIDGARD_MUSPELHEIM_VILLAGE") is string path)
+            if (Environment.GetEnvironmentVariable(exportVariable) is string path)
                 SaveLoadScenarios.ExportMobileCheckpoint(game, path);
             using (new SeededEngine(2))
                 VillageShop.Pay(hero, VillageShop.FindSupply(game, "Potion_Mead", 850));
