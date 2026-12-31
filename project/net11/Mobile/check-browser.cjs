@@ -257,14 +257,54 @@ async function checkScroll(page, fixture, tap, state) {
 
 async function checkDigging(page, fixture, tap) {
     const bytes = require('node:fs').readFileSync(fixture);
-    await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
     async function atShaft(turn) {
         await page.getByText('Turn ' + turn, {exact:true}).waitFor();
         assert.equal(await page.locator('#position').innerText(), '36, 2');
     }
-    await page.reload({waitUntil:'domcontentloaded'});
-    await atShaft(0);
+    async function start() {
+        await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
+        await page.reload({waitUntil:'domcontentloaded'});
+        await atShaft(0);
+    }
+    await start();
     const before = await saveDigests(page);
+    const resume = 'Continue digging down';
+    const shortcuts = page.getByRole('button', {name:/^Continue digging /});
+    await tap('Actions');
+    await page.getByRole('dialog', {name:'Actions'}).waitFor();
+    assert.equal(await shortcuts.count(), 0);
+    await tap('Close', 'Inventory', 'pick axe', 'Dig down');
+    const progress = page.getByText(/^\d+ swings left · Saved$/);
+    await progress.waitFor({timeout:10000});
+    await atShaft(1);
+    const total = 1 + parseInt(await progress.innerText(), 10);
+    assert.ok(total >= 10 && total <= 20);
+    const paused = await saveDigests(page);
+    assert.notDeepEqual(paused[0], before[0]);
+    assert.deepEqual(paused[1], before[1]);
+    await tap('Actions');
+    await page.getByRole('button', {name:resume, exact:true}).waitFor();
+    await tap('Close');
+    await page.reload({waitUntil:'domcontentloaded'});
+    await atShaft(1);
+    assert.deepEqual(await saveDigests(page), paused);
+
+    for (let swing = 2; swing <= total; swing++) {
+        await tap('Actions', resume);
+        const left = total - swing;
+        const result = left === 0 ? 'Passage opened below' : left === 1 ? 'One swing left' : left + ' swings left';
+        await page.getByText(result + ' · Saved', {exact:true}).waitFor({timeout:10000});
+        await atShaft(swing);
+    }
+    await tap('Actions');
+    await page.getByRole('button', {name:'Go down', exact:true}).waitFor();
+    assert.equal(await shortcuts.count(), 0);
+    await tap('Close', 'Inventory', 'wand of tunneling (2)', 'Close');
+    assert.deepEqual((await saveDigests(page))[1], before[1]);
+    console.log('OK offline pick resumed from Actions after reload, one turn each for', total, 'swings');
+
+    await start();
+    assert.deepEqual(await saveDigests(page), before);
     const wand = 'wand of tunneling (2)';
     await tap('Inventory', wand);
     await page.getByRole('button', {name:'Dig down', exact:true}).waitFor();

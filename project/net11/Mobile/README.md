@@ -240,7 +240,8 @@ and run `python3 check-android.py "$serial" "$evidence/stairs" --stairs "$MIDGAR
 The supplied forest save starts on stairs at (37,2). Go down to the
 caves at (15,13) on turn 1, then back up to the forest on turn 2.
 
-With `MIDGARD_DIG_FIXTURE` set, Chrome checks canceling the tool choice
+With `MIDGARD_DIG_FIXTURE` set, Chrome checks one pick swing per tap via
+Actions across an offline reload. It also checks canceling the tool choice
 and the descent warning, opening a shaft with one wand charge, descending
 on turn 2 and attempting to return without a rope after offline reload.
 Use a fresh disposable `DigTest` emulator with the debug APK for
