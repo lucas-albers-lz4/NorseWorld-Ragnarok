@@ -418,7 +418,8 @@ async function checkShop(page, fixture, tap) {
     console.log('OK offline turn-zero shop purchase, stale tab, sale credit and payment across reloads');
 }
 
-async function checkTravel(page, fixture, tap, disks) {
+async function checkTravel(page, fixture, tap, start) {
+    const disks = start === 'disks', bless = start === 'blessing';
     const bytes = require('node:fs').readFileSync(fixture);
     await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
     const reload = async turn => {
@@ -442,22 +443,46 @@ async function checkTravel(page, fixture, tap, disks) {
         assert.match(await exportReport(page), /^Layer: 41[12]$/m);
     } else {
         const scroll = 'scroll of traveling (b)';
-        await tap('Inventory', scroll, 'Close');
-        assert.deepEqual(await saveDigests(page), before);
+        if (bless) {
+            const source = 'scroll of blessing', target = 'scroll of traveling';
+            await tap('Inventory', source, 'Read');
+            const picker = page.getByRole('dialog', {name:source, exact:true});
+            await picker.getByRole('button', {name:target, exact:true}).waitFor();
+            assert.equal(await picker.getByRole('button', {name:source, exact:true}).count(), 0);
+            assert.equal(await picker.getByRole('button', {name:'Equipped · mace', exact:true}).count(), 1);
+            await tap('Close');
+            assert.equal(await page.locator('#turn').innerText(), 'Turn 0');
+            assert.deepEqual(await saveDigests(page), before);
+
+            await tap('Inventory', source, 'Read', target);
+            await saved(1);
+            await reload(1);
+            await tap('Inventory');
+            const pack = page.getByRole('dialog', {name:'Inventory'});
+            await pack.getByRole('button', {name:scroll, exact:true}).waitFor();
+            assert.equal(await pack.getByRole('button', {name:source, exact:true}).count(), 0);
+            await tap('Close');
+        } else {
+            await tap('Inventory', scroll, 'Close');
+            assert.deepEqual(await saveDigests(page), before);
+        }
+        const arrival = bless ? 2 : 1;
         await tap('Inventory', scroll, 'Read');
-        await saved(1);
-        await reload(1);
+        await saved(arrival);
+        await reload(arrival);
         await tap('Inventory');
         const pack = page.getByRole('dialog', {name:'Inventory'});
         await pack.waitFor();
-        assert.doesNotMatch(await pack.innerText(), /scroll of traveling/i);
+        assert.doesNotMatch(await pack.innerText(), /scroll\s+of traveling/i);
         await tap('Close', 'Menu', 'Diagnostics');
         assert.match(await exportReport(page), /^Layer: 409$/m);
     }
     const after = await saveDigests(page);
     assert.notDeepEqual(after[0], before[0]);
     assert.deepEqual(after[1], before[1]);
-    console.log(disks ? 'OK offline disk restart and red exit' : 'OK offline Traveling cancellation and Crossroads arrival');
+    console.log(disks ? 'OK offline disk restart and red exit' :
+        bless ? 'OK offline Blessing cancellation, target selection and Traveling to the Crossroads after reload' :
+        'OK offline Traveling cancellation and Crossroads arrival');
 }
 
 async function checkSailing(page, fixture, tap) {
@@ -846,10 +871,12 @@ async function run() {
             await checkScroll(page, process.env.MIDGARD_SCROLL_FIXTURE, tap, state);
         if (process.env.MIDGARD_DIG_FIXTURE)
             await checkDigging(page, process.env.MIDGARD_DIG_FIXTURE, tap);
+        if (process.env.MIDGARD_BLESSING_FIXTURE)
+            await checkTravel(page, process.env.MIDGARD_BLESSING_FIXTURE, tap, 'blessing');
         if (process.env.MIDGARD_TRAVEL_FIXTURE)
-            await checkTravel(page, process.env.MIDGARD_TRAVEL_FIXTURE, tap, false);
+            await checkTravel(page, process.env.MIDGARD_TRAVEL_FIXTURE, tap, 'travel');
         if (process.env.MIDGARD_CROSSROADS_FIXTURE)
-            await checkTravel(page, process.env.MIDGARD_CROSSROADS_FIXTURE, tap, true);
+            await checkTravel(page, process.env.MIDGARD_CROSSROADS_FIXTURE, tap, 'disks');
         if (process.env.MIDGARD_SAIL_FIXTURE)
             await checkSailing(page, process.env.MIDGARD_SAIL_FIXTURE, tap);
         if (process.env.MIDGARD_STAIRS_FIXTURE)
