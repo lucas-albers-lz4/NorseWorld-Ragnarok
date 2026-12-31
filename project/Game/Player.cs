@@ -980,6 +980,25 @@ namespace NWR.Game
             return result;
         }
 
+        internal bool TryOrbLanding(NWField field, out int x, out int y, int reservedX = -1, int reservedY = -1)
+        {
+            // The victim's tile is reserved until both transfers can succeed.
+            bool Available(int px, int py) => (px != reservedX || py != reservedY) &&
+                SafeHoleLanding(field, px, py, this);
+
+            for (int i = 0; i < 150; i++) {
+                x = RandomHelper.GetRandom(field.Width);
+                y = RandomHelper.GetRandom(field.Height);
+                if (Available(x, y)) return true;
+            }
+            // A sparse prison may have just one opening, including (0,0).
+            for (y = 0; y < field.Height; y++)
+            for (x = 0; x < field.Width; x++)
+                if (Available(x, y)) return true;
+            x = y = -1;
+            return false;
+        }
+
         public void EnterOrbPrison(int x, int y)
         {
             if (LayerID != GlobalVars.Layer_Vanaheim) {
