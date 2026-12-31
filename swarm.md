@@ -184,3 +184,22 @@ python3 dev_info/guide_cases.py --report /tmp/nwr-validation-7kprjhso/headless.l
 Continue G23 and the other offensive rays. #136 retains the open
 reflected-credit question. #138 is deferred. The guide register on
 master remains unchanged until publication.
+
+### Wave 56 — artifact survey, travel and offensive wands
+
+Three workers checked generation, Slaeter’s Sea and the Wasteland. The
+lead covered the ocarina, escort landings and offensive ray defenses.
+See #139 for missing artifact placement and #136 for credit on rebounds.
+Muspelheim is the ocarina destination called chaos in the English text.
+The guide has 230 linked checks. FOOD-06, FOOD-09 and the two #101
+comparisons remain open. The owner has not yet settled #139.
+
+The initial escort failure led to LAND-19 and a 32-seed replay of the
+return from a save. All 32 passed after the fix. The full run with
+extra seed 10056 on a49795e passed 423 engine tests, 19 scenarios,
+138 differential checks, both fuzz runs and 230/230 linked methods
+in /tmp/nwr-validation-hd47zcii/headless.log. One of ten desktop jobs
+captured the map before the spell menu. After the harness-only change
+in 290ff35, all ten passed with --gui-only --all-heroes in
+/tmp/nwr-validation-scc486pj. Same pinned libraries, .NET 11.0.101
+and JDK 21.0.13.1. Quota remaining was 81%.
