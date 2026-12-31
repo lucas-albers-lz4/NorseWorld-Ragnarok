@@ -106,21 +106,48 @@ namespace NWR.Tests.Effects
                 BeginInsanity(hero);
                 hero.AddEffect(EffectID.eid_Sleep, ItemState.is_Normal, EffectAction.ea_Persistent, 1, "");
                 for (int i = 1; i <= 2; i++) {
-                    game.ProcessGameStep();
+                    game.ProcessGameStep(delayForcedTurn: false);
                     Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Sleep));
                     Assert.IsTrue(hero.Prowling);
                     Assert.AreEqual(3 - i, hero.Effects.FindEffectByID(EffectID.eid_Prowling).Duration);
                     Assert.AreEqual(TurnState.Skip, game.TurnState);
                 }
-                game.ProcessGameStep();
+                game.ProcessGameStep(delayForcedTurn: false);
                 Assert.IsFalse(hero.Prowling);
                 Assert.AreEqual(TurnState.Done, game.TurnState);
-                game.ProcessGameStep();
+                game.ProcessGameStep(delayForcedTurn: false);
                 FieldPlay.RequireControl(game);
                 game.SaveGame(9);
                 game.LoadGame(9);
                 FieldPlay.RequireControl(game);
                 Assert.IsFalse(game.Player.Prowling);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
+        public void ParalysisBeforeInsanity_StaysForcedThroughSnapshotRestoration()
+        {
+            using (new SeededEngine(58))
+            using (var game = Start()) {
+                var hero = game.Player;
+                hero.AddEffect(EffectID.eid_Paralysis, ItemState.is_Normal, EffectAction.ea_Persistent, 2, "");
+                BeginInsanity(hero);
+                for (int i = 0; i < 3; i++) {
+                    Assert.AreEqual(TurnState.Skip, game.TurnState);
+                    game.ProcessGameStep(delayForcedTurn: false);
+                }
+                // The restored body still has its original timed effect. Never
+                // expose manual control between the two automatic intervals.
+                Assert.IsFalse(hero.Prowling);
+                Assert.IsFalse(hero.HasTurn());
+                Assert.AreEqual(TurnState.Skip, game.TurnState);
+                game.ProcessGameStep(delayForcedTurn: false);
+                Assert.AreEqual(TurnState.Skip, game.TurnState);
+                game.ProcessGameStep(delayForcedTurn: false);
+                Assert.AreEqual(TurnState.Done, game.TurnState);
+                game.ProcessGameStep(delayForcedTurn: false);
+                FieldPlay.RequireControl(game);
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
         }
