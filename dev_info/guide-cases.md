@@ -26,7 +26,7 @@ Select topics together to take their union. A run uses the [isolated harness](te
 | --- | --- | --- | --- | --- |
 | CLASS-01 | 46,48-49 | classes skills | Alchemist, Sage and Conjurer wear armor and cross level 10 to 11 by drinking experience. Each keeps their specialty and armor after reload. | GuideProgressionTests.AlchemistSageAndConjurer_LevelUpAndRetainStartingSpecialties |
 | CLASS-02 | 46 | classes skills | At mastery decline once, accept later, return to Sage. Track class levels, skills, gear, XP and the same quest journal through saves. | Compare #101 |
-| CLASS-03 | 46-49 | classes combat | Compare Viking, Woodsman and Blacksmith gains at identical XP against the first three. Check attacks, bow skill and ironworking separately. | Next |
+| CLASS-03 | 46-49 | classes combat | All six heroes receive the same staged XP thresholds and drink an experience potion at 16,963 XP. Compare HP gains, attacks, blunt weapons, bows and ironworking at level 11 and after reload. | ProfessionGainTests.EqualExperience_AllSixKeepDistinctCombatAndSmithingAbilitiesAfterReload |
 | CLASS-04 | 48-49 | classes | Last reachable XP threshold gives one level without wrapping. | NumericRoundtripTests.ExperienceAtLastReachableLevel_StillAwardsOneLevel |
 | SKILL-01 | 34,47 | skills powers | Compare inspecting a guard before and after learning Diagnosis. Verify actual target HP on a fresh load. | GuideProgressionTests.DiagnosisPotion_SkillReportsTargetHealthAfterReload |
 | SKILL-02 | 34,47,61 | skills powers locations | Water blocks movement. Learn Terraforming, reload, choose grass via the menu tile ID and step onto it. | GuideProgressionTests.GeologyPotion_TerraformingMakesWaterWalkableAfterReload |

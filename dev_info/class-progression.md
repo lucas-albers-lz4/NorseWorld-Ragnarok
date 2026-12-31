@@ -16,7 +16,7 @@ The mastery threshold and how training progresses are undecided. This is a desig
 - The [remake design document](nwr-DesignDoc.odt), section 3.1.5 on professions, describes initial gear and skills, training in more than one specialty and combining their actions. It leaves the training schedule open.
 - C# [SelectHero](../project/Game/NWGameSpace.cs) initializes the player, resets turns and starts the introduction. [Experience](../project/Creatures/NWCreature.cs) raises level and maximum HP by one level and 7–11 HP respectively and restores health. [The interface](../project/GUI/NWMainWindow.cs) announces the level. Inspecting the equivalent Java v0.11 bytecode with javap showed the same behavior. The C# Knowledge scroll selects a teachable skill or ability in [e_Knowledge](../project/Effects/EffectsFactory.cs). Training a skill does not require reinitializing the hero.
 
-The remake starts these heroes at overall level 10. The next threshold is 16,964 XP. Level 31 exceeds the current signed XP range. Using overall level directly would give the first opportunity at character creation and make the documented Sage milestone unreachable.
+The Viking starts at level 0. The other five professions start at level 10. All start with zero XP. In [CLASS-03](guide-cases.md), awarding each threshold through 11,274 XP gives only the Viking ten HP increases of 7–11 each. At 16,964 XP all six advance to level 11. Level 31 exceeds the current signed XP range. Using overall level directly would give the first opportunity at character creation and make the documented Sage milestone unreachable.
 
 ## Proposed fork behavior for experiments
 
