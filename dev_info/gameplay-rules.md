@@ -28,6 +28,16 @@ Barriers stop the beam without a bounce. Apply the same reflection,
 absorption and resistance rules to other offensive rays as they are
 updated, keeping their individual effects.
 
+**Quest encounters.** Death can kill Aspenth and leave Gjall for the
+player to recover. Gymir resists Death and keeps Mimming. Hela absorbs
+the beam even though she is already immune to instant death.
+
+A direct kill with the player's Death wand earns the same kill credit
+as a melee kill. In particular, a player wearing the ring of soul trapping
+can capture Thokk's soul this way and trade it to Hela for Balder's release
+([#137](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/137)).
+Credit for reflected kills remains open.
+
 The Strategy Guide describes the three defenses on printed page 3 and
 the wand on page 35. The [DOS manual](ragnarok_dos_manual.txt) describes
 ray resistance and the Reflect spell. The [encounter tests](../project/NWR.Tests/Quests/DeathRayQuestTests.cs)
