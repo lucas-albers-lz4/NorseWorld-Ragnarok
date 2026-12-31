@@ -60,9 +60,10 @@ An existing save resumes automatically.
   dangerous consequences, including a long jump through time.
 - Choose a pick axe or an identified, charged Wand of Tunneling from
   **Inventory**, then **Dig up** or **Dig down**. A wand opens a passage
-  in one turn. A pick works one swing at a time. Repeat the same action
-  on the same tile to resume after a break or reload. You stay in place
-  when the passage opens.
+  in one turn. A pick works one swing at a time. On the same tile, choose
+  **Actions → Continue digging down** or **Continue digging up** for
+  another swing, even after reloading. With several picks, select one
+  in **Inventory**. You stay in place when the passage opens.
 - At a staircase or hole, open **Actions** and choose **Go down** or
   **Go up**. Before a descent without a way back, choose **Descend
   anyway** or close the warning for free. To climb a hole, fly,

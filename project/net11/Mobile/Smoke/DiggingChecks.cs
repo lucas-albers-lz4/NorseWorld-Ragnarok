@@ -84,6 +84,8 @@ internal static class DiggingChecks
             throw new Exception("Pick progress disclosed an invisible threat");
 
         app.Restore(start);
+        Choice? Resume() => app.Open(new("", Command.Actions), false).Choices.SingleOrDefault(c => c.Command == Command.Dig);
+        if (Resume() != null) throw new Exception("Offered digging at an untouched site");
         int total = 0, interruption = 0;
         for (int swing = 1; swing <= 20; swing++) {
             if (swing == 3) {
@@ -102,7 +104,7 @@ internal static class DiggingChecks
                     throw new Exception("Restored the pick job without paralysis");
                 var tool = game.Player.FindItem("PickAxe");
                 for (int i = 0; i < 10 && app.ForcedTurnPending; i++) {
-                    if (Options(tool).Length != 0 || game.IsDigging)
+                    if (Options(tool).Length != 0 || Resume() != null || game.IsDigging)
                         throw new Exception("Offered or continued digging during forced turns");
                     app.AdvanceForcedTurn();
                 }
@@ -112,14 +114,17 @@ internal static class DiggingChecks
                     throw new Exception("Replayed a swing after waking");
             }
             if (swing == 10) app.Restore(app.Checkpoint());
-            var dig = Down(game.Player.FindItem("PickAxe"));
+            var dig = swing == 1 ? Down(game.Player.FindItem("PickAxe")) :
+                Resume() ?? throw new Exception("Missing action for paused work");
+            if (swing > 1 && (dig.Label != "Continue digging down" || dig.Id != game.Player.FindItem("PickAxe").UID))
+                throw new Exception("Wrong tool or direction for paused work");
             if (!app.Perform(dig) || game.IsDigging || !app.Ready ||
                 app.Turn != swing + interruption || app.Position != "36, 2")
                 throw new Exception($"Pick swing {swing} did not pause after one turn");
             if (swing == 1) total = 1 + int.Parse(app.MovementFeedback.Split(' ')[0]);
             if (app.Perform(dig)) throw new Exception("Replayed a pick swing");
             if (game.Player.CurrentField.GetTile(36, 2).ForeBase == PlaceID.pid_HoleDown) {
-                if (swing < 10 || swing != total) throw new Exception("Pick effort changed after reload");
+                if (Resume() != null || swing < 10 || swing != total) throw new Exception("Pick effort changed after reload");
                 Console.WriteLine($"OK  Vertical wand, stale aim and {swing} pick swings across paralysis and reload");
                 return;
             }

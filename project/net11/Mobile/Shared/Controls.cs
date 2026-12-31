@@ -203,6 +203,7 @@ public sealed partial class Midgard
                 return new("Go down?", BaseLocale.GetStr(RS.rs_DescendWithoutRope), pendingDescent);
             case Command.Actions:
                 if (CurrentStairs() is { } stairs) options.Add(stairs);
+                AddResumeDigChoices(options);
                 options.AddRange([new("Talk", Command.Talk), new("Shoot", Command.Shoot),
                     new("Inspect terrain", Command.InspectMap), new("Pick up", Command.Ground),
                     new("Wait one turn", Command.Wait), new("Recent messages", Command.Journal)]);

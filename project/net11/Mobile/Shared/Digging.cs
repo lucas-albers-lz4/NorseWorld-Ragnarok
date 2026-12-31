@@ -29,6 +29,22 @@ public sealed partial class Midgard
         options.Add(new DigChoice(item, p.CurrentField, p.PosX, p.PosY, Turn, false));
     }
 
+    void AddResumeDigChoices(List<Choice> options)
+    {
+        var p = game.Player;
+        if (!Ready || p.Prowling) return;
+        int down = game.DiggingTurnsLeftHere(false), up = game.DiggingTurnsLeftHere(true);
+        if (down == 0 && up == 0) return;
+
+        // Leave the tool choice to Inventory when several picks are available.
+        var picks = Items(false).Where(i => i.CLSID == GlobalVars.iid_PickAxe && CanDig(i)).Take(2).ToArray();
+        if (picks.Length != 1) return;
+        if (down > 0) options.Add(new DigChoice(picks[0], p.CurrentField, p.PosX, p.PosY, Turn, false)
+            { Label = "Continue digging down" });
+        if (up > 0) options.Add(new DigChoice(picks[0], p.CurrentField, p.PosX, p.PosY, Turn, true)
+            { Label = "Continue digging up" });
+    }
+
     bool Dig(Choice choice)
     {
         var p = game.Player;
