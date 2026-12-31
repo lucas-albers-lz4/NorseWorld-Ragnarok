@@ -531,3 +531,12 @@ The recovered gem gave a second reward on a second kill.
 11/11 jobs passed in 133 s, 508 engine methods, 315 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10083). Evidence in
 ~/.local/state/nwr-validation/wave83. Quota remaining 56%.
+
+### Wave 84 — Mobile stairs (#131)
+
+Actions now exposes Go down or Go up on supported stairs. Chrome and
+a disposable Android emulator confirmed a round trip and restart.
+All six shared hero starts passed. See wave84/platform for evidence.
+11/11 jobs passed in 134 s, 508 engine methods, 315 linked checks,
+19 scenarios and 1,000 + 100 sequences (15 and 10084). Evidence in
+~/.local/state/nwr-validation/wave84. Quota remaining 56%.
