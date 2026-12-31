@@ -49,6 +49,44 @@ namespace NWR.Tests.Quests
         }
 
         [Test]
+        public void VoluntaryEntry_RejectsHazardsBeforeUsingTheOnlySafeCorner()
+        {
+            using var seed = new SeededEngine(75);
+            SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", Slot);
+            using var game = TravelTests.Load();
+            var hero = game.Player;
+            var village = hero.CurrentField;
+            var prison = game.GetField(GlobalVars.Layer_Vanaheim, 0, 0);
+            TestWorld.ClearCreatures(prison);
+            prison.FillBackground(PlaceID.pid_Space);
+            prison.FillForeground(PlaceID.pid_Undefined);
+            prison.GetTile(3, 3).Background = PlaceID.pid_Floor;
+            prison.GetTile(3, 3).Foreground = PlaceID.pid_PoisonSpikeTrap;
+            prison.GetTile(20, 10).Background = PlaceID.pid_Floor;
+            prison.AddCreature(20, 10, game.FindDataEntry("Rat").GUID);
+            var orb = TestWorld.SpawnItem(hero, "ImprisoningOrb", 1, true);
+            orb.State = ItemState.is_Normal;
+            void Enter()
+            {
+                game.DoPlayerAction(CreatureAction.caItemUse, orb.UID);
+                ((TestHost)GlobalVars.nwrHost).AnswerCreatureTarget(hero);
+                game.ProcessGameStep(delayForcedTurn: false);
+                Assert.AreEqual(CreatureState.Alive, hero.State);
+                Assert.AreSame(orb, hero.FindItem("ImprisoningOrb"));
+            }
+            Enter();
+            Assert.AreSame(village, hero.CurrentField);
+            Assert.IsNull(hero.Memory.Find("OrbDeparture"));
+            prison.GetTile(0, 0).Background = PlaceID.pid_Floor;
+            Enter();
+            Assert.AreSame(prison, hero.CurrentField);
+            Assert.AreEqual(new ExtPoint(0, 0), hero.Location);
+            Assert.AreSame(hero, prison.FindCreature(0, 0));
+            Assert.IsNotNull(hero.Memory.Find("OrbDeparture"));
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
+        [Test]
         public void FriendlyPrisoner_RemainsAliveAfterReturnAndRecallStillWorks()
         {
             using (new SeededEngine(75))
