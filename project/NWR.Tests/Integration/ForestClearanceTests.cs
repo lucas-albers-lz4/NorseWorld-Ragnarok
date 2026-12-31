@@ -17,6 +17,19 @@ namespace NWR.Tests.Integration
         private const string Orb = "ImprisoningOrb";
         private const string Wand = "Wand_Displacement";
 
+        [Test]
+        public void OldmanDialogue_OffersBothWaysToClearTheForest()
+        {
+            var reward = DialogScenarios.OldmanReward(Root);
+            var offer = reward.ParentNode;
+            var acceptance = offer.SelectSingleNode("Topic[not(Condition)]");
+            Assert.IsNotNull(acceptance);
+            StringAssert.Contains("Прогони или одолей всех враждебных тварей в этом лесу",
+                DialogScenarios.RequiredText(offer, "Answer"));
+            Assert.AreEqual("Я прогоню или одолею их всех!", DialogScenarios.RequiredText(acceptance, "Phrase"));
+            Assert.AreEqual("В этом лесу больше нет врагов!", DialogScenarios.RequiredText(reward, "Phrase"));
+        }
+
         // #141. Isolate the last hostile, keeping the forest, neutral actors
         // and Oldman. Supply both tools and save before choosing a target.
         private static void Prepare()

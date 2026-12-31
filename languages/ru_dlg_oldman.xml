@@ -28,14 +28,14 @@
               <Topic>
 				<Condition>NPC.hasItem('DemonBane')</Condition>
 				<Phrase>Нет ли у тебя задания, Старец?</Phrase>
-                <Answer>Стар я стал, не могу уже чистить лес вокруг своими силами. Убей всех враждебных тварей в этом лесу и будет тебе награда.</Answer>
+                <Answer>Стар я стал, не справиться мне одному. Прогони или одолей всех враждебных тварей в этом лесу, и я тебя награжу.</Answer>
 				  <Topic>
-					<Phrase>Есть, убить всех монстров!</Phrase>
+					<Phrase>Я прогоню или одолею их всех!</Phrase>
 					<Answer>Иди-иди...</Answer>
 				  </Topic>
 				  <Topic>
 					<Condition>NPC.isFieldCleared()</Condition>
-					<Phrase>Все монстры убиты!</Phrase>
+					<Phrase>В этом лесу больше нет врагов!</Phrase>
 					<Answer>Вот тебе награда, сынок! Был я когда-то могучим убийцей демонов и отдаю тебе свой меч-кладенец!</Answer>
 					<Action>NPC.transferItem(player, 'DemonBane');</Action>
 				  </Topic>

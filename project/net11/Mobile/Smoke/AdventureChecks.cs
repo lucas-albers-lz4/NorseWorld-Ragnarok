@@ -26,8 +26,11 @@ internal static class AdventureChecks
         var neighbors = Open(Command.Talk);
         var elderTopics = Select(neighbors.Choices.Single(c => c.Id == elder.UID));
         var offer = Select(elderTopics.Choices.Single(c => c.Label == "A task"));
-        if (!offer.Text.Contains("forest") || !offer.Choices.Any(c => c.Label.Contains("hunt")))
+        if (!offer.Text.Contains("Drive out or defeat every hostile creature") ||
+            !offer.Choices.Any(c => c.Label == "I will drive them out or defeat them."))
             throw new Exception("Missing quest dialogue");
+        if (offer.Choices.Any(c => c.Label == "No enemies remain in the forest.") != elder.FieldCleared)
+            throw new Exception("Oldman reward choice disagrees with forest clearance");
         var fixture = Environment.GetEnvironmentVariable("MIDGARD_TEST_FIXTURE");
         if (!string.IsNullOrEmpty(fixture)) {
             // Only the east neighbor is visible immediately on fixture reload.

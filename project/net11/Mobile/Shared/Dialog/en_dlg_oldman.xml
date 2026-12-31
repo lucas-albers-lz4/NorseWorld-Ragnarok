@@ -28,14 +28,14 @@
     <Topic>
       <Condition>NPC.hasItem('DemonBane')</Condition>
       <Phrase>Do you have a task for me?</Phrase>
-      <Answer>I am too old to clear this forest myself. Kill every hostile creature here and I will reward you.</Answer>
+      <Answer>I am too old to guard this forest alone. Drive out or defeat every hostile creature here and I will reward you.</Answer>
       <Topic>
-        <Phrase>I will hunt them down.</Phrase>
+        <Phrase>I will drive them out or defeat them.</Phrase>
         <Answer>Off you go, then.</Answer>
       </Topic>
       <Topic>
         <Condition>NPC.isFieldCleared()</Condition>
-        <Phrase>The forest is clear.</Phrase>
+        <Phrase>No enemies remain in the forest.</Phrase>
         <Answer>Here is your reward. I was once a mighty slayer of demons. Take my enchanted sword!</Answer>
         <Action>NPC.transferItem(player, 'DemonBane');</Action>
       </Topic>
