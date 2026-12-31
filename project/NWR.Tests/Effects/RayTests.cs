@@ -229,7 +229,8 @@ namespace NWR.Tests.Effects
                 Assert.AreEqual(10 + (carried ? 0 : drained), hero.HPCur);
                 Assert.AreEqual(max, hero.HPMax_Renamed);
                 Assert.AreEqual(xp, hero.Experience);
-                Assert.AreEqual(0, ring.Bonus);
+                int soul = killed && position == "worn" ? rat.CLSID : 0;
+                Assert.AreEqual(soul, ring.Bonus);
                 Assert.IsNotNull(hero.FindItem("BlackGem"));
                 Console.WriteLine("Directed gem {0} vs {1}, drained {2}, hero {3}/{4}",
                     position, hp, drained, hero.HPCur, max);
@@ -243,7 +244,7 @@ namespace NWR.Tests.Effects
                 Assert.AreEqual(after, hero.HPCur);
                 Assert.AreEqual(max, hero.HPMax_Renamed);
                 Assert.AreEqual(1, hero.FindItem("BlackGem").Count);
-                CheckSoulRing(hero, position, 0);
+                CheckSoulRing(hero, position, soul);
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
         }

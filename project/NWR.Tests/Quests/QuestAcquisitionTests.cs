@@ -73,7 +73,10 @@ namespace NWR.Tests.Quests
                 Assert.AreSame(thokk, TestWorld.PlaceCreatureNearPlayer(game, GlobalVars.cid_Thokk));
                 Defeat(player, thokk);
                 Assert.AreEqual(GlobalVars.cid_Thokk, ring.Bonus);
-                if (removeBeforeKill) player.RemoveItem(ring);
+                // Defeat bypasses the action loop. Give the hero a real choice
+                // before resolving another kill on a later turn.
+                if (removeBeforeKill) Act(game, CreatureAction.caItemRemove, ring.UID);
+                else Act(game, CreatureAction.caWait, 0);
                 Assert.AreEqual(!removeBeforeKill, ring.InUse);
                 Defeat(player, TestWorld.PlaceCreatureNearPlayer(game, rat));
                 Assert.AreEqual(expectedSoul, ring.Bonus);
