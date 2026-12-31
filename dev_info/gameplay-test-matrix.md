@@ -1470,6 +1470,15 @@ fixture isolates the reward from leveling up. A protected Thokk blocks
 replacement through the current action. The next chosen throw can
 replace her if the ring is still worn. Directed use is unchanged.
 
+### Wave 84 — Stair travel on touch devices (#131)
+
+The shared test starts the hero on an existing forest staircase and
+uses Actions to descend and return. It rejects stale choices, forced
+turns and immobility. Offline Chrome verifies both destination layers
+after reload and preserves the manual slot. Android verifies the
+coordinates and turn count, then restarts on the original staircase.
+Holes and wells are outside this check.
+
 ## Next milestones
 
 1. Reduce dependence on the selected Levitation lesson and Traveling rolls.

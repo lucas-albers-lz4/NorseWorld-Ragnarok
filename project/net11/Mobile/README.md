@@ -51,6 +51,9 @@ An existing save resumes automatically.
   As an Ice Dragon, select the equipped Wand of Restoration and tap
   **Use wand** to change back. If a Transformation potion lies on your
   tile, **Actions → Pick up** also offers **Drink** for that potion.
+- On a staircase, open **Actions** and choose **Go down** or **Go up**.
+  Closing Actions leaves you on the same tile and costs no turn. The
+  stair command does not cover holes or wells.
 - **Actions** offers pickup, shooting, conversation, waiting and recent
   messages. Stand adjacent to a visible speaker, select Talk and choose
   a topic. Replies can change quest state and are saved automatically.
@@ -120,6 +123,7 @@ export MIDGARD_DEATH_FIXTURE="$evidence/dead.zip"
 export MIDGARD_RECOVERY_FIXTURE="$evidence/turn2.zip"
 export MIDGARD_ORB_FIXTURE="$evidence/orb.zip"
 export MIDGARD_BACKFIRE_FIXTURE="$evidence/backfire.zip"
+export MIDGARD_STAIRS_FIXTURE="$evidence/stairs.zip"
 export MIDGARD_LOCUS_FIXTURE="$evidence/locus.zip"
 export MIDGARD_TERRAIN_FIXTURE="$evidence/terrain.zip"
 export MIDGARD_TERRAIN_GALLERY="$evidence/terrain.ppm"
@@ -212,6 +216,12 @@ and run `python3 check-android.py "$serial" "$evidence/backfire" --backfire "$MI
 Closing the warning must preserve the turn and checkpoint. Accepting
 takes one turn and the hero must still be in Vanaheim after restarting.
 The browser checks both orb fixtures offline when both variables are set.
+
+For the stair round trip, leave `MIDGARD_STAIRS_FIXTURE` set for Chrome.
+Use a fresh disposable `StairsTest` Android emulator with the debug APK
+and run `python3 check-android.py "$serial" "$evidence/stairs" --stairs "$MIDGARD_STAIRS_FIXTURE"`.
+The supplied forest save starts on stairs at (37,2). Go down to the
+caves at (15,13) on turn 1, then back up to the forest on turn 2.
 
 ## Offline browser
 
