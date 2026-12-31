@@ -3,6 +3,7 @@ using NUnit.Framework;
 using NWR.Creatures;
 using NWR.Game;
 using NWR.Game.Types;
+using NWR.Items;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
 using ZRLib.Core;
@@ -95,11 +96,11 @@ namespace NWR.Tests.Quests
             Console.WriteLine("Generated Blacksmith on turn {0} has {1} satiety and {2} potential Fire wand proceeds",
                 turn, hero.Satiety, quote);
             Assert.GreaterOrEqual(quote + hero.Money, 2 * cost);
-            ForageAndSellFireWand(game);
+            ForageAndFundPhasing(game);
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }
 
-        private static void ForageAndSellFireWand(NWGameSpace game)
+        private static void ForageAndFundPhasing(NWGameSpace game)
         {
             using var seed = new SeededEngine(91);
             var hero = game.Player;
@@ -120,11 +121,21 @@ namespace NWR.Tests.Quests
             var cave = game.GetField(GlobalVars.Layer_Svartalfheim1, 1, 2);
             Assert.AreSame(cave, hero.CurrentField);
             var landing = hero.Location;
-            OdinRoute.Walk(hero, cave.GetLayerTileCoords(25, 11));
-            var wand = QuestAcquisitionTests.CollectAt(hero, "Wand_Fire", 25, 11);
-            Assert.AreEqual(1, wand.Count);
-            Assert.AreEqual(4, wand.Bonus);
-            Console.WriteLine("Collected Fire on turn " + hero.Turn);
+            using var caveSeed = new SeededEngine(92);
+            Item Collect(string sign, int fieldX, int x, int y, int charges)
+            {
+                var field = game.GetField(hero.LayerID, fieldX, 2);
+                OdinRoute.Walk(hero, field.GetLayerTileCoords(x, y));
+                var item = QuestAcquisitionTests.CollectAt(hero, sign, x, y);
+                Assert.AreEqual(1, item.Count);
+                Assert.AreEqual(charges, item.Bonus);
+                Console.WriteLine("Collected {0} on turn {1}", sign, hero.Turn);
+                return item;
+            }
+            // These two short detours avoid a second trip to the caves.
+            var armoring = Collect("Wand_Armoring", 1, 64, 4, 6);
+            var ice = Collect("Wand_Ice", 2, 2, 14, 15);
+            var fire = Collect("Wand_Fire", 1, 25, 11, 4);
             OdinRoute.Walk(hero, cave.GetLayerTileCoords(landing));
             QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtZenith);
             Assert.AreSame(stairs, hero.CurrentField);
@@ -136,25 +147,42 @@ namespace NWR.Tests.Quests
                 FieldPlay.StepToShop(game, shop, true);
             Assert.AreSame(shop, village.FindBuilding(hero.PosX, hero.PosY));
             var merchant = (NWCreature)shop.Holder;
-            Assert.IsTrue(wand.Ware && merchant.CanBuy(wand, hero));
-            Assert.AreEqual(284, wand.GetTradePrice(merchant, hero));
-            int till = merchant.Money;
+            void Sell(Item wand, int price)
+            {
+                Assert.AreSame(hero, wand.Owner);
+                Assert.IsTrue(wand.Ware && merchant.CanBuy(wand, hero));
+                Assert.AreEqual(price, wand.GetTradePrice(merchant, hero));
+                int till = merchant.Money, coins = hero.Money;
+                merchant.Buy(wand, hero, true);
+                Assert.AreEqual(till - price, merchant.Money);
+                Assert.AreEqual(coins + price, hero.Money);
+                Assert.AreSame(village, wand.Owner);
+            }
             Assert.AreEqual(68, hero.Money);
-            merchant.Buy(wand, hero, true);
-            Assert.AreEqual(till - 284, merchant.Money);
-            Assert.AreSame(village, wand.Owner);
+            Sell(armoring, 1125);
+            Sell(ice, 938);
+            Sell(fire, 284);
+            Assert.AreEqual(2415, hero.Money);
+            Console.WriteLine("Sold three wands on turn " + hero.Turn);
+            for (int i = 0; i < 2; i++) {
+                var dose = VillageShop.FindSupply(game, "Potion_Phasing", 475);
+                VillageShop.Pay(hero, dose);
+                Assert.AreEqual(2 + i, QuestAcquisitionTests.CountItems(hero, "Potion_Phasing"));
+            }
             int turn = hero.Turn;
             game.SaveGame(SaveLoadScenarios.TestSlot);
             game.LoadGame(SaveLoadScenarios.TestSlot);
             hero = game.Player;
             FieldPlay.RequireControl(game);
             Assert.AreEqual(turn, hero.Turn);
-            Assert.AreEqual(352, hero.Money);
-            Assert.IsNull(hero.FindItem("Wand_Fire"));
+            Assert.AreEqual(255, hero.Money);
+            foreach (string sign in new[] { "Wand_Fire", "Wand_Armoring", "Wand_Ice" })
+                Assert.IsNull(hero.FindItem(sign));
             Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Ring_SoulTrapping"));
-            Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Potion_Phasing"));
+            Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Anvil"));
+            Assert.AreEqual(3, QuestAcquisitionTests.CountItems(hero, "Potion_Phasing"));
             Assert.IsTrue(hero.FindItem("Ring_Invisibility").InUse);
-            Console.WriteLine("Fire sale on turn {0}, purse {1}, satiety {2}", turn, hero.Money, hero.Satiety);
+            Console.WriteLine("Funded Phasing on turn {0}, purse {1}, satiety {2}", turn, hero.Money, hero.Satiety);
         }
     }
 }
