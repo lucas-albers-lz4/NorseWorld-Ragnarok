@@ -2923,6 +2923,14 @@ namespace NWR.GUI
             }
 
             if (fGameSpace.TurnState == TurnState.Skip && !ChoosingLanding) return;
+            if (fTargetData.EffID == EffectID.eid_BlackGemUse && fTargetData.Source is Item gem &&
+                gem.Entry.Sign == "BlackGem") {
+                using (var target = fTargetData) {
+                    fTargetData = null;
+                    fGameSpace.DoPlayerAction(CreatureAction.caItemUse, gem.UID, target.Ext);
+                }
+                return;
+            }
             if (fTargetData.EffID == EffectID.eid_Imprisoning && fTargetData.Source is Item orb &&
                 orb.Entry.Sign == "ImprisoningOrb") {
                 RequestOrbUse(orb, (question, accept) => fMessageWindow.Confirm(question, accept));

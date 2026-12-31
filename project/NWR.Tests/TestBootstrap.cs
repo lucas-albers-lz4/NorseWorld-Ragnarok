@@ -94,8 +94,10 @@ namespace NWR.Tests
             using (var target = PendingTarget) {
                 PendingTarget = null;
                 target.Ext.SetParam(parameter, value);
-                if (target.EffID == EffectID.eid_Imprisoning && target.Source is NWR.Items.Item orb)
-                    GlobalVars.nwrGame.DoPlayerAction(CreatureAction.caItemUse, orb.UID, target.Ext);
+                if (target.Source is NWR.Items.Item tool &&
+                    (target.EffID == EffectID.eid_Imprisoning ||
+                     target.EffID == EffectID.eid_BlackGemUse && tool.Entry.Sign == "BlackGem"))
+                    GlobalVars.nwrGame.DoPlayerAction(CreatureAction.caItemUse, tool.UID, target.Ext);
                 else
                     GlobalVars.nwrGame.Player.UseEffect(target.EffID, target.Source, target.InvMode, target.Ext);
             }
