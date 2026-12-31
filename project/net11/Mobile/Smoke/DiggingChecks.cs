@@ -1,3 +1,4 @@
+using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
 using NWR.Items;
@@ -48,6 +49,9 @@ internal static class DiggingChecks
         var start = app.Checkpoint();
         if (Environment.GetEnvironmentVariable("MIDGARD_DIG_FIXTURE") is string path)
             File.WriteAllBytes(path, start);
+        game.Player.AddEffect(EffectID.eid_Blindness, ItemState.is_Normal, EffectAction.ea_Persistent, 5, "");
+        if (Options(wand).Length != 0 || app.Perform(stale) || wand.Bonus != 2 || app.Turn != 0)
+            throw new Exception("Blind inventory exposed or used a masked tunneling wand");
         app.Restore(start);
         if (app.Perform(stale)) throw new Exception("Accepted a dig choice across reload");
         wand = game.Player.FindItem("Wand_Tunneling");
@@ -58,18 +62,43 @@ internal static class DiggingChecks
             throw new Exception("Wand did not open both ends in place for one charge and turn");
 
         app.Restore(start);
-        int total = 0;
+        int total = 0, interruption = 0;
         for (int swing = 1; swing <= 20; swing++) {
+            if (swing == 3) {
+                // A forced turn must neither finish a swing nor discard the first two.
+                var paused = Down(game.Player.FindItem("PickAxe"));
+                var potion = TestWorld.SpawnItem(game.Player, "Potion_Paralysis", 1, true);
+                potion.State = ItemState.is_Normal;
+                var entry = app.Open(new("", Command.Inventory), false).Choices.Single(c => c.Id == potion.UID);
+                var drink = app.Open(entry, false).Choices.Single(c => c.Command == Command.Use);
+                int before = app.Turn;
+                if (!app.Perform(drink) || !app.ForcedTurnPending || game.IsDigging || app.Perform(paused))
+                    throw new Exception("Paralysis did not interrupt digging");
+                app.Restore(app.Checkpoint());
+                int remaining = game.Player.Effects.FindEffectByID(EffectID.eid_Paralysis)?.Duration ?? 0;
+                if (!app.ForcedTurnPending || remaining is < 2 or > 8)
+                    throw new Exception("Restored the pick job without paralysis");
+                var tool = game.Player.FindItem("PickAxe");
+                for (int i = 0; i < 10 && app.ForcedTurnPending; i++) {
+                    if (Options(tool).Length != 0 || game.IsDigging)
+                        throw new Exception("Offered or continued digging during forced turns");
+                    app.AdvanceForcedTurn();
+                }
+                interruption = app.Turn - before;
+                // Drinking and the last wake-up step each cost a turn.
+                if (!app.Ready || interruption != remaining + 2 || app.Perform(paused))
+                    throw new Exception("Replayed a swing after waking");
+            }
             if (swing == 10) app.Restore(app.Checkpoint());
             var dig = Down(game.Player.FindItem("PickAxe"));
             if (!app.Perform(dig) || game.IsDigging || !app.Ready ||
-                app.Turn != swing || app.Position != "36, 2")
+                app.Turn != swing + interruption || app.Position != "36, 2")
                 throw new Exception($"Pick swing {swing} did not pause after one turn");
             if (swing == 1) total = 1 + int.Parse(app.MovementFeedback.Split(' ')[0]);
             if (app.Perform(dig)) throw new Exception("Replayed a pick swing");
             if (game.Player.CurrentField.GetTile(36, 2).ForeBase == PlaceID.pid_HoleDown) {
                 if (swing < 10 || swing != total) throw new Exception("Pick effort changed after reload");
-                Console.WriteLine($"OK  Vertical wand, sealed direction, stale aim and {swing} pick swings across reload");
+                Console.WriteLine($"OK  Vertical wand, stale aim and {swing} pick swings across paralysis and reload");
                 return;
             }
         }
