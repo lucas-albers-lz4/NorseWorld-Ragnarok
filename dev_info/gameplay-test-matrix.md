@@ -1705,7 +1705,19 @@ armor and soul ring. The route tracks Thokk’s position each turn without
 moving her or clearing the forest. It saves immediately after the kill,
 removes the ring on the first action after reload and walks back to the
 starting square. A second reload checks that the ring still holds Thokk
-and Balder has yet to appear. Delivery to Hela remains a separate test.
+and Balder has yet to appear.
+
+The same Viking spends 60 gold on Mead and takes Traveling from a
+defeated Kobold. Reading while confused leads to Asgard. The Viking
+enters the fortress, finds another Traveling scroll, a cure and a wishing
+wand, then wishes for Insulation, Mead and Invulnerability. The second
+confused journey reaches Hela in Niflheim. She takes the ring as the
+Viking drinks the cure on turn 601. Reload confirms Balder is free,
+940 gold remains and the wand has one charge left.
+
+The two destination rolls (393 and 368) were selected to bypass Gioll.
+This tests a possible route and its costs. It does not estimate a typical
+player’s chances of reaching Hela.
 
 ### Returning from opposite banks of the Vid River
 

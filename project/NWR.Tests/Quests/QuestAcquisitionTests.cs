@@ -105,7 +105,7 @@ namespace NWR.Tests.Quests
             }
         }
 
-        private static void CheckSoulDelivery(NWGameSpace game, int soul, bool accepted)
+        internal static void CheckSoulDelivery(NWGameSpace game, int soul, bool accepted)
         {
             int id = GlobalVars.iid_SoulTrapping_Ring;
             var hela = game.FindCreature(GlobalVars.cid_Hela);
@@ -565,7 +565,7 @@ namespace NWR.Tests.Quests
 
         // Pursue an existing enemy. A bat can fly over tiles where we could
         // never pick up the body, so wait for it to come within reach on land.
-        private static void HuntForLoot(NWGameSpace game, NWCreature enemy)
+        internal static void HuntForLoot(NWGameSpace game, NWCreature enemy)
         {
             var player = game.Player;
             Assert.IsTrue(player.IsEnemy(enemy));
