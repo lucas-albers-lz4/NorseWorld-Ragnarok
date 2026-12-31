@@ -48,6 +48,25 @@ namespace NWR.Tests.Guide
                 foreach (var item in Inventory(field.Creatures[i].Items)) yield return item;
         }
 
+        // After a visit an artifact may be carried, equipped or packed.
+        // Count every occurrence, including extra copies in a single stack.
+        internal static HashSet<string> CheckSelection(NWGameSpace game)
+        {
+            var signs = new HashSet<string>();
+            for (int i = 0; i < game.LayersCount; i++) {
+                var layer = game.GetLayer(i);
+                for (int y = 0; y < layer.H; y++)
+                    for (int x = 0; x < layer.W; x++)
+                        foreach (var item in Inventory(layer.GetField(x, y))) {
+                            if (Array.IndexOf(Lost, item.Entry.Sign) < 0) continue;
+                            Assert.AreEqual(1, item.Count, item.Entry.Sign);
+                            Assert.IsTrue(signs.Add(item.Entry.Sign), "Duplicate " + item.Entry.Sign);
+                        }
+            }
+            Assert.AreEqual(4, signs.Count);
+            return signs;
+        }
+
         private static void CheckSite(NWField field, Item item)
         {
             Assert.AreSame(field, item.Owner, item.Entry.Sign);

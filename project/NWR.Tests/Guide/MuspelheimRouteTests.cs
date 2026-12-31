@@ -14,13 +14,13 @@ namespace NWR.Tests.Guide
     [TestFixture]
     public class MuspelheimRouteTests
     {
-        private static void PrepareAtFortress(NWGameSpace game)
+        private static void PrepareAtFortress(NWGameSpace game, bool export)
         {
             var hero = game.Player;
             // Stage only the fortress approach. Use its generated floor stock
             // and select the Levitation lesson from the Knowledge scroll.
             hero.TransferTo(GlobalVars.Layer_GodsFortress, 0, 0, 40, 11, StaticData.MapArea, true, false);
-            if (Environment.GetEnvironmentVariable("MIDGARD_MUSPELHEIM_START") is string path)
+            if (export && Environment.GetEnvironmentVariable("MIDGARD_MUSPELHEIM_START") is string path)
                 SaveLoadScenarios.ExportMobileCheckpoint(game, path);
             Item Take(string sign)
             {
@@ -47,7 +47,12 @@ namespace NWR.Tests.Guide
         }
 
         [Test]
-        public void Viking_FliesToLostArtifactAndPlaysHomeWithFortressSupplies()
+        public void Viking_FliesToLostArtifactAndPlaysHomeWithFortressSupplies() => Recover(revisit: false);
+
+        [Test]
+        public void Viking_RetreatsThenRecoversOneArtifactFromAnotherLanding() => Recover(revisit: true);
+
+        private static void Recover(bool revisit)
         {
             using var seed = new SeededEngine(71);
             using var game = HarnessBootstrap.Init(AppDomain.CurrentDomain.BaseDirectory);
@@ -57,7 +62,8 @@ namespace NWR.Tests.Guide
             // Muspelheim generation reseeds the engine. Pin subsequent actions,
             // leaving its terrain, inhabitants and artifact placement untouched.
             using var route = new SeededEngine(69);
-            PrepareAtFortress(game);
+            var selection = LostArtifactGenerationTests.CheckSelection(game);
+            PrepareAtFortress(game, export: !revisit);
             var hero = game.Player;
             Assert.AreEqual(0, hero.GetAbility(AbilityID.Ab_MusicalAcuity));
             Act(game, CreatureAction.caItemUse, hero.FindItem("GlassOcarina").UID);
@@ -68,6 +74,33 @@ namespace NWR.Tests.Guide
             string sign = relic.Entry.Sign;
             var site = relic.Location.Clone();
             Console.WriteLine("Muspelheim arrival {0} on turn {1}, {2} at {3}", hero.Location, hero.Turn, sign, site);
+
+            if (revisit) {
+                var landing = hero.Location.Clone();
+                PlayToVisitedLand(game, hero.FindItem("GlassOcarina"), GlobalVars.Land_Village);
+                int retreated = hero.Turn;
+                game.SaveGame(SaveLoadScenarios.TestSlot);
+                game.LoadGame(SaveLoadScenarios.TestSlot);
+                hero = game.Player;
+                Assert.AreEqual(retreated, hero.Turn);
+                Assert.AreEqual(GlobalVars.Land_Village, hero.CurrentField.LandID);
+                Assert.IsNull(hero.FindItem(sign));
+                Assert.IsTrue(game.TimeStop);
+                CollectionAssert.AreEquivalent(selection, LostArtifactGenerationTests.CheckSelection(game));
+
+                // Target the land learned on the first untrained performance.
+                // Reload invalidates the original item and field references.
+                using (new SeededEngine(43))
+                    PlayToVisitedLand(game, hero.FindItem("GlassOcarina"), GlobalVars.Land_Muspelheim);
+                relic = LostArtifactExitTests.FindArtifact(game, GlobalVars.Land_Muspelheim, out source);
+                Assert.IsNotNull(relic);
+                Assert.AreEqual(sign, relic.Entry.Sign);
+                Assert.AreEqual(site, relic.Location);
+                Assert.AreSame(source, relic.Owner);
+                Assert.AreSame(source, hero.CurrentField);
+                Assert.AreNotEqual(landing, hero.Location);
+                Console.WriteLine("Re-entered Muspelheim at {0} on turn {1}", hero.Location, hero.Turn);
+            }
 
             // Route with full knowledge of the site and occupied squares.
             while (!hero.Location.Equals(site)) {
@@ -108,6 +141,7 @@ namespace NWR.Tests.Guide
             Assert.AreSame(hero, hero.FindItem(sign).Owner);
             Assert.AreEqual(1, CountItems(hero, "GlassOcarina"));
             Assert.IsNull(LostArtifactExitTests.FindArtifact(game, GlobalVars.Land_Muspelheim, out _));
+            CollectionAssert.AreEquivalent(selection, LostArtifactGenerationTests.CheckSelection(game));
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             Console.WriteLine("Returned with {0} on turn {1}", sign, hero.Turn);
         }
