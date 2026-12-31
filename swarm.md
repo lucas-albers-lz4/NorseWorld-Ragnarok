@@ -150,3 +150,16 @@ Evidence is under `~/.local/state/nwr-validation/midgard36`. Keep the saved
 games and screenshots private. See the mobile README for the repeatable
 tests. External ZIP import, physical phone acceptance and public deployment
 of this build are pending.
+
+### Ray policy and additional guide comparisons
+
+Separate worktrees covered Cancellation, Extinction and soul credit. The lead
+compared learned Cartography with scrolls. On `b2e0123` the same full command
+with extra seed 10054 passed 11/11 runs, 403 engine tests, 19 scenarios,
+138 Java comparisons including existing differences and all 210 linked
+guide methods in `/tmp/nwr-validation-9sg_7s0t/headless.log`. The remaining
+eight comparisons include artifact access (G23) and class switching (#101).
+A confused Extinction reading now handles an empty list. See #134 and #135
+for the restraint warning and cancellation penalty. Before implementing
+Death ray changes, reconcile the pending choices in #136 and update the
+[gameplay policy](dev_info/gameplay-rules.md) with the final decisions.
