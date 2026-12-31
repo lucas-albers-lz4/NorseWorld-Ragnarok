@@ -107,6 +107,56 @@ async function staleTab(browser, url) {
     } finally { await context.close(); }
 }
 
+// Optional controlled forest fixture. A Halcyon occupies the northern
+// mountain. The matching empty peak to its west is our terrain reference.
+async function inspectTerrain(page, fixture) {
+    const bytes = require('node:fs').readFileSync(fixture);
+    await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.getByText('10, 10', {exact:true}).waitFor();
+    const field = page.locator('#field');
+    await page.waitForFunction(() => document.querySelector('#field')?.getContext('2d')
+        .getImageData(160,120,1,1).data.join() === '255,209,106,255');
+    const turn = await page.locator('#turn').innerText();
+    const slots = await saveDigests(page);
+    for (const viewport of [{width:390,height:844}, {width:844,height:390}]) {
+        await page.setViewportSize(viewport);
+        const orientation = viewport.width < viewport.height ? 'portrait' : 'landscape';
+        await page.screenshot({path:'terrain-' + orientation + '.png'});
+        const {width, height} = await field.boundingBox();
+        const tileHeight = Math.min(height / 9, width / 11 * 30 / 32);
+        await field.tap({position:{x:width / 2, y:height / 2 - tileHeight}});
+        await page.getByRole('dialog', {name:'Terrain · 10, 9', exact:true}).waitFor({timeout:5000});
+        const details = await page.locator('.details').innerText();
+        assert.match(details, /halcyon/i);
+        assert.match(details, /mountain/i);
+        await page.screenshot({path:'terrain-inspect-' + orientation + '.png'});
+        await page.getByRole('button',{name:'Close', exact:true}).tap();
+        assert.equal(await page.locator('#turn').innerText(), turn);
+    }
+    assert.deepEqual(await saveDigests(page), slots);
+
+    // Count pixels from the shipped artwork before CSS scaling. A full-size
+    // bird leaves just 3 of the 37 snow pixels visible on this mountain.
+    const colors = await field.evaluate(canvas => {
+        const tile = col => {
+            const data = canvas.getContext('2d').getImageData(col * 32, 90, 32, 30).data;
+            let snow = 0, feathers = 0;
+            for (let i = 0; i < data.length; i += 4) {
+                if (data[i] === 227 && data[i+1] === 255 && data[i+2] === 255) snow++;
+                if (data[i] === 160 && data[i+1] === 80 && data[i+2] === 0) feathers++;
+            }
+            return {snow, feathers};
+        };
+        return {occupied:tile(5), empty:tile(4)};
+    });
+    console.log('Terrain pixels', colors);
+    assert.ok(colors.empty.snow > 0 && colors.empty.feathers === 0);
+    assert.ok(colors.occupied.snow >= colors.empty.snow / 4, 'Mountain summit obscured');
+    assert.ok(colors.occupied.feathers > 0, 'Missing Halcyon sprite');
+    console.log('OK occupied mountain visible and inspectable in both orientations');
+}
+
 async function run() {
     const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome' });
     try {
@@ -256,6 +306,8 @@ async function run() {
         }
         console.log('OK named Conjurer, spell and offline resume');
         console.log('OK offline inventory, equipment, restart, manual save and restore');
+        if (process.env.MIDGARD_TERRAIN_FIXTURE)
+            await inspectTerrain(page, process.env.MIDGARD_TERRAIN_FIXTURE);
         await damagedStartup(browser, page.url());
         await staleTab(browser, page.url());
     } finally {
