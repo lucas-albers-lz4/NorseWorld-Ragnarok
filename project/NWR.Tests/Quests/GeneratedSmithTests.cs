@@ -102,6 +102,7 @@ namespace NWR.Tests.Quests
             EnchantInDeepCaves(game);
             ReturnWithKnowledge(game);
             TradeAndEscape(game);
+            BringArmHome(game);
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }
 
@@ -373,6 +374,36 @@ namespace NWR.Tests.Quests
             Assert.AreEqual(CreatureState.Alive, game.FindCreature(GlobalVars.cid_Uorik).State);
             CheckArm(game);
             Console.WriteLine("Escaped with the Arm on turn {0}, HP {1}, satiety {2}", turn, hero.HPCur, hero.Satiety);
+        }
+
+        private static void BringArmHome(NWGameSpace game)
+        {
+            // The direct western route crosses a Fire Giant in (3,5).
+            // Head north to the cave entrance, then retrace the foraging route.
+            using var seed = new SeededEngine(96);
+            var hero = game.Player;
+            var arm = hero.FindItem("DwarvenArm");
+            var layer = hero.CurrentField.Layer;
+            int start = hero.Turn;
+            OdinRoute.Walk(hero, layer.GetField(4, 4).GetLayerTileCoords(53, 3));
+            OdinRoute.Walk(hero, layer.GetField(3, 2).GetLayerTileCoords(49, 15));
+            OdinRoute.Walk(hero, layer.GetField(2, 2).GetLayerTileCoords(57, 12), askPassage: true);
+            Assert.AreEqual(GlobalVars.Land_Village, hero.CurrentField.LandID);
+            Assert.AreSame(arm, hero.FindItem("DwarvenArm"));
+            Assert.Less(hero.Turn - start, 250, "Village detour");
+            int turn = hero.Turn;
+            game.SaveGame(SaveLoadScenarios.TestSlot);
+            game.LoadGame(SaveLoadScenarios.TestSlot);
+            hero = game.Player;
+            FieldPlay.RequireControl(game);
+            Assert.AreEqual(turn, hero.Turn);
+            Assert.AreEqual(GlobalVars.Land_Village, hero.CurrentField.LandID);
+            Assert.AreEqual(255, hero.Money);
+            Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Ring_SoulTrapping"));
+            Assert.IsTrue(hero.FindItem("Ring_Invisibility").InUse);
+            Assert.IsNull(hero.FindItem("Potion_Phasing"));
+            CheckArm(game);
+            Console.WriteLine("Returned to village on turn {0}, HP {1}, satiety {2}", turn, hero.HPCur, hero.Satiety);
         }
 
         private static void CheckArm(NWGameSpace game)
