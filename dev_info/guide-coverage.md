@@ -27,7 +27,7 @@ The source is Boyd and Vawter’s *Ragnarok Strategy Guide*. Use printed pages t
 
 ## Test groups
 
-Continue with G18 unless a more urgent case fits the current route. G01–G24 correspond to the issue checklist. The last column points to related cases or tickets to inspect first. Those references may cover only the control. Add new groups as the chapter review uncovers them.
+Continue with G23 unless a more urgent case fits the current route. G01–G24 correspond to the issue checklist. The last column points to related cases or tickets to inspect first. Those references may cover only the control. Add new groups as the chapter review uncovers them.
 
 ### Progression and irreversible outcomes
 
@@ -59,10 +59,10 @@ Continue with G18 unless a more urgent case fits the current route. G01–G24 co
 
 | ID | Pages | Comparison | Status | Starting points |
 |---|---|---|---|---|
-| G17 | 2–3, 34–39 | **Ray defenses.** Send identical rays at normal, resistant, reflecting and absorbing targets. Check the caster, target, next creature, blocking terrain and charge consumption. Start with a Death ray bounce. | Verified | WAND-08 checks two targets, tree cover and charge cost. Death bypasses reflection and absorption. Resistance spares its bearer. |
-| G18 | 34–35, 47 | **Cancellation.** Compare self and enemy targets. Track innate powers, silver mantle bonuses and special attacks after removal and reload. | Planned | WAND-09 |
+| G17 | 2–3, 34–39 | **Ray defenses.** Send identical rays at normal, resistant, reflecting and absorbing targets. Check the caster, target, next creature, blocking terrain and charge consumption. Start with a Death ray bounce. | Defect | WAND-08 checks two targets, tree cover and charge cost. The current ray bypasses reflection and absorption despite the [approved rules](gameplay-rules.md) in #136. Resistance spares its bearer. |
+| G18 | 34–35, 47 | **Cancellation.** Compare self and enemy targets. Track innate powers, silver mantle bonuses and special attacks after removal and reload. | Defect | WAND-09. Incoming Cancellation clears powers and Wyvern breath. Removing the Ring of Ashes after a hit leaves negative heat resistance ([#135](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/135)). |
 | G19 | 33, 47–48 | **Spell outcomes.** Test Infravision through darkness, Reflect across consecutive rays, Entomb against blocked tiles and Draw Life with weapon or glove controls. Check the actual effect separately from MP spending. | Decision needed | [SPELL-04 to SPELL-08](strategy-guide-tests.md) cover all four costs and outcomes. Effects still need a rule under [#91](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/91) |
-| G20 | 27–29 | **Extinction.** Choose an ordinary species, a protected one and the hero’s own species in throwaway worlds. Check existing creatures and later generation after reload. | Planned | SCROLL-01 |
+| G20 | 27–29 | **Extinction.** Choose an ordinary species, a protected one and the hero’s own species in throwaway worlds. Check existing creatures and later generation after reload. | Verified | SCROLL-01 through SCROLL-04 cover all three targets and confused readings. |
 | G21 | 31, 58 | **Cartography.** Compare normal, blessed and cursed scrolls. Check known terrain and trap visibility independently across field transitions. | Verified | [LAND-14 and LAND-15](strategy-guide-tests.md) and [Java](fixtures/ab/README.txt). Only blessing reveals hidden traps. A curse erases distant terrain memory but preserves discovery flags. In C# a confused reader still maps this field. |
 | G22 | 34, 47–48 | **Borrowed abilities.** Compare a learned skill with one supplied by a creature form. Restore the hero and test each source independently. | Verified | [SKILL-05 and FORM-03](guide-cases.md). Crush damaged a rat after reload. Restoration removed Crush. Learned Diagnosis still reported HP. Each skill cost one turn and no MP. |
 | G23 | 52, 60–61 | **Artifact access.** Use fixed seeds for the Crypt, Wasteland, Slaeter’s Sea and Chaos. Record uniqueness, safe approach and an actual escape carrying the artifact. | Planned | LOST-04, LAND-10 to LAND-12 |
@@ -495,7 +495,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 27 | Twelve gates | `Scroll_TwelveGates` | Unreviewed | — |
 | 27 | Flame | `Scroll_Flame` | Unreviewed | — |
 | 27 | Switch bodies | `Scroll_BodiesSwitch` | Decision needed | G07, FORM-12 to FORM-17 and #119. FORM-18 gives a lodestone for the wish but permits rewriting at Spellcasting 75. |
-| 28 | Extinction | `Scroll_Extinction` | Planned | G20 |
+| 28 | Extinction | `Scroll_Extinction` | Verified | G20, SCROLL-01 to SCROLL-04 |
 | 28 | Identification | `Scroll_Identification` | Unreviewed | — |
 | 28 | Knowledge | `Scroll_Knowledge` | Unreviewed | SKILL-04 |
 | 28–29 | Time stop | `Scroll_TimeStop` | Planned | GOD-22 covers normal expiry and remote combat. TimeStopTests checks the Valhalla gate. Compare curses, nonhuman readers and excluded lands separately. |
@@ -565,9 +565,9 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 34 | Armoring | `Wand_Armoring` | Unreviewed | — |
 | 34 | Deanimation | `Wand_Deanimation` | Unreviewed | — |
 | 34 | Ice | `Wand_Ice` | Unreviewed | — |
-| 34 | Cancellation | `Wand_Cancellation` | Planned | G18 |
+| 34 | Cancellation | `Wand_Cancellation` | Defect | G18, WAND-09 and #135 |
 | 35 | Evocation | `Wand_Evocation` | Unreviewed | — |
-| 35 | Death | `Wand_Death` | Verified | WAND-08, G17 |
+| 35 | Death | `Wand_Death` | Defect | WAND-08, G17, #136 |
 | 36 | Hastening | `Wand_Hastening` | Unreviewed | WAND-06 |
 | 36 | Polymorph | `Wand_Polymorph` | Unreviewed | FORM-01 to FORM-03, FORM-09 |
 | 36 | Wands | `Wand_Wands` | Unreviewed | — |
@@ -603,7 +603,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 40 | Third sight | `Ring_ThirdSight` | Unreviewed | — |
 | 41 | Crystal skin | `Ring_CrystalSkin` | Unreviewed | — |
 | 41 | Invisibility | `Ring_Invisibility` | Planned | GOD-19, GOD-20 |
-| 41 | Soul trapping | `Ring_SoulTrapping` | Planned | GOD-01, GOD-16 to GOD-18, G02, G03, G12, ITEM-12. Compare ally kills in GOD-17. |
+| 41 | Soul trapping | `Ring_SoulTrapping` | Planned | GOD-01, GOD-16 to GOD-18, G02, G03, G12, ITEM-12. In GOD-17 only the player’s kill replaces Thokk. |
 | 41 | Genesis | `Ring_Genesis` | Unreviewed | — |
 | 41 | Famine | `Ring_Famine` | Verified | G13, ITEM-14. Five worn turns cost 50 extra satiety across reload. |
 | 41 | Draining | `Ring_Draining` | Defect | G13, ITEM-14, [#125](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/125) |
@@ -651,7 +651,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 47 | Acute senses | Check name | Unreviewed | — |
 | 47 | Alchemy | `Sk_Alchemy` | Unreviewed | MIX-01 to MIX-09 |
 | 47 | Animation | `Sk_Animation` | Unreviewed | SKILL-06, SKILL-07 |
-| 47 | Cartography | `Sk_Cartography` | Planned | LAND-16. G04 uses the scroll. |
+| 47 | Cartography | `Sk_Cartography` | Verified | LAND-16, G04. Both learned routes need a separate skill turn. |
 | 47 | Diagnosis | `Sk_Diagnosis` | Unreviewed | SKILL-01, SKILL-05 |
 | 47 | Dimension travel | `Sk_DimensionTravel` | Unreviewed | — |
 | 47 | Embalming | `Sk_Embalming` | Unreviewed | — |

@@ -4,6 +4,23 @@ This page records deliberate choices that affect how people play. **Approved** r
 
 ## Approved
 
+### Death rays and ray defenses [#136](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/136)
+
+A Death ray can kill a susceptible living target regardless of armor or
+current hit points. Ray resistance and Death ray resistance each protect
+their bearer. A resisted ray continues past the bearer, so a resistant
+ally cannot shield someone standing behind them.
+
+Ray reflection turns the beam back toward its source. Absorption stops
+the beam and gives the absorber a modest heal. If a creature can both
+reflect and absorb, reflection wins. One hit never grants both benefits.
+The 11 MP Reflect spell remains a defense against physical attacks.
+
+The Strategy Guide describes the three defenses on printed page 3 and
+the wand on page 35. The [DOS manual](ragnarok_dos_manual.txt) describes
+ray resistance and the Reflect spell. The healing amount, return path,
+repeated impacts and interaction with Second Life are still open.
+
 ### Changing professions [#101](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/101)
 
 Master your starting profession before switching. You can then return to any mastered profession or resume one unfinished apprenticeship without losing progress. Finish that apprenticeship before starting another, even if you switch back to a mastered profession. Earned abilities remain usable in every profession. The requirements for training and mastery are still undecided.
