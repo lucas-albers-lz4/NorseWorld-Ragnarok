@@ -44,7 +44,7 @@ namespace NWR.Tests.Guide
                     var tile = field.GetTile(hero.PosX - i, hero.PosY);
                     tile.Background = PlaceID.pid_Floor;
                     tile.Foreground = PlaceID.pid_Undefined;
-                    if (i == tree) tile.Foreground = PlaceID.pid_Tree;
+                    if (i == tree || i == 4) tile.Foreground = PlaceID.pid_Tree;
                 }
                 int rat = game.FindDataEntry("Rat").GUID;
                 var first = field.AddCreature(hero.PosX - (tree == 1 ? 2 : 1), hero.PosY, rat);
