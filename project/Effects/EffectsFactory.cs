@@ -3098,7 +3098,8 @@ namespace NWR.Effects
             int pX = creature.PosX + Directions.Data[dir].DX;
             int pY = creature.PosY + Directions.Data[dir].DY;
             NWTile tile = (NWTile)creature.CurrentField.GetTile(pX, pY);
-            tile.ReplaceTerrain(PlaceID.pid_Undefined);
+            // A swing past the edge of the layer hits nothing.
+            tile?.ReplaceTerrain(PlaceID.pid_Undefined);
         }
 
         public static void e_PitTrap(EffectID effectID, NWCreature creature, object source, ItemState state, InvokeMode invokeMode, EffectExt ext)

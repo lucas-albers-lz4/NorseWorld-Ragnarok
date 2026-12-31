@@ -624,7 +624,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 42 | Ocarina | `Ocarina` | Unreviewed | LAND-09, LAND-12, LAND-18 (glass variant) |
 | 42 | Anvil | `Anvil` | Planned | GOD-06, GOD-19, ITEM-05 |
 | 43 | Green stone | `GreenStone` | Unreviewed | FOE-15 |
-| 43 | Pick axe | `PickAxe` | Planned | TRAP-08 and TRAP-10 remove entrances. TRAP-22 to TRAP-32 cover vertical work and SHOP-07 breaches a door. Check tree felling separately. |
+| 43 | Pick axe | `PickAxe` | Planned | TRAP-08 and TRAP-10 remove entrances. TRAP-22 to TRAP-32 cover vertical work and SHOP-07 breaches a door. ITEM-63 to ITEM-65 check tree felling, cross-field hits and world-edge misses with a supplied pick. SHOP-12 and LOST-13 use purchased picks on mountains and the volcano. |
 | 43 | Disruption horn | `DisruptionHorn` | Decision needed | G15, ITEM-17 to ITEM-19 and ITEM-23 to ITEM-26. The delay, loose items and horn wear differ from the guide. |
 | 43 | Statues, boulders, blue rocks | `Boulder`, `BlueRock` | Unreviewed | — |
 | 43 | Dwarven arm | `DwarvenArm` | Planned | GOD-06, GOD-18, GOD-19, G03, G04 |
