@@ -20,15 +20,42 @@
 
 using BSLib;
 using ZRLib.Core;
+using ZRLib.Grammar;
 using NWR.Creatures;
 using NWR.Items;
 using NWR.Game;
+using NWR.Game.Types;
 using NWR.Universe;
 
 namespace NWR.Effects.Rays
 {
     public sealed class MonsterSkillRay : EffectRay
     {
+        private void Damage(NWCreature victim, int damage)
+        {
+            // Leave any player use of a monster skill unchanged.
+            if (Creature.IsPlayer) {
+                victim.ApplyDamage(damage, DmgKind, null, "");
+                return;
+            }
+
+            // Match MagicRay: PostDeath reads the killer inside ApplyDamage,
+            // but Second Life or absorption can still prevent a lethal hit.
+            var previous = victim.LastAttacker;
+            string reason = "";
+            if (damage >= victim.HPCur) {
+                if (victim.IsPlayer)
+                    reason = BaseLocale.Format(RS.rs_Rsn_KilledByEnemy, new object[] {
+                        Creature.GetDeclinableName(Number.nSingle, Case.cInstrumental) });
+                victim.LastAttacker = Creature;
+            }
+            try {
+                victim.ApplyDamage(damage, DmgKind, Creature, reason);
+            } finally {
+                if (victim.State != CreatureState.Dead) victim.LastAttacker = previous;
+            }
+        }
+
         public override void TileProc(int aX, int aY, ref bool  aContinue)
         {
             NWField fld = Field;
@@ -43,7 +70,7 @@ namespace NWR.Effects.Rays
                 if (c != null) {
                     if (c.HasAffect(EffID)) {
                         MNXRange dmg = EffectsData.dbEffects[(int)EffID].Damage;
-                        c.ApplyDamage(RandomHelper.GetBoundedRnd(dmg.Min, dmg.Max), DmgKind, null, "");
+                        Damage(c, RandomHelper.GetBoundedRnd(dmg.Min, dmg.Max));
                     }
                     if (EffID == EffectID.eid_Slinn_Gout) {
                         c.Luck--;

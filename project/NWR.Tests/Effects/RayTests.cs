@@ -11,6 +11,7 @@ using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
 using NWR.Universe;
 using ZRLib.Core;
+using ZRLib.Grammar;
 
 namespace NWR.Tests.Effects
 {
@@ -1049,6 +1050,53 @@ namespace NWR.Tests.Effects
                 Assert.AreEqual(xp + reward, hero.Experience);
                 Assert.AreEqual(casterXP, scyld.Experience);
             }
+        }
+
+        [Test]
+        public void ElleGiant_FatalBoulderNamesThrowerOnlyAfterSecondLifeIsSpent()
+        {
+            using var seed = new SeededEngine(74);
+            using var game = Start();
+            var hero = game.Player;
+            var giant = hero.CurrentField.AddCreature(hero.PosX - 1, hero.PosY, game.FindDataEntry("ElleGiant").GUID);
+            var previous = game.FindCreature(GlobalVars.cid_Hela);
+            Assert.IsNotNull(previous);
+            hero.LastAttacker = previous;
+            hero.HPCur = 1;
+            hero.AddEffect(EffectID.eid_Immortal, ItemState.is_Normal, EffectAction.ea_Persistent, 10, "");
+            var reason = BaseLocale.Format(RS.rs_Rsn_KilledByEnemy, new object[] {
+                giant.GetDeclinableName(Number.nSingle, Case.cInstrumental) });
+            var messages = ((TestHost)GlobalVars.nwrHost).Messages;
+            Breathe(giant, SkillID.Sk_Ellegiant_Throw, hero, hero.Location);
+            Assert.AreEqual(CreatureState.Alive, hero.State);
+            Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Immortal));
+            Assert.AreSame(previous, hero.LastAttacker);
+            CollectionAssert.DoesNotContain(messages, reason);
+
+            Breathe(giant, SkillID.Sk_Ellegiant_Throw, hero, hero.Location);
+            Assert.AreEqual(CreatureState.Dead, hero.State);
+            Assert.AreSame(giant, hero.LastAttacker);
+            CollectionAssert.Contains(messages, reason);
+        }
+
+        [Test]
+        public void WyvernBreath_OnlyAttributesTheFatalHitToTheCaster()
+        {
+            using var seed = new SeededEngine(69);
+            using var game = Start();
+            var hero = game.Player;
+            var wyvern = hero.CurrentField.AddCreature(hero.PosX - 3, hero.PosY, game.FindDataEntry("Wyvern").GUID);
+            var near = Rat(hero, 2);
+            var far = Rat(hero, 1);
+            near.LastAttacker = far.LastAttacker = hero;
+            far.HPCur = 1;
+            int xp = wyvern.Experience;
+            Breathe(wyvern, SkillID.Sk_Wyvern_Breath, far, near.Location, far.Location);
+            Assert.Less(near.HPCur, 100);
+            Assert.AreSame(hero, near.LastAttacker);
+            Assert.AreEqual(CreatureState.Dead, far.State);
+            Assert.AreSame(wyvern, far.LastAttacker);
+            Assert.AreEqual(xp, wyvern.Experience);
         }
 
         [Test]
