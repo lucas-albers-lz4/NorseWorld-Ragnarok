@@ -4,6 +4,7 @@ using ZRLib.Core;
 using NWR.Game.Types;
 using NWR.Mobile;
 using NWR.Tests.Integration;
+using NWR.Tests.Integration.Scenarios;
 
 internal static class ForcedChecks
 {
@@ -67,6 +68,8 @@ internal static class ForcedChecks
             frames != 4 || hero.Prowling || !app.Ready) throw new Exception("Insanity did not return control");
         app.Restore(app.Checkpoint());
         Console.WriteLine("OK  Forced turns persist through paralysis and sleep reloads");
+        app.Restore(start);
+        CheckBridge(app);
 
         void Finish(int ticks)
         {
@@ -97,5 +100,30 @@ internal static class ForcedChecks
                 app.Turn != turn || app.Position != "33, 11" || game.Player.Effects.FindEffectByID(id)?.Duration != ticks)
                 throw new Exception($"{id} allowed input or lost its timer on reload");
         }
+    }
+
+    static void CheckBridge(Midgard app)
+    {
+        using var seed = new SeededEngine(4);
+        var hero = GlobalVars.nwrGame.Player;
+        // Skip the journey to the fortress. Keep the original bridge and gap.
+        hero.TransferTo(GlobalVars.Layer_GodsFortress, 0, 0, 60, 8, StaticData.MapArea, true, false);
+        if (hero.HasMovement(Movements.mkFly) || hero.CurrentField.GetTile(59, 9).BackBase != PlaceID.pid_Space)
+            throw new Exception("Expected a grounded Viking beside open space");
+        var bridge = app.Checkpoint();
+        hero.UseEffect(EffectID.eid_Insanity, null, InvokeMode.im_ItSelf, null);
+        app.Act(6); // Southwest is blocked while the game controls the hero.
+        if (!app.ForcedTurnPending || app.Turn != 0 || app.Position != "60, 8")
+            throw new Exception("Accepted manual input during Insanity");
+        app.AdvanceForcedTurn();
+        if (app.Turn != 1 || !app.ForcedTurnPending || app.Dead || app.Position != "60, 9")
+            throw new Exception($"Expected an automatic step along the bridge, got {app.Position} on turn {app.Turn}");
+
+        app.Restore(bridge);
+        app.Act(6);
+        if (!app.Dead || app.ForcedTurnPending || app.Position != "59, 9" ||
+            !app.Open(new("", Command.Journal), false).Text.Contains(BaseLocale.GetStr(RS.rs_YouFallIntoSpace)))
+            throw new Exception("Manual southwest step did not fall into space");
+        Console.WriteLine("OK  Insanity takes the fortress bridge and manual movement can still fall");
     }
 }
