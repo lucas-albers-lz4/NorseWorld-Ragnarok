@@ -686,7 +686,7 @@ namespace NWR.Tests.Quests
             }
         }
 
-        private static void ReachAsgard(NWGameSpace game)
+        internal static void ReachAsgard(NWGameSpace game)
         {
             var player = game.Player;
             var scroll = HuntAndEatBrownBat(game);

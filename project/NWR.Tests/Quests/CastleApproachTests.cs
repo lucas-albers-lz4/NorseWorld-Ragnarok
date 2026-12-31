@@ -15,8 +15,9 @@ using static NWR.Tests.Quests.QuestAcquisitionTests;
 
 namespace NWR.Tests.Quests
 {
-    // Start slot 8 in Gods Fortress, skipping the journey there. The driver
-    // knows the stock, terrain, traps and occupants. Leave all actors and items intact.
+    // Walk from slot 8 through Oldman's forest and reach Valhalla by confused
+    // Traveling, leaving Bifrost intact. The driver knows the stock, terrain,
+    // traps and occupants. No transfers, gear or stats are supplied.
     [TestFixture]
     public class CastleApproachTests
     {
@@ -25,7 +26,10 @@ namespace NWR.Tests.Quests
         private static void PrepareAtFortress(NWGameSpace game)
         {
             var hero = game.Player;
-            hero.TransferTo(GlobalVars.Layer_GodsFortress, 0, 0, 33, 14, StaticData.MapArea, true, false);
+            Assert.IsFalse(game.BifrostCollapsed);
+            Assert.AreEqual(1, CountItems(hero, "DemonBane"));
+            Assert.AreEqual(1, CountItems(hero, "Vial"), "Starting cure after the bat meal");
+            Console.WriteLine("Reached fortress stock on turn {0} with {1} HP", hero.Turn, hero.HPCur);
             // Snapshot the floor lists before pickup removes entries from them.
             var items = hero.CurrentField.Items;
             var blessings = new List<Item>();
@@ -65,7 +69,7 @@ namespace NWR.Tests.Quests
                 Assert.LessOrEqual(hero.Strength - before, 4);
             }
             Assert.IsNull(hero.FindItem("Potion_Strength"));
-            Assert.AreEqual(13, CountItems(hero, "Vial"));
+            Assert.AreEqual(14, CountItems(hero, "Vial"));
             Console.WriteLine("Thirteen blessed potions raised Strength from 18 to " + hero.Strength);
             WalkTo(hero, 47, 5);
             WalkTo(hero, 60, 5);
@@ -88,7 +92,10 @@ namespace NWR.Tests.Quests
             Assert.IsNull(hero.FindItem("Scroll_Blessing"));
             Assert.AreEqual(0, hero.GetAbility(AbilityID.Ab_Levitation));
             Assert.IsFalse(hero.CanMove(game.GetField(GlobalVars.Layer_Midgard, 5, 5), 47, 10));
-            Act(game, CreatureAction.caItemUse, knowledge.UID);
+            // As on the Eitri route, select the Levitation lesson from Knowledge.
+            using (new SeededEngine(28))
+                Act(game, CreatureAction.caItemUse, knowledge.UID);
+            Assert.IsNull(hero.FindItem("Scroll_Knowledge"));
             Assert.AreEqual(1, hero.GetAbility(AbilityID.Ab_Levitation));
             Act(game, CreatureAction.caItemUse, hero.FindItem("Scroll_Recall").UID);
             Assert.AreEqual(GlobalVars.Land_Village, hero.CurrentField.LandID);
@@ -157,12 +164,18 @@ namespace NWR.Tests.Quests
         public void LevitationCrossesMountain_OnePotionCrossesCastleWallAndBackAfterReload()
         {
             SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", Slot);
-            // One stream across all reloads. Knowledge teaches Levitation on this route.
-            using var stream = new SeededEngine(76);
+            // The existing forest route uses seed 69. Seed 58 selects the
+            // kobold hunt, bat meal and random Traveling destination.
+            using var stream = new SeededEngine(58);
+            int reward = TravelTests.ForestRoute("Viking", Slot);
             int phase, stop, turn, hp;
             ExtPoint landing;
-            using (var game = TravelTests.Load()) {
+            using (var game = TravelTests.Load(reward)) {
                 var hero = game.Player;
+                ReachAsgard(game);
+                Act(game, CreatureAction.caMove, Directions.DtZenith);
+                Assert.AreEqual(GlobalVars.Layer_GodsFortress, hero.LayerID);
+                WalkTo(hero, 33, 14);
                 PrepareAtFortress(game);
                 Act(game, CreatureAction.caMove, Directions.DtEast);
                 Assert.AreEqual(new ExtPoint(60, 11), hero.Location);
@@ -190,7 +203,7 @@ namespace NWR.Tests.Quests
                 Assert.AreEqual(phase, hero.Effects.FindEffectByID(EffectID.eid_Phase).Duration);
                 Assert.AreEqual(stop, hero.Effects.FindEffectByID(EffectID.eid_TimeStop).Duration);
                 Assert.IsNull(hero.FindItem("Potion_Phasing"));
-                Assert.AreEqual(14, CountItems(hero, "Vial"));
+                Assert.AreEqual(15, CountItems(hero, "Vial"));
                 Act(game, CreatureAction.caMove, Directions.DtSouth);
                 CheckCastle(game, 12);
                 Assert.IsTrue(hero.IsNear(game.FindCreature(GlobalVars.cid_Gymir).Location));
