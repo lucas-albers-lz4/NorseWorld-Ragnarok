@@ -174,15 +174,22 @@ namespace NWR.Tests.Guide
             using (new SeededEngine(69)) {
                 using (var game = HarnessBootstrap.Init(Root)) {
                     game.InitBegin();
-                    game.SelectHero("Conjurer", "Student");
-                    game.InitEnd();
+                    // Pin a starting pack with one spare Knowledge scroll, independently of world generation.
+                    using (new SeededEngine(18)) {
+                        game.SelectHero("Conjurer", "Student");
+                        game.InitEnd();
+                    }
                     var hero = game.Player;
+                    var spare = hero.FindItem("Scroll_Knowledge");
+                    Assert.IsNotNull(spare);
+                    Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Scroll_Knowledge"));
                     Assert.AreEqual(1, hero.GetSkill(SkillID.Sk_Spellcasting));
                     // Stage travel and the two Knowledge rolls, never skill or MP.
                     hero.TransferTo(GlobalVars.Layer_GodsFortress, 0, 0, 40, 11,
                         StaticData.MapArea, true, false);
                     for (int skill = 2; skill <= 3; skill++) {
                         ReadFortressKnowledge(game, lessonSeed: 52);
+                        Assert.AreSame(spare, hero.FindItem("Scroll_Knowledge"));
                         Assert.AreEqual(skill, hero.GetSkill(SkillID.Sk_Spellcasting));
                         Assert.AreEqual(5, hero.MPMax);
                         Assert.AreEqual(5, hero.MPCur);
@@ -205,6 +212,7 @@ namespace NWR.Tests.Guide
                     int before = creatures.Count;
                     QuestAcquisitionTests.Act(game, CreatureAction.caSpellUse, (int)EffectID.eid_IllusorySelf);
                     Assert.AreEqual(0, hero.MPCur);
+                    Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Scroll_Knowledge"));
                     Assert.AreEqual(before + 1, creatures.Count);
                     Assert.IsTrue(creatures[before].Illusion);
                     Assert.AreEqual(hero.CLSID, creatures[before].CLSID);
