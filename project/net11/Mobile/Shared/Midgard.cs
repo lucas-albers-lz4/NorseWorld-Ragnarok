@@ -4,6 +4,7 @@ using NWR.Database;
 using NWR.Game;
 using NWR.Game.Types;
 using NWR.Harness;
+using NWR.Universe;
 using ZRLib.Core;
 using ZRLib.Map;
 
@@ -117,11 +118,12 @@ public sealed partial class Midgard : IDisposable
         game.ProcessGameStep(delayForcedTurn: false);
         if (index == 4 || before != (player.CurrentField, player.PosX, player.PosY)) return;
 
-        // Only describe terrain the player can already see on the map.
+        // Match tap inspection. A visited square may now be unseen or covered by fog.
         var direction = Directions.Data[Moves[index]];
         int x = player.PosX + direction.DX, y = player.PosY + direction.DY;
         var field = player.CurrentField;
-        var cell = field.IsValid(x, y) && !player.CanMove(field, x, y)
+        var cell = field.IsValid(x, y) && field.GetTile(x, y) is NWTile { FogID: 0 } tile &&
+            tile.HasState(BaseTile.TS_SEEN) && !player.CanMove(field, x, y)
             ? Map()[4 + direction.DY][5 + direction.DX] : ' ';
         var reason = cell switch {
             '=' => "blocked by fence",

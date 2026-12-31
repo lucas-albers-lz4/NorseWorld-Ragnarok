@@ -2,6 +2,8 @@ using BSLib;
 using NWR.Game;
 using NWR.Game.Types;
 using NWR.Mobile;
+using NWR.Universe;
+using ZRLib.Map;
 
 internal static class MovementChecks
 {
@@ -39,6 +41,28 @@ internal static class MovementChecks
                 if (i == 1) app.Restore(app.Checkpoint());
             }
             if (app.Position != $"{x}, {y}") throw new Exception($"Wrong destination {app.Position}");
+        }
+        // Inspection is free. A blocked step costs one turn even when fog hides the wall.
+        foreach (bool fog in new[] { false, true }) {
+            app.Restore(start);
+            app.Act(4);
+            var tile = (NWTile)game.Player.CurrentField.GetTile(11, 10);
+            tile.Foreground = PlaceID.pid_WallN;
+            if (fog) {
+                tile.FogID = PlaceID.pid_Fog;
+                tile.FogAge = 4;
+            }
+            var look = new Choice("", Command.Inspect, 6, 4);
+            int turn = app.Turn;
+            var before = app.Open(look, false).Text;
+            if (app.Turn != turn || !tile.HasState(BaseTile.TS_SEEN) ||
+                !(fog ? before.Contains("obscured") : before.Contains("wall", StringComparison.OrdinalIgnoreCase)))
+                throw new Exception("Unexpected barrier inspection: " + before);
+            app.Act(5);
+            var after = app.Open(look, false).Text;
+            if (app.Position != "10, 10" || app.Turn != turn + 1 || before != after ||
+                app.MovementFeedback != (fog ? "East · no movement" : "East · blocked by wall"))
+                throw new Exception($"Barrier feedback: {before} → {after}, {app.MovementFeedback} at {app.Position} T{app.Turn}");
         }
         Console.WriteLine("OK  Eight map directions, inspection and mid-route checkpoint");
     }
