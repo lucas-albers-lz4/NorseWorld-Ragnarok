@@ -10,7 +10,7 @@ The immediate scope is [Phase 7, issues #64–#69](https://github.com/lucas-albe
 
 Push only to the owner's [fork](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok). Leave upstream submissions to the owner. Keep a discrete mechanics fix and its regression test together so the commit can be cherry-picked. Keep unrelated test infrastructure and planning changes separate.
 
-Start the next wave as soon as the current wave passes integration. Choose the highest priority from the [gameplay matrix](dev_info/gameplay-test-matrix.md) and continue without waiting for approval. File a fork issue for a new finding we defer, with the first failed step or the evidence still needed. Link existing issues instead of duplicating them. Prioritize save integrity, quest blockers and tests that can distinguish real progress from a success message. Reorder or revise the plan as evidence changes.
+Check remaining quota after each wave. Stop and checkpoint at 10% remaining or less. Above 10%, start the next wave once integration passes. Choose the highest priority from the [gameplay matrix](dev_info/gameplay-test-matrix.md) and continue without waiting for approval. File a fork issue for a new finding we defer, with the first failed step or the evidence still needed. Link existing issues instead of duplicating them. Prioritize save integrity, quest blockers and tests that can distinguish real progress from a success message. Reorder or revise the plan as evidence changes.
 
 Run selected classes during development with `python3 dev_info/validate_gameplay.py --fixtures QuestValidationTests WorldStateTests`. Use the full matrix for integration. Keep agents in independent game directories and assign one writer per shared file.
 
