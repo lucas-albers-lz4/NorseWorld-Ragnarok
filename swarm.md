@@ -410,3 +410,16 @@ next under #148. Leave orb policy #145 open.
 11/11 jobs passed in 124 s, 479 engine methods, 290 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10072). Evidence in
 ~/.local/state/nwr-validation/wave72. Quota remaining 63%.
+
+### Wave 73 — Forced turns on Android and web
+
+#148 advances forced turns asynchronously. Local offline Chrome at
+3b73b13 and Android 36 SleepTest on the matching Android changes
+recovered from sleep on turn 4 and stopped for a turn 5 landing before
+reloading on turn 8. The shared smoke also interrupted and resumed
+sleep. #150 blocks involuntary movement during Swoon and Hurtle.
+Keep #151 open for premature messages and #145 pending a decision.
+
+11/11 jobs passed in 119 s, 482 engine methods, 293 linked checks,
+19 scenarios and 1,000 + 100 sequences (15 and 10073). Evidence in
+~/.local/state/nwr-validation/wave73. Quota remaining 62%.
