@@ -59,7 +59,7 @@ Continue with G23 unless a more urgent case fits the current route. G01–G24 co
 
 | ID | Pages | Comparison | Status | Starting points |
 |---|---|---|---|---|
-| G17 | 2–3, 34–39 | **Ray defenses.** Send identical rays at normal, resistant, reflecting and absorbing targets. Check the caster, target, next creature, blocking terrain and charge consumption. | Planned | WAND-08 and WAND-10 exercise Death defenses and return range. GOD-24 to GOD-30 cover quest encounters. FOE-16 covers Scyld. GOD-31 to GOD-34 check kill credit. WAND-12 to WAND-14 and SPELL-05 check additional offensive rays under [the approved rules](gameplay-rules.md) in #136. |
+| G17 | 2–3, 34–39 | **Ray defenses.** Send identical rays at normal, resistant, reflecting and absorbing targets. Check the caster, target, next creature, blocking terrain and charge consumption. | Planned | WAND-08 and WAND-10 exercise Death defenses and return range. GOD-24 to GOD-30 cover quest encounters. FOE-16 covers Scyld. GOD-31 to GOD-40 separate kill credit from soul capture on the validation branch. WAND-12 to WAND-14 and SPELL-05 check additional offensive rays under [the approved rules](gameplay-rules.md) in #136. |
 | G18 | 34–35, 47 | **Cancellation.** Compare self and enemy targets. Track innate powers, silver mantle bonuses and special attacks after removal and reload. | Planned | WAND-09 and WAND-11 on the validation branch cover ability suppression, Wyvern breath, armor, stacked rings, reload and re-equipping (#135). Verify on master. |
 | G19 | 33, 47–48 | **Spell outcomes.** Test Infravision through darkness, Reflect across consecutive rays, Entomb against blocked tiles and Draw Life with weapon or glove controls. Check the actual effect separately from MP spending. | Decision needed | [SPELL-04 to SPELL-08](strategy-guide-tests.md) cover all four costs and outcomes. Effects still need a rule under [#91](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/91) |
 | G20 | 27–29 | **Extinction.** Choose an ordinary species, a protected one and the hero’s own species in throwaway worlds. Check existing creatures and later generation after reload. | Verified | SCROLL-01 through SCROLL-04 cover all three targets and confused readings. |
@@ -603,7 +603,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 40 | Third sight | `Ring_ThirdSight` | Unreviewed | — |
 | 41 | Crystal skin | `Ring_CrystalSkin` | Unreviewed | — |
 | 41 | Invisibility | `Ring_Invisibility` | Planned | GOD-19, GOD-20 |
-| 41 | Soul trapping | `Ring_SoulTrapping` | Planned | GOD-01, GOD-16 to GOD-18, G02, G03, G12, ITEM-12. In GOD-17 only the player’s kill replaces Thokk. |
+| 41 | Soul trapping | `Ring_SoulTrapping` | Planned | GOD-01, GOD-16 to GOD-18, G02, G03, G12, ITEM-12. GOD-17 and GOD-35 to GOD-38 check local capture, the opportunity to remove the ring and reload. |
 | 41 | Genesis | `Ring_Genesis` | Unreviewed | — |
 | 41 | Famine | `Ring_Famine` | Verified | G13, ITEM-14. Five worn turns cost 50 extra satiety across reload. |
 | 41 | Draining | `Ring_Draining` | Defect | G13, ITEM-14, [#125](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/125) |

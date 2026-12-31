@@ -57,7 +57,24 @@ A direct kill with the player's Death wand earns the same kill credit
 as a melee kill. In particular, a player wearing the ring of soul trapping
 can capture Thokk's soul this way and trade it to Hela for Balder's release
 ([#137](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/137)).
-Credit for reflected kills remains open.
+When a returning ray kills on impact, the reflector earns the kill
+and its XP once, including when the shooter dies. A previous hit does
+not entitle another attacker to the reward. A surviving target, including
+one saved by Second Life, gives no kill credit. This rule leaves delayed
+effects and direct elemental XP unchanged.
+
+**Soul trapping.** A worn ring captures each eligible human or ordinary
+creature that dies on the wearer’s current map, including deaths caused
+by companions, enemies and hazards. Deaths on other maps, the wearer’s
+own death and Hela’s special quest event do not fill the ring. The ring
+changes the soul it holds independently of who earns experience.
+
+Thokk is the exception to immediate replacement. Once captured, her
+soul survives the rest of the action, forced turns and reloads until
+the hero can choose an action. **Remove the ring as that next action**
+to keep her soul safe. Waiting or acting with the ring still on lets
+the next eligible death replace her. Reversing two targets in the same
+beam can no longer cost the player Balder’s release.
 
 The Strategy Guide describes the three defenses on printed page 3 and
 the wand on page 35. The [DOS manual](ragnarok_dos_manual.txt) describes

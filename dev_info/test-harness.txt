@@ -532,6 +532,10 @@ If no later extension is needed, the terrain writer uses RGT 1.22
 when Ragnarok has begun or Bifrost has collapsed.
 After the volatile entries one byte stores Ragnarok in bit 0, bridge
 collapse in bit 1 and an already reported battle outcome in bit 2.
+Bit 3 records Thokk’s protection until the next player action (#136).
+The loaded player must wear the matching ring containing Thokk. Older
+readers reject a save with this bit set. An unset bit preserves the
+previous behavior of a ring that already contains Thokk.
 Bit 2 requires bit 0. Earlier 1.22 builds reject saves with bit 2 set.
 Loading an earlier 1.22 save treats the result as pending. Builds that
 require exact 1.21 payloads reject all extended saves. An old 1.21 file cannot reliably establish whether

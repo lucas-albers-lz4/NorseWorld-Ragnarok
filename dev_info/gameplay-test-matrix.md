@@ -1000,8 +1000,7 @@ WAND-08 and WAND-10 check the last reachable return square, a second
 reflection, Second Life, a mirror shield, resistance, overhealing and
 the cost of one shot. The XP check uses a level 10 caster and a tree
 past both targets to exclude healing on level-up and extra kills beyond
-the test lane. Returned kills currently have no credited attacker while
-the rule remains open. The Hel dragon attack described in #138 is deferred.
+the test lane. Wave 62 assigns immediate return kills to the reflector. The Hel dragon attack described in #138 is deferred.
 
 ## Lost artifact access
 
@@ -1049,8 +1048,7 @@ with a loose green stone, including after unloading it from a red bag.
 
 GOD-31 to GOD-34 distinguish lethal direct elemental hits from enemy
 and ally attacks, returned beams, nonlethal damage and Second Life.
-A previous player hit can no longer cause an ally's Fire wand to
-replace Thokk in the ring. These tests keep the existing XP rules.
+A previous player hit does not give the player credit for an ally’s kill. Wave 62 separates this from local soul capture.
 
 FOOD-06 compares knilb meal jumps with and without Locus Mastery.
 [#140](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/140)
@@ -1084,10 +1082,21 @@ finished on turn 23. One Ice charge followed by recovery took 26 turns.
 Thawing previously tried to cast a ray from the victim without a wand.
 The fix leaves damage, duration and XP unchanged.
 
+### Wave 62 • reflected kills and Thokk
+
+Before #136, killing Thokk then a rat with one Death ray immediately
+replaced Thokk and prevented the Hela exchange. The reverse order
+succeeded. GOD-35 checks both orders through the actual handoff.
+GOD-36 to GOD-38 distinguish a protected capture from an ordinary worn
+ring across forced turns, canceled targeting and save boundaries.
+GOD-39 and GOD-40 exercise immediate return XP. ITEM-12 now checks
+that a lethal directed Black Gem also fills a worn ring. The life
+transfer and thrown-gem questions in #122 remain separate.
+
 ## Next milestones
 
 1. Continue from the outdoor return with the remaining Phasing potion. Scout the castle route and compare the guarded Gioll stairs. Join the fortress flight and return without selecting a restart seed.
 2. Compare the extra purchase and Ice against a moving Fume from the same starting save. Track the time spent shopping, HP, XP and ammunition.
-3. Settle the final attribution rule for reflected kills in [G17](guide-coverage.md). For the Armory route, earn the access gear and reach the Great Caves scroll on foot.
+3. For the Armory route, earn the access gear and reach the Great Caves scroll on foot.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
