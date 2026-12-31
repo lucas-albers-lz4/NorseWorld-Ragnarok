@@ -40,6 +40,53 @@ namespace NWR.Tests.Quests
         }
 
         [Test]
+        public void SoldSoulRing_AfterPhasingPurchaseCanBeBoughtBackWithExtraCoins()
+        {
+            SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", Slot);
+            using var seed = new SeededEngine(2);
+            using (var game = TravelTests.Load()) {
+                BuySupplies(game);
+                Assert.AreEqual(4080, game.Player.Money);
+                game.SaveGame(Slot);
+            }
+            using (var game = TravelTests.Load()) {
+                var hero = game.Player;
+                var field = hero.CurrentField;
+                int id = GlobalVars.iid_SoulTrapping_Ring;
+                var ring = (Item)field.Items.FindByCLSID(id);
+                Assert.IsNotNull(ring);
+                var shop = field.FindBuilding(ring.PosX, ring.PosY);
+                var seller = (NWCreature)shop.Holder;
+                Assert.AreEqual(12000, ring.GetTradePrice(hero, seller));
+                Assert.IsFalse(hero.CanBuy(ring, seller));
+                // Isolate travel, payment and quest recovery from earning the shortfall.
+                hero.AddMoney(7920);
+                Assert.AreSame(ring, VillageShop.FindSupply(game, "Ring_SoulTrapping", 100));
+                VillageShop.Pay(hero, ring);
+                Assert.AreEqual(0, hero.Money);
+                Assert.IsNull(field.Items.FindByCLSID(id));
+                game.SaveGame(Slot);
+            }
+            using (var game = TravelTests.Load()) {
+                var hero = game.Player;
+                Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, "Ring_SoulTrapping"));
+                var ring = hero.FindItem("Ring_SoulTrapping");
+                Assert.AreSame(hero, ring.Owner);
+                Assert.AreEqual(0, ring.Bonus);
+                VillageShop.Equip(game, ring, true);
+                Assert.IsTrue(ring.InUse);
+                // Stage a local death to verify the reacquired ring still captures Thokk.
+                var thokk = TestWorld.PlaceCreatureNearPlayer(game, GlobalVars.cid_Thokk);
+                thokk.Death("", null);
+                Assert.AreEqual(CreatureState.Dead, thokk.State);
+                Assert.AreEqual(GlobalVars.cid_Thokk, ring.Bonus);
+                VillageShop.Equip(game, ring, false);
+                Assert.AreEqual(GlobalVars.cid_Thokk, ring.Bonus);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
         public void PaidInvisibilityAndPhasing_DescendCollectReloadAndClimbWithEnchantment()
         {
             SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", Slot);
