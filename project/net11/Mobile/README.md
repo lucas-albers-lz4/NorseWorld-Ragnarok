@@ -269,6 +269,31 @@ Vest, the pick, 62 gold and no remaining scrolls from those purchases.
 This optional check covers the shared controls without starting a browser
 or emulator.
 
+### Vid River landings through touch controls
+
+Reuse the Wasteland checkpoint above to compare two blue exit rolls.
+
+```sh
+dotnet run --project project/net11/Mobile/Smoke --disable-build-servers -- --river "$route/start.zip"
+```
+
+Both journeys start from the same Crossroads save on turn 117. Five taps
+lead to Vid River field (3,7). The route planner knows the terrain and
+the location of a Strange Herb. All moves, purchases and scroll uses go
+through the shared touch controls.
+
+* From (14,17) there is no walking path to the herb. The Blacksmith
+  reads the 600-gold Recall scroll immediately and returns to the
+  Village on turn 123 with 2,127 satiety.
+* From (63,16) the hero walks to (34,16), but a Bandit takes the herb
+  first. Recall returns the hero on turn 166 with 2,084 satiety.
+  The separate engine test starts before the turn-103 export and
+  records turn 170 on this branch.
+
+Both returns reload with the pick, 62 gold and none of the three purchased
+scrolls. These selected rolls compare two outcomes without estimating
+the odds of each landing.
+
 ### Occupied terrain (#133)
 
 On the map, the player and other creatures fit within 24 by 21 pixels

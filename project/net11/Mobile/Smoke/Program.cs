@@ -22,6 +22,10 @@ try {
         SeaChecks.Run(Path.Combine(folder.FullName, "sea"), File.ReadAllBytes(seaStart), retreat: args[0] == "--sea-retreat");
         return;
     }
+    if (args is ["--river", var riverStart]) {
+        RiverChecks.Run(Path.Combine(folder.FullName, "river"), File.ReadAllBytes(riverStart));
+        return;
+    }
     if (args is ["--wasteland", var start]) {
         WastelandChecks.Run(Path.Combine(folder.FullName, "wasteland"), File.ReadAllBytes(start));
         return;

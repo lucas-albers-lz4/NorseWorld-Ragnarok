@@ -8,14 +8,10 @@ using NWR.Tests.Integration.Scenarios;
 // advance this route. The village stock rolls and red exit are seeded.
 internal static class WastelandChecks
 {
-    public static void Run(string root, byte[] start)
+    internal static void BuyKit(Midgard app, TouchRoute touch)
     {
-        using var seed = new SeededEngine(71);
-        using var app = new Midgard(root, start);
-        var touch = new TouchRoute(app);
-        var game = GlobalVars.nwrGame;
-        var hero = game.Player;
-        const int nw = 0, north = 1, ne = 2, west = 3, wait = 4, east = 5, sw = 6, se = 8;
+        var hero = GlobalVars.nwrGame.Player;
+        const int ne = 2, wait = 4, east = 5, sw = 6, se = 8;
 
         void Refresh()
         {
@@ -46,6 +42,16 @@ internal static class WastelandChecks
         var targets = app.Open(touch.Option("Scroll_Blessing", Command.AimBlessing), false);
         touch.Commit(targets.Choices.Single(c => c.Command == Command.Bless && c.Target == travel.UID));
         if (travel.State != ItemState.is_Blessed) throw new Exception("Traveling was not blessed");
+    }
+
+    public static void Run(string root, byte[] start)
+    {
+        using var seed = new SeededEngine(71);
+        using var app = new Midgard(root, start);
+        var touch = new TouchRoute(app);
+        BuyKit(app, touch);
+        var hero = GlobalVars.nwrGame.Player;
+        const int nw = 0, north = 1, west = 3, east = 5, sw = 6, se = 8;
 
         using var trip = new SeededEngine(6);
         touch.Commit(touch.Option("Scroll_Traveling", Command.Read));
