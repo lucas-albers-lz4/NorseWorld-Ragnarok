@@ -15,6 +15,7 @@ fixtures.add_argument("--orb", type=Path, help="Run only orb targeting on a fres
 fixtures.add_argument("--locus", type=Path, help="Run only Locus Mastery targeting on a fresh LocusTest AVD")
 fixtures.add_argument("--terrain", type=Path, help="Run only mountain inspection using this checkpoint on a fresh Wave58Test AVD")
 fixtures.add_argument("--death", type=Path, help="Run game-over checks using a dead checkpoint on a fresh DeathTest AVD")
+fixtures.add_argument("--scroll", type=Path, help="Cancel and read Recall on a fresh ScrollTest AVD")
 fixtures.add_argument("--stairs", type=Path, help="Descend and return on a fresh StairsTest AVD")
 fixtures.add_argument("--sleep", type=Path, help="Resume a turn-zero sleeping hero on a fresh SleepTest AVD")
 parser.add_argument("--forced-landing", type=Path, help="Also check Locus Mastery during forced turns with --sleep")
@@ -77,6 +78,15 @@ def screenshot(name):
     (args.evidence / (name + ".png")).write_bytes(adb("exec-out", "screencap", "-p"))
 
 
+def reject_visible(pattern):
+    # Inspect the complete UI dump that satisfied the preceding find().
+    root = ET.fromstring(adb("exec-out", "cat", "/sdcard/midgard-test.xml"))
+    for node in root.iter("node"):
+        label = node.get("content-desc") or node.get("text") or ""
+        if node.get("package") == package and re.fullmatch(pattern, label, re.I | re.S):
+            raise AssertionError(f"Unexpected control or status {label!r}")
+
+
 def require_fixture_device(name):
     if adb("emu", "avd", "name").decode().splitlines()[0] != name:
         parser.error(f"Use a disposable {name} emulator for this fixture")
@@ -91,6 +101,8 @@ def seed(name, data):
     verify_file(name, data)
 
 
+if args.scroll:
+    require_fixture_device("ScrollTest")
 if args.stairs:
     require_fixture_device("StairsTest")
 if args.death:
@@ -101,6 +113,47 @@ if args.sleep:
 # Never clear, uninstall or overwrite a tester's saved progress.
 if "files" in shell("run-as", package, "ls").splitlines() and ".zip" in shell("run-as", package, "ls", "files"):
     parser.error("This installation already has a checkpoint. Use a fresh emulator.")
+
+if args.scroll:
+    fixture = args.scroll.read_bytes()
+    if not fixture:
+        parser.error("Empty scroll fixture")
+    shell("run-as", package, "mkdir", "-p", "files")
+    seed("viking.zip", fixture)
+    launch()
+    find("MIDGARD.*Turn 0", timeout=55)
+    find("HP .*33, 11")
+    tap("West")
+    find("MIDGARD.*Turn 1", timeout=30)
+    find("HP .*32, 11")
+    moved = adb("exec-out", "run-as", package, "cat", "files/viking.zip")
+    recall = ".*scroll of recall.*"
+    tap("Inventory", recall)
+    find("Read")
+    screenshot("recall")
+    tap("Close")
+    find("MIDGARD.*Turn 1")
+    find("HP .*32, 11")
+    verify_file("viking.zip", moved)
+    tap("Inventory", recall, "Read")
+    find("MIDGARD.*Turn 2", timeout=30)
+    find("HP .*33, 11")
+    saved = adb("exec-out", "run-as", package, "cat", "files/viking.zip")
+    if not saved or saved == moved:
+        raise AssertionError("Recall did not update the checkpoint")
+    shell("am", "force-stop", package)
+    launch()
+    find("MIDGARD.*Turn 2", timeout=55)
+    find("HP .*33, 11")
+    verify_file("viking.zip", saved)
+    screenshot("recall-restored")
+    tap("Inventory")
+    # Cartography immediately follows Recall in the supplied inventory.
+    find(".*scroll of cartography.*")
+    reject_visible(recall)
+    screenshot("recall-consumed")
+    print("OK  Android Recall cancellation, return, consumption and restart")
+    raise SystemExit(0)
 
 if args.stairs:
     stairs = args.stairs.read_bytes()
@@ -191,14 +244,6 @@ if args.death:
     live = args.recovery.read_bytes()
     if not dead or not live or dead == live:
         parser.error("Supply distinct nonempty dead and live checkpoints")
-
-    def reject_visible(pattern):
-        # Inspect the complete UI dump that satisfied the preceding find().
-        root = ET.fromstring(adb("exec-out", "cat", "/sdcard/midgard-test.xml"))
-        for node in root.iter("node"):
-            label = node.get("content-desc") or node.get("text") or ""
-            if node.get("package") == package and re.fullmatch(pattern, label, re.I | re.S):
-                raise AssertionError(f"Unexpected game-over control or status {label!r}")
 
     shell("run-as", package, "mkdir", "-p", "files")
     seed("viking.zip", dead)
