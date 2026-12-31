@@ -18,7 +18,7 @@ namespace NWR.Tests.Quests
 {
     // Strategy Guide, printed pp. 11, 30–31, 43 and 58. Buy the village anvil,
     // collect the cave scroll and walk to Eitri. VillagePurchases uses earned
-    // supplies and ordinary movement. Other controls stage travel and Tyr.
+    // supplies and ordinary movement through delivery to Tyr. Other controls stage travel.
     [TestFixture]
     public class EitriRouteTests
     {
@@ -340,7 +340,7 @@ namespace NWR.Tests.Quests
             using (new SeededEngine(58)) {
                 var game = Start();
                 ReachStairs(game, map);
-                ExchangeAndReturn(game, temporaryPhase: false);
+                ExchangeAndReturn(game, temporaryPhase: false).Dispose();
             }
         }
 
@@ -525,11 +525,71 @@ namespace NWR.Tests.Quests
                 Assert.AreEqual(7, hero.PosY);
                 Assert.IsNull(hero.FindItem("Amulet_Ethereality"));
                 Assert.Greater(hero.HPCur, 0);
-                ExchangeAndReturn(game, temporaryPhase: true);
+                game = ExchangeAndReturn(game, temporaryPhase: true);
+                DeliverArm(game);
+                int turn = game.Player.Turn, hp = game.Player.HPCur;
+                using (var restored = Reload(game)) {
+                    CheckDelivery(restored);
+                    Assert.AreEqual(turn, restored.Player.Turn);
+                    Assert.AreEqual(hp, restored.Player.HPCur);
+                    Console.WriteLine("Tyr retained the arm after reload on turn {0}, HP {1}", turn, hp);
+                }
             }
         }
 
-        private static void ExchangeAndReturn(NWGameSpace game, bool temporaryPhase)
+        private static void DeliverArm(NWGameSpace game)
+        {
+            var hero = game.Player;
+            var arm = hero.FindItem("DwarvenArm");
+            var village = game.GetField(GlobalVars.Layer_Midgard, 2, 2);
+            OdinRoute.Walk(hero, village.GetLayerTileCoords(33, 11), askPassage: true);
+            Assert.AreSame(village, hero.CurrentField);
+            Assert.IsNull(hero.FindItem("Ring_Ashes"));
+            Assert.AreEqual(1908, hero.Money);
+            // Shop stock changes while approaching. Allow for outdoor waits
+            // and another walk to the seller when Ashes becomes available.
+            Console.WriteLine("Village on turn " + hero.Turn);
+            var ashes = VillageShop.FindSupply(game, "Ring_Ashes", 450);
+            VillageShop.Pay(hero, ashes);
+            Assert.AreEqual(348, hero.Money);
+            Console.WriteLine("Bought Ashes on turn {0}, money {1}", hero.Turn, hero.Money);
+            Assert.AreEqual(0, hero.GetAbility(AbilityID.Resist_Heat));
+            VillageShop.Equip(game, ashes, true);
+            Assert.Greater(hero.GetAbility(AbilityID.Resist_Heat), 0);
+            var bridge = game.GetField(GlobalVars.Layer_Midgard, 1, 6);
+            OdinRoute.Walk(hero, bridge.GetLayerTileCoords(46, 1), askPassage: true);
+            Assert.AreSame(bridge, hero.CurrentField);
+            Assert.IsFalse(game.BifrostCollapsed);
+            Assert.IsTrue(ashes.InUse);
+            Assert.AreSame(arm, hero.FindItem("DwarvenArm"));
+            AssertArmQuest(game, QuestItemState.Founded);
+            Move(game, Directions.DtNorth);
+            Assert.IsTrue(game.BifrostCollapsed);
+            Assert.AreEqual(GlobalVars.Land_Valhalla, hero.CurrentField.LandID);
+            Console.WriteLine("Crossed Bifrost on turn " + hero.Turn);
+            var tyr = game.FindCreature(GlobalVars.cid_Tyr);
+            FieldPlay.Approach(game, tyr, 180, () => hero.FindItem("DwarvenArm") == null);
+            if (hero.FindItem("DwarvenArm") != null) QuestAcquisitionTests.Act(game, CreatureAction.caWait, 0);
+            Assert.AreSame(arm, tyr.FindItem("DwarvenArm"));
+            CheckDelivery(game);
+        }
+
+        private static void CheckDelivery(NWGameSpace game)
+        {
+            var hero = game.Player;
+            var tyr = game.FindCreature(GlobalVars.cid_Tyr);
+            Assert.AreEqual(CreatureState.Alive, hero.State);
+            Assert.AreEqual(GlobalVars.Land_Valhalla, hero.CurrentField.LandID);
+            Assert.IsTrue(game.BifrostCollapsed);
+            Assert.IsTrue(hero.FindItem("Ring_Ashes").InUse);
+            Assert.IsNull(hero.FindItem("DwarvenArm"));
+            Assert.AreEqual(1, QuestAcquisitionTests.CountItems(tyr, "DwarvenArm"));
+            Assert.AreSame(tyr, tyr.FindItem("DwarvenArm").Owner);
+            AssertArmQuest(game, QuestItemState.Completed);
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
+        private static NWGameSpace ExchangeAndReturn(NWGameSpace game, bool temporaryPhase)
         {
             var hero = game.Player;
             int hp = hero.HPCur;
@@ -575,7 +635,7 @@ namespace NWR.Tests.Quests
             AssertArmQuest(game, QuestItemState.Founded);
             Console.WriteLine("Returned on turn {0} with {1} HP", hero.Turn, hero.HPCur);
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
-            game.Dispose();
+            return game;
         }
 
         [Test]
