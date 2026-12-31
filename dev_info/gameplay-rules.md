@@ -4,6 +4,20 @@ This page records deliberate choices that affect how people play. **Approved** r
 
 ## Approved
 
+### Orb of imprisoning [#145](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/145)
+
+At morality −10 or lower, successfully banishing another creature from
+outside Vanaheim pulls you in too. You get a warning before committing.
+Cancel for free. Accepting costs one turn and consumes only the orb that
+backfires. Resistant targets cannot trigger backfire. Target yourself to
+enter voluntarily and keep the orb.
+
+After the last hostile prisoner falls, you return to your departure tile
+or the nearest safe alternative. If the whole field is blocked, the game
+tries the village and waits if necessary. Friendly survivors can stay.
+Neither entry nor release resets morality. Recall remains an independent
+escape even while hostiles live. Leaving clears the pending return.
+
 ### Ring of Draining [#125](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/125)
 
 Each ring lowers maximum HP by one on the first turn of wear, then

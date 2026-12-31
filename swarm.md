@@ -66,16 +66,19 @@ Use the local commands while all workers have shell access. If agents need a sha
 
 ## Upstream review
 
-Keep the six commits through `upstream/master` at `186de5a` separate from this baseline. These are review recommendations. No upstream changes were merged.
+Wave 76 integrates all six commits through `186de5a` into validation.
+The fork keeps .NET 11, pinned sibling libraries, engine type namespaces
+and existing save and gameplay contracts. Keep the retired Framework
+project, config files and NWR.exe launcher out of the build.
 
-| Commit | Finding and recommendation |
+| Commit | Integration |
 | --- | --- |
-| `fd429e8` | Mixes style changes with item initialization, creature logic and world generation. If porting the `ResetCLSID` extraction, recheck item construction, saved equipment and the fork's headless host calls independently. |
-| `eedb133` | Adds an audio library under `sfx/`. Keep the fork's existing generated pack while asset provenance remains unresolved. |
-| `f46ec65` | The accompanying notice says the original sources and licenses could not be verified. Keep the notice with the upstream assets. |
-| `00abbaf` | The optional fullscreen flag is a separate UI candidate. Test SDL startup, scaling and input on Linux before adopting it. Preserve windowed mode for the harness. |
-| `118a281` | Moves type definitions and changes ray dispatch. Separate the case mappings from project and namespace edits. Check the undead fallback and build all test projects. |
-| `186de5a` | Changes disposal and ownership of attributes, journal and other lists. Keep the fork's cleanup paths pending a focused lifetime review against the pinned libraries. |
+| `fd429e8` | Retain compatible C# cleanup. Keep fork item initialization, targeting, trader behavior and pinned library helpers. |
+| `eedb133` | Keep all 323 effects. Stage desktop effects and generate only missing paths. No upstream songs. |
+| `f46ec65` | Preserve the upstream notice unchanged with the recordings. Original licenses remain unverified. |
+| `00abbaf` | Support optional desktop fullscreen with 800×600 logical mouse coordinates. Default stays windowed. |
+| `118a281` | Take equivalent deanimation ray cases and compatible type moves. Preserve shared engine type boundaries. |
+| `186de5a` | Retain compatible cleanup and preserve disposal for fork-owned attributes, journal, targets, effects and save lists. |
 
 ## Java comparison: enabled baseline and limits
 
@@ -436,3 +439,27 @@ on its tile. Platform-specific tests remain useful.
 19 scenarios and 1,000 + 100 sequences (15 and 10074). Evidence in
 ~/.local/state/nwr-validation/wave74. Quota remaining 62%. Owner approved
 both #145 orb decisions including Recall. Prioritize them before #154.
+
+### Wave 75 — Orb of imprisoning (#145)
+
+Confirm risky banishment, spend only the triggering orb and keep
+voluntary entry separate. Preserve morality, safe return and Recall.
+The first integrated check caught missing consumption. Restored it
+and asserted both routes across reloads. Shared touch passed all heroes.
+11/11 jobs passed in 137 s, 496 engine methods, 303 linked checks,
+19 scenarios and 1,000 + 100 sequences (15 and 10075). Evidence in
+~/.local/state/nwr-validation/wave75. Quota remaining 60%.
+
+### Wave 76 — Upstream catch-up through 186de5a
+
+All six commits are ancestors. The sfx tree matches upstream byte for
+byte. The forest load stalled with the managed decoder and passed with
+SDL2_mixer. All 323 supplied clips decoded in a local mixer probe.
+The driver now waits for the actual end of world restoration.
+Fullscreen input passed at 1280×720 and 1280×1024 under Openbox.
+Browser offline and recovery checks passed. Both Android debug APKs
+built at df3c71d before the desktop-only decoder and driver fixes.
+
+11/11 jobs passed in 132 s, 496 engine methods, 303 linked checks with
+the updated index, 19 scenarios and 1,000 + 100 sequences (15 and 10076).
+Evidence in ~/.local/state/nwr-validation/wave76. Quota remaining 59%.

@@ -1310,8 +1310,7 @@ FOE-29 stages Thokk nearby with an orb, protection and morality −10.
 Thokk resists and the melee kill still fills the ring. FOE-30 starts at
 the Temple and replaces 44 Vanaheim residents with a last opponent.
 At morality 100, target yourself. At −10, target a rat and follow on
-backfire. Both runs returned to the village with zero morality and one
-orb. These observations remain open in [#145](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/145).
+backfire. The original village return and morality reset were corrected in [#145](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/145).
 The shared touch check supplies an orb and uses a real village guard,
 rejects stale targets and confirms self-entry and reload.
 
@@ -1378,10 +1377,18 @@ and excludes both giants for the initial Ice Dragon roll. Restore giant
 eligibility before reloading. Either spend one charge to return to Viking
 or drink Transformation on the ground to become a giant.
 
+### Wave 75 — Orb of imprisoning (#145)
+
+FOE-30 now asserts return to the Temple after reload. Backfire leaves
+zero orbs and morality −10. Voluntary entry leaves one orb and morality
+100. FOE-31 through FOE-34 cover confirmation, escape and safe landings.
+Desktop and touch checks exercise cancellation and resistant targets.
+The prison and inventory are staged for these tests.
+
 ## Next milestones
 
 1. Reduce the supplied equipment and Strength needed for Mimming. Compare what can be earned on the journey.
-2. Resolve #145 before changing backfire or return policy.
+2. Check Venom duration and expiry, including repeat doses and cures (#154).
 3. Fund the next Armory trip without selling the starting soul ring. Two Phasing doses would require another 2092 coins.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.

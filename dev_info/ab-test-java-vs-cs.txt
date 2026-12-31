@@ -134,10 +134,11 @@ Current checks include
 
   1. Compare the language databases and dialog XML byte for byte.
      In English and Russian, #136 changed entry 360 for local soul
-     trapping and #125 changed entry 370 for reversible maximum HP loss. The
+     trapping and #125 changed entry 370 for reversible maximum HP loss.
+     #145 updated entry 202 for orb backfire and release. The
      comparison accepts only the reviewed SHA-256 pairs for these two
      files. Before updating either pair, substitute the Java descriptions
-     for both entries and compare all remaining bytes against v0.11.
+     for all three entries and compare all remaining bytes against v0.11.
      For #141, only the Oldman request, acceptance and clearance lines
      differ from the pinned Russian dialogue. All conditions and actions
      are byte-identical. Review all three strings and both file hashes

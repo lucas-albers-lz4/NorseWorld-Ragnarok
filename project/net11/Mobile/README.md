@@ -45,7 +45,9 @@ An existing save resumes automatically.
   items underfoot. Select an item to equip, remove, drop, eat or drink.
   Remove equipped gear before dropping it. For an Orb of imprisoning,
   choose **Use orb** and a visible creature. **Yourself** asks before you
-  enter Vanaheim. Close the prompt to cancel without spending a turn.
+  enter Vanaheim. At morality −10 or lower, confirm before banishing
+  a vulnerable target. Backfire consumes the selected orb and takes
+  you along. Voluntary entry keeps it. Close the prompt to cancel without spending a turn.
   As an Ice Dragon, select the equipped Wand of Restoration and tap
   **Use wand** to change back. If a Transformation potion lies on your
   tile, **Actions → Pick up** also offers **Drink** for that potion.

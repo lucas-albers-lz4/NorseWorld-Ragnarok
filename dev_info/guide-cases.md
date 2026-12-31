@@ -136,6 +136,10 @@ The Weird Fume is adjacent and the engine seed selects the growth outcome. This 
 | FOE-28 | 42,58 | quests artifacts combat | Seal Vanaheim. Check the last hostile remains in the forest, then open only (0,0) and retry the orb. | ForestClearanceTests.ImprisoningOrb_NoLandingKeepsTheEnemyUntilASpaceOpens |
 | FOE-29 | 41-42,57 | quests artifacts combat | Verify that Thokk resists the orb at low morality and her soul can still be captured after reload. | OrbDeliveryTests.Thokk_ResistsOrbAndRemainsAvailableForSoulCaptureAfterReload |
 | FOE-30 | 42,58 | artifacts travel saves | Defeat the last prisoner after self-targeting or backfire. Check automatic release and reload. | OrbDeliveryTests.Vanaheim_LastPrisonerDefeatedReleasesHeroAfterVoluntaryEntryOrBackfire |
+| FOE-31 | 42,58 | artifacts travel | Cancel or accept a risky target at −10. Check the turn and selected orb. | OrbConfirmationTests.Backfire_DeclineIsFreeAndAcceptanceCommitsOnce |
+| FOE-32 | 42,58 | artifacts travel saves | Escape with Recall while hostiles live and reload away from Vanaheim. | OrbReturnTests.RecallWithHostileStillAlive_ClearsDepartureAcrossReload |
+| FOE-33 | 42,58 | artifacts travel | Block the departure square and check the nearest safe return. | OrbReturnTests.OccupiedDeparture_AvoidsTrapsAndPrefersNearestSafeTile |
+| FOE-34 | 42,58 | artifacts travel | Reject hazardous entry and accept the only safe corner. | OrbReturnTests.VoluntaryEntry_RejectsHazardsBeforeUsingTheOnlySafeCorner |
 
 ## Magic items, artifacts, wands and wishes
 
