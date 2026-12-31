@@ -574,3 +574,11 @@ learned Spellcasting from two seeded lessons and cast after reload.
 11/11 jobs passed in 144 s, 512 engine methods, 318 linked checks,
 19 scenarios and 1,000 + 100 sequences (15 and 10088). Evidence in
 ~/.local/state/nwr-validation/wave88. Quota remaining 54%.
+
+### Wave 89 — Pit escape (#156)
+
+Waiting and restoring preserve escape progress. Four equipment setups
+passed climb, movement and reentry checks.
+11/11 jobs passed in 139 s, 515 engine methods, 321 linked checks,
+19 scenarios and 1,000 + 100 sequences (15 and 10089). Evidence in
+~/.local/state/nwr-validation/wave89. Quota remaining 54%.
