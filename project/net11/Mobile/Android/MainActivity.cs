@@ -17,7 +17,7 @@ public class MainActivity : Activity
     TextView title = null!, stats = null!, message = null!, status = null!;
     Village village = null!;
     readonly List<Button> buttons = [];
-    bool landscape, generating;
+    bool landscape, generating, gameOver;
     const int CreateDocument = 1;
     string? failureReport;
     byte[]? pendingExport;
@@ -39,7 +39,7 @@ public class MainActivity : Activity
             byte[]? bytes = loadingSave ? File.ReadAllBytes(recovering ? Manual : checkpoint) : null;
             game = new Midgard(Path.Combine(CacheDir!.AbsolutePath, "world"), bytes);
             failureReport = null;
-            BuildLayout();
+            BuildLayout(game.Dead);
             if (!loadingSave) SelectChoice(new("", Command.Heroes), true);
             Refresh(recovering ? "Recovered manual save" : loadingSave ? "Resumed on this device" : "Viking · Village");
             // Only replace the broken autosave once the manual save loads and renders.
@@ -77,7 +77,7 @@ public class MainActivity : Activity
         if (game == null) return;
         if (failureReport != null) return;
         var note = status.Text;
-        BuildLayout();
+        BuildLayout(gameOver);
         if (generating) status.Text = note;
         else Refresh(note ?? "");
     }
@@ -93,13 +93,33 @@ public class MainActivity : Activity
     static LinearLayout.LayoutParams Weight(bool horizontal, float weight = 1) =>
         new(horizontal ? 0 : -1, horizontal ? -1 : 0, weight);
 
-    void BuildLayout()
+    void BuildLayout(bool dead)
     {
         landscape = Resources!.Configuration!.Orientation == Android.Content.Res.Orientation.Landscape;
         var root = new LinearLayout(this) { Orientation = landscape ? Orientation.Horizontal : Orientation.Vertical };
         root.SetBackgroundColor(Night);
         int pad = (int)(Resources.DisplayMetrics!.Density * 12);
         root.SetPadding(pad, pad * 3, pad, pad * 4);
+        buttons.Clear();
+        gameOver = dead;
+        if (gameOver) {
+            root.Orientation = Orientation.Vertical;
+            root.SetGravity(GravityFlags.Center);
+            var heading = Label("Game over", 28);
+            heading.SetTextColor(Amber);
+            root.AddView(heading);
+            root.AddView(message = Label("", 17));
+            message.SetPadding(pad, pad, pad, pad * 2);
+            var menu = new Button(this) { Text = "Menu", TextSize = 17 };
+            menu.SetAllCaps(false);
+            menu.SetTextColor(Night);
+            menu.SetBackgroundColor(Amber);
+            menu.Click += (_, _) => SelectChoice(new("Menu", Command.Menu));
+            root.AddView(menu, new LinearLayout.LayoutParams(-1, pad * 5));
+            root.AddView(status = Label("", 14));
+            SetContentView(root);
+            return;
+        }
         var board = new LinearLayout(this) { Orientation = Orientation.Vertical };
         var padView = new LinearLayout(this) { Orientation = Orientation.Vertical };
         root.AddView(board, Weight(landscape, 1.45f));
@@ -115,7 +135,6 @@ public class MainActivity : Activity
         board.AddView(message = Label("", 15));
         message.SetMaxLines(2);
 
-        buttons.Clear();
         for (int y = 0; y < 3; y++) {
             var row = new LinearLayout(this) { Orientation = Orientation.Horizontal };
             padView.AddView(row, Weight(false));
@@ -177,7 +196,7 @@ public class MainActivity : Activity
                 return;
             }
             var dialog = new AlertDialog.Builder(this);
-            dialog.SetNegativeButton(quick ? "Quick start · Viking" : choice.Command == Command.Menu ? "Resume" : "Close", (_, _) => { });
+            dialog.SetNegativeButton(quick ? "Quick start · Viking" : choice.Command == Command.Menu && !gameOver ? "Resume" : "Close", (_, _) => { });
             if (panel.Choices.Length == 0 || choice.Command is Command.ConfirmRestart or Command.ConfirmSave or Command.ConfirmLoad or Command.ConfirmExport or Command.Diagnostics) {
                 dialog.SetTitle(panel.Title);
                 dialog.SetMessage(panel.Text);
@@ -317,9 +336,14 @@ public class MainActivity : Activity
 
     void Refresh(string note)
     {
-        title.Text = $"MIDGARD     ·     Turn {game!.Turn}";
-        stats.Text = game.Health + "     " + game.Position;
+        if (gameOver != game!.Dead) BuildLayout(game.Dead);
         message.Text = game.Message;
+        if (gameOver) {
+            status.Text = "";
+            return;
+        }
+        title.Text = $"MIDGARD     ·     Turn {game.Turn}";
+        stats.Text = game.Health + "     " + game.Position;
         status.Text = note;
         village.SetFrame(game.Render());
         village.Invalidate();

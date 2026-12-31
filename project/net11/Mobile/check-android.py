@@ -13,7 +13,11 @@ fixtures = parser.add_mutually_exclusive_group()
 fixtures.add_argument("--orb", type=Path, help="Run only orb targeting on a fresh OrbTest AVD")
 fixtures.add_argument("--locus", type=Path, help="Run only Locus Mastery targeting on a fresh LocusTest AVD")
 fixtures.add_argument("--terrain", type=Path, help="Run only mountain inspection using this checkpoint on a fresh Wave58Test AVD")
+fixtures.add_argument("--death", type=Path, help="Run game-over checks using a dead checkpoint on a fresh DeathTest AVD")
+parser.add_argument("--recovery", type=Path, help="Live Viking turn-2 manual save for --death")
 args = parser.parse_args()
+if bool(args.death) != bool(args.recovery):
+    parser.error("Supply --death and --recovery together")
 if not re.fullmatch(r"emulator-\d+", args.serial):
     parser.error("Use a disposable Android emulator")
 args.evidence.mkdir(exist_ok=True, parents=True)
@@ -72,9 +76,81 @@ def require_fixture_device(name):
         parser.error(f"Use a disposable {name} emulator for this fixture")
 
 
+if args.death:
+    require_fixture_device("DeathTest")
+
 # Never clear, uninstall or overwrite a tester's saved progress.
 if "files" in shell("run-as", package, "ls").splitlines() and ".zip" in shell("run-as", package, "ls", "files"):
     parser.error("This installation already has a checkpoint. Use a fresh emulator.")
+if args.death:
+    dead = args.death.read_bytes()
+    live = args.recovery.read_bytes()
+    if not dead or not live or dead == live:
+        parser.error("Supply distinct nonempty dead and live checkpoints")
+
+    def verify_file(name, expected):
+        if adb("exec-out", "run-as", package, "cat", "files/" + name) != expected:
+            raise AssertionError(f"Unexpected contents of {name}")
+
+    def seed(name, data):
+        adb("shell", "-T", "run-as", package, "dd", "of=files/" + name, "bs=65536", data=data)
+        verify_file(name, data)
+
+    def reject_visible(pattern):
+        # Inspect the complete UI dump that satisfied the preceding find().
+        root = ET.fromstring(adb("exec-out", "cat", "/sdcard/midgard-test.xml"))
+        for node in root.iter("node"):
+            label = node.get("content-desc") or node.get("text") or ""
+            if node.get("package") == package and re.fullmatch(pattern, label, re.I | re.S):
+                raise AssertionError(f"Unexpected game-over control or status {label!r}")
+
+    shell("run-as", package, "mkdir", "-p", "files")
+    seed("viking.zip", dead)
+    seed("viking.zip.manual", live)
+    launch()
+    find("Game over", timeout=55)
+    find("You have died.*Open Menu to load a save or start a new game.*")
+    reject_visible(".*Turn -[0-9]+.*|HP .*|Map · Inspect terrain|North|Northeast|East|Southeast|"
+                   "South|Southwest|West|Northwest|Wait|Inventory|Actions|Spells|Character")
+    screenshot("game-over")
+    tap("Menu")
+    find("Load game")
+    find("New game")
+    reject_visible("Save game|Resume|.*Turn -[0-9]+.*")
+    screenshot("game-over-menu")
+    tap("New game", "Conjurer")
+    find("Start new game")
+    tap("Close")
+    find("Game over")
+    tap("Menu", "Load game", "Close")
+    find("Game over")
+    verify_file("viking.zip", dead)
+    verify_file("viking.zip.manual", live)
+    tap("Menu", "New game", "Conjurer", "Start new game")
+    find("MIDGARD.*Turn 0", timeout=150)
+    find("Map · Inspect terrain")
+    screenshot("new-hero")
+    shell("am", "force-stop", package)
+    verify_file("viking.zip.manual", live)
+
+    # Repeat from the same terminal fixture to exercise the other recovery path.
+    seed("viking.zip", dead)
+    launch()
+    find("Game over", timeout=55)
+    tap("Menu", "Load game", "Load saved game")
+    find("MIDGARD.*Turn 2", timeout=45)
+    find("HP 30/30.*32, 11")
+    find("Map · Inspect terrain")
+    screenshot("recovered")
+    shell("am", "force-stop", package)
+    launch()
+    find("MIDGARD.*Turn 2", timeout=55)
+    tap("Wait")
+    find("MIDGARD.*Turn 3")
+    verify_file("viking.zip.manual", live)
+    print("OK  Android terminal checkpoint, cancellation, new hero, manual recovery and resume")
+    raise SystemExit(0)
+
 if args.terrain or args.locus or args.orb:
     require_fixture_device("OrbTest" if args.orb else "LocusTest" if args.locus else "Wave58Test")
     fixture = (args.orb or args.locus or args.terrain).read_bytes()
