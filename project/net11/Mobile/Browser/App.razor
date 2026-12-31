@@ -4,7 +4,7 @@
 @inject IJSRuntime JS
 @implements IDisposable
 
-<main inert="@(panel != null)">
+<main inert="@(panel != null || confirmingRecovery)">
     <header><span>ᛟ &nbsp; MIDGARD</span>@if (error == null) { <small id="turn">Turn @(game?.Turn ?? 0)</small> }</header>
     @if (game != null && error == null)
     {
@@ -35,12 +35,27 @@
     @if (error != null)
     {
         <p role="alert">@error</p>
+        @if (canRecover)
+        {
+            <button @onclick="() => confirmingRecovery = true">Recover manual save</button>
+        }
         <button @onclick="ExportReport">Export report</button>
         <small role="status">@reportStatus</small>
     }
 </main>
 
-@if (panel != null)
+@if (confirmingRecovery)
+{
+    <div class="shade">
+        <article role="dialog" aria-modal="true" aria-labelledby="heading">
+            <h2 id="heading">Replace autosave?</h2>
+            <div class="details">Midgard couldn't open your autosave. Loading the manual save will replace your autosave and keep the manual copy.</div>
+            <button disabled="@busy" @onclick="Recover">@(busy ? "Loading…" : "Replace autosave")</button>
+            <button disabled="@busy" class="close" @onclick="() => confirmingRecovery = false">Cancel</button>
+        </article>
+    </div>
+}
+else if (panel != null)
 {
     <div class="shade">
         <article @key="panel" class="@(ChoosingHero ? "heroes" : "")" role="dialog" aria-modal="true" aria-labelledby="heading">
@@ -75,7 +90,7 @@
         "Potions & sai", "Sword & scale mail", "Magic & wand"];
     bool ChoosingHero => panel?.Choices.FirstOrDefault()?.Command == Command.ConfirmRestart;
     Panel? panel;
-    bool hasSave, quick, generating;
+    bool hasSave, quick, generating, canRecover, confirmingRecovery;
     string heroName = "";
     void Close() { quick = false; panel = null; }
     Midgard? game;
@@ -87,13 +102,38 @@
         try {
             var save = await JS.InvokeAsync<byte[]?>("village.load");
             hasSave = await JS.InvokeAsync<bool>("village.hasManual");
+            canRecover = save != null && hasSave;
             game = new Midgard("/midgard", save);
+            canRecover = false;
             if (save != null) status = "Resumed from this device";
             else {
                 quick = true;
                 panel = game.Open(new("", Command.Heroes), hasSave);
             }
         } catch (Exception e) { Fail(e); }
+    }
+
+    async Task Recover()
+    {
+        if (!confirmingRecovery || !canRecover || busy) return;
+        busy = true;
+        canRecover = false;
+        Midgard? restored = null;
+        try {
+            var manual = await JS.InvokeAsync<byte[]?>("village.load", "manual")
+                ?? throw new InvalidOperationException("Manual save missing");
+            restored = new Midgard("/midgard", manual);
+            restored.Render();
+            // Commit the exact validated bytes using this tab's original revision.
+            await JS.InvokeVoidAsync("village.store", manual);
+            game = restored;
+            error = failureReport = reportStatus = null;
+            status = "Recovered manual save";
+        } catch (Exception e) {
+            restored?.Dispose();
+            Fail(e);
+            reportStatus = "Recovery failed. Reload to try again.";
+        } finally { busy = confirmingRecovery = false; }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)

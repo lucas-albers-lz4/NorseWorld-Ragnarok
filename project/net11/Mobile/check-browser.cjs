@@ -40,7 +40,39 @@ async function damagedStartup(browser, url) {
         assert.match(text, /^Error: \S+/m);
         assert.doesNotMatch(text, /damaged-test-checkpoint/);
         assert.deepEqual(await saveDigests(page), before);
-        console.log('OK startup failure report preserves damaged autosave and valid manual save');
+        await tap('Recover manual save');
+        await tap('Cancel');
+        assert.deepEqual(await saveDigests(page), before);
+
+        const stale = await context.newPage();
+        await stale.goto(url);
+        await stale.getByRole('button', {name:'Recover manual save'}).tap();
+        await tap('Recover manual save');
+        await tap('Replace autosave');
+        await page.getByText('Recovered manual save', {exact:true}).waitFor();
+        assert.deepEqual(await saveDigests(page), [before[1], before[1]]);
+        await page.reload();
+        await page.getByText('Turn 0', {exact:true}).waitFor();
+        await tap('Wait');
+        await page.getByText('Turn 1 saved on this device').waitFor();
+        const resumed = await saveDigests(page);
+        assert.deepEqual(resumed[1], before[1]);
+        await stale.getByRole('button', {name:'Replace autosave', exact:true}).tap();
+        await stale.getByRole('alert').filter({hasText:'Another tab saved'}).waitFor();
+        assert.deepEqual(await saveDigests(page), resumed);
+        await stale.close();
+
+        await page.evaluate(async () => {
+            await village.store(new Uint8Array([1]));
+            await village.store(new Uint8Array([2]), 'manual');
+        });
+        const damaged = await saveDigests(page);
+        await page.reload();
+        await tap('Recover manual save');
+        await tap('Replace autosave');
+        await page.getByText(/Recovery failed/).waitFor();
+        assert.deepEqual(await saveDigests(page), damaged);
+        console.log('OK startup report, recovery, cancellation, stale and damaged manual saves');
     } finally {
         await context.close();
     }
