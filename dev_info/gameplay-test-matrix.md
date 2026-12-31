@@ -1603,7 +1603,11 @@ without measuring the odds of discovering the route.
 
 SHOP-14 builds three Bazaar tool shops in isolation. Each has 75 items.
 Seeds 2 and 69 offer one black gem for 9,600 coins, while seed 91 has
-none. These examples do not establish a stock rate.
+none. The shared mobile `--all-heroes` test also checks six complete
+worlds before and after reload. It compares each gem’s square and checks
+the merchant’s quote against starting cash. One run found zero to three
+gems per shop, all priced at 9,600. These examples do not establish a
+stock rate or a difference between professions.
 
 ### Fortress scrolls and the Bazaar black gem
 
@@ -1688,7 +1692,6 @@ the smith.
 ## Next milestones
 
 1. Compare random river landings and the supplies needed to recover from a poor landing.
-2. Compare black gem prices and availability across generated worlds.
-3. Test sea landings away from Skidbladnir and check routes back to the forest.
-4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
-5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
+2. Test sea landings away from Skidbladnir and check routes back to the forest.
+3. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
+4. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.

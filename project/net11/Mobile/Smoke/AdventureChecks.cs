@@ -63,12 +63,43 @@ internal static class AdventureChecks
                 if (!app.Perform(cast) || app.Turn != 1 || p.MPCur != 4) throw new Exception("First cast " + app.Health);
             }
             var position = app.Position;
+            var gems = BazaarGems();
             app.Restore(app.Checkpoint());
+            p = GlobalVars.nwrGame.Player;
+            if (!gems.SequenceEqual(BazaarGems()))
+                throw new Exception("Bazaar black gem stock changed on reload for " + hero.Label);
             if (p.Name != "Astrid" || p.Entry.Sign != hero.Label || app.Position != position)
                 throw new Exception("Resume " + hero.Label);
-            Console.WriteLine($"OK  Generated and reloaded {hero.Label}, {app.Health}");
+            Console.WriteLine($"OK  Generated and reloaded {hero.Label}, {app.Health}, Bazaar black gems {gems.Length}");
             if (hero.Label == "Conjurer") CheckSpellbook(app);
         }
+    }
+
+    // Reuse each freshly generated world. A shop with no gems is valid.
+    static (int X, int Y)[] BazaarGems()
+    {
+        var game = GlobalVars.nwrGame;
+        var field = game.GetField(GlobalVars.Layer_Svartalfheim3, 2, 2);
+        var shop = field.FindBuilding(54, 13);
+        var merchant = (NWR.Creatures.NWCreature)shop.Holder;
+        if (!merchant.IsTrader || merchant.State != CreatureState.Alive)
+            throw new Exception("Missing Bazaar tool merchant");
+        var gems = new List<(int, int)>();
+        int stock = 0;
+        for (int i = 0; i < field.Items.Count; i++) {
+            var item = field.Items[i];
+            if (!shop.Area.Contains(item.PosX, item.PosY)) continue;
+            stock++;
+            if (item.Entry.Sign != "BlackGem") continue;
+            // Shop quotes use the building holder. Restored ground items
+            // belong to the field. CanBuy would also change the message log.
+            int price = item.GetTradePrice(game.Player, merchant);
+            if (item.Count != 1 || price != 9600 || game.Player.Money >= price)
+                throw new Exception($"Unexpected black gem count {item.Count}, price {price} or purse {game.Player.Money}");
+            gems.Add((item.PosX, item.PosY));
+        }
+        if (stock != 75) throw new Exception($"Bazaar tool shop has {stock} items");
+        return gems.Order().ToArray();
     }
 
     // #91. Exercise the shared browser/Android menu and its final cast guard.

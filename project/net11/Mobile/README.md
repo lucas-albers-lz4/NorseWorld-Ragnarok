@@ -184,6 +184,22 @@ the following command with its serial. The test refuses existing saves.
 python3 check-android.py emulator-5556 "$evidence/android"
 ```
 
+### Muspelheim through touch controls
+
+From the repository root, export a Viking at the fortress entrance and
+replay that world through the shared Android and browser commands.
+
+```sh
+route=$(mktemp -d)
+MIDGARD_MUSPELHEIM_START="$route/start.zip" python3 dev_info/validate_gameplay.py --fixtures MuspelheimRouteTests &&
+  dotnet run --project project/net11/Mobile/Smoke --disable-build-servers -- --muspelheim "$route/start.zip"
+```
+
+The test selects the Levitation lesson, gathers fortress supplies, blesses
+Time Stop and wishes for the glass ocarina. It checks that the artifact,
+spell duration and remaining wand charges survive the relevant reloads.
+It uses known item positions. The artifact and trip length vary by world.
+
 ### Slaeter’s Sea through touch controls
 
 From the repository root, export the generated village on turn zero
