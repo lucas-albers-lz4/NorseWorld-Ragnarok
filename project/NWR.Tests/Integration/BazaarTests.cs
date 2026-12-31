@@ -24,11 +24,11 @@ namespace NWR.Tests.Integration
             return null;
         }
 
-        private static void VerifySale(Player hero, int till)
+        private static void VerifySale(Player hero, int till, int startingGold = 1000)
         {
             NWField field = hero.CurrentField;
             var merchant = (NWCreature)field.FindBuilding(11, 3).Holder;
-            Assert.AreEqual(1150, hero.Money);
+            Assert.AreEqual(startingGold + 150, hero.Money);
             Assert.AreEqual(till - 150, merchant.Money);
             Assert.AreEqual(0, hero.GetDebt(merchant.Name));
             Assert.IsNull(hero.FindItem(Scroll));
@@ -65,9 +65,10 @@ namespace NWR.Tests.Integration
             return scroll;
         }
 
-        internal static int BuyEyes(NWGameSpace game, Item scroll)
+        internal static int BuyEyes(NWGameSpace game, Item scroll, int startingGold = 1000)
         {
             Player hero = game.Player;
+            Assert.AreEqual(startingGold, hero.Money);
             Assert.AreEqual(11, hero.PosX);
             Assert.AreEqual(3, hero.PosY);
             NWField field = hero.CurrentField;
@@ -93,7 +94,7 @@ namespace NWR.Tests.Integration
             Assert.AreEqual(3750, scroll.GetTradePrice(merchant, hero));
             Assert.IsTrue(merchant.CanBuy(scroll, hero));
             merchant.Buy(scroll, hero, true);
-            Assert.AreEqual(4750, hero.Money);
+            Assert.AreEqual(startingGold + 3750, hero.Money);
             Assert.AreEqual(till - 3750, merchant.Money);
             Assert.AreSame(scroll, Ground(field, Scroll, 11, 3));
             int debt = 0;
@@ -105,10 +106,10 @@ namespace NWR.Tests.Integration
                 Assert.AreSame(hero, item.Owner);
                 debt += 1200;
                 Assert.AreEqual(debt, hero.GetDebt(merchant.Name));
-                Assert.AreEqual(4750, hero.Money);
+                Assert.AreEqual(startingGold + 3750, hero.Money);
             }
             hero.PayDebt(merchant);
-            VerifySale(hero, till);
+            VerifySale(hero, till, startingGold);
             return till;
         }
 

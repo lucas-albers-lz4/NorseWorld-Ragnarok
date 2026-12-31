@@ -1772,6 +1772,25 @@ shield and sword. Database order still breaks ties among identical
 names. Without an exact match the existing partial lookup still runs.
 Quest substitutions and charge costs are unchanged.
 
+### Taking Mjollnir to Thor after Tyr’s delivery
+
+GOD-48 resumes with Fever. The Viking reaches a cure in the fortress
+before the deadline and packs another dose. Selling Enchantment at the
+Bazaar raises 3,750 gold. Three Eyes cost 3,600 gold, leaving 1,090.
+Four Recharging scrolls pay for two more Eyes and two Invulnerability
+potions. The Viking uses all five Eyes in Grynr Halls and reloads during
+the puzzle. Thor receives Mjollnir on turn 1,305. The spare cure clears
+another infection before the Viking returns home. Reload on turn 1,310
+confirms four deliveries, no Fever and 1,090 gold.
+
+### Crediting a fatal monster attack
+
+During a separate ocarina landing in Niflheim, an Elle giant’s boulder
+killed the Viking but Hela remained the recorded attacker. FOE-35 and
+FOE-36 check that the fatal attack receives credit. A hit survived
+through Second Life or an ordinary wound preserves earlier credit.
+On touch devices the killer’s name appears in Recent messages.
+
 ## Next milestones
 
 1. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.

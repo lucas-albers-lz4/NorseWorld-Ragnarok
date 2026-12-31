@@ -502,7 +502,7 @@ namespace NWR.Tests.Quests
             Assert.AreEqual(-1, player.Items.IndexOf(scroll));
         }
 
-        private static void LeaveBazaar(NWGameSpace game)
+        internal static void LeaveBazaar(NWGameSpace game)
         {
             var player = game.Player;
             Assert.AreEqual(GlobalVars.Field_Bazaar, player.CurrentField.EntryID);
@@ -1142,7 +1142,7 @@ namespace NWR.Tests.Quests
             Console.WriteLine("Collected Mjollnir on turn " + hero.Turn);
         }
 
-        private static NWGameSpace SolvePits(NWGameSpace game, bool checkQuickening)
+        internal static NWGameSpace SolvePits(NWGameSpace game, bool checkQuickening, int? checkpoint = null)
         {
             var player = game.Player;
             NWField halls = game.GetField(GlobalVars.Layer_GrynrHalls, 0, 0);
@@ -1180,7 +1180,10 @@ namespace NWR.Tests.Quests
                 Assert.AreNotEqual(PlaceID.pid_SmallPit, tile.ForeBase);
                 Assert.IsNull(halls.Items.FindByCLSID(GlobalVars.iid_Amulet_SertrudEye));
                 if (i == 1) {
-                    game = Reload(game);
+                    if (checkpoint.HasValue) {
+                        game.SaveGame(checkpoint.Value);
+                        game.LoadGame(checkpoint.Value);
+                    } else game = Reload(game);
                     player = game.Player;
                     halls = game.GetField(GlobalVars.Layer_GrynrHalls, 0, 0);
                     Assert.AreSame(halls, player.CurrentField);

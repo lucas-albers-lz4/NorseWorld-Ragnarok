@@ -80,6 +80,7 @@ namespace NWR.Tests.Guide
             DeliverSoul(game);
             DeliverMimmingAndReturn(game);
             DeliverArmAndReturn(game);
+            DeliverHammerAndReturn(game);
         }
 
         private static void DeliverSoul(NWGameSpace game)
@@ -236,8 +237,14 @@ namespace NWR.Tests.Guide
             Assert.AreSame(arm, tyr.FindItem("DwarvenArm"));
             Console.WriteLine($"Tyr took the Dwarven Arm on turn {hero.Turn}");
             ReturnHomeAndReload(game, 11);
-            hero = game.Player;
-            tyr = game.FindCreature(GlobalVars.cid_Tyr);
+            CheckArmDelivery(game);
+            Console.WriteLine($"Home with three deliveries complete on turn {game.Player.Turn}, {game.Player.HPCur} HP");
+        }
+
+        private static void CheckArmDelivery(NWGameSpace game)
+        {
+            var hero = game.Player;
+            var tyr = game.FindCreature(GlobalVars.cid_Tyr);
             var eitri = game.FindCreature(GlobalVars.cid_Eitri);
             Assert.AreEqual(1, CountItems(tyr, "DwarvenArm"));
             Assert.AreSame(tyr, tyr.FindItem("DwarvenArm").Owner);
@@ -248,7 +255,88 @@ namespace NWR.Tests.Guide
             foreach (string sign in new[] { "DwarvenArm", "Anvil", "PlatinumAnvil", "Scroll_Recharging", "Scroll_Enchantment" })
                 Assert.IsNull(hero.FindItem(sign), sign);
             EitriRouteTests.AssertArmQuest(game, QuestItemState.Completed);
-            Console.WriteLine($"Home with three deliveries complete on turn {hero.Turn}, {hero.HPCur} HP");
+        }
+
+        private static void DeliverHammerAndReturn(NWGameSpace game)
+        {
+            using var route = new SeededEngine(58);
+            var hero = game.Player;
+            Play(game, GlobalVars.Land_GodsFortress, 43);
+            // Fever carried through the last reload would kill the Viking before
+            // the first Eye wish. Reach a remaining cure while there is time.
+            var fever = hero.Effects.FindEffectByID(EffectID.eid_Fever);
+            Assert.IsNotNull(fever);
+            int deadline = hero.Turn + fever.Duration;
+            WalkTo(hero, 37, 5);
+            WalkTo(hero, 47, 5);
+            var cure = CollectAt(hero, "Potion_Curing", 46, 14);
+            Act(game, CreatureAction.caItemUse, cure.UID);
+            Assert.Less(hero.Turn, deadline);
+            Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Fever));
+            Console.WriteLine($"Cured Fever on turn {hero.Turn}, deadline {deadline}");
+            // Take a second bottle from the same tile for the next infection.
+            CollectAt(hero, "Potion_Curing", 46, 14);
+
+            WalkTo(hero, 47, 5);
+            WalkTo(hero, 37, 5);
+            var sale = CollectAt(hero, "Scroll_Enchantment", 33, 14);
+            CollectAt(hero, "Scroll_Traveling", 37, 14);
+            CollectAt(hero, "Scroll_Blessing", 40, 14);
+            var transport = CollectAt(hero, "Scroll_Transport", 38, 14);
+            var wand = hero.FindItem("Wand_Wishing");
+            Assert.AreEqual(0, wand.Bonus);
+            void Charge(int x, int y)
+            {
+                int before = wand.Bonus;
+                var scroll = CollectAt(hero, "Scroll_Recharging", x, y);
+                FieldPlay.UseScrollOn(game, scroll, EffectID.eid_Recharging, wand);
+                Assert.AreEqual(before + 1, wand.Bonus);
+            }
+            Charge(38, 15);
+            Charge(36, 16);
+            Charge(37, 16);
+            Charge(39, 16);
+            Act(game, CreatureAction.caItemUse, transport.UID);
+            Assert.AreEqual(GlobalVars.Field_Bazaar, hero.CurrentField.EntryID);
+            WalkTo(hero, 11, 3, 100);
+            BazaarTests.BuyEyes(game, sale, startingGold: 940);
+            Assert.AreEqual(1090, hero.Money);
+            for (int i = 4; i <= 5; i++) {
+                Wish(hero, wand, "amulet of Sertrud Eye", spendTurn: true);
+                Assert.AreEqual(i, CountItems(hero, "Amulet_SertrudEye"));
+            }
+            for (int i = 0; i < 2; i++) {
+                Wish(hero, wand, "potion of invulnerability", spendTurn: true);
+                DrinkProtection(game);
+            }
+            Assert.AreEqual(0, wand.Bonus);
+            LeaveBazaar(game);
+            SolvePits(game, checkQuickening: false, checkpoint: 12);
+            hero = game.Player;
+            var hammer = hero.FindItem("Mjollnir");
+            Play(game, GlobalVars.Land_Valhalla, 47);
+            var thor = game.FindCreature(GlobalVars.cid_Thor);
+            FieldPlay.Approach(game, thor, 72, () => hammer.Owner == thor);
+            if (hammer.Owner == hero) Act(game, CreatureAction.caWait, 0);
+            Assert.AreSame(thor, hammer.Owner);
+            Assert.IsTrue(hammer.InUse);
+            Console.WriteLine($"Thor took Mjollnir on turn {hero.Turn}");
+            Assert.IsNotNull(hero.Effects.FindEffectByID(EffectID.eid_Fever));
+            Act(game, CreatureAction.caItemUse, hero.FindItem("Potion_Curing").UID);
+            Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Fever));
+
+            ReturnHomeAndReload(game, 13, coins: 1090);
+            CheckArmDelivery(game);
+            hero = game.Player;
+            thor = game.FindCreature(GlobalVars.cid_Thor);
+            Assert.AreEqual(1, CountItems(thor, "Mjollnir"));
+            Assert.AreSame(thor, thor.FindItem("Mjollnir").Owner);
+            Assert.AreEqual(QuestItemState.Completed, game.CheckQuestItem(GlobalVars.iid_Mjollnir, GlobalVars.cid_Thor));
+            Assert.IsTrue(QuestValidationTests.RequireQuest(game, GlobalVars.iid_Mjollnir).IsComplete);
+            foreach (string sign in new[] { "Mjollnir", "Amulet_SertrudEye", "Scroll_Transport", "Scroll_Traveling", "Potion_Curing", "Potion_Invulnerability" })
+                Assert.IsNull(hero.FindItem(sign), sign);
+            Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Fever));
+            Console.WriteLine($"Home with four deliveries complete on turn {hero.Turn}, {hero.HPCur} HP");
         }
 
         // Select landing rolls, requesting only lands already visited.
@@ -258,7 +346,7 @@ namespace NWR.Tests.Guide
             PlayToVisitedLand(game, game.Player.FindItem("GlassOcarina"), land);
         }
 
-        private static void ReturnHomeAndReload(NWGameSpace game, int slot)
+        private static void ReturnHomeAndReload(NWGameSpace game, int slot, int coins = 940)
         {
             var hero = game.Player;
             Play(game, GlobalVars.Land_Village, 43);
@@ -271,7 +359,7 @@ namespace NWR.Tests.Guide
             Assert.AreEqual(CreatureState.Alive, hero.State);
             Assert.AreEqual(GlobalVars.Land_Village, hero.CurrentField.LandID);
             Assert.IsTrue(hero.Location.Equals(33, 11));
-            Assert.AreEqual(940, hero.Money);
+            Assert.AreEqual(coins, hero.Money);
             Assert.AreEqual(0, hero.FindItem("Wand_Wishing").Bonus);
             Assert.AreEqual(1, CountItems(hero, "GlassOcarina"));
             foreach (var sign in new[] { "Scroll_Knowledge", "Scroll_Blessing", "Scroll_TimeStop", "Potion_Phasing", "Potion_Strength" })
