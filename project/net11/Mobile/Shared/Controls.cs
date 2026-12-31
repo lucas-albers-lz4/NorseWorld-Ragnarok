@@ -14,7 +14,7 @@ public enum Command
     Heroes, Create, Spells, Aim, Cast, Shoot, Fire, Talk, Speaker, Topic,
     Inventory, Actions, Character, Menu, Ground, Item, Journal, Help,
     ConfirmRestart, ConfirmLoad, ConfirmSave, Save, Load, Diagnostics, ExportReport, ConfirmExport, ExportSave, Inspect, InspectMap,
-    PickUp, Drop, Equip, Remove, Use, Wait, LandingRow, Land, AimOrb, ConfirmOrb, ConfirmBackfire, UseOrb, DrinkGround, Stairs, Read, ScrollUnavailable, AimGem, UseGem, HoleWarning
+    PickUp, Drop, Equip, Remove, Use, Wait, LandingRow, Land, AimOrb, ConfirmOrb, ConfirmBackfire, UseOrb, DrinkGround, Stairs, Read, ScrollUnavailable, AimGem, UseGem, HoleWarning, Dig
 }
 
 public record Choice(string Label, Command Command, int Id = 0, int Target = -1)
@@ -142,6 +142,7 @@ public sealed partial class Midgard
                 if (selected == null) return new("Inventory", "This item is no longer in your pack.");
                 string info = $"Weight {selected.Weight:0.##}   ·   {LoadLabel}";
                 if (CanAimGem(selected)) options.Add(new("Aim ray", Command.AimGem, choice.Id));
+                AddDigChoices(selected, options);
                 if (selected.Equipment && selected.InUse) {
                     if (HeldRestoration(selected)) options.Add(new("Use wand", Command.Use, choice.Id));
                     if (!p.RestrictedForm) options.Add(new("Remove", Command.Remove, choice.Id));
@@ -252,6 +253,7 @@ public sealed partial class Midgard
         if (!Ready) return false;
         if (choice.Command == Command.Land) return false;
         MovementFeedback = "";
+        if (choice.Command == Command.Dig) return Dig(choice);
         if (choice.Command == Command.Stairs) {
             var move = CurrentStairs();
             if (move == null) return false;

@@ -11,6 +11,8 @@ Console.WriteLine($"OK  Decoded {art.Length} classic sprites");
 var folder = Directory.CreateTempSubdirectory("midgard-");
 try {
     byte[] checkpoint;
+    using (new SeededEngine(101))
+        DiggingChecks.Run(Path.Combine(folder.FullName, "digging"));
     using (new SeededEngine(95))
         ShootingChecks.Run(Path.Combine(folder.FullName, "shooting"));
     using (new SeededEngine(59))
