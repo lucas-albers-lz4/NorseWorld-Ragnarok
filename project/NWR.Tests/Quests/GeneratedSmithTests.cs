@@ -2,6 +2,7 @@ using System;
 using NUnit.Framework;
 using NWR.Creatures;
 using NWR.Game;
+using NWR.Effects;
 using NWR.Game.Types;
 using NWR.Items;
 using NWR.Tests.Integration;
@@ -98,6 +99,7 @@ namespace NWR.Tests.Quests
             Assert.GreaterOrEqual(quote + hero.Money, 2 * cost);
             ForageAndFundPhasing(game);
             EnchantInDeepCaves(game);
+            ReturnWithKnowledge(game);
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }
 
@@ -206,29 +208,7 @@ namespace NWR.Tests.Quests
             using var deepSeed = new SeededEngine(91);
             var layer = hero.CurrentField.Layer;
             var deep = layer.GetField(1, 2);
-            var goal = deep.GetLayerTileCoords(67, 0);
-            const int width = StaticData.FieldWidth, height = StaticData.FieldHeight;
-            bool Clear(int x, int y)
-            {
-                var field = layer.GetField(x / width, y / height);
-                int tx = x % width, ty = y % height;
-                return field.FindCreature(tx, ty) == null && !field.IsTrap(tx, ty) && hero.CanMove(field, tx, ty);
-            }
-
-            for (int action = 0; ; action++) {
-                var here = hero.CurrentField.GetLayerTileCoords(hero.Location);
-                Assert.AreEqual(CreatureState.Alive, hero.State);
-                Assert.Less(action, 400, "Deep Caves approach from " + here);
-                if (game.TurnState != TurnState.Wait) {
-                    game.ProcessGameStep(delayForcedTurn: false);
-                    continue;
-                }
-                if (here.Equals(goal)) break;
-                int dir = FieldPlay.Search(here, layer.Width, layer.Height, FieldPlay.Order,
-                    Clear, (x, y) => x == goal.X && y == goal.Y ? 0 : -1, out _);
-                if (dir == Directions.DtNone) QuestAcquisitionTests.Act(game, CreatureAction.caWait, 0);
-                else QuestAcquisitionTests.Act(game, CreatureAction.caMove, dir);
-            }
+            WalkDeep(game, 1, 2, 67, 0, returning: false);
             Assert.AreSame(deep, hero.CurrentField);
             var scroll = QuestAcquisitionTests.CollectAt(hero, "Scroll_Enchantment", 67, 0);
             Assert.AreEqual(1, scroll.Count);
@@ -251,6 +231,91 @@ namespace NWR.Tests.Quests
             Assert.IsTrue(hero.FindItem("Ring_Invisibility").InUse);
             Assert.AreEqual(255, hero.Money);
             Console.WriteLine("Enchanted the anvil on turn {0}, HP {1}, satiety {2}", turn, hero.HPCur, hero.Satiety);
+        }
+
+        private static void WalkDeep(NWGameSpace game, int fx, int fy, int xGoal, int yGoal, bool returning)
+        {
+            var hero = game.Player;
+            var layer = hero.CurrentField.Layer;
+            var goal = layer.GetField(fx, fy).GetLayerTileCoords(xGoal, yGoal);
+            const int width = StaticData.FieldWidth, height = StaticData.FieldHeight;
+            var here = hero.CurrentField.GetLayerTileCoords(hero.Location);
+            bool Clear(int x, int y)
+            {
+                var field = layer.GetField(x / width, y / height);
+                int tx = x % width, ty = y % height;
+                // Returning, allow distant actors to move out of the way. Check
+                // the next square for occupancy before every actual step.
+                if (field.FindCreature(tx, ty) != null &&
+                    (!returning || Math.Max(Math.Abs(x - here.X), Math.Abs(y - here.Y)) <= 1)) return false;
+                return !field.IsTrap(tx, ty) && hero.CanMove(field, tx, ty);
+            }
+
+            for (int action = 0; ; action++) {
+                here = hero.CurrentField.GetLayerTileCoords(hero.Location);
+                Assert.AreEqual(CreatureState.Alive, hero.State);
+                Assert.Less(action, 400, "Deep Caves approach from " + here);
+                if (game.TurnState != TurnState.Wait) {
+                    game.ProcessGameStep(delayForcedTurn: false);
+                    continue;
+                }
+                if (here.Equals(goal)) break;
+                int dir = FieldPlay.Search(here, layer.Width, layer.Height, FieldPlay.Order,
+                    Clear, (x, y) => x == goal.X && y == goal.Y ? 0 : -1, out _);
+                if (dir == Directions.DtNone) QuestAcquisitionTests.Act(game, CreatureAction.caWait, 0);
+                else QuestAcquisitionTests.Act(game, CreatureAction.caMove, dir);
+            }
+        }
+
+        private static void ReturnWithKnowledge(NWGameSpace game)
+        {
+            using var seed = new SeededEngine(94);
+            var hero = game.Player;
+            var anvil = hero.FindItem("PlatinumAnvil");
+            WalkDeep(game, 0, 1, 57, 17, returning: true);
+            // Cross the blocked corridor and wait on open ground before
+            // finishing the ascent. Never let Phasing expire in a wall.
+            using (new SeededEngine(10))
+                QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, hero.FindItem("Potion_Phasing").UID);
+            Assert.AreEqual(2, QuestAcquisitionTests.CountItems(hero, "Potion_Phasing"));
+            WalkDeep(game, 0, 1, 38, 3, returning: true);
+            Assert.IsNotNull(hero.Effects.FindEffectByID(EffectID.eid_Phase));
+            EitriRouteTests.WaitOutPhasing(game);
+            WalkDeep(game, 0, 0, 26, 7, returning: true);
+            QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtZenith);
+            Assert.AreEqual(GlobalVars.Land_Caves, hero.CurrentField.LandID);
+            Console.WriteLine("Left Deep Caves on turn " + hero.Turn);
+
+            // An actor may pick up the scroll. Track the actual source and
+            // collect its floor drop rather than relying on its initial tile.
+            Assert.IsNull(hero.FindItem("Scroll_Knowledge"));
+            OdinRoute.Walk(hero, BSLib.ExtPoint.Empty, "Scroll_Knowledge");
+            var scroll = QuestAcquisitionTests.CollectAt(hero, "Scroll_Knowledge", hero.PosX, hero.PosY);
+            Assert.AreEqual(1, scroll.Count);
+            Console.WriteLine("Recovered Knowledge on turn {0} at {1} {2}", hero.Turn, hero.Field, hero.Location);
+            var exit = game.GetField(hero.LayerID, 1, 2);
+            OdinRoute.Walk(hero, exit.GetLayerTileCoords(61, 8));
+            QuestAcquisitionTests.Act(game, CreatureAction.caMove, Directions.DtZenith);
+            Assert.AreSame(game.GetField(GlobalVars.Layer_Midgard, 4, 4), hero.CurrentField);
+            Assert.AreSame(anvil, hero.FindItem("PlatinumAnvil"));
+            Assert.AreSame(scroll, hero.FindItem("Scroll_Knowledge"));
+
+            int turn = hero.Turn;
+            game.SaveGame(SaveLoadScenarios.TestSlot);
+            game.LoadGame(SaveLoadScenarios.TestSlot);
+            hero = game.Player;
+            FieldPlay.RequireControl(game);
+            Assert.AreEqual(turn, hero.Turn);
+            Assert.AreSame(game.GetField(GlobalVars.Layer_Midgard, 4, 4), hero.CurrentField);
+            foreach (string sign in new[] { "PlatinumAnvil", "Scroll_Knowledge", "Ring_SoulTrapping", "Ring_Invisibility" }) {
+                Assert.AreEqual(1, QuestAcquisitionTests.CountItems(hero, sign));
+                Assert.AreSame(hero, hero.FindItem(sign).Owner);
+            }
+            Assert.IsTrue(hero.FindItem("Ring_Invisibility").InUse);
+            Assert.AreEqual(2, QuestAcquisitionTests.CountItems(hero, "Potion_Phasing"));
+            Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Phase));
+            Assert.AreEqual(255, hero.Money);
+            Console.WriteLine("Resurfaced on turn {0}, HP {1}, satiety {2}", turn, hero.HPCur, hero.Satiety);
         }
     }
 }
