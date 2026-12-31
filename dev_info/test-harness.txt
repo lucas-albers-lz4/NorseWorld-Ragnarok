@@ -487,7 +487,16 @@ Architecture
   INwrHost          — host interface (progress, messaging, events, options)
   GlobalVars.nwrHost — game logic uses this (Player, NWGameSpace, Effects, …)
   GlobalVars.nwrWin  — GUI only (NWMainWindow)
-  TestHost / HeadlessHost — no-op UI, capture messages, queue InQueue events
+  HeadlessHost — captures messages and forwards InQueue events like desktop
+  TestHost — captures messages, forwards queued events only when
+             ForwardQueuedEvents is enabled for the test
+
+For paired route checks, enable ForwardQueuedEvents before the first
+action. Otherwise an NPC can miss an incoming attack. Its next decision
+can change later random rolls, including shop stock, even when the player
+commands are identical. QueuedAttackTests checks the attacker, recipient
+and single consumption of an attack. Earlier isolated fixtures keep their
+original event behavior unless they opt in.
 
 Bootstrap order (critical):
 

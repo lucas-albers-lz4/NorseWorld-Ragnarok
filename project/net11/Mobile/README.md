@@ -218,7 +218,9 @@ Run `./dev_info/check-touch-routes.sh` from the repository root to run
 the six engine fixtures and all nine shared replays. It builds Smoke once,
 isolates each replay in its own process and deletes temporary checkpoint
 exports on exit. The river and Wasteland routes share the same starting
-save. This optional check needs neither Chrome nor an Android emulator.
+save. The village-to-Muspelheim replay compares the relic, final turn
+and gold with the engine result for that same world after reload.
+This optional check needs neither Chrome nor an Android emulator.
 Use the individual commands below to keep exports for platform tests.
 
 ### Thokk through touch controls
@@ -329,6 +331,10 @@ route=$(mktemp -d)
 MIDGARD_ENCHANT_START="$route/anvil.zip" python3 dev_info/validate_gameplay.py --fixtures GeneratedSmithTests &&
   dotnet run --project project/net11/Mobile/Smoke --disable-build-servers -- --enchant "$route/anvil.zip"
 ```
+
+Set `MIDGARD_ENCHANT_START="$route/anvil.zip"` for the offline Chrome check.
+On a fresh EnchantTest emulator, run
+`python3 check-android.py "$serial" "$evidence/enchant" --enchant "$route/anvil.zip"`.
 
 ### Crypt through touch controls
 

@@ -84,8 +84,11 @@ namespace NWR.Tests.Guide
             using var route = new SeededEngine(69);
             var selection = LostArtifactGenerationTests.CheckSelection(game);
             CollectSupplies(game);
-            FlyAndReturn(game, selection, revisit: false);
-            Assert.AreEqual(682, game.Player.Money);
+            string relic = FlyAndReturn(game, selection, revisit: false);
+            var hero = game.Player;
+            Assert.AreEqual(682, hero.Money);
+            if (Environment.GetEnvironmentVariable("MIDGARD_MUSPELHEIM_RESULT") is string path)
+                System.IO.File.WriteAllText(path, $"{relic} {hero.Turn} {hero.Money}");
         }
 
         internal static void ReachFortress(NWGameSpace game, int? bazaarSeed = null)
@@ -149,7 +152,7 @@ namespace NWR.Tests.Guide
             }
         }
 
-        private static void FlyAndReturn(NWGameSpace game, HashSet<string> selection, bool revisit)
+        private static string FlyAndReturn(NWGameSpace game, HashSet<string> selection, bool revisit)
         {
             var hero = game.Player;
             Assert.AreEqual(0, hero.GetAbility(AbilityID.Ab_MusicalAcuity));
@@ -233,6 +236,7 @@ namespace NWR.Tests.Guide
             CollectionAssert.AreEquivalent(selection, LostArtifactGenerationTests.CheckSelection(game));
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             Console.WriteLine("Returned with {0} on turn {1}", sign, hero.Turn);
+            return sign;
         }
     }
 }

@@ -190,6 +190,12 @@ internal static class MuspelheimChecks
             hero.FindItem("GlassOcarina")?.Count != 1 || hero.FindItem("Wand_Wishing")?.Bonus != charges - 1)
             throw new Exception("Return with Ocarina and treasure did not survive reload");
         if (fromVillage && hero.Money != 682) throw new Exception("Unexpected final purse");
+        if (fromVillage && Environment.GetEnvironmentVariable("MIDGARD_MUSPELHEIM_RESULT") is string path) {
+            var expected = File.ReadAllText(path);
+            var actual = $"{sign} {app.Turn} {hero.Money}";
+            if (expected != actual) throw new Exception($"Engine returned {expected}, touch returned {actual}");
+            Console.WriteLine($"OK  Village trip matched the engine after reload: {actual}");
+        }
         Console.WriteLine($"OK  Returned with {sign} on turn {app.Turn}");
     }
 }
