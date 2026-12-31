@@ -99,7 +99,7 @@ namespace NWR.Tests.Quests
         }
 
         [Test]
-        public void AllyAndEnemyKills_LeaveThokkInRingDespitePreviousPlayerAttack()
+        public void AllyAndEnemyKills_ReplaceUnprotectedThokkWithoutCreditingPlayer()
         {
             foreach (var ray in Rays)
             foreach (bool ally in new[] { true, false }) {
@@ -111,7 +111,7 @@ namespace NWR.Tests.Quests
                 PrimeLethalHit(rat, ray);
                 Shoot(caster, ray);
                 Assert.AreEqual(CreatureState.Dead, rat.State, ray.ToString());
-                Assert.AreEqual(GlobalVars.cid_Thokk, game.Player.FindItem("Ring_SoulTrapping").Bonus, ray.ToString());
+                Assert.AreEqual(rat.CLSID, game.Player.FindItem("Ring_SoulTrapping").Bonus, ray.ToString());
                 Assert.AreSame(caster, rat.LastAttacker);
             }
         }
@@ -143,7 +143,8 @@ namespace NWR.Tests.Quests
                 Assert.AreEqual(mirrorXP, mirror.Experience);
                 Assert.AreEqual(casterXP, caster.Experience);
                 Assert.AreEqual(heroXP, game.Player.Experience);
-                Assert.AreEqual(GlobalVars.cid_Thokk, game.Player.FindItem("Ring_SoulTrapping").Bonus);
+                Assert.AreEqual(ray == EffectID.eid_FireVision ? GlobalVars.cid_Thokk : caster.CLSID,
+                    game.Player.FindItem("Ring_SoulTrapping").Bonus);
             }
         }
 

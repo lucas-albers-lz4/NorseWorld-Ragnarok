@@ -245,7 +245,7 @@ namespace NWR.Tests.Quests
                     Assert.AreEqual(1, wand.Bonus);
                     Assert.AreEqual(CreatureState.Dead, thokk.State);
                     Assert.AreSame(caster, thokk.LastAttacker);
-                    Assert.AreEqual(0, ring.Bonus);
+                    Assert.AreEqual(GlobalVars.cid_Thokk, ring.Bonus);
                     Assert.AreEqual(xp, hero.Experience);
                     LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
                 }
