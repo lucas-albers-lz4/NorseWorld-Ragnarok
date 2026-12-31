@@ -1,11 +1,13 @@
 using System;
 using System.IO;
 using NUnit.Framework;
+using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
 using NWR.Items;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
+using NWR.Tests.Quests;
 using ZRLib.Core;
 
 namespace NWR.Tests.Effects
@@ -83,6 +85,98 @@ namespace NWR.Tests.Effects
                 Check(hero, 29, 25, 3);
                 hero.RemoveItem(first);
                 Check(hero, 30, 25, 3);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
+        public void InsanityAndSavedSleep_AdvanceStaggeredRingsOnForcedTurns()
+        {
+            using (new SeededEngine(69))
+            using (var game = Start()) {
+                var hero = game.Player;
+                hero.WearItem(Supply(hero, Ring));
+                TestWorld.RunTurns(game, 3);
+                hero.WearItem(Supply(hero, Ring, ItemState.is_Blessed));
+                TestWorld.RunTurns(game, 2);
+                Check(hero, 28, 28, 2);
+
+                // The last Insanity tick reloads an inventory image from before
+                // the first ring's sixth tick. The live clocks must win.
+                hero.UseEffect(EffectID.eid_Insanity, null, InvokeMode.im_ItSelf, null);
+                Assert.IsTrue(hero.Prowling);
+                Assert.AreEqual(TurnState.Skip, game.TurnState);
+                hero.Effects.FindEffectByID(EffectID.eid_Prowling).Duration = 1;
+                game.ProcessGameStep();
+                Assert.IsFalse(hero.Prowling);
+                Assert.AreEqual(TurnState.Done, game.TurnState);
+                Check(hero, 27, 27, 2);
+                game.ProcessGameStep();
+                FieldPlay.RequireControl(game);
+                Check(hero, 27, 27, 2);
+
+                // Ring clocks are now 7 and 4. Reload with two forced turns
+                // remaining so the blessed ring drains on waking, not earlier.
+                hero.AddEffect(EffectID.eid_Sleep, ItemState.is_Normal, EffectAction.ea_Persistent, 2, "");
+                game.TurnState = TurnState.Skip;
+                game.SaveGame(Slot);
+                game.LoadGame(Slot);
+                hero = game.Player;
+                Check(hero, 27, 27, 2);
+                Assert.AreEqual(TurnState.Skip, game.TurnState);
+                game.ProcessGameStep();
+                Assert.IsFalse(hero.HasTurn());
+                Check(hero, 27, 27, 2);
+                game.ProcessGameStep();
+                Assert.IsTrue(hero.HasTurn());
+                Check(hero, 26, 26, 2);
+                hero.RemoveItem(Worn(hero, ItemState.is_Blessed));
+                Check(hero, 28, 26, 2);
+                hero.RemoveItem(Worn(hero, ItemState.is_Normal));
+                Check(hero, 30, 26, 2);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
+        public void Lycanthropy_DropsCursedDrainingRingWithoutHealingAndResetsWear()
+        {
+            using (new SeededEngine(69))
+            using (var game = Start()) {
+                var hero = game.Player;
+                hero.Strength = 8; // Isolate capacity restoration from natural healing.
+                var ring = Supply(hero, Ring, ItemState.is_Cursed);
+                hero.WearItem(ring);
+                TestWorld.RunTurns(game, 6);
+                hero.RemoveItem(ring);
+                Assert.IsTrue(ring.InUse);
+                Check(hero, 28, 28, 1);
+
+                hero.UseEffect(EffectID.eid_Lycanthropy, null, InvokeMode.im_ItSelf, null);
+                Assert.AreEqual(GlobalVars.cid_Werewolf, hero.CLSID);
+                Assert.IsFalse(ring.InUse);
+                Assert.AreEqual(hero.Location, ring.Location);
+                Assert.GreaterOrEqual(hero.CurrentField.Items.IndexOf(ring), 0);
+                hero.Effects.FindEffectByID(EffectID.eid_Prowling).Duration = 1;
+                game.ProcessGameStep();
+                game.ProcessGameStep();
+                FieldPlay.RequireControl(game);
+                Assert.AreEqual(GlobalVars.cid_Viking, hero.CLSID);
+                Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Draining));
+                Check(hero, 30, 28, 1);
+                game.SaveGame(Slot);
+                game.LoadGame(Slot);
+                hero = game.Player;
+                Check(hero, 30, 28, 1);
+                Assert.IsNull(hero.FindItem(Ring));
+                ring = (Item)hero.CurrentField.Items.FindByCLSID(game.FindDataEntry(Ring).GUID);
+                Assert.AreEqual(hero.Location, ring.Location);
+                Assert.AreEqual(ItemState.is_Cursed, ring.State);
+                QuestAcquisitionTests.Act(game, CreatureAction.caItemPickup, ring.UID);
+                Check(hero, 30, 28, 1);
+                QuestAcquisitionTests.Act(game, CreatureAction.caItemWear, ring.UID);
+                Assert.IsTrue(ring.InUse);
+                Check(hero, 29, 28, 2);
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
         }
