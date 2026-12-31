@@ -17,8 +17,8 @@ using ZRLib.Map;
 namespace NWR.Tests.Quests
 {
     // Strategy Guide, printed pp. 11, 30–31, 43 and 58. Buy the village anvil,
-    // collect the cave scroll and walk to Eitri. Stage long transfers and Tyr.
-    // VillagePurchases uses a purchased Invisibility ring and Phasing potions.
+    // collect the cave scroll and walk to Eitri. VillagePurchases uses earned
+    // supplies and ordinary movement. Other controls stage travel and Tyr.
     [TestFixture]
     public class EitriRouteTests
     {
@@ -421,7 +421,7 @@ namespace NWR.Tests.Quests
             // Viking into a lethal fight. Detour around swordsmen and archmages.
             var hero = game.Player;
             var layer = hero.CurrentField.Layer;
-            var goal = layer.GetField(2, 0).GetLayerTileCoords(54, 16);
+            var upper = layer.GetField(2, 0);
             const int width = StaticData.FieldWidth, height = StaticData.FieldHeight;
             bool Passable(int x, int y)
             {
@@ -433,22 +433,66 @@ namespace NWR.Tests.Quests
                 return !field.IsTrap(tx, ty) && hero.CanMove(field, tx, ty);
             }
 
-            int start = hero.Turn;
-            while (true) {
-                var here = hero.CurrentField.GetLayerTileCoords(hero.Location);
-                if (here.Equals(goal)) break;
-                Assert.Less(hero.Turn - start, 250, "Deep Caves ascent from " + here);
-                int dir = FieldPlay.Search(here, layer.Width, layer.Height, FieldPlay.Order,
-                    Passable, (x, y) => x == goal.X && y == goal.Y ? 0 : -1, out _);
-                if (dir == Directions.DtNone) QuestAcquisitionTests.Act(game, CreatureAction.caWait, 0);
-                else Move(game, dir);
+            void Walk(int tx, int ty)
+            {
+                var goal = upper.GetLayerTileCoords(tx, ty);
+                int start = hero.Turn;
+                while (true) {
+                    var here = hero.CurrentField.GetLayerTileCoords(hero.Location);
+                    if (here.Equals(goal)) break;
+                    Assert.Less(hero.Turn - start, 250, "Deep Caves ascent from " + here);
+                    int dir = FieldPlay.Search(here, layer.Width, layer.Height, FieldPlay.Order,
+                        Passable, (x, y) => x == goal.X && y == goal.Y ? 0 : -1, out _);
+                    if (dir == Directions.DtNone) QuestAcquisitionTests.Act(game, CreatureAction.caWait, 0);
+                    else Move(game, dir);
+                }
             }
+
+            // Detour to a known scroll before leaving the Deep Caves.
+            Walk(34, 17);
+            Assert.IsNull(hero.FindItem("Scroll_Knowledge"));
+            QuestAcquisitionTests.CollectAt(hero, "Scroll_Knowledge", 34, 17);
+            Console.WriteLine("Collected Knowledge on turn " + hero.Turn);
+            Walk(54, 16);
             Move(game, Directions.DtZenith);
             Assert.AreEqual(GlobalVars.Land_Caves, hero.CurrentField.LandID);
             OdinRoute.Walk(hero, game.GetField(hero.LayerID, 1, 2).GetLayerTileCoords(15, 13));
             Move(game, Directions.DtZenith);
             Assert.AreEqual(GlobalVars.Land_Forest, hero.CurrentField.LandID);
             Console.WriteLine("Resurfaced turn {0} with {1} HP", hero.Turn, hero.HPCur);
+        }
+
+        private static NWField CrossMountainBorder(NWGameSpace game)
+        {
+            var hero = game.Player;
+            var forest = hero.CurrentField;
+            OdinRoute.Walk(hero, forest.GetLayerTileCoords(27, 16));
+            Assert.AreEqual(PlaceID.pid_Mountain, forest.GetTile(27, 17).ForeBase);
+            Assert.AreEqual(0, hero.GetAbility(AbilityID.Ab_Levitation));
+            Assert.IsFalse(hero.CanMove(forest, 27, 17));
+
+            // Knowledge teaches a random lesson. Select a Levitation roll
+            // here to test the crossing independently of lesson frequency.
+            var knowledge = hero.FindItem("Scroll_Knowledge");
+            Assert.IsNotNull(knowledge);
+            using (new SeededEngine(28))
+                QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, knowledge.UID);
+            Assert.IsNull(hero.FindItem("Scroll_Knowledge"));
+            Assert.AreEqual(1, hero.GetAbility(AbilityID.Ab_Levitation));
+            Assert.IsTrue(hero.CanMove(forest, 27, 17));
+            Move(game, Directions.DtSouth);
+            Assert.AreSame(hero, forest.FindCreature(27, 17));
+            Console.WriteLine("Crossed onto the mountain on turn " + hero.Turn);
+
+            var north = game.GetField(GlobalVars.Layer_Midgard, 4, 5);
+            OdinRoute.Walk(hero, north.GetLayerTileCoords(23, 17));
+            Assert.AreSame(north, hero.CurrentField);
+            Move(game, Directions.DtSouth);
+            var field = game.GetField(GlobalVars.Layer_Midgard, 4, 6);
+            Assert.AreSame(field, hero.CurrentField);
+            Assert.AreEqual(GlobalVars.Land_Nidavellir, field.LandID);
+            Console.WriteLine("Entered the Armory field on turn " + hero.Turn);
+            return field;
         }
 
         [Test]
@@ -471,9 +515,7 @@ namespace NWR.Tests.Quests
                 WaitOutPhasing(game);
 
                 ClimbBackToForest(game);
-                // Stage only the remaining crossing to northern Nidavellir.
-                // The forest's southern mountain border blocks Phasing.
-                var field = EnterNidavellir(game);
+                var field = CrossMountainBorder(game);
                 WalkToWall(game);
                 Assert.IsFalse(hero.CanMove(field, 27, 5));
                 DrinkPhasing(game);
@@ -509,6 +551,7 @@ namespace NWR.Tests.Quests
             hero = game.Player;
             QuestAcquisitionTests.WalkTo(hero, 17, 12, 120);
             if (temporaryPhase) {
+                Assert.AreEqual(1, hero.GetAbility(AbilityID.Ab_Levitation));
                 DrinkPhasing(game);
                 Assert.IsNull(hero.FindItem("Potion_Phasing"));
             }
