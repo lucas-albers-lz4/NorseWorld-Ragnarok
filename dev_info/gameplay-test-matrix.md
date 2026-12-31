@@ -1707,8 +1707,22 @@ removes the ring on the first action after reload and walks back to the
 starting square. A second reload checks that the ring still holds Thokk
 and Balder has yet to appear. Delivery to Hela remains a separate test.
 
+### Returning from opposite banks of the Vid River
+
+LAND-23 uses the Blacksmith’s purchases from LOST-13 and saves at the
+Crossroads. Two selected rolls at the blue disk reach field (3, 7) on
+turn 122. Each trip uses one 600-gold Recall scroll and leaves 62 gold.
+
+| Landing | Access to the Strange Herb at (34, 16) | Turn back home | Satiety |
+| --- | --- | --- | --- |
+| (14, 17) | No walking route. Read Recall immediately. | 123 | 2,127 |
+| (63, 16) | A Bandit collects it before the Blacksmith arrives. | 170 | 2,080 |
+
+The route uses known positions. The extra 47 turns cost 47 satiety.
+These examples show that Recall works on both banks. They do not
+establish how often either landing occurs or whether Recall is necessary.
+
 ## Next milestones
 
-1. Compare random river landings and the supplies needed to recover from a poor landing.
-2. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
-3. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
+1. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
+2. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.

@@ -152,6 +152,53 @@ namespace NWR.Tests.Guide
             using (new SeededEngine(1329)) QuestAcquisitionTests.Act(game, CreatureAction.caWait, 0);
         }
 
+        internal static void BuyTravelKit(NWGameSpace game, bool exportStart = false)
+        {
+            // Generation reseeds during the intervening cave layers.
+            // Select a village with both shops and fixed Crossroads and volcano layouts.
+            int index = 0;
+            SeededEngine land = null;
+            Host.OnProgressLabel = () => {
+                int id = game.GetLayer(index++).EntryID;
+                if (id == GlobalVars.Layer_Midgard || id == GlobalVars.Layer_Crossroads || id == GlobalVars.Layer_Wasteland) {
+                    land?.Dispose();
+                    land = new SeededEngine(id == GlobalVars.Layer_Midgard ? 10 : 106);
+                }
+            };
+            try {
+                game.InitBegin();
+                Assert.AreEqual(game.LayersCount, index);
+            } finally {
+                Host.OnProgressLabel = null;
+                land?.Dispose();
+            }
+            using (new SeededEngine(69)) {
+                game.SelectHero("Blacksmith", "Prospector");
+                game.InitEnd();
+            }
+            var hero = game.Player;
+            Assert.AreEqual(2000, hero.Money);
+            using (new SeededEngine(1)) {
+                var pick = VillageShop.FindSupply(game, "PickAxe", 125);
+                // Capture stock after the opening wait. Reloading earlier can change the refresh.
+                if (exportStart && Environment.GetEnvironmentVariable("MIDGARD_WASTELAND_START") is string path)
+                    SaveLoadScenarios.ExportMobileCheckpoint(game, path);
+                VillageShop.Pay(hero, pick);
+                WaitOutside(game);
+            }
+            using (new SeededEngine(238)) {
+                VillageShop.Pay(hero, VillageShop.FindSupply(game, "Scroll_Recall", 25));
+                VillageShop.Pay(hero, VillageShop.FindSupply(game, "Scroll_Blessing", 25));
+                WaitOutside(game);
+                using (new SeededEngine(35))
+                    VillageShop.Pay(hero, VillageShop.FindSupply(game, "Scroll_Traveling", 25));
+                Assert.AreEqual(62, hero.Money);
+                var travel = hero.FindItem("Scroll_Traveling");
+                FieldPlay.UseScrollOn(game, hero.FindItem("Scroll_Blessing"), EffectID.eid_Blessing, travel);
+                Assert.AreEqual(ItemState.is_Blessed, travel.State);
+            }
+        }
+
         [Test]
         public void Blacksmith_BuysKitAndReturnsWithSummitTreasure()
         {
@@ -159,50 +206,8 @@ namespace NWR.Tests.Guide
             string sign;
             int turns;
             using (var game = HarnessBootstrap.Init(Root)) {
-                // Generation reseeds during the intervening cave layers.
-                // Select a village with both shops and fixed Crossroads and volcano layouts.
-                int index = 0;
-                SeededEngine land = null;
-                Host.OnProgressLabel = () => {
-                    int id = game.GetLayer(index++).EntryID;
-                    if (id == GlobalVars.Layer_Midgard || id == GlobalVars.Layer_Crossroads || id == GlobalVars.Layer_Wasteland) {
-                        land?.Dispose();
-                        land = new SeededEngine(id == GlobalVars.Layer_Midgard ? 10 : 106);
-                    }
-                };
-                try {
-                    game.InitBegin();
-                    Assert.AreEqual(game.LayersCount, index);
-                } finally {
-                    Host.OnProgressLabel = null;
-                    land?.Dispose();
-                }
-                using (new SeededEngine(69)) {
-                    game.SelectHero("Blacksmith", "Prospector");
-                    game.InitEnd();
-                }
+                BuyTravelKit(game, exportStart: true);
                 var hero = game.Player;
-                Assert.AreEqual(2000, hero.Money);
-                using (new SeededEngine(1)) {
-                    var pick = VillageShop.FindSupply(game, "PickAxe", 125);
-                    // Capture stock after the opening wait. Reloading earlier can change the refresh.
-                    if (Environment.GetEnvironmentVariable("MIDGARD_WASTELAND_START") is string path)
-                        SaveLoadScenarios.ExportMobileCheckpoint(game, path);
-                    VillageShop.Pay(hero, pick);
-                    WaitOutside(game);
-                }
-                using (new SeededEngine(238)) {
-                    VillageShop.Pay(hero, VillageShop.FindSupply(game, "Scroll_Recall", 25));
-                    VillageShop.Pay(hero, VillageShop.FindSupply(game, "Scroll_Blessing", 25));
-                    WaitOutside(game);
-                    using (new SeededEngine(35))
-                        VillageShop.Pay(hero, VillageShop.FindSupply(game, "Scroll_Traveling", 25));
-                    Assert.AreEqual(62, hero.Money);
-                    var travel = hero.FindItem("Scroll_Traveling");
-                    FieldPlay.UseScrollOn(game, hero.FindItem("Scroll_Blessing"), EffectID.eid_Blessing, travel);
-                    Assert.AreEqual(ItemState.is_Blessed, travel.State);
-                }
-
                 // The red exit can also send the hero to Muspelheim.
                 using var trip = new SeededEngine(6);
                 QuestAcquisitionTests.Act(game, CreatureAction.caItemUse, hero.FindItem("Scroll_Traveling").UID);
