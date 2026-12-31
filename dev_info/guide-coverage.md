@@ -59,7 +59,7 @@ Continue with G23 unless a more urgent case fits the current route. G01–G24 co
 
 | ID | Pages | Comparison | Status | Starting points |
 |---|---|---|---|---|
-| G17 | 2–3, 34–39 | **Ray defenses.** Send identical rays at normal, resistant, reflecting and absorbing targets. Check the caster, target, next creature, blocking terrain and charge consumption. | Planned | WAND-08 and WAND-10 exercise Death defenses and return range. GOD-24 to GOD-30 cover quest encounters. WAND-12 to WAND-14 and SPELL-05 check additional offensive rays under [the approved rules](gameplay-rules.md) in #136. |
+| G17 | 2–3, 34–39 | **Ray defenses.** Send identical rays at normal, resistant, reflecting and absorbing targets. Check the caster, target, next creature, blocking terrain and charge consumption. | Planned | WAND-08 and WAND-10 exercise Death defenses and return range. GOD-24 to GOD-30 cover quest encounters. FOE-16 covers Scyld. GOD-31 to GOD-34 check kill credit. WAND-12 to WAND-14 and SPELL-05 check additional offensive rays under [the approved rules](gameplay-rules.md) in #136. |
 | G18 | 34–35, 47 | **Cancellation.** Compare self and enemy targets. Track innate powers, silver mantle bonuses and special attacks after removal and reload. | Planned | WAND-09 and WAND-11 on the validation branch cover ability suppression, Wyvern breath, armor, stacked rings, reload and re-equipping (#135). Verify on master. |
 | G19 | 33, 47–48 | **Spell outcomes.** Test Infravision through darkness, Reflect across consecutive rays, Entomb against blocked tiles and Draw Life with weapon or glove controls. Check the actual effect separately from MP spending. | Decision needed | [SPELL-04 to SPELL-08](strategy-guide-tests.md) cover all four costs and outcomes. Effects still need a rule under [#91](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/91) |
 | G20 | 27–29 | **Extinction.** Choose an ordinary species, a protected one and the hero’s own species in throwaway worlds. Check existing creatures and later generation after reload. | Verified | SCROLL-01 through SCROLL-04 cover all three targets and confused readings. |
@@ -139,7 +139,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 5 | Eitri | `Eitri` | Planned | GOD-06, GOD-19. Check the remaining dialogue separately. |
 | 5 | Elcich | `Elcich` | Unreviewed | — |
 | 5 | Elgar | `Elgar` | Unreviewed | — |
-| 5 | Elle giant | `ElleGiant` | Unreviewed | — |
+| 5 | Elle giant | `ElleGiant` | Unreviewed | FOE-13 |
 | 5 | Emanon | `Emanon` | Unreviewed | — |
 | 5 | Enchantress | `Enchantress` | Unreviewed | — |
 | 6 | Faleryn | `Faleryn` | Unreviewed | — |
@@ -217,14 +217,14 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 10 | Rock giant | `RockGiant` | Unreviewed | — |
 | 10 | Ruxicon | `Ruxicon` | Unreviewed | G11, FOE-11 and FOE-12 found no corrosion. The p. 15 combat table remains open. |
 | 10 | Sandiff | `Sandiff` | Unreviewed | — |
-| 10 | Scyld | `Scyld` | Unreviewed | — |
+| 10 | Scyld | `Scyld` | Unreviewed | FOE-15, FOE-16 |
 | 10 | Secitt | `Secitt` | Unreviewed | — |
 | 10 | Sentinel | `Sentinel` | Unreviewed | — |
 | 10 | Serpent | `Serpent` | Unreviewed | — |
 | 10 | Shade | `Shade` | Unreviewed | — |
 | 10 | Shadow | `Shadow` | Unreviewed | — |
 | 10 | Shadow dog | `ShadowDog` | Unreviewed | — |
-| 10 | Slinn | `Slinn` | Unreviewed | — |
+| 10 | Slinn | `Slinn` | Unreviewed | FOE-14 |
 | 10 | Sorcerer | `Sorcerer` | Unreviewed | — |
 | 10 | Spirit | `Spirit` | Unreviewed | — |
 | 10 | Stalker | `Stalker` | Unreviewed | — |
@@ -396,7 +396,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 25 | Dwarf | `Dwarf` | Unreviewed | — |
 | 25 | Edgewort | `Edgewort` | Unreviewed | — |
 | 25 | Elgar | `Elgar` | Unreviewed | — |
-| 25 | Elle giant | `ElleGiant` | Unreviewed | — |
+| 25 | Elle giant | `ElleGiant` | Unreviewed | FOE-13 |
 | 25 | Enchantress | `Enchantress` | Unreviewed | — |
 | 25 | Faleryn | `Faleryn` | Unreviewed | — |
 | 25 | Fire dragon | `FireDragon` | Unreviewed | FOOD-02 |
@@ -459,7 +459,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 26 | Serpent | `Serpent` | Unreviewed | — |
 | 26 | Shade | `Shade` | Unreviewed | — |
 | 26 | Shadow dog | `ShadowDog` | Unreviewed | — |
-| 26 | Slinn | `Slinn` | Unreviewed | — |
+| 26 | Slinn | `Slinn` | Unreviewed | FOE-14 |
 | 26 | Stalker | `Stalker` | Unreviewed | — |
 | 26 | Stun jelly | `StunJelly` | Unreviewed | — |
 | 26 | Stun worm | `StunWorm` | Unreviewed | — |
@@ -594,8 +594,8 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 |---:|---|---|---|---|
 | 39 | Protection | `Ring_Protection` | Unreviewed | — |
 | 39 | Agility | `Ring_Agility` | Unreviewed | — |
-| 39 | Relocation | `Ring_Relocation` | Unreviewed | G10 verifies random jumps, removal and persistence. FOOD-07 and FOOD-08 check phase holes. FOOD-09 leaves rock escape open. |
-| 40 | Locus mastery | `Ring_LocusMastery` | Unreviewed | FOOD-04 and FOOD-05 cover clear, occupied and blocked cave tiles. FOOD-08 covers a second phase hole. FOOD-06 tracks regional exceptions. |
+| 39 | Relocation | `Ring_Relocation` | Unreviewed | G10 verifies random jumps, removal and persistence. FOOD-07 and FOOD-08 check phase holes. FOOD-09 verifies escape from solid rock after Phasing expires. |
+| 40 | Locus mastery | `Ring_LocusMastery` | Defect | FOOD-04, FOOD-05 and FOOD-08 cover ordinary and blocked choices. FOOD-06 finds four regions and sleep still permit a choice ([#140](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/140)). |
 | 40 | Ashes | `Ring_Ashes` | Unreviewed | LAND-05, LAND-06 |
 | 40 | Immunity | `Ring_Immunity` | Unreviewed | — |
 | 40 | Insulation | `Ring_Insulation` | Unreviewed | LAND-04 |
@@ -608,7 +608,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 41 | Famine | `Ring_Famine` | Verified | G13, ITEM-14. Five worn turns cost 50 extra satiety across reload. |
 | 41 | Draining | `Ring_Draining` | Defect | G13, ITEM-14, [#125](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/125) |
 | 41 | Purity and luck | `Ring_Luck` | Unreviewed | — |
-| 41 | Delusion | `Ring_Delusion` | Unreviewed | FOOD-07. Forty waits in a phase hole gave no escape. |
+| 41 | Delusion | `Ring_Delusion` | Unreviewed | FOOD-07. Forty waits in a phase hole gave no escape. FOOD-09 also checks solid rock. |
 
 </details>
 
@@ -623,7 +623,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 42 | Empty vial | `Vial` | Unreviewed | MIX-07 |
 | 42 | Ocarina | `Ocarina` | Unreviewed | LAND-09, LAND-12, LAND-18 (glass variant) |
 | 42 | Anvil | `Anvil` | Planned | GOD-06, GOD-19, ITEM-05 |
-| 43 | Green stone | `GreenStone` | Unreviewed | — |
+| 43 | Green stone | `GreenStone` | Unreviewed | FOE-15 |
 | 43 | Pick axe | `PickAxe` | Planned | TRAP-08 and TRAP-10 remove entrances. TRAP-22 to TRAP-32 cover vertical work and SHOP-07 breaches a door. Check tree felling separately. |
 | 43 | Disruption horn | `DisruptionHorn` | Decision needed | G15, ITEM-17 to ITEM-19 and ITEM-23 to ITEM-26. The delay, loose items and horn wear differ from the guide. |
 | 43 | Statues, boulders, blue rocks | `Boulder`, `BlueRock` | Unreviewed | — |

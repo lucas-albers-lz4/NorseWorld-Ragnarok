@@ -1027,10 +1027,33 @@ The return test checks the party immediately on arrival and after the
 world turn. An additional isolated replay of the saved return with
 seeds 0–31 kept the guard with the hero in all 32 runs.
 
+## Creature attacks and escape rings
+
+FOE-13 through FOE-16 use real attack commands or monster skills in
+staged lanes. An Elle giant’s physical boulder hits the first target
+and lands there. Slinn lowers luck even on a poison-resistant target
+and stops at a tree. Scyld’s force ray rolls 26–125 damage. Death ray
+resistance protects its bearer, and reflection and absorption use the
+same path as the wands. The separate mace check damages Scyld only
+with a loose green stone, including after unloading it from a red bag.
+
+GOD-31 to GOD-34 distinguish lethal direct elemental hits from enemy
+and ally attacks, returned beams, nonlethal damage and Second Life.
+A previous player hit can no longer cause an ally's Fire wand to
+replace Thokk in the ring. These tests keep the existing XP rules.
+
+FOOD-06 compares knilb meal jumps with and without Locus Mastery.
+[#140](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/140)
+tracks the disputed destination prompts. In FOOD-09, after Phasing
+expires inside rock, Relocation moves the hero out. With Delusion
+the hero remains there through 40 waits. An adjacent floor permits
+a step out. From the center, the tested escape needs another potion.
+Removing each ring and reloading preserves the movement result.
+
 ## Next milestones
 
 1. Continue from the outdoor return with the remaining Phasing potion. Scout the castle route and compare the guarded Gioll stairs. Join the fortress flight and return without selecting a restart seed.
-2. Compare longbow and crossbow tactics against archers. Compare arrow recovery with a second purchased stack and the Ice fallback. Check the Ellegiant's boulder and Slinn's luck penalty on monster ray paths.
-3. Check enemy and reflected kill credit for offensive rays in [G17](guide-coverage.md). For the Armory route, earn the access gear and reach the Great Caves scroll on foot.
+2. Compare longbow and crossbow tactics against archers. Compare arrow recovery with a second purchased stack and the Ice fallback. Compare the same attacks during natural pursuit.
+3. Settle the final attribution rule for reflected kills in [G17](guide-coverage.md). For the Armory route, earn the access gear and reach the Great Caves scroll on foot.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
