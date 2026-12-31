@@ -16,6 +16,8 @@ internal static class HornChecks
         game.Player.Items.Add((Item)aspenth.Items.Extract(horn), false);
         horn.Owner = game.Player;
         var start = app.Checkpoint();
+        if (Environment.GetEnvironmentVariable("MIDGARD_GJALL_FIXTURE") is string path)
+            File.WriteAllBytes(path, start);
         var touch = new TouchRoute(app);
         Choice Confirm()
         {

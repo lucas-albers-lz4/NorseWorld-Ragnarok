@@ -26,6 +26,7 @@ parser.add_argument("--crossroads", type=Path, help="Also test the pressed disk 
 fixtures.add_argument("--shop", type=Path, help="Buy, sell and settle shop credit on a fresh ShopTest AVD")
 fixtures.add_argument("--sail", type=Path, help="Launch Skidbladnir and return to shore on a fresh SailTest AVD")
 fixtures.add_argument("--dig", type=Path, help="Swing a pick and dig a shaft on a fresh DigTest AVD")
+fixtures.add_argument("--gjall", type=Path, help="Cancel and sound Gjall on a fresh GjallTest AVD")
 fixtures.add_argument("--gem", type=Path, help="Cancel and fire a black gem on a fresh GemTest AVD")
 fixtures.add_argument("--scroll", type=Path, help="Cancel and read Recall on a fresh ScrollTest AVD")
 fixtures.add_argument("--stairs", type=Path, help="Descend and return on a fresh StairsTest AVD")
@@ -154,6 +155,8 @@ if args.sail:
     require_fixture_device("SailTest")
 if args.dig:
     require_fixture_device("DigTest")
+if args.gjall:
+    require_fixture_device("GjallTest")
 if args.gem:
     require_fixture_device("GemTest")
 if args.scroll:
@@ -621,6 +624,36 @@ if args.dig:
     find("MIDGARD.*Turn 2")
     verify_file("viking.zip", descended)
     print("OK  Android wand digging, canceled descent and no-rope climb refusal after restart")
+    raise SystemExit(0)
+
+if args.gjall:
+    fixture = args.gjall.read_bytes()
+    if not fixture:
+        parser.error("Empty Gjall fixture")
+    shell("run-as", package, "mkdir", "-p", "files")
+    seed("viking.zip", fixture)
+    launch()
+    find("MIDGARD.*Turn 0", timeout=55)
+    prompt = ("Inventory", "Gjall", "Sound Gjall")
+    tap(*prompt)
+    find(".*starts the final battle immediately.*")
+    find("Start Ragnarök")
+    screenshot("gjall-confirm")
+    tap("Close")
+    find("MIDGARD.*Turn 0")
+    verify_file("viking.zip", fixture)
+    tap(*prompt, "Start Ragnarök")
+    saved = restart_at(1)
+    if not saved or saved == fixture:
+        raise AssertionError("Sounding Gjall did not update the checkpoint")
+    tap("Inventory", "Gjall")
+    find("Drop")
+    reject_visible("Sound Gjall|Start Ragnarök")
+    screenshot("gjall-restored")
+    tap("Close")
+    find("MIDGARD.*Turn 1")
+    verify_file("viking.zip", saved)
+    print("OK  Android Gjall cancellation, confirmed battle and retained horn after restart")
     raise SystemExit(0)
 
 if args.gem:

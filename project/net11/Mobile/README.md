@@ -507,6 +507,11 @@ on turn 2 and attempting to return without a rope after offline reload.
 Use a fresh disposable `DigTest` emulator with the debug APK for
 `python3 check-android.py "$serial" "$evidence/dig" --dig "$MIDGARD_DIG_FIXTURE"`.
 
+Set `MIDGARD_GJALL_FIXTURE` to a separate ZIP path for Smoke and Chrome
+to check free cancellation and one confirmed use of Gjall after restart.
+On a fresh GjallTest Android emulator, use
+`python3 check-android.py "$serial" "$evidence/gjall" --gjall "$MIDGARD_GJALL_FIXTURE"`.
+
 Set `MIDGARD_VICTORY_FIXTURE` and `MIDGARD_DEFEAT_FIXTURE` to separate
 ZIP paths outside the site during Smoke and the Chrome check. These staged
 battles start one turn before a result. Chrome waits once and verifies the

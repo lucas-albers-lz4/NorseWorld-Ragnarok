@@ -194,6 +194,37 @@ async function checkDeath(page, fixture, tap, state, manual) {
     await resumeDead();
 }
 
+async function checkGjall(page, fixture, tap, state) {
+    const bytes = require('node:fs').readFileSync(fixture);
+    await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
+    await page.reload({waitUntil:'domcontentloaded'});
+    await state(0, 33);
+    const before = await saveDigests(page);
+    const prompt = () => tap('Inventory', 'Gjall', 'Sound Gjall');
+    await prompt();
+    await page.getByText(/starts the final battle immediately/).waitFor();
+    await page.getByRole('button', {name:'Start Ragnarök', exact:true}).waitFor();
+    await tap('Close');
+    await state(0, 33);
+    assert.deepEqual(await saveDigests(page), before);
+
+    await prompt();
+    await tap('Start Ragnarök');
+    await page.getByText('Turn 1 saved on this device').waitFor({timeout:10000});
+    await state(1, 33);
+    const saved = await saveDigests(page);
+    assert.notDeepEqual(saved[0], before[0]);
+    assert.deepEqual(saved[1], before[1]);
+    await page.reload({waitUntil:'domcontentloaded'});
+    await state(1, 33);
+    await tap('Inventory', 'Gjall');
+    await page.getByRole('button', {name:'Drop', exact:true}).waitFor();
+    assert.equal(await page.getByRole('button', {name:/Sound Gjall|Start Ragnarök/}).count(), 0);
+    await tap('Close');
+    assert.deepEqual(await saveDigests(page), saved);
+    console.log('OK offline Gjall cancellation, confirmed battle and retained horn after reload');
+}
+
 async function checkGem(page, fixture, tap, state) {
     const bytes = require('node:fs').readFileSync(fixture);
     await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
@@ -1033,6 +1064,8 @@ async function run() {
             await checkMagicItem(page, process.env.MIDGARD_OCARINA_FIXTURE, tap, 'ocarina');
         if (process.env.MIDGARD_SHOP_FIXTURE)
             await checkShop(page, process.env.MIDGARD_SHOP_FIXTURE, tap);
+        if (process.env.MIDGARD_GJALL_FIXTURE)
+            await checkGjall(page, process.env.MIDGARD_GJALL_FIXTURE, tap, state);
         if (process.env.MIDGARD_GEM_FIXTURE)
             await checkGem(page, process.env.MIDGARD_GEM_FIXTURE, tap, state);
         if (process.env.MIDGARD_SCROLL_FIXTURE)
