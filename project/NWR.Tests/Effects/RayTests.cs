@@ -774,6 +774,58 @@ namespace NWR.Tests.Effects
         }
 
         [Test]
+        public void ElleGiant_BoulderStopsAtFirstCreatureDespiteRayDefenses()
+        {
+            using (new SeededEngine(74))
+            using (var game = Start()) {
+                var hero = game.Player;
+                var field = hero.CurrentField;
+                var giant = field.AddCreature(hero.PosX - 4, hero.PosY, game.FindDataEntry("ElleGiant").GUID);
+                var near = Rat(hero, 3);
+                var far = Rat(hero, 1);
+                near.SetAbility(AbilityID.Ab_RayReflect, 1);
+                near.SetAbility(AbilityID.Ab_RayAbsorb, 1);
+                near.SetAbility(AbilityID.Resist_Ray, 1);
+                int before = field.Items.Count;
+                Breathe(giant, SkillID.Sk_Ellegiant_Throw, far, near.Location);
+                Assert.That(100 - near.HPCur, Is.InRange(51, 62));
+                Assert.AreEqual(100, far.HPCur);
+                Assert.AreEqual(before + 1, field.Items.Count);
+                var boulder = field.Items[before];
+                Assert.AreEqual("Boulder", boulder.Entry.Sign);
+                Assert.AreEqual(near.Location, boulder.Location);
+            }
+        }
+
+        [Test]
+        public void Slinn_GoutPoisonResistanceStopsDamageButLuckFallsAlongTheLane()
+        {
+            using (new SeededEngine(74))
+            using (var game = Start()) {
+                var hero = game.Player;
+                var field = hero.CurrentField;
+                var slinn = field.AddCreature(hero.PosX - 4, hero.PosY, game.FindDataEntry("Slinn").GUID);
+                var near = Rat(hero, 3);
+                var far = Rat(hero, 1);
+                near.Luck = far.Luck = 5;
+                near.SetAbility(AbilityID.Resist_Poison, 1);
+                far.SetAbility(AbilityID.Resist_Ray, 1);
+                var middle = new ExtPoint(hero.PosX - 2, hero.PosY);
+                Breathe(slinn, SkillID.Sk_Slinn_Gout, far, near.Location, middle, far.Location);
+                Assert.AreEqual(100, near.HPCur);
+                Assert.That(100 - far.HPCur, Is.InRange(6, 25));
+                Assert.AreEqual(4, near.Luck);
+                Assert.AreEqual(4, far.Luck);
+                field.GetTile(middle.X, middle.Y).Foreground = PlaceID.pid_Tree;
+                int hp = far.HPCur;
+                Breathe(slinn, SkillID.Sk_Slinn_Gout, far, near.Location, middle);
+                Assert.AreEqual(hp, far.HPCur);
+                Assert.AreEqual(3, near.Luck);
+                Assert.AreEqual(4, far.Luck);
+            }
+        }
+
+        [Test]
         public void WyvernBrain_BreathHitsAdjacentCreatureAndRejectsForeignCoordinates()
         {
             using (new SeededEngine(69))
