@@ -100,6 +100,12 @@ namespace NWR.Effects
         {
             Effect eff = (Effect)entity;
 
+            if (CLSID == (int)EffectID.eid_Poisoned && eff.CLSID == CLSID && Source == null && eff.Source == null) {
+                // Another dose cannot postpone death or trigger a second death.
+                Duration = Math.Min(Duration, eff.Duration);
+                return true;
+            }
+
             bool result = (EffectsData.dbEffects[eff.CLSID].Flags.Contains(EffectFlags.ef_Cumulative)) && Source == null && eff.Source == null;
 
             if (result) {
@@ -203,6 +209,9 @@ namespace NWR.Effects
 
         public static int GetDuration(EffectID effectID, ItemState state, bool Inv)
         {
+            // A shorter Venom countdown makes the dose more dangerous.
+            // Use the documented range for all states, including blessed potions.
+            if (effectID == EffectID.eid_Poisoned) state = ItemState.is_Normal;
             if (Inv) {
                 if (state != ItemState.is_Blessed) {
                     if (state == ItemState.is_Cursed) {

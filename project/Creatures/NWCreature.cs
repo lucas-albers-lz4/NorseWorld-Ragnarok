@@ -3933,6 +3933,7 @@ namespace NWR.Creatures
                 // Insanity keeps the same body and can spend its Second Life.
                 // The werewolf never had access to the original body's effects.
                 bool sameBody = fProwlSource != EffectID.eid_Lycanthropy;
+                int venomTurns = fEffects.FindEffectByID(EffectID.eid_Poisoned)?.Duration ?? 0;
                 int lives = 0;
                 for (int i = 0; i < fEffects.Count; i++) {
                     if (fEffects[i].CLSID == (int)EffectID.eid_Immortal) lives++;
@@ -3967,6 +3968,12 @@ namespace NWR.Creatures
                         reader.ReadWear(null);
                         // Lethal hits consume the oldest protection first.
                         if (sameBody) {
+                            // Do not refund elapsed Venom turns or undo a cure.
+                            var poison = fEffects.FindEffectByID(EffectID.eid_Poisoned);
+                            if (venomTurns <= 0) DoneEffect(EffectID.eid_Poisoned, null);
+                            else if (poison != null) poison.Duration = venomTurns;
+                            else fEffects.Add(new Effect(fSpace, this, EffectID.eid_Poisoned, null, EffectAction.ea_EachTurn, venomTurns, 0));
+
                             for (int i = fEffects.Count - 1; i >= 0; i--) {
                                 if (fEffects[i].CLSID != (int)EffectID.eid_Immortal) continue;
                                 if (lives > 0) lives--;

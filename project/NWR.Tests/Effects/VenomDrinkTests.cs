@@ -32,6 +32,57 @@ namespace NWR.Tests.Effects
         }
 
         [Test]
+        public void Venom_BlessingAndCurseKeepTheSameDeadlineRange()
+        {
+            int[] Rolls(ItemState state)
+            {
+                using var seed = new SeededEngine(77);
+                var rolls = new int[3000];
+                for (int i = 0; i < rolls.Length; ++i)
+                    rolls[i] = Effect.GetDuration(EffectID.eid_Poisoned, state, true);
+                return rolls;
+            }
+
+            using var game = Start();
+            var normal = Rolls(ItemState.is_Normal);
+            CollectionAssert.AreEqual(normal, Rolls(ItemState.is_Blessed));
+            CollectionAssert.AreEqual(normal, Rolls(ItemState.is_Cursed));
+            Array.Sort(normal);
+            Assert.AreEqual(1, normal[0]);
+            Assert.AreEqual(200, normal[^1]);
+        }
+
+        [Test]
+        public void Venom_ExtraDosesKeepOneEarliestDeadline()
+        {
+            using var game = Start();
+            var hero = game.Player;
+            var id = EffectID.eid_Poisoned;
+            int count = hero.Effects.Count;
+            foreach (int turns in new[] { 50, 80, 5, 7 }) {
+                hero.AddEffect(id, ItemState.is_Normal, EffectAction.ea_EachTurn, turns, "");
+                Assert.AreEqual(count + 1, hero.Effects.Count);
+                Assert.AreEqual(turns > 10 ? 50 : 5, hero.Effects.FindEffectByID(id).Duration);
+            }
+            hero.DoneEffect(id, null);
+            Assert.AreEqual(count, hero.Effects.Count);
+        }
+
+        [Test]
+        public void Venom_InsanityDoesNotRefundElapsedTurns()
+        {
+            using var seed = new SeededEngine(69);
+            using var game = Start();
+            var hero = game.Player;
+            hero.AddEffect(EffectID.eid_Poisoned, ItemState.is_Normal, EffectAction.ea_EachTurn, 12, "");
+            hero.UseEffect(EffectID.eid_Insanity, null, InvokeMode.im_ItSelf, null);
+            hero.Effects.FindEffectByID(EffectID.eid_Prowling).Duration = 1;
+            game.ProcessGameStep();
+            Assert.IsFalse(hero.Prowling);
+            Assert.AreEqual(11, hero.Effects.FindEffectByID(EffectID.eid_Poisoned).Duration);
+        }
+
+        [Test]
         public void Venom_CountsDownThroughReloadAndKillsOnFinalTick()
         {
             using (new SeededEngine(77))
