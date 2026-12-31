@@ -804,6 +804,8 @@ namespace NWR.Game
 
         private bool HasForcedTurns()
         {
+            // A shorter effect can finish before involuntary movement ends.
+            if (fPlayer.Prowling) return true;
             // These timed effects start automatic turns in EffectsFactory.
             // HasTurn also checks nets and stoning, which do not set Skip.
             var effects = fPlayer.Effects;
@@ -823,7 +825,11 @@ namespace NWR.Game
             return false;
         }
 
-        public void ProcessGameStep()
+        public void ProcessGameStep() => ProcessGameStep(delayForcedTurn: true);
+
+        // Touch hosts schedule frames asynchronously. Keep the desktop pause
+        // out of their UI thread without changing which game turns execute.
+        public void ProcessGameStep(bool delayForcedTurn)
         {
             try {
                 switch (fTurnState) {
@@ -839,7 +845,7 @@ namespace NWR.Game
 
                     case TurnState.Skip:
                         PauseDigging();
-                        BaseSystem.Sleep(1000);
+                        if (delayForcedTurn) BaseSystem.Sleep(1000);
                         DoGameTurn();
                         CheckDigging();
                         // One effect may finish while another still prevents input.
@@ -882,7 +888,7 @@ namespace NWR.Game
 
         public void DoPlayerAction(CreatureAction action, int aExt, EffectExt actionTarget = null)
         {
-            if (fPlayer.State == CreatureState.Dead) return;
+            if (fPlayer.State == CreatureState.Dead || fTurnState == TurnState.Skip) return;
             PauseDigging();
             if (action != CreatureAction.caItemUse) BeginPlayerAction();
             NWField fld = fPlayer.CurrentField;
