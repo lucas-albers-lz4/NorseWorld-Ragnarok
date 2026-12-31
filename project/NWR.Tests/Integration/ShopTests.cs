@@ -525,6 +525,38 @@ namespace NWR.Tests.Integration
         }
 
         [Test]
+        public void UnpaidShield_ReturningSmithEntersWithoutUnlockingEitherExit()
+        {
+            StageCredit();
+            using var game = HarnessBootstrap.Init(Root);
+            game.LoadGame(Slot);
+            var hero = game.Player;
+            var smith = Merchant(hero);
+            var shop = smith.FindHouse();
+            // Stage the smith outside and free his door for the return step.
+            smith.TransferTo(hero.LayerID, hero.Field.X, hero.Field.Y, 25, 12, StaticData.MapArea, false, false);
+            Assert.AreEqual(new ExtPoint(25, 12), smith.Location);
+            hero.MoveTo(23, 12);
+            hero.MoveTo(22, 12);
+            Assert.AreEqual(new ExtPoint(22, 12), hero.Location);
+            ShopScenarios.CheckSmithyDoors(hero, shop, false);
+
+            ((TraderBrain)smith.Brain).StepTo(24, 12);
+            Assert.AreEqual(new ExtPoint(24, 12), smith.Location);
+            ShopScenarios.CheckSmithyDoors(hero, shop, false);
+            ((TraderBrain)smith.Brain).StepTo(23, 12);
+            Assert.AreEqual(new ExtPoint(23, 12), smith.Location);
+            CheckShieldBalance(hero, smith, 1000, 21888, 300);
+            ShopScenarios.CheckSmithyDoors(hero, shop, false);
+
+            hero.PayDebt(smith);
+            ((TraderBrain)smith.Brain).StepTo(24, 12);
+            Assert.AreEqual(new ExtPoint(24, 12), smith.Location);
+            ShopScenarios.CheckSmithyDoors(hero, shop, true);
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
+        [Test]
         public void UnpaidShield_InteriorStepAndStationarySmithAcrossEquipmentAndPayment()
         {
             StageCredit();

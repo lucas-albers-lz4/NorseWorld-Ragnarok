@@ -185,7 +185,7 @@ Opening a hole leaves you in place. Anyone can descend. The game warns before yo
 
 ### Shopping on credit [#116](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/116)
 
-While you owe a shop money, the doors stay closed when the trader moves inside. You can still escape by other means. The trader’s steps leave any breach alone. You still owe the money and the trader can pursue you until you pay.
+While you owe a shop money and remain inside, the doors stay closed. A returning trader can enter, but the doors close again before your next move. You can still escape by other means. The trader’s steps leave any breach alone. You still owe the money and the trader can pursue you until you pay.
 
 ### Ragnarök in Valhalla [#115](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/115)
 

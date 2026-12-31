@@ -155,12 +155,18 @@ namespace NWR.Creatures.Brain
                 }
 
                 if (house.Area.Contains(aX, aY)) {
-                    // Keep entry possible, but an interior step must not undo
-                    // the inventory's credit lock or rebuild a breached exit.
-                    if (!self.InRect(house.Area) || GlobalVars.nwrGame.Player.GetDebt(self.Name) <= 0) {
-                        house.SwitchDoors(DoorState.Opened);
+                    var player = GlobalVars.nwrGame.Player;
+                    bool entering = !self.InRect(house.Area);
+                    bool unpaid = player.GetDebt(self.Name) > 0;
+                    if (entering || !unpaid) house.SwitchDoors(DoorState.Opened);
+                    try {
+                        base.StepTo(aX, aY);
+                    } finally {
+                        // Allow the trader through, then secure intact exits before
+                        // the customer can move. Leave pursuit outside unchanged.
+                        if (entering && unpaid && player.CurrentField == self.CurrentField && player.InRect(house.Area))
+                            house.SwitchDoors(DoorState.Closed);
                     }
-                    base.StepTo(aX, aY);
                 } else {
                     base.StepTo(aX, aY);
                     house.SwitchDoors(DoorState.Closed);

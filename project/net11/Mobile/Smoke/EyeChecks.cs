@@ -100,6 +100,7 @@ internal static class EyeChecks
                 using (new SeededEngine(refresh)) {
                     if (count == 2) {
                         touch.Move(4, 6);
+                        CheckCredit(bought + 6, 1200);
                         var pay = touch.Ground().Choices.Single(c => c.Command == Command.Pay);
                         if (pay.Label != "Pay 1200 gold" || !app.Perform(pay)) throw new Exception("Payment failed");
                         CheckCredit(bought + 6, 0);
