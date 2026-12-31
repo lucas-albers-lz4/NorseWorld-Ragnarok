@@ -1530,9 +1530,15 @@ the starting kit and shopping.
 The Blacksmith buys the anvil, Invisibility and Phasing by turn 967
 without moving or repairing items. Reload preserves both rings and 68
 coins. Four Fire wands on the first cave layer quote 2,272 coins, enough
-for two more doses. The Blacksmith eats a forest herb, collects one four-charge
-Fire wand on turn 1,229 and sells it on turn 1,446. The 284 coins
-raise the purse to 352 after reload. Three wands remain uncollected.
+for two more doses. The tested trip uses a different combination.
+After eating a forest herb, the Blacksmith collects Armoring, Ice and
+Fire on cave seed 92. Sales bring in 2,347 coins. Two Phasing doses
+cost 1,080 each. After reload on turn 2,025 the hero has three doses,
+both rings, the anvil and 255 coins.
+
+SHOP-14 builds three Bazaar tool shops in isolation. Each has 75 items.
+Seeds 2 and 69 offer one black gem for 9,600 coins, while seed 91 has
+none. These examples do not establish a stock rate.
 
 ### Fortress scrolls and the Bazaar black gem
 
@@ -1557,6 +1563,6 @@ breaks the gem without a reward.
 
 1. Reduce dependence on the selected Levitation lesson and Traveling rolls.
 2. Compare black gem prices and availability across generated worlds.
-3. Recover additional saleable loot to finance the generated Blacksmith’s two remaining Phasing doses.
+3. Test the generated Blacksmith’s route to the Enchantment scroll and Eitri.
 4. Join progressively longer acquisition and delivery routes in one world. Preserve resource costs, combat, travel, survival and the actual battle result.
 5. The [human Midgard checklist](playability-acceptance.txt) remains deferred. Audio quality, content and soundtrack review are also deferred.
