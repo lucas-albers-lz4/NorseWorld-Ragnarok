@@ -4538,7 +4538,9 @@ namespace NWR.Creatures
         public void UseItem(Item item, EffectExt extData)
         {
             var player = this as Player;
+            if (player != null && item.Kind == ItemKind.ik_DeadBody && !player.CanEatBody(item)) return;
             if (player != null && player.RestrictedForm && item != player.HeldRestoration &&
+                    !player.CanRestoreFromGround(item) &&
                     !(item.Entry.Sign == "Potion_Transformation" && item.Owner == CurrentField &&
                       item.Location.Equals(Location))) return;
 
@@ -4553,6 +4555,8 @@ namespace NWR.Creatures
             }
 
             bool drink = item.Kind == ItemKind.ik_Potion;
+            bool faleryn = player != null && item.Kind == ItemKind.ik_DeadBody &&
+                ((NWCreature)item.Contents[0]).Entry.Sign == "Faleryn";
             bool fin_remove = false;
 
             ItemsList itemContainer = item.ItemContainer;
@@ -4641,7 +4645,7 @@ namespace NWR.Creatures
             // Switch Bodies drops the reader's loose scroll with the old
             // gear. Consume that exact scroll even after it changes hands.
             if (item.Entry.Sign == "Scroll_BodiesSwitch" && bag == null) itemContainer = item.ItemContainer;
-            // Death and Faleryn transformation can drop a loose dose before it is spent.
+            // A lethal effect can drop a loose dose before it is spent.
             else if (fin_remove && bag == null && item.Owner is NWField floor) itemContainer = floor.Items;
             if ((bag != null ? bag.Contents.IndexOf(item) : itemContainer.IndexOf(item)) >= 0) {
                 if (!item.Identified) {
@@ -4658,10 +4662,12 @@ namespace NWR.Creatures
                 }
             }
 
-            // Consume the actual dose in its original container and create
-            // the vial before dropping the pack, including any remaining stack.
-            if (drink && player != null && player.RestrictedForm) {
-                DropAllExcept(player.HeldRestoration);
+            // Judge the meal using the eater's original identity and consume
+            // it before changing shape or dropping its containing bag.
+            if (faleryn) player.EnterForm((CreatureEntry)Space.FindDataEntry("Faleryn"));
+            if ((drink || faleryn) && player != null && player.RestrictedForm) {
+                var wand = player.HeldRestoration;
+                DropAllExcept(wand != null && wand.Bonus > 0 ? wand : null);
                 Space.ShowText(this, BaseLocale.GetStr(RS.rs_YourArmorFallsOff));
             }
         }

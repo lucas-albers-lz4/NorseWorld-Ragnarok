@@ -1673,8 +1673,7 @@ namespace NWR.Effects
                     } else {
                         GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_YouSeemUnaffected));
                     }
-                } else if (deadSign.Equals("Faleryn")) {
-                    // check-ok
+                } else if (deadSign.Equals("Faleryn") && !creature.IsPlayer) {
                     creature.DropAll();
                     GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_YourArmorFallsOff));
 

@@ -626,10 +626,9 @@ namespace NWR.Game
             if (Effects.FindEffectByID(EffectID.eid_LegsMissing) != null && !HasMovement(Movements.mkFly)) {
                 GlobalVars.nwrHost.ShowText(this, BaseLocale.GetStr(RS.rs_YouHaveNoLegs));
             } else {
-                // The dragon has zero carrying capacity. The one wielded
-                // Restoration wand must not prevent movement.
-                bool onlyWand = RestrictedForm && Items.Count == 1 && HeldRestoration != null;
-                if (!onlyWand && TotalWeight > MaxItemsWeight) {
+                // A restricted form can have zero or negative carrying capacity.
+                bool unburdened = RestrictedForm && (Items.Count == 0 || (Items.Count == 1 && HeldRestoration != null));
+                if (!unburdened && TotalWeight > MaxItemsWeight) {
                     GlobalVars.nwrHost.ShowText(this, BaseLocale.GetStr(RS.rs_YouOverburdened));
                 } else {
                     base.MoveTo(newX, newY);
@@ -1068,6 +1067,21 @@ namespace NWR.Game
         // way back, so offer it only with a ready wand and no active ship.
         private static readonly string[] PotionForms = { "HillGiant", "FireGiant", "IceDragon" };
 
+        public bool CanEatBody(Item item)
+        {
+            if (RestrictedForm || item == null || item.Kind != ItemKind.ik_DeadBody ||
+                item.Contents.Count == 0 || !(item.Contents[0] is NWCreature dead)) return false;
+            return dead.Entry.Sign != "Faleryn" || (!Sail && !InWater && !Prowling &&
+                (HasPotionForm || CanRestorePotionOrigin(CLSID)));
+        }
+
+        public bool CanRestoreFromGround(Item item)
+        {
+            return RestrictedForm && Entry.Sign == "Faleryn" && !InWater &&
+                item != null && item.IsRestorationWand && item.Bonus > 0 &&
+                item.Owner == CurrentField && item.Location.Equals(Location) && CurrentField.Items.IndexOf(item) >= 0;
+        }
+
         internal void DrinkTransformation()
         {
             if (Prowling) return;
@@ -1084,7 +1098,11 @@ namespace NWR.Game
                 Space.ShowText(this, BaseLocale.GetStr(RS.rs_NoHappens));
                 return;
             }
-            var next = RandomHelper.GetRandomItem(choices);
+            EnterForm(RandomHelper.GetRandomItem(choices));
+        }
+
+        internal void EnterForm(CreatureEntry next)
+        {
             if (!HasPotionForm) {
                 fOriginalForm = CLSID;
                 fOriginalHealth = HPMax;
@@ -1130,10 +1148,11 @@ namespace NWR.Game
 
         private void ValidatePotionForm(int id, int originalHealth, int formHealth)
         {
-            if (!CanRestorePotionOrigin(id) || Array.IndexOf(PotionForms, Entry.Sign) < 0 ||
+            bool faleryn = Entry.Sign == "Faleryn";
+            if (!CanRestorePotionOrigin(id) || (!faleryn && Array.IndexOf(PotionForms, Entry.Sign) < 0) ||
                     originalHealth < 1 || formHealth < Entry.MinHP || formHealth > Entry.MaxHP ||
                     HPMax < 1 || (long)originalHealth + HPMax - formHealth > int.MaxValue ||
-                    (!Entry.Flags.Contains(CreatureFlags.esUseItems) &&
+                    (!faleryn && !Entry.Flags.Contains(CreatureFlags.esUseItems) &&
                      (HeldRestoration == null || HeldRestoration.Bonus <= 0 ||
                       Body.GetOccupiedPart(HeldRestoration) == null))) {
                 throw new InvalidDataException("Invalid player transformation");

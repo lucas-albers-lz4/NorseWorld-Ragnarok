@@ -1015,6 +1015,12 @@ namespace NWR.Game
                         if (item == null) {
                             throw new Exception("Assertion failure #6");
                         }
+                        if (item.Kind == ItemKind.ik_DeadBody && !fPlayer.CanEatBody(item)) {
+                            ShowText(fPlayer, BaseLocale.GetStr(RS.rs_NothingHappens));
+                            return;
+                        }
+                        if (fPlayer.RestrictedForm && item.IsRestorationWand &&
+                            item != fPlayer.HeldRestoration && !fPlayer.CanRestoreFromGround(item)) return;
                         // A direction can be cancelled or point at a sealed level.
                         // Leave the world waiting until the tool can actually be used.
                         if (item.Entry.Sign == "BlackGem") {
