@@ -877,7 +877,7 @@ namespace NWR.Game
 
         internal void RestorePosition()
         {
-            if (LastDir >= Directions.DtFlatFirst && LastDir <= Directions.DtFlatLast) {
+            if (LastDir == Directions.DtNone || (LastDir >= Directions.DtFlatFirst && LastDir <= Directions.DtFlatLast)) {
                 fSavedFacing = LastDir;
             }
             try {
@@ -1434,6 +1434,9 @@ namespace NWR.Game
 
         public void WaitTurn()
         {
+            // Waiting looks in every direction. Remember that view for reload
+            // without issuing a new formation order to companions.
+            LastDir = Directions.DtNone;
             AbstractMap fld = CurrentField;
 
             FOV.FOV_Prepare(fld, false);

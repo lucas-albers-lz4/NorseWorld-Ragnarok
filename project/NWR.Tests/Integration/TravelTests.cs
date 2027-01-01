@@ -1111,6 +1111,35 @@ namespace NWR.Tests.Integration
         }
 
         [Test]
+        public void Reload_AfterWaitingKeepsAllAroundSightUntilTheNextStep()
+        {
+            using var seed = new SeededEngine(69);
+            SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+            using (var game = Load()) {
+                ((TestHost)GlobalVars.nwrHost).CircularFOV = false;
+                Walk(game, Directions.DtSouthEast, 1);
+                CheckVillageSight(game, false);
+                game.DoPlayerAction(CreatureAction.caWait, 0);
+                game.ProcessGameStep();
+                AssertPosition(game, 2, 34, 12, 2);
+                Assert.IsTrue(game.Player.CurrentField.GetTile(33, 11).HasState(BaseTile.TS_SEEN));
+                game.SaveGame(Slot);
+            }
+            using (var game = HarnessBootstrap.Init(Root)) {
+                ((TestHost)GlobalVars.nwrHost).CircularFOV = false;
+                game.LoadGame(Slot);
+                AssertPosition(game, 2, 34, 12, 2);
+                var field = game.Player.CurrentField;
+                Assert.IsTrue(field.GetTile(33, 11).HasState(BaseTile.TS_SEEN), "behind after waiting");
+                Assert.IsTrue(field.GetTile(35, 13).HasState(BaseTile.TS_SEEN), "ahead after waiting");
+                Assert.AreEqual(Directions.DtPlace, ((LeaderBrain)game.Player.Brain).Dir);
+                Walk(game, Directions.DtEast, 1);
+                Assert.IsFalse(field.GetTile(34, 12).HasState(BaseTile.TS_SEEN), "directional sight resumes");
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
         public void WalkFromVillageToForest_ReloadOnBothSides_AndReturn()
         {
             // Keep villagers' movement repeatable along the slot8 route.
