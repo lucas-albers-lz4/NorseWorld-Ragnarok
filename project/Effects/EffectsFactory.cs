@@ -3828,6 +3828,11 @@ namespace NWR.Effects
                 if (AuxUtils.Chance(93)) {
                     for (int i = field.Creatures.Count - 1; i >= 0; i--) {
                         NWCreature cr = field.Creatures[i];
+                        // Leave quest actors, party members and fixed services
+                        // in place. The village Jarl handles recruitment without
+                        // owning a building or carrying the unique flag.
+                        if (cr.IsPlayer || cr.Mercenary || cr.IsTrader || cr.CLSID == GlobalVars.cid_Jarl ||
+                            cr.Entry.Flags.Contains(CreatureFlags.esUnique) || cr.FindHouse() != null) continue;
                         RaceID race = cr.Entry.Race;
                         if ((race == RaceID.crDefault || race == RaceID.crHuman) && !cr.Equals(creature)) {
                             int id = GlobalVars.dbLayers[RandomHelper.GetBoundedRnd(0, GlobalVars.dbLayers.Count - 1)];

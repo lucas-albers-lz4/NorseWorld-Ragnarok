@@ -1,6 +1,7 @@
 using System;
 using NUnit.Framework;
 using NWR.Creatures;
+using NWR.Creatures.Brain;
 using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
@@ -218,6 +219,43 @@ namespace NWR.Tests.Guide
             Assert.IsTrue(game.CanCreate(id));
             game.ProcessGameStep(delayForcedTurn: false);
             Assert.AreEqual(1, hero.Turn);
+        }
+
+        [Test]
+        public void Confused_CollapsePreservesVillageServicesQuestActorsAndParty()
+        {
+            using var seed = new SeededEngine(58);
+            SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", Slot);
+            using var game = TravelTests.Load();
+            var hero = game.Player;
+            var village = hero.CurrentField;
+            var smithy = village.FindBuilding(22, 12);
+            var smith = (NWCreature)smithy.Holder;
+            var jarl = game.FindCreature(GlobalVars.cid_Jarl);
+            var escort = game.FindCreature(GlobalVars.cid_Guardsman);
+            hero.RecruitMercenary(jarl, escort, false);
+            hero.AddDebt(smith.Name, 300);
+            var eitri = TestWorld.PlaceCreatureNearPlayer(game, GlobalVars.cid_Eitri);
+            var arm = eitri.FindItem("DwarvenArm");
+            Assert.IsNotNull(arm);
+            var thokk = TestWorld.PlaceCreatureNearPlayer(game, GlobalVars.cid_Thokk);
+            var other = TestWorld.PlaceCreatureNearPlayer(game, GlobalVars.cid_ShopKeeper);
+            Assert.IsFalse(other.IsTrader);
+            Assert.IsNull(other.FindHouse());
+            Confuse(hero);
+            Read(game, 0, ItemState.is_Normal, 92);
+            Message(RS.rs_AlcoRecallCausedACollapse);
+            foreach (var actor in new[] { hero, smith, jarl, escort, eitri, thokk }) {
+                Assert.AreSame(village, actor.CurrentField, actor.Entry.Sign);
+                Assert.AreSame(actor, village.FindCreature(actor.PosX, actor.PosY));
+            }
+            Assert.AreEqual(GlobalVars.Layer_Vanaheim, other.LayerID);
+            Assert.AreSame(smith, smithy.Holder);
+            Assert.AreEqual(300, hero.GetDebt(smith.Name));
+            Assert.AreSame(arm, eitri.FindItem("DwarvenArm"));
+            Assert.IsTrue(escort.Mercenary);
+            Assert.GreaterOrEqual(((LeaderBrain)hero.Brain).IndexOfMember(escort), 0);
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }
     }
 }
