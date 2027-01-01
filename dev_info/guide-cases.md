@@ -394,6 +394,7 @@ Separate the seven lost artifacts from the six quest objectives. The equipment t
 | SCROLL-18 | 29 | scrolls terrain | Roll invalid summon squares near the edge. Check range and preserve the reader’s occupancy. | SummoningScrollTests.Summoning_InvalidRollsStayNearAndDoNotReplaceTheReader |
 | SCROLL-19 | 29 | scrolls terrain | Block all legal arrivals. Spend the scroll without claiming a helper joined. | SummoningScrollTests.Summoning_NoRoomSpendsTheScrollWithoutClaimingAReinforcement |
 | SCROLL-20 | 29 | scrolls shops quests | Protect the village recruiter, indebted smith, party and unique quest actors during collapse. Check debt and equipment against a moved bystander. | SummoningScrollTests.Confused_CollapsePreservesVillageServicesQuestActorsAndParty |
+| SCROLL-21 | 29 | scrolls travel | Read while confused near a snake and an ivy creeper. Keep both on their original field so distant occupants cannot be replaced by body segments. | SummoningScrollTests.Confused_CollapseLeavesSegmentedBodiesOnTheirOriginalField |
 
 ## Routes, traps, trade and quest outcomes
 
