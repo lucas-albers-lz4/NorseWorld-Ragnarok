@@ -57,6 +57,53 @@ async function checkPhones(page, tap, ru) {
     }
 }
 
+async function missingScript(browser, url) {
+    // Simulate an interrupted download before the app has cached its files.
+    const context = await browser.newContext({serviceWorkers:'block'});
+    try {
+        const page = await context.newPage();
+        await page.addInitScript(() => localStorage.setItem('nwr-midgard-language', 'ru'));
+        await page.route('**/village.js', route => route.abort());
+        await page.goto(url);
+        assert.equal(await page.locator('html').getAttribute('lang'), 'ru');
+        assert.match(await page.getByRole('alert').innerText(), /Не удалось запустить Мидгард/);
+        console.log('OK interrupted browser startup gives a Russian retry message');
+    } finally { await context.close(); }
+}
+
+async function recoverOffline(page, tap, text) {
+    const stale = await page.context().newPage();
+    await stale.goto(page.url());
+    await stale.getByText('Ход 0', {exact:true}).waitFor();
+    await page.evaluate(() => village.store(new Uint8Array([1])));
+    const broken = await saves(page);
+    await stale.getByRole('button', {name:'Ждать', exact:true}).tap();
+    await stale.getByRole('alert').filter({hasText:'в другой вкладке'}).waitFor();
+    await stale.close();
+    assert.deepEqual(await saves(page), broken);
+
+    await page.setViewportSize({width:320,height:568});
+    await page.reload();
+    const recover = 'Восстановить из ручного сохранения';
+    await text(recover);
+    await text('Экспорт отчёта');
+    assert.match(await page.getByRole('alert').innerText(), /Сеанс прерван/);
+    assert.ok(await page.getByRole('button', {name:recover}).evaluate(b => b.scrollHeight <= b.clientHeight));
+    await page.screenshot({path:'russian-recovery.png'});
+    await tap(recover);
+    await text('Заменить автосохранение?');
+    await tap('Отмена');
+    assert.deepEqual(await saves(page), broken);
+    await tap(recover, 'Заменить автосохранение');
+    await text('Ручное сохранение восстановлено');
+    assert.deepEqual(await saves(page), [broken[1], broken[1], broken[2] + 1]);
+    await page.reload();
+    await text('Ход 0');
+    await tap('Герой');
+    assert.match(await page.locator('#heading').innerText(), /^Erik · викинг$/i);
+    console.log('OK Russian stale save warning, free recovery cancellation and offline manual restore');
+}
+
 async function run() {
     const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome' });
     try {
@@ -67,7 +114,9 @@ async function run() {
         };
         const text = value => page.getByText(value, {exact:true}).waitFor({timeout:15000});
         const language = () => page.locator('html').getAttribute('lang');
-        await page.goto(process.argv[2] || 'http://127.0.0.1:48761/');
+        const url = process.argv[2] || 'http://127.0.0.1:48761/';
+        await missingScript(browser, url);
+        await page.goto(url);
         await text('Quick start · Viking');
         assert.equal(await language(), 'en');
         await page.waitForFunction(() => !!navigator.serviceWorker.controller);
@@ -89,11 +138,15 @@ async function run() {
         await checkLayout(page, 'Russian hero picker');
         await text('Выберите героя');
         await text('Викинг');
+        const gear = await page.getByRole('button', {name:'Викинг', exact:true}).getAttribute('aria-describedby');
+        assert.equal(await page.locator('#' + gear).innerText(), 'Булава и кожаный доспех');
         await page.screenshot({path:'russian-heroes.png'});
         await tap('Быстрый старт · Викинг');
         await text('Ход 0');
         assert.deepEqual(await page.locator('nav button').allTextContents(), ['Вещи','Действия','Магия','Герой','Меню']);
         assert.match(await page.locator('#field').getAttribute('aria-label'), /Карта мира/);
+        assert.deepEqual(await page.locator('.keys button').evaluateAll(buttons => buttons.map(b => b.ariaLabel)),
+            ['Северо-запад','Север','Северо-восток','Запад','Ждать','Восток','Юго-запад','Юг','Юго-восток']);
         await checkPhones(page, tap, true);
         await tap('Меню','English');
         await text('Turn 0');
@@ -159,6 +212,8 @@ async function run() {
         assert.deepEqual((await saves(page))[1], second[1]);
         await page.screenshot({path:'russian-character.png'});
         console.log('OK offline Russian character creation, Cyrillic name restored and manual save retained');
+        await tap('Закрыть');
+        await recoverOffline(page, tap, text);
     } finally { await browser.close(); }
 }
 
