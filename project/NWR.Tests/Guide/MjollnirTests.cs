@@ -16,15 +16,15 @@ namespace NWR.Tests.Guide
     {
         private const int Slot = SaveLoadScenarios.TestSlot;
 
-        private static Item CheckReturned(Player hero)
+        private static Item CheckReturned(Player hero, string sign = "Mjollnir")
         {
-            var hammer = hero.FindItem("Mjollnir");
-            Assert.AreEqual(1, CountItems(hero, "Mjollnir"));
-            Assert.AreSame(hero, hammer.Owner);
-            Assert.IsTrue(hammer.InUse);
-            Assert.AreSame(hammer, hero.PrimaryWeapon);
-            Assert.IsNull(hero.CurrentField.Items.FindByCLSID(GlobalVars.iid_Mjollnir));
-            return hammer;
+            var weapon = hero.FindItem(sign);
+            Assert.AreEqual(1, CountItems(hero, sign));
+            Assert.AreSame(hero, weapon.Owner);
+            Assert.IsTrue(weapon.InUse);
+            Assert.AreSame(weapon, hero.PrimaryWeapon);
+            Assert.IsNull(hero.CurrentField.Items.FindByCLSID(weapon.CLSID));
+            return weapon;
         }
 
         [Test]
@@ -35,7 +35,7 @@ namespace NWR.Tests.Guide
             CheckThrow(armor: 0, wall: true);
         }
 
-        private static NWGameSpace Start(bool wall)
+        private static NWGameSpace Start(bool wall, int startX = 5)
         {
             var root = AppDomain.CurrentDomain.BaseDirectory;
             var game = HarnessBootstrap.Init(root);
@@ -53,8 +53,56 @@ namespace NWR.Tests.Guide
                 tile.Background = PlaceID.pid_Floor;
                 tile.Foreground = (ushort)(wall && x == 7 ? PlaceID.pid_WallN : PlaceID.pid_Undefined);
             }
-            hero.TransferTo(GlobalVars.Layer_Midgard, 1, 1, 5, 8, StaticData.MapArea, true, false);
+            hero.TransferTo(GlobalVars.Layer_Midgard, 1, 1, startX, 8, StaticData.MapArea, true, false);
             return game;
+        }
+
+        [Test]
+        public void ThrowAcrossFieldEdge_OnlyTheNonreturningWeaponLandsInTheNextField()
+        {
+            CheckBoundary("FlintKnife", returns: false);
+            CheckBoundary("Gungnir", returns: true);
+            CheckBoundary("Mjollnir", returns: true);
+        }
+
+        private static void CheckBoundary(string sign, bool returns)
+        {
+            using var seed = new SeededEngine(59);
+            using var game = Start(wall: false, startX: 3);
+            var hero = game.Player;
+            var weapon = TestWorld.SpawnItem(hero, sign, 1, true);
+            weapon.State = ItemState.is_Normal;
+            Act(game, CreatureAction.caItemWear, weapon.UID);
+            Assert.AreSame(weapon, hero.PrimaryWeapon);
+            int id = weapon.CLSID;
+            const int x = StaticData.FieldWidth - 1;
+            var west = game.GetField(hero.LayerID, 0, 1);
+            var landing = west.GetTile(x, 8);
+            landing.Background = PlaceID.pid_Floor;
+            landing.Foreground = (ushort)PlaceID.pid_Undefined;
+            Assert.IsNull(west.Items.FindByCLSID(id));
+            using (new SeededEngine(61))
+                Act(game, CreatureAction.caAttackShoot, Directions.GetDirByCoords(3, 8, 0, 8));
+            Assert.IsNull(hero.CurrentField.Items.FindByCLSID(id));
+            if (returns) {
+                Assert.AreSame(weapon, CheckReturned(hero, sign));
+                Assert.IsNull(west.Items.FindByCLSID(id), sign + " also on the neighboring floor");
+            } else {
+                Assert.AreSame(weapon, west.FindItem(x, 8));
+                Assert.IsNull(hero.FindItem(sign));
+            }
+            game.SaveGame(Slot);
+            game.LoadGame(Slot);
+            hero = game.Player;
+            west = game.GetField(hero.LayerID, 0, 1);
+            if (returns) {
+                CheckReturned(hero, sign);
+                Assert.IsNull(west.Items.FindByCLSID(id));
+            } else {
+                Assert.IsNull(hero.FindItem(sign));
+                Assert.AreEqual(id, west.FindItem(x, 8).CLSID);
+            }
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }
 
         private static void CheckThrow(int armor, bool wall)
