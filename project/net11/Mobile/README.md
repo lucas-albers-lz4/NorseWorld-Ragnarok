@@ -216,7 +216,7 @@ python3 check-android.py emulator-5556 "$evidence/android"
 ### Run all touch journeys
 
 Run `./dev_info/check-touch-routes.sh` from the repository root to run
-the eight engine fixtures and all thirteen shared replays. It builds Smoke once,
+the nine engine fixtures and all fourteen shared replays. It builds Smoke once,
 isolates each replay in its own process and deletes temporary checkpoint
 exports on success. On failure it prints the directory containing the
 generated saves and expected results. Reuse those files to reproduce the
@@ -399,6 +399,23 @@ turn and remaining gold with the engine. Run from the repository root.
     dotnet run --project project/net11/Mobile/Smoke -c Release -- --eyes "$MIDGARD_EYES_START" &&
     dotnet run --project project/net11/Mobile/Smoke -c Release --no-build -- --eyes-mixed "$MIDGARD_EYES_MIXED_START" &&
     dotnet run --project project/net11/Mobile/Smoke -c Release --no-build -- --eyes-transport "$MIDGARD_EYES_TRANSPORT_START"
+)
+```
+
+### Learning Illusory Self
+
+The Conjurer buys Mead and Traveling, reaches the fortress and learns
+Spellcasting from two Knowledge scrolls. Raise Magic increases capacity.
+Restore Magic fills the sixth point. Casting spends all six MP. The
+touch replay reloads the checkpoint and checks the illusion, spare
+Knowledge scroll, skill level and MP. Both drivers compare turn and gold.
+
+```sh
+(
+  route=$(mktemp -d)
+  export MIDGARD_LESSONS_START="$route/lessons.zip" MIDGARD_LESSONS_RESULT="$route/lessons.txt"
+  python3 dev_info/validate_gameplay.py --fixtures ConjurerRouteTests &&
+    dotnet run --project project/net11/Mobile/Smoke -c Release -- --lessons "$MIDGARD_LESSONS_START"
 )
 ```
 

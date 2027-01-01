@@ -1906,6 +1906,19 @@ and one Blessing scroll. Engine and touch use selected shop and
 travel rolls and knowledge of pit and trap locations. It requires no
 wishes or supplied equipment.
 
+### Illusory Self after reload (#158)
+
+SPELL-10 uses a generated Conjurer and selected lesson and travel rolls.
+It reaches the fortress with purchased supplies, keeps the starting
+Knowledge scroll and uses two found scrolls and two found potions.
+The touch replay checks that the copy still counts as an illusion after
+reload. RecallTests also checks two consecutive saves, an empty clone
+inventory and an escort goal pointing to the player outside the party.
+
+Terrain saves with illusions use RGT 1.29. Earlier saves have no marker
+for an illusion, so loading them cannot identify a previously lost copy.
+The player file and saves without illusions keep their existing formats.
+
 ## Next milestones
 
 1. Check alternate artifact landings and routes back to the village.

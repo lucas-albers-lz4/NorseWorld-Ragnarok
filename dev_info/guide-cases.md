@@ -44,6 +44,7 @@ Select topics together to take their union. A run uses the [isolated harness](te
 | SPELL-07 | 33,47 | spells combat | Take the same eight-point melee hit before and after spending 11 MP on Reflect. Check the attacker's HP against the caster's. | SpellCommandTests.Reflect_MeleeStillHitsCasterAndLeavesAttackerUnharmed |
 | SPELL-08 | 33,47 | spells terrain | Aim Entomb at open floor, a rat and rock. Check both terrain layers and the occupant after answering. Compare cancelling the target and reloading at zero MP. | SpellCommandTests.Entomb_OpenOccupiedAndBlockedTilesRemainUnchanged |
 | SPELL-09 | 33,47 | spells classes | Use two generated Knowledge scrolls and supplied magic potions to cast Illusory Self after reload. | GuideProgressionTests.Conjurer_FortressLessonsAndMagicPotionsEnableIllusorySelfAfterReload |
+| SPELL-10 | 33,47 | spells classes potions travel saves | Buy Mead and Traveling as a Conjurer. Read two fortress Knowledge scrolls and use both magic potions. Cast Illusory Self and check the copy and spare scroll after reload. | ConjurerRouteTests.Conjurer_BuysTravelAndLearnsIllusorySelfFromFortressSupplies |
 
 ## Alchemy, food and remedies
 

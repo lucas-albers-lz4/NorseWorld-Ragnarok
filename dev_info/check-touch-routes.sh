@@ -34,9 +34,12 @@ export MIDGARD_EYES_TRANSPORT_START="$routes/transport.zip"
 export MIDGARD_EYES_TRANSPORT_RESULT="$routes/transport.txt"
 export MIDGARD_HAMMER_START="$routes/hammer.zip"
 export MIDGARD_HAMMER_RESULT="$routes/hammer.txt"
+export MIDGARD_LESSONS_START="$routes/lessons.zip"
+export MIDGARD_LESSONS_RESULT="$routes/lessons.txt"
 export MIDGARD_ENCHANT_START="$routes/anvil.zip"
 python3 dev_info/validate_gameplay.py --compact --fixtures \
-    EarnedHammerTests EyeAcquisitionTests SeaArtifactTests WastelandAccessTests RiverLandingTests MuspelheimRouteTests ThokkRouteTests GeneratedSmithTests \
+    ConjurerRouteTests EarnedHammerTests EyeAcquisitionTests SeaArtifactTests \
+    WastelandAccessTests RiverLandingTests MuspelheimRouteTests ThokkRouteTests GeneratedSmithTests \
     | sed '/: warning [A-Z][A-Z]*[0-9]/d'
 
 # Use a new process per journey to isolate global game state. Build Smoke once.
@@ -58,3 +61,4 @@ replay --eyes "$MIDGARD_EYES_START"
 replay --eyes-mixed "$MIDGARD_EYES_MIXED_START"
 replay --eyes-transport "$MIDGARD_EYES_TRANSPORT_START"
 replay --hammer "$MIDGARD_HAMMER_START"
+replay --lessons "$MIDGARD_LESSONS_START"
