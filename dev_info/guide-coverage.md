@@ -398,17 +398,17 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 25 | Elgar | `Elgar` | Planned | FOOD-31. Listed nutrition minus one turn of hunger. Verify on master. |
 | 25 | Elle giant | `ElleGiant` | Unreviewed | FOE-13 |
 | 25 | Enchantress | `Enchantress` | Unreviewed | — |
-| 25 | Faleryn | `Faleryn` | Unreviewed | — |
-| 25 | Fire dragon | `FireDragon` | Unreviewed | FOOD-02 |
-| 25 | Fire giant | `FireGiant` | Unreviewed | — |
+| 25 | Faleryn | `Faleryn` | Decision needed | FOOD-39 and FOOD-40. Verify consumption (#172). Progression and restoration rules remain open (#169). |
+| 25 | Fire dragon | `FireDragon` | Planned | FOOD-02 and FOOD-41 through FOOD-44. Heat protection stacks. Verify on master. |
+| 25 | Fire giant | `FireGiant` | Planned | FOOD-41 and FOOD-42. Burns for 16–25 without protection. Verify on master. |
 | 25 | Frost bat | `FrostBat` | Unreviewed | — |
-| 25 | Fyleisch | `Fyleisch` | Unreviewed | — |
+| 25 | Fyleisch | `Fyleisch` | Planned | FOOD-45. Instant death bypasses Second Life. Verify on master. |
 | 25 | Gas ball | `GasBall` | Unreviewed | — |
 | 25 | Giant squid | `GiantSquid` | Unreviewed | — |
 | 25 | Gibberer | `Gibberer` | Unreviewed | — |
-| 25 | Glard | `Glard` | Unreviewed | — |
+| 25 | Glard | `Glard` | Planned | FOOD-45, FOOD-47 and FOOD-48. Compare fatal roll, damage and retained protection. Verify on master. |
 | 25 | Gnome | `Gnome` | Unreviewed | — |
-| 25 | Gorm | `Gorm` | Unreviewed | — |
+| 25 | Gorm | `Gorm` | Planned | FOOD-45 and FOOD-46. Acid resistance prevents death. Verify on master. |
 | 25 | Hatchetfish | `Hatchetfish` | Unreviewed | — |
 | 25 | Hel dragon | `HelDragon` | Verified | FOOD-03 checks 87 satiety, 1–5 Constitution, one resistance point and two protected meals after reload. |
 | 25 | Hill giant | `HillGiant` | Unreviewed | — |
@@ -428,9 +428,9 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 25 | Kobold | `Kobold` | Unreviewed | — |
 | 25 | Lacunar | `Lacunar` | Unreviewed | — |
 | 25 | Lorkesth | `Lorkesth` | Unreviewed | — |
-| 25 | Lower dwarf | `LowerDwarf` | Unreviewed | — |
+| 25 | Lower dwarf | `LowerDwarf` | Planned | FOOD-41, FOOD-43 and FOOD-44. Clears stacked heat resistance including worn bonuses. Verify #173 on master. |
 | 25 | Migdnart | `Migdnart` | Unreviewed | — |
-| 25 | Minion | `Minion` | Unreviewed | — |
+| 25 | Minion | `Minion` | Planned | FOOD-41 and FOOD-42. Burns for 16–25 without protection. Verify on master. |
 | 25 | Moleman | `Moleman` | Unreviewed | — |
 | 25 | Morph | `Morph` | Unreviewed | — |
 | 26 | Mudman | `Mudman` | Unreviewed | — |
