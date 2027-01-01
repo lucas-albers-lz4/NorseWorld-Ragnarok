@@ -31,6 +31,16 @@ public sealed partial class Midgard
         : text == Defeat || text is "Defeat · Ragnarok done. The aesirs overthrow."
             or "Поражение · Рагнарок свершился. Боги повержены.";
 
+    // A language change must not replay the ending over later messages.
+    void TranslateOutcome()
+    {
+        if (outcome == null) return;
+        var messages = ((HeadlessHost)GlobalVars.nwrHost).Messages;
+        int index = messages.LastIndexOf(outcome);
+        outcome = MatchesResult(outcome, true) ? Victory : Defeat;
+        if (index >= 0) messages[index] = outcome;
+    }
+
     void RestoreOutcome()
     {
         outcome = null;

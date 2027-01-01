@@ -21,7 +21,7 @@ public sealed partial class Midgard
         speaker = null;
         replies.Clear();
         MovementFeedback = "";
-        RestoreOutcome();
+        TranslateOutcome();
         return true;
     }
 

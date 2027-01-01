@@ -63,6 +63,14 @@ internal static class OutcomeChecks
         if (resumed.Message != expected || !Sheet().Contains(expected))
             throw new Exception("Lost result on cold start: " + resumed.Message);
         int count = journal.Count;
+        int recent = host.Messages.Count;
+        if (!resumed.TrySetLanguage(GameLanguage.Russian) || !resumed.Message.StartsWith(win ? "Победа · " : "Поражение · ") ||
+            !Sheet().Contains(resumed.Message) || host.Messages.Count != recent)
+            throw new Exception("Language change lost or repeated the result");
+        host.Messages.Add("Later message");
+        if (!resumed.TrySetLanguage(GameLanguage.English) || resumed.Message != "Later message" ||
+            host.Messages.Count != recent + 1 || !Sheet().Contains(expected))
+            throw new Exception("Switching language replayed a result over a newer message");
         new TouchRoute(resumed).Move(4);
         if (host.Messages.Count(m => m == expected) != 1 || journal.Count != count || !Sheet().Contains(expected))
             throw new Exception("Repeated or lost the result on the next turn");
