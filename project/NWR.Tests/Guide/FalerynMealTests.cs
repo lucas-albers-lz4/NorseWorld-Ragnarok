@@ -17,6 +17,41 @@ namespace NWR.Tests.Guide
     {
         private const int Slot = SaveLoadScenarios.TestSlot;
 
+        private static Item Meal(NWGameSpace game)
+        {
+            var meal = TestWorld.SpawnItem(game.Player, "DeadBody", 1, true);
+            var corpse = new NWCreature(game, null);
+            corpse.InitEx(game.FindDataEntry("Faleryn").GUID, true, false);
+            corpse.State = CreatureState.Dead;
+            corpse.Turn = -10;
+            meal.Contents.Add(corpse);
+            return meal;
+        }
+
+        [Test]
+        public void Faleryn_PackMealCannotBeEatenAgainAfterThePackDrops()
+        {
+            using var seed = new SeededEngine(58);
+            SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", Slot);
+            using var game = TravelTests.Load();
+            var meal = Meal(game);
+            Assert.AreSame(game.Player, meal.Owner);
+            int id = meal.CLSID;
+            Assert.IsNull(game.Player.CurrentField.Items.FindByCLSID(id));
+            Act(game, CreatureAction.caItemUse, meal.UID);
+            Consumed();
+            game.SaveGame(Slot);
+            game.LoadGame(Slot);
+            Consumed();
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+
+            void Consumed()
+            {
+                Assert.IsNull(game.Player.FindItem("DeadBody"));
+                Assert.IsNull(game.Player.CurrentField.Items.FindByCLSID(id));
+            }
+        }
+
         [Test]
         public void Faleryn_FloorAndBagMealsDropGearAndLeaveOneBagAfterReload()
         {
@@ -47,12 +82,7 @@ namespace NWR.Tests.Guide
             Assert.IsTrue(wand.InUse);
             var bag = TestWorld.SpawnItem(hero, "RedBag", 1, true);
             Assert.IsTrue(hero.PutInBag(bag, hero.FindItem("Potion_Curing")));
-            var meal = TestWorld.SpawnItem(hero, "DeadBody", 1, true);
-            var corpse = new NWCreature(game, null);
-            corpse.InitEx(game.FindDataEntry("Faleryn").GUID, true, false);
-            corpse.State = CreatureState.Dead;
-            corpse.Turn = -10;
-            meal.Contents.Add(corpse);
+            var meal = Meal(game);
             if (source == "bag") Assert.IsTrue(hero.PutInBag(bag, meal));
             if (source == "floor") Act(game, CreatureAction.caItemDrop, meal.UID);
             Assert.AreEqual(14, meal.Satiety);
