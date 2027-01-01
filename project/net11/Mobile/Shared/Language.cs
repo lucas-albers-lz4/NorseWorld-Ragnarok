@@ -18,6 +18,8 @@ public sealed partial class Midgard
         if (Language == language) return true;
         if (!((HeadlessHost)GlobalVars.nwrHost).TrySetLanguage(language)) return false;
         Language = language;
+        speaker = null;
+        replies.Clear();
         MovementFeedback = "";
         RestoreOutcome();
         return true;
