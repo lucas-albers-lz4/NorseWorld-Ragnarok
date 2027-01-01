@@ -55,9 +55,9 @@ namespace NWR.Tests.Guide
             return damage;
         }
 
-        [Test]
         // The guide lists +10 accuracy and +21–30 vs undead. In the current
         // engine a roll of 49 hits and 50 misses in all four comparisons.
+        [Test]
         public void SameDamageAndContactThresholdAgainstLivingAndUndead()
         {
             SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", SaveLoadScenarios.TestSlot);

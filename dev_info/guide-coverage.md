@@ -284,7 +284,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 
 | Page | Entry | Candidate identifier | Status | Related work |
 |---:|---|---|---|---|
-| 21 | Hela's Scythe | `Scythe` | Unreviewed | — |
+| 21 | Hela's Scythe | `Scythe` | Decision needed | ITEM-80. Hela lacks it in the fixture. A staged copy adds 60–360. A wish yields a black sword. See [#163](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/163). |
 | 21 | Mimming | `Mimming` | Decision needed | ITEM-72. Melee damage matches. Freyr accepts the equipped sword. Wielding works at 29/29. See [#161](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/161). |
 | 21 | Gungnir (wielded) | `Gungnir` | Decision needed | ITEM-70 and ITEM-71. Melee damage matches. Odin accepts the equipped spear. Wielding works at 34/34. See [#161](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/161). |
 | 21 | Mjollnir (wielded) | `Mjollnir` | Decision needed | ITEM-66 and ITEM-67. Base damage matches. No level or Strength gate at 19 and no lightning command. See [#160](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/160). |
@@ -294,9 +294,9 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 21 | War hammer | `WarHammer` | Unreviewed | — |
 | 21 | Battle axe | `BattleAxe` | Unreviewed | — |
 | 21 | Barbed whip | `BarbedWhip` | Unreviewed | — |
-| 21 | Ivory staff | `IvoryStaff` | Unreviewed | — |
-| 21 | Phaseblade | `Phaseblade` | Unreviewed | — |
-| 21 | Silver sword | `SilverSword` | Unreviewed | — |
+| 21 | Ivory staff | `IvoryStaff` | Decision needed | ITEM-78 and ITEM-79. Magical contact works. No extra damage against the vampire. See [#162](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/162). |
+| 21 | Phaseblade | `Phaseblade` | Decision needed | ITEM-75. Phasing reduces hit chance without adding damage. See [#162](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/162). |
+| 21 | Silver sword | `SilverSword` | Decision needed | ITEM-76 and ITEM-77. Only lethal physical damage kills the werewolf. See [#162](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/162). |
 | 22 | Sai | `Sai` | Unreviewed | — |
 | 22 | Spear (wielded) | `CrudeSpear` | Unreviewed | — |
 | 22 | Mace | `Mace` | Unreviewed | GOD-12, FOE-11. Described as wood with spikes, tagged `mk_None`. |
