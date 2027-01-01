@@ -31,6 +31,8 @@ namespace NWR.Tests.Guide
         public void Throw_ReturnsToHandAfterHitMissAndWallThenThorAcceptsAfterReload()
         {
             CheckThrow(armor: 0, wall: false);
+            CheckThrow(armor: 0, wall: false, strength: 19);
+            CheckThrow(armor: 0, wall: false, level: 19);
             CheckThrow(armor: 100, wall: false);
             CheckThrow(armor: 0, wall: true);
         }
@@ -105,11 +107,13 @@ namespace NWR.Tests.Guide
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }
 
-        private static void CheckThrow(int armor, bool wall)
+        private static void CheckThrow(int armor, bool wall, int strength = 20, int level = 20)
         {
             using var seed = new SeededEngine(59);
             using var game = Start(wall);
             var hero = game.Player;
+            hero.Strength = strength;
+            hero.Level = level;
             var hammer = TestWorld.SpawnItem(hero, "Mjollnir", 1, true);
             hammer.State = ItemState.is_Normal;
             Act(game, CreatureAction.caItemWear, hammer.UID);

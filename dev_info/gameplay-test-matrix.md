@@ -1926,6 +1926,15 @@ Terrain saves with illusions use RGT 1.29. Earlier saves have no marker
 for an illusion, so loading them cannot identify a previously lost copy.
 The player file and saves without illusions keep their existing formats.
 
+## Returning weapons and field boundaries
+
+ITEM-66 through ITEM-69 stage level and Strength around the thresholds on
+pages 21–22. They measure melee and thrown damage, the cost of direct item
+use, and return after a hit, miss or wall impact. The differences in #160
+remain open. Across a field edge, verify that Mjollnir and Gungnir stay with
+the thrower and a flint knife lands in the next field. Count each weapon
+again after reload to catch duplicate ownership (#159).
+
 ## Next milestones
 
 1. Check alternate artifact landings and routes back to the village.

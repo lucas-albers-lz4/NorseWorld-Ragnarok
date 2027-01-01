@@ -287,7 +287,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 21 | Hela's Scythe | `Scythe` | Unreviewed | — |
 | 21 | Mimming | `Mimming` | Unreviewed | — |
 | 21 | Gungnir (wielded) | `Gungnir` | Unreviewed | — |
-| 21 | Mjollnir (wielded) | `Mjollnir` | Unreviewed | — |
+| 21 | Mjollnir (wielded) | `Mjollnir` | Decision needed | ITEM-66 and ITEM-67. Base damage matches. No level or Strength gate at 19 and no lightning command. See [#160](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/160). |
 | 21 | Runesword | `Runesword` | Unreviewed | — |
 | 21 | Katana | Check name | Unreviewed | — |
 | 21 | Trident | `Trident` | Unreviewed | — |
@@ -309,8 +309,8 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 22 | Net | `Net` | Unreviewed | ITEM-05 |
 | 22 | Flask | `Flask` | Unreviewed | — |
 | 22 | Black gem | `BlackGem` | Verified | G12, ITEM-12 and ITEM-13, [#122](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/122) |
-| 22 | Gungnir (thrown) | `Gungnir` | Unreviewed | — |
-| 22 | Mjollnir (thrown) | `Mjollnir` | Unreviewed | — |
+| 22 | Gungnir (thrown) | `Gungnir` | Unreviewed | ITEM-69 covers return at a field edge. Damage and requirements remain open. |
+| 22 | Mjollnir (thrown) | `Mjollnir` | Decision needed | ITEM-68 and ITEM-69. Returns after impact. The remake uses melee base damage and allows throws below the listed thresholds. See [#160](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/160). |
 | 22 | Knife | `FlintKnife` | Unreviewed | FOE-07 |
 
 </details>
