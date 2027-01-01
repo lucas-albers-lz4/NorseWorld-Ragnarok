@@ -132,6 +132,71 @@ namespace NWR.Tests.Effects
         }
 
         [Test]
+        public void IllusorySelf_OnlyTheOrdinaryCloneLeavesACorpseAfterReload()
+        {
+            using var seed = new SeededEngine(47);
+            using var game = Start();
+            var hero = game.Player;
+            hero.SetSkill(SkillID.Sk_Spellcasting, 3);
+            hero.MPMax = 6;
+            hero.MPCur = 6;
+            var actors = hero.CurrentField.Creatures;
+            int index = actors.Count;
+            hero.UseSpell(EffectID.eid_IllusorySelf, null);
+            Assert.AreEqual(index + 1, actors.Count);
+            var illusion = actors[index];
+            Assert.IsTrue(illusion.Illusion);
+            // Match the cast image by species, name and empty inventory.
+            var ordinary = hero.Clone(false);
+            Assert.IsNotNull(ordinary);
+            ordinary.Items.Clear();
+            var imageTile = illusion.Location.Clone();
+            var cloneTile = ordinary.Location.Clone();
+
+            game.SaveGame(Slot);
+            game.LoadGame(Slot);
+            hero = game.Player;
+            var field = hero.CurrentField;
+            illusion = (NWCreature)field.FindCreature(imageTile.X, imageTile.Y);
+            ordinary = (NWCreature)field.FindCreature(cloneTile.X, cloneTile.Y);
+            Assert.IsNotNull(illusion);
+            Assert.IsNotNull(ordinary);
+            int turn = hero.Turn;
+            TestWorld.RunTurns(game, 1);
+            Assert.AreEqual(turn + 1, hero.Turn);
+            var escort = illusion.Brain.FindGoalByKind(GoalKind.gk_Escort) as EscortGoal;
+            Assert.IsNotNull(escort);
+            Assert.AreSame(hero, escort.Leader);
+            Assert.IsTrue(escort.NotParty);
+            Assert.IsFalse(escort.Position.IsEmpty);
+            Assert.LessOrEqual(Math.Abs(hero.PosX - escort.Position.X), 3);
+            Assert.LessOrEqual(Math.Abs(hero.PosY - escort.Position.Y), 3);
+            Assert.IsTrue(illusion.Illusion);
+            Assert.IsFalse(ordinary.Illusion);
+            Assert.AreEqual(ordinary.CLSID, illusion.CLSID);
+            foreach (var actor in new[] { illusion, ordinary }) {
+                Assert.AreEqual(CreatureState.Alive, actor.State);
+                Assert.IsFalse(actor.Ghost);
+                Assert.IsFalse(actor.Entry.WithoutCorpse);
+                Assert.IsFalse(actor.CanSink());
+                actor.ApplyDamage(actor.HPCur, DamageKind.Physical, null, "Lethal hit");
+                Assert.AreEqual(CreatureState.Dead, actor.State);
+            }
+            TestWorld.RunTurns(game, 1);
+            Assert.AreEqual(-1, field.Creatures.IndexOf(illusion));
+            Assert.AreEqual(-1, field.Creatures.IndexOf(ordinary));
+            int bodies = 0;
+            for (int i = 0; i < field.Items.Count; i++) {
+                var item = field.Items[i];
+                if (item.CLSID != GlobalVars.iid_DeadBody) continue;
+                Assert.AreNotSame(illusion, item.Contents[0]);
+                if (item.Contents[0] == ordinary) bodies++;
+            }
+            Assert.AreEqual(1, bodies);
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
+        [Test]
         public void BlessedAndCursedRaiseMagic_ChangeCapacityWithoutRefillingSpentMP()
         {
             Player player = Start().Player;
