@@ -119,19 +119,25 @@ def check(root):
     dialogs = {el.get("ExtFile") for row in db.values() for el in row.findall("Dialog") if el.get("ExtFile")}
     count = 0
     for suffix in sorted(dialogs):
-        path = langs / ("ru" + suffix)
-        conversations = xml(path, "Dialog").findall("Conversation")
-        count += len(conversations)
-        if not conversations:
-            errors.append(f"{path.name}: no conversations")
-        for conversation in conversations:
-            topics = conversation.findall("Topic")
-            # Merchant and guard topics can supply an answer without a phrase.
-            if not topics or any(not topic.findtext("Answer", "").strip() for topic in topics):
-                errors.append(f"{path.name}: missing topic or answer in {conversation.get('Name')!r}")
-    missing = sorted("en" + suffix for suffix in dialogs if not (langs / ("en" + suffix)).is_file())
-    if missing:
-        warnings.append("missing English dialogues: " + ", ".join(missing))
+        scripts = {}
+        for lang, folder in (("ru", langs), ("en", root / "project/net11/Mobile/Shared/Dialog")):
+            path = folder / (lang + suffix)
+            conversations = xml(path, "Dialog").findall("Conversation")
+            if lang == "ru":
+                count += len(conversations)
+            if not conversations:
+                errors.append(f"{path.name}: no conversations")
+            scripts[lang] = []
+            for conversation in conversations:
+                topics = conversation.findall("Topic")
+                # Merchant and guard topics can supply an answer without a phrase.
+                if not topics or any(not topic.findtext("Answer", "").strip() for topic in topics):
+                    errors.append(f"{path.name}: missing topic or answer in {conversation.get('Name')!r}")
+                # Even a commented script can suppress a normal reply at runtime.
+                scripts[lang].append([(t.findtext("Condition", "").strip(),
+                                       t.findtext("Action", "").strip()) for t in topics])
+        if scripts["en"] != scripts["ru"]:
+            errors.append(f"{suffix}: topic counts, conditions or actions differ between languages")
     print(f"Expected per language: {len(required)} texts, {len(names)} names. "
           f"Russian dialogues: {len(dialogs)} files, {count} conversations.")
     for message in warnings:
