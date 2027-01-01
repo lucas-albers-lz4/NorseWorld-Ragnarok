@@ -91,7 +91,7 @@ The guide mentions spellcasting on p. 47 and describes particular uses elsewhere
 | Command | Skill / MP | Behavior | Status | Evidence or open question |
 |---|---|---|---|---|
 | Set Recall | 1 / 1 | Short mana preserves the earlier mark through reload. | Verified | SPELL-01 |
-| Illusory Self | 3 / 6 | Crossing the MP threshold produces one escort. | Verified | SPELL-02. Check expiry separately. |
+| Illusory Self | 3 / 6 | Crossing the MP threshold produces one escort. | Verified | SPELL-02 and SPELL-09 to SPELL-13. Check expiry separately. The generated route checks two lessons, both potions and an unequipped copy. See [#158](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/158) for the reload fix on the validation branch. |
 | Infravision | 4 / 12 | Neither spell nor amulet lets the hero see Guardians farther away in the dark Temple. Check range and map visibility separately. | Decision needed | SPELL-04, SPELL-06, G19, [#91](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/91) |
 | Reflect | 5 / 11 | Both Fire shots and a melee hit damage the caster. Granting RayReflect redirects both shots. | Decision needed | SPELL-05, SPELL-07, G19, [#91](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/91) |
 | Entomb | 7 / 13 | Open floor, a rat on the floor and solid rock stay unchanged. | Decision needed | SPELL-08, G19, [#91](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/91) |
@@ -275,7 +275,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 18 | Might | `Amulet_Might` | Unreviewed | LOST-01 |
 | 18 | Eternal life | `Amulet_Eternal_Life` | Unreviewed | — |
 | 18 | Quickening | `Amulet_Quickening` | Verified | ITEM-04, ITEM-07 to ITEM-10 and GOD-03 cover speed, wear, conversion, ownership, curses and the pit. |
-| 18 | Eye of Sertrud | `Amulet_SertrudEye` | Verified | GOD-02 and GOD-03 compare existing and converted Eyes in the pits. See LAND-13 and [#110](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/110) |
+| 18 | Eye of Sertrud | `Amulet_SertrudEye` | Verified | GOD-02 and GOD-03 compare existing and converted Eyes in the pits. SHOP-16, SHOP-17, SHOP-19 and GOD-50 cover buying five Eyes and returning with Transport. See LAND-13 and [#110](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/110) |
 
 </details>
 

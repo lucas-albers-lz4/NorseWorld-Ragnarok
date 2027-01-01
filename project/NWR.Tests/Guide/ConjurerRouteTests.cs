@@ -89,6 +89,9 @@ namespace NWR.Tests.Guide
             Assert.AreEqual(0, hero.MPCur);
             Assert.AreEqual(before + 1, creatures.Count);
             Assert.IsTrue(creatures[before].Illusion);
+            Assert.AreEqual(0, creatures[before].Items.Count);
+            Assert.IsNull(creatures[before].Effects.FindEffectByID(EffectID.eid_Invisibility));
+            foreach (var part in creatures[before].Body.Parts) Assert.IsNull(part.Item);
             Assert.AreEqual(hero.CLSID, creatures[before].CLSID);
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             if (Environment.GetEnvironmentVariable("MIDGARD_LESSONS_RESULT") is string result)

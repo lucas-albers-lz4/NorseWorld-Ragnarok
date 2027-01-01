@@ -1915,6 +1915,13 @@ The touch replay checks that the copy still counts as an illusion after
 reload. RecallTests also checks two consecutive saves, an empty clone
 inventory and an escort goal pointing to the player outside the party.
 
+Before the gear fix, class initialization equipped an invisibility item
+and discarded it without clearing its effect. The copy could be invisible
+until reload despite carrying nothing. SPELL-10 checks for empty body
+slots and no invisibility from starting gear. SPELL-11 compares the
+illusion with an ordinary clone on death. SPELL-12 and SPELL-13 exercise
+temporary forms, flooding and named ghosts in the same save format.
+
 Terrain saves with illusions use RGT 1.29. Earlier saves have no marker
 for an illusion, so loading them cannot identify a previously lost copy.
 The player file and saves without illusions keep their existing formats.
