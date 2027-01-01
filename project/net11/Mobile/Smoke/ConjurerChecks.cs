@@ -72,6 +72,10 @@ internal static class ConjurerChecks
         if (creatures.Count != before + 1 || !creatures[before].Illusion || creatures[before].CLSID != hero.CLSID ||
             hero.FindItem("Scroll_Knowledge")?.Owner != hero || app.Perform(cast))
             throw new Exception("Expected one Conjurer illusion and the spare Knowledge scroll");
+        if (creatures[before].Effects.FindEffectByID(EffectID.eid_Invisibility) != null)
+            throw new Exception("The unequipped illusion kept an invisibility effect from generated gear");
+        foreach (var part in creatures[before].Body.Parts)
+            if (part.Item != null) throw new Exception("An illusion has an equipped item");
         var tile = creatures[before].Location;
         app.Restore(app.Checkpoint());
         hero = game.Player;

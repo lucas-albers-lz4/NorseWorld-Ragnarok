@@ -2135,7 +2135,6 @@ namespace NWR.Effects
         {
             NWCreature illusion = creature.Clone(true);
             if (illusion != null) {
-                illusion.Illusion = true;
                 ((SentientBrain)illusion.Brain).SetEscortGoal(creature, false);
                 GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_YouveMadeAnIllusionOfYourself));
             }

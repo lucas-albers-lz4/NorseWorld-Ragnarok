@@ -298,7 +298,8 @@ namespace NWR.Creatures
                 fEffects.Clear();
                 if (!keepPack) fItems.Clear();
 
-                if (total) {
+                // Preparing gear before discarding it can leave a copy invisible.
+                if (total && !Illusion) {
                     foreach (CreatureEntry.InventoryEntry inventory in entry.Inventory) {
                         ItemEntry itemEntry = (ItemEntry)GlobalVars.nwrDB.FindEntryBySign(inventory.ItemSign);
 
@@ -360,6 +361,7 @@ namespace NWR.Creatures
         public void Assign(NWCreature source, bool illusion)
         {
             // A detached ghost has no name generator. Assign copies the source name below.
+            Illusion = illusion;
             InitEx(source.CLSID, true, Space != null);
 
             Level = source.Level;
