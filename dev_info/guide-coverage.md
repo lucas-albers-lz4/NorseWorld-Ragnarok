@@ -381,21 +381,21 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 |---:|---|---|---|---|
 | 24 | Anssk | `Anssk` | Planned | FOOD-22. Two meals give two Sixth Sense gains. Verify on master. |
 | 24 | Basilisk | `Basilisk` | Verified | FOOD-03 compares immediate death with resistance from Hel dragon meat. |
-| 24 | Bear | `Bear` | Unreviewed | — |
-| 24 | Bloodslug | `Bloodslug` | Unreviewed | — |
-| 24 | Blur | `Blur` | Unreviewed | — |
-| 24 | Borgon vile | `BorgonVile` | Unreviewed | — |
-| 24 | Breleor | `Breleor` | Unreviewed | — |
+| 24 | Bear | `Bear` | Planned | FOOD-31. Listed nutrition minus one turn of hunger. Verify on master. |
+| 24 | Bloodslug | `Bloodslug` | Planned | FOOD-32. Costs 30 plus hunger. Verify on master. |
+| 24 | Blur | `Blur` | Planned | FOOD-36 and FOOD-37. Warning at speed 50 and death at 70. Verify on master. |
+| 24 | Borgon vile | `BorgonVile` | Planned | FOOD-31. Listed nutrition minus one turn of hunger. Verify on master. |
+| 24 | Breleor | `Breleor` | Planned | FOOD-35. Both skills improve and travel reaches the Crossroads. Verify on master. |
 | 25 | Brown bat | `BrownBat` | Unreviewed | FOOD-01 |
-| 25 | Chameleon | `Chameleon` | Unreviewed | — |
+| 25 | Chameleon | `Chameleon` | Planned | FOOD-31. Listed nutrition minus one turn of hunger. Verify on master. |
 | 25 | Charred wraith | Check name | Unreviewed | — |
 | 25 | Cockatrice | `Cockatrice` | Verified | FOOD-03 compares immediate death with resistance from Hel dragon meat. |
-| 25 | Corpse | `Corpse` | Unreviewed | — |
-| 25 | Draugr | `Draugr` | Unreviewed | — |
-| 25 | Dreg | `Dreg` | Unreviewed | — |
-| 25 | Dwarf | `Dwarf` | Unreviewed | — |
-| 25 | Edgewort | `Edgewort` | Unreviewed | — |
-| 25 | Elgar | `Elgar` | Unreviewed | — |
+| 25 | Corpse | `Corpse` | Decision needed | FOOD-33. Disease persists without damage for 30 turns (#169). |
+| 25 | Draugr | `Draugr` | Decision needed | FOOD-38. No revival observed even when left to decay (#169). |
+| 25 | Dreg | `Dreg` | Decision needed | FOOD-34. Acid resistance blocks the reported poisoning (#169). |
+| 25 | Dwarf | `Dwarf` | Planned | FOOD-31. Listed nutrition minus one turn of hunger. Verify on master. |
+| 25 | Edgewort | `Edgewort` | Planned | FOOD-31. Listed nutrition minus one turn of hunger. Verify on master. |
+| 25 | Elgar | `Elgar` | Planned | FOOD-31. Listed nutrition minus one turn of hunger. Verify on master. |
 | 25 | Elle giant | `ElleGiant` | Unreviewed | FOE-13 |
 | 25 | Enchantress | `Enchantress` | Unreviewed | — |
 | 25 | Faleryn | `Faleryn` | Unreviewed | — |

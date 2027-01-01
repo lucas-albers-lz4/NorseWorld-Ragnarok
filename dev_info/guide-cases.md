@@ -94,6 +94,14 @@ Recipe inputs come from `Craft.dbRecipes`. The guide motivates the outcome. Supp
 | FOOD-28 | 24 | food potions | Follow a red mushroom with a Blindness potion. Wait through the combined duration without Curing. | BlindSightTests.SecondDoseExtendsBlindnessButBothExpireWithoutCuring |
 | FOOD-29 | 24 | food | Eat a lethal black mushroom from one or two doses. Compare floor counts with and without an existing stack. | BlackMushroomTests.DeathDropsOnlyUneatenMushroomsEvenOntoAnExistingStack |
 | FOOD-30 | 24,30,32 | food scrolls potions | Compare fatal potion and scroll use from a bag and loose inventory. Check that the exact spare survives. | LethalConsumptionTests.FatalScrollAndPotionConsumeOnlyTheUsedItemInsideOrOutsideABag |
+| FOOD-31 | 24-25 | food saves | Eat six staged fresh bodies separately. Check hunger, health and morality across reloads. | OrdinaryMealTests.FreshMealsGiveListedNutritionMinusOneTurnAcrossReloads |
+| FOOD-32 | 24 | food combat | Kill a weakened Bloodslug and eat its remains. Check both the food loss and hunger cost. | HarmfulCorpseTests.BloodslugCostsThirtyNutritionPlusOneTurn |
+| FOOD-33 | 25 | food remedies | Eat a defeated Corpse, reload, wait 30 turns and cure the persistent disease. | HarmfulCorpseTests.CorpseLeavesPersistentDiseaseWithoutDamageUntilCured |
+| FOOD-34 | 25 | food combat | Compare poison and acid resistance after killing and eating a Dreg. Check damage, confusion and Strength. | HarmfulCorpseTests.OnlyAcidResistancePreventsDregDamageConfusionAndWeakness |
+| FOOD-35 | 24 | food travel | Eat staged Breleor meals, reload and use the acquired Dimension Travel skill. | PowerMealTests.Breleor_RetainsBothSkillsAndReachesCrossroadsAfterReload |
+| FOOD-36 | 24 | food saves | Time the speed gain from one staged Blur meal through reload and expiry. | PowerMealTests.Blur_SingleMealWearsOffAfterReload |
+| FOOD-37 | 24 | food saves | Use seeded Blur meals to check speed warnings and compare speeds 69 and 70 from the same save. | PowerMealTests.Blur_RepeatedMealsWarnAtFiftyAndKillAtSeventyAfterReload |
+| FOOD-38 | 25 | food combat | Defeat a weakened Draugr and compare eating the body with natural decay through turn 30. | DraugrMealTests.DraugrStaysDeadAfterEatingOrNaturalDecay |
 | CURE-01 | 32,62-63 | remedies | Normal curing removes fever and withering while leaving contamination and lycanthropy. | RemedyTests.NormalCuring_RemovesFeverAndWithering_ButLeavesContaminationAndLycanthropy |
 | CURE-02 | 32,62-63 | remedies polymorph | Blessed curing removes lycanthropy, contamination and vertigo but leaves stoning. | RemedyTests.BlessedCuring_RemovesContaminationLycanthropyAndVertigo_ButLeavesStoning |
 | CURE-03 | 32,62 | remedies | Compare the last fever tick with and without curing. | RemedyTests.Fever_LastTickIsFatalUnlessCured |
