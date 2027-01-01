@@ -290,16 +290,16 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 21 | Mjollnir (wielded) | `Mjollnir` | Decision needed | ITEM-66 and ITEM-67. Base damage matches. No level or Strength gate at 19 and no lightning command. See [#160](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/160). |
 | 21 | Runesword | `Runesword` | Unreviewed | — |
 | 21 | Katana | Check name | Unreviewed | — |
-| 21 | Trident | `Trident` | Unreviewed | — |
-| 21 | War hammer | `WarHammer` | Unreviewed | — |
-| 21 | Battle axe | `BattleAxe` | Unreviewed | — |
+| 21 | Trident | `Trident` | Planned | ITEM-81. Base 8–31 matches after reload. Verify on master. |
+| 21 | War hammer | `WarHammer` | Unreviewed | ITEM-82. Base 11–20 matches. Armor interaction remains open. |
+| 21 | Battle axe | `BattleAxe` | Planned | ITEM-81. Base 7–22 matches after reload. Verify on master. |
 | 21 | Barbed whip | `BarbedWhip` | Unreviewed | — |
 | 21 | Ivory staff | `IvoryStaff` | Decision needed | ITEM-78 and ITEM-79. Magical contact works. No extra damage against the vampire. See [#162](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/162). |
 | 21 | Phaseblade | `Phaseblade` | Decision needed | ITEM-75. Phasing reduces hit chance without adding damage. See [#162](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/162). |
 | 21 | Silver sword | `SilverSword` | Decision needed | ITEM-76 and ITEM-77. Only lethal physical damage kills the werewolf. See [#162](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/162). |
 | 22 | Sai | `Sai` | Unreviewed | — |
-| 22 | Spear (wielded) | `CrudeSpear` | Unreviewed | — |
-| 22 | Mace | `Mace` | Unreviewed | GOD-12, FOE-11. Described as wood with spikes, tagged `mk_None`. |
+| 22 | Spear (wielded) | `CrudeSpear` | Planned | ITEM-82. Base 5–8 matches. Verify on master. |
+| 22 | Mace | `Mace` | Unreviewed | ITEM-83. Base 2–8 matches. GOD-12 and FOE-11. Described as wood with spikes, tagged `mk_None`. |
 | 22 | Black sword | `BlackSword` | Unreviewed | — |
 | 22 | Long bow/arrow | `LongBow`, `Arrow` | Unreviewed | FOE-06, FOE-12 FOE-17, SHOP-09. |
 | 22 | Crossbow/bolt | `CrossBow`, `Bolt` | Unreviewed | FOE-17. |
