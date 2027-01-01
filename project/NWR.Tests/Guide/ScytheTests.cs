@@ -1,9 +1,13 @@
 using System;
 using NUnit.Framework;
+using NWR.Creatures;
+using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
+using NWR.Items;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
+using NWR.Tests.Quests;
 using ZRLib.Core;
 using static NWR.Tests.Quests.QuestAcquisitionTests;
 
@@ -12,6 +16,73 @@ namespace NWR.Tests.Guide
     [TestFixture]
     public class ScytheTests
     {
+        [Test]
+        public void GeneratedHelaDropsNoScytheBeforeOrAfterTheExchange()
+        {
+            using var seed = new SeededEngine(58);
+            using var game = HarnessBootstrap.Init(AppDomain.CurrentDomain.BaseDirectory);
+            game.InitBegin();
+            game.SelectHero("Viking", "Witness");
+            game.InitEnd();
+            var hela = game.FindCreature(GlobalVars.cid_Hela);
+            Assert.IsNotNull(hela);
+            Assert.AreSame(game.GetField(GlobalVars.Layer_Niflheim, 2, 2), hela.CurrentField);
+            Assert.AreEqual(0, hela.Items.Count);
+            Assert.IsNull(hela.PrimaryWeapon);
+            Assert.AreEqual(55, hela.DBMin);
+            Assert.AreEqual(100, hela.DBMax);
+
+            // Isolate the final blow on dry ground. Stage the soul, not a second Hela.
+            DisruptionHornTests.Chamber(game);
+            TestWorld.ApplyEffect(game.Player, EffectID.eid_Invulnerable);
+            game.Player.FindItem("Ring_SoulTrapping").Bonus = GlobalVars.cid_Thokk;
+            Assert.AreSame(hela, TestWorld.PlaceCreatureNearPlayer(game, GlobalVars.cid_Hela));
+            game.SaveGame(9);
+            foreach (bool exchange in new[] { false, true }) {
+                game.LoadGame(9);
+                var hero = game.Player;
+                hela = game.FindCreature(GlobalVars.cid_Hela);
+                Assert.IsNull(game.FindCreature(GlobalVars.cid_Balder));
+                if (exchange) {
+                    Act(game, CreatureAction.caWait, 0);
+                    Assert.IsNotNull(hela.FindItem("Ring_SoulTrapping"));
+                    Assert.IsNotNull(game.FindCreature(GlobalVars.cid_Balder));
+                }
+                hero.ToHit = 200;
+                hela.HPCur = 1;
+                using (new SeededEngine(12))
+                    Act(game, CreatureAction.caAttackMelee,
+                        Directions.GetDirByCoords(hero.PosX, hero.PosY, hela.PosX, hela.PosY));
+                Assert.AreEqual(CreatureState.Dead, hela.State);
+                Assert.AreSame(hero, hela.LastAttacker);
+
+                game.SaveGame(10);
+                game.LoadGame(10);
+                var floor = game.Player.CurrentField.Items;
+                var body = (Item)floor.FindByCLSID(GlobalVars.iid_DeadBody);
+                Assert.IsNotNull(body);
+                var remains = (NWCreature)body.Contents[0];
+                Assert.AreEqual(GlobalVars.cid_Hela, remains.CLSID);
+                Assert.IsNull(remains.FindItem("Scythe"));
+                Assert.IsNull(floor.FindByCLSID(game.FindDataEntry("Scythe").GUID));
+                Assert.IsNull(game.Player.FindItem("Scythe"));
+                int ring = GlobalVars.iid_SoulTrapping_Ring;
+                var dropped = (Item)floor.FindByCLSID(ring);
+                var kept = game.Player.FindItem("Ring_SoulTrapping");
+                Assert.AreEqual(exchange, dropped != null);
+                Assert.AreEqual(!exchange, kept != null);
+                Assert.AreEqual(GlobalVars.cid_Thokk, (dropped ?? kept).Bonus);
+                Assert.AreEqual(exchange, QuestValidationTests.RequireQuest(game, ring).IsComplete);
+                // Killing Hela frees Balder even without handing in the ring.
+                var asgard = game.GetField(GlobalVars.Layer_Asgard, 1, 0).Creatures;
+                int released = 0;
+                for (int i = 0; i < asgard.Count; i++)
+                    if (asgard[i].CLSID == GlobalVars.cid_Balder) released++;
+                Assert.AreEqual(1, released);
+            }
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
         [Test]
         public void HelaStartsWithoutTheScytheButAStagedCopyWorksAfterReload()
         {
