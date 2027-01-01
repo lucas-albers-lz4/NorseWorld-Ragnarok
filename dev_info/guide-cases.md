@@ -45,6 +45,9 @@ Select topics together to take their union. A run uses the [isolated harness](te
 | SPELL-08 | 33,47 | spells terrain | Aim Entomb at open floor, a rat and rock. Check both terrain layers and the occupant after answering. Compare cancelling the target and reloading at zero MP. | SpellCommandTests.Entomb_OpenOccupiedAndBlockedTilesRemainUnchanged |
 | SPELL-09 | 33,47 | spells classes | Use two generated Knowledge scrolls and supplied magic potions to cast Illusory Self after reload. | GuideProgressionTests.Conjurer_FortressLessonsAndMagicPotionsEnableIllusorySelfAfterReload |
 | SPELL-10 | 33,47 | spells classes potions travel saves | Buy Mead and Traveling as a Conjurer. Read two fortress Knowledge scrolls and use both magic potions. Cast Illusory Self and check the copy and spare scroll after reload. | ConjurerRouteTests.Conjurer_BuysTravelAndLearnsIllusorySelfFromFortressSupplies |
+| SPELL-11 | 33,47 | spells combat saves | Cast Illusory Self, reload and wait one turn. Check the escort follows the hero without joining the party. Compare deaths against an ordinary clone of the same class. Only the ordinary clone should leave a body. | RecallTests.IllusorySelf_OnlyTheOrdinaryCloneLeavesACorpseAfterReload |
+| SPELL-12 | 33,47,62-63 | spells saves polymorph | Apply Insanity or Lycanthropy to the illusion and save while the effect is active. Verify the illusion marker after reload and after the original form returns. | ProwlingEffectsTests.IllusorySelf_RetainsIdentityThroughProwlingAndLegacySnapshotRestore |
+| SPELL-13 | 33,47 | spells saves | Save an illusion during a flood with two same-name ghosts and an ordinary creature in another field. Check the flood, ghost identities, ordinary actor and terrain format before and after removing the illusion. | GhostsListStreamTests.IllusionAndFloodKeepGhostIdentitiesAndOrdinaryActorsSeparate |
 
 ## Alchemy, food and remedies
 
