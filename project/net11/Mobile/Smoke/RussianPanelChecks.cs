@@ -53,6 +53,7 @@ internal static class RussianPanelChecks
         var hello = Ask(guard.Id, "Знакомство");
         Contains(hello.Text, "Здравствуй, Яр@#self#!");
         Contains(hello.Choices.Last().Label, "Другие темы");
+        Contains(Ask(guard.Id, "Судьба").Text, "Судьба норнами");
         Contains(Ask(guard.Id, "Деревня").Text, "Да помогут тебе асы");
         Contains(Ask(guard.Id, "Монстры").Text, "Монстры");
 
