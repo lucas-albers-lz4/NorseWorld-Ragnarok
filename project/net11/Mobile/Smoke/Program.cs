@@ -92,6 +92,8 @@ try {
     await ForcedChecks.Run(Path.Combine(folder.FullName, "forced"));
     UndeadHeroChecks.Run(Path.Combine(folder.FullName, "undead-hero"));
     RestorationChecks.Run(Path.Combine(folder.FullName, "restoration"));
+    using (new SeededEngine(58))
+        FalerynChecks.Run(Path.Combine(folder.FullName, "faleryn"));
     DrainingChecks.Run(Path.Combine(folder.FullName, "draining"));
     TradeChecks.Run(Path.Combine(folder.FullName, "trade"));
     TerrainChecks.Run(Path.Combine(folder.FullName, "terrain"));

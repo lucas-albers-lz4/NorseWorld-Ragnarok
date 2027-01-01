@@ -14,7 +14,8 @@ public enum Command
     Heroes, Create, Spells, Aim, Cast, Shoot, Fire, Talk, Speaker, Topic,
     Inventory, Actions, Character, Menu, Ground, Item, Journal, Help,
     ConfirmRestart, ConfirmLoad, ConfirmSave, Save, Load, Diagnostics, ExportReport, ConfirmExport, ExportSave, Inspect, InspectMap,
-    PickUp, Drop, Equip, Remove, Use, Wait, LandingRow, Land, AimOrb, ConfirmOrb, ConfirmBackfire, UseOrb, DrinkGround, Stairs, Read, ScrollUnavailable, AimGem, UseGem, HoleWarning, Dig, AimPick, Buy, Sell, Pay, AimShip, LaunchShip, AimItemScroll, ApplyItemScroll, EnterWish, Wish, AimOcarina, PlayOcarina, Melee, ConfirmMelee, Attack, ConfirmGjall, SoundGjall, AimWand, FireWand
+    PickUp, Drop, Equip, Remove, Use, Wait, LandingRow, Land, AimOrb, ConfirmOrb, ConfirmBackfire, UseOrb, DrinkGround, Stairs, Read, ScrollUnavailable, AimGem, UseGem, HoleWarning, Dig, AimPick, Buy, Sell, Pay, AimShip, LaunchShip, AimItemScroll, ApplyItemScroll, EnterWish, Wish, AimOcarina, PlayOcarina, Melee, ConfirmMelee, Attack, ConfirmGjall, SoundGjall, AimWand, FireWand,
+    EatBody, RestoreGround
 }
 
 public record Choice(string Label, Command Command, int Id = 0, int Target = -1)
@@ -51,6 +52,12 @@ public sealed partial class Midgard
 
     bool CanDrinkGround(Item item) => game.Player.RestrictedForm && item.Owner == game.Player.CurrentField &&
         item.Entry.Sign == "Potion_Transformation" && item.Location.Equals(game.Player.Location);
+
+    sealed record Meal(Item Body, int Turn, string? GroundName = null)
+        : Choice(GroundName == null ? "Eat" : "Eat · " + GroundName, Command.EatBody, Body.UID);
+
+    sealed record GroundWand(Item Wand, int Turn, int Charges, string Name)
+        : Choice("Use wand · " + Name, Command.RestoreGround, Wand.UID);
 
     sealed record Shot(Item Weapon, Item Projectile, int Turn, int Direction)
         : Choice(Labels[Direction] + "  " + Actions[Direction], Command.Fire, Weapon.UID, Direction);
@@ -172,6 +179,7 @@ public sealed partial class Midgard
                     if (!p.RestrictedForm) options.Add(new("Remove", Command.Remove, choice.Id));
                 } else {
                     if (selected.Entry.Sign == "ImprisoningOrb") options.Add(new("Use orb", Command.AimOrb, choice.Id));
+                    if (p.CanEatBody(selected)) options.Add(new Meal(selected, Turn));
                     if (selected.Kind == ItemKind.ik_Food) options.Add(new("Eat", Command.Use, choice.Id));
                     if (selected.Kind == ItemKind.ik_Potion) options.Add(new("Drink", Command.Use, choice.Id));
                     // Keep masked scrolls indistinguishable until the player tries to read one.
@@ -225,9 +233,13 @@ public sealed partial class Midgard
                 foreach (var item in Items(true)) {
                     if (CanDrinkGround(item)) options.Add(new("Drink · " + ItemName(item), Command.DrinkGround, item.UID));
                     else if (!p.RestrictedForm) options.Add(new("Pick up · " + ItemName(item), Command.PickUp, item.UID));
+                    if (p.CanEatBody(item)) options.Add(new Meal(item, Turn, ItemName(item)));
+                    if (p.CanRestoreFromGround(item)) options.Add(new GroundWand(item, Turn, item.Bonus, ItemName(item)));
                 }
                 if (p.RestrictedForm && options.Count == 0)
-                    return new("On the ground", "This form cannot pick up items. Use the wand in Inventory to change back.");
+                    return new("On the ground", p.Entry.Sign == "Faleryn"
+                        ? "This form cannot pick up items. Use a charged restoration wand in hand or on your tile to change back."
+                        : "This form cannot pick up items. Use the wand in Inventory to change back.");
                 return new("On the ground", options.Count == 0 ? "Nothing here to pick up." : LoadLabel, options.ToArray());
             case Command.HoleWarning:
                 if (choice is not StairMove { NeedsRope: true } hole || hole != CurrentStairs())
@@ -316,7 +328,9 @@ public sealed partial class Midgard
             return true;
         }
         if (choice.Command == Command.Wait) { Act(4); return true; }
-        var item = Items(choice.Command is Command.PickUp or Command.DrinkGround).FirstOrDefault(i => i.UID == choice.Id);
+        bool ground = choice.Command is Command.PickUp or Command.DrinkGround or Command.RestoreGround ||
+            choice is Meal { Command: Command.EatBody, GroundName: not null };
+        var item = Items(ground).FirstOrDefault(i => i.UID == choice.Id);
         if (item == null) return false;
         var p = game.Player;
         if (choice.Command == Command.UseGem) {
@@ -347,6 +361,10 @@ public sealed partial class Midgard
         CreatureAction? action = choice.Command switch {
             Command.Read when choice is ReadScroll read && read.Scroll == item && read.Turn == Turn &&
                 CanRead(item) && UntargetedScroll(item) => CreatureAction.caItemUse,
+            Command.EatBody when choice is Meal meal && meal.Body == item && meal.Turn == Turn &&
+                p.CanEatBody(item) => CreatureAction.caItemUse,
+            Command.RestoreGround when choice is GroundWand wand && wand.Wand == item && wand.Turn == Turn &&
+                wand.Charges == item.Bonus && p.CanRestoreFromGround(item) => CreatureAction.caItemUse,
             Command.DrinkGround when CanDrinkGround(item) => CreatureAction.caItemUse,
             Command.PickUp when !p.RestrictedForm && p.CanTake(item, false) => CreatureAction.caItemPickup,
             Command.Use when item.Kind is ItemKind.ik_Food or ItemKind.ik_Potion || HeldRestoration(item) => CreatureAction.caItemUse,
