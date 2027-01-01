@@ -680,6 +680,12 @@ namespace NWR.Game
 
         public NWCreature AddCreatureEx(int layerID, int fx, int fy, int px, int py, int creatureID)
         {
+            return AddCreatureEx(layerID, fx, fy, px, py, creatureID, null);
+        }
+
+        internal NWCreature AddCreatureEx(int layerID, int fx, int fy, int px, int py, int creatureID,
+            ExtRect? landingArea)
+        {
             NWCreature result;
             try {
                 NWCreature res;
@@ -693,9 +699,18 @@ namespace NWR.Game
                     }
                 }
 
-                // A crowded cave can run out of legal tiles. Resolve the landing
+                // A crowded field can run out of legal tiles. Resolve the landing
                 // before transfer writes a tile or marks a unique NPC as created.
-                if ((px < 0 || py < 0) && fx >= 0 && fy >= 0) {
+                if (landingArea is ExtRect area) {
+                    // Summoning prefers the rolled square. Only the new
+                    // creature knows which other terrain it can occupy.
+                    NWField field = GetField(layerID, fx, fy);
+                    if ((!field.IsValid(px, py) || !res.CanLand(field, px, py)) &&
+                        !res.FindLanding(field, area, out px, out py)) {
+                        res.Dispose();
+                        return null;
+                    }
+                } else if ((px < 0 || py < 0) && fx >= 0 && fy >= 0) {
                     NWField field = GetField(layerID, fx, fy);
                     if (UniverseBuilder.IsCave(field) && !res.TryRandomLanding(field, field.AreaRect, true, out px, out py)) {
                         res.Dispose();

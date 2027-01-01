@@ -3813,8 +3813,16 @@ namespace NWR.Effects
 
         public static void e_Summoning(EffectID effectID, NWCreature creature, object source, ItemState state, InvokeMode invokeMode, EffectExt ext)
         {
-            // check-ok
             NWField field = creature.CurrentField;
+
+            void Summon(string sign, int message)
+            {
+                var area = ExtRect.Create(creature.PosX - 5, creature.PosY - 5, creature.PosX + 5, creature.PosY + 5);
+                var roll = RandomHelper.GetRandomPoint(area);
+                var summoned = GlobalVars.nwrGame.AddCreatureEx(field.Layer.EntryID, field.Coords.X, field.Coords.Y,
+                    roll.X, roll.Y, GlobalVars.nwrDB.FindEntryBySign(sign).GUID, area);
+                GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(summoned == null ? RS.rs_NothingHappens : message));
+            }
 
             if (creature.Confused) {
                 if (AuxUtils.Chance(93)) {
@@ -3838,10 +3846,7 @@ namespace NWR.Effects
 
                     GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_AlcoRecallCausedACollapse));
                 } else {
-                    int x = RandomHelper.GetBoundedRnd(creature.PosX - 5, creature.PosX + 5);
-                    int y = RandomHelper.GetBoundedRnd(creature.PosY - 5, creature.PosY + 5);
-                    field.AddCreature(x, y, GlobalVars.nwrDB.FindEntryBySign("GreyTerror").GUID);
-                    GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_YourHairStandsOnEnd));
+                    Summon("GreyTerror", RS.rs_YourHairStandsOnEnd);
                 }
             } else {
                 string temp = "";
@@ -3863,10 +3868,7 @@ namespace NWR.Effects
                         break;
                 }
 
-                int x = RandomHelper.GetBoundedRnd(creature.PosX - 5, creature.PosX + 5);
-                int y = RandomHelper.GetBoundedRnd(creature.PosY - 5, creature.PosY + 5);
-                field.AddCreature(x, y, GlobalVars.nwrDB.FindEntryBySign(temp).GUID);
-                GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_YouveGetAReinforcement));
+                Summon(temp, RS.rs_YouveGetAReinforcement);
             }
         }
 

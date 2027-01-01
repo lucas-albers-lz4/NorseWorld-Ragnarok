@@ -173,5 +173,51 @@ namespace NWR.Tests.Guide
             Assert.AreSame(rat, field.FindCreature(18, 10));
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }
+
+        [Test]
+        public void Summoning_InvalidRollsStayNearAndDoNotReplaceTheReader()
+        {
+            using var seed = new SeededEngine(58);
+            foreach (bool terror in new[] { false, true }) {
+                using var game = Start();
+                var hero = game.Player;
+                var field = hero.CurrentField;
+                if (terror) {
+                    hero.TransferTo(hero.LayerID, hero.Field.X, hero.Field.Y, field.Width - 1,
+                        field.Height - 1, StaticData.MapArea, true, false);
+                    Confuse(hero);
+                }
+                // Roll the reader's own cell or beyond the bottom right corner.
+                Read(game, 0, ItemState.is_Normal, point: terror ? 10 : 5);
+                Assert.AreSame(hero, field.FindCreature(hero.PosX, hero.PosY));
+                Assert.AreEqual(2, field.Creatures.Count);
+                var other = field.Creatures[1];
+                Assert.AreEqual(terror ? "GreyTerror" : "Rashok", other.Entry.Sign);
+                Assert.IsTrue(field.IsValid(other.PosX, other.PosY));
+                Assert.AreSame(other, field.FindCreature(other.PosX, other.PosY));
+                Assert.IsTrue(Math.Abs(other.PosX - hero.PosX) <= 5 && Math.Abs(other.PosY - hero.PosY) <= 5);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
+        public void Summoning_NoRoomSpendsTheScrollWithoutClaimingAReinforcement()
+        {
+            using var seed = new SeededEngine(58);
+            using var game = Start();
+            var hero = game.Player;
+            var field = hero.CurrentField;
+            for (int x = 15; x <= 25; x++)
+                for (int y = 5; y <= 15; y++)
+                    if (x != hero.PosX || y != hero.PosY) field.GetTile(x, y).Foreground = PlaceID.pid_WallN;
+            int id = game.FindDataEntry("Rashok").GUID;
+            Assert.IsTrue(game.CanCreate(id));
+            Read(game, 0, ItemState.is_Normal);
+            Message(RS.rs_NothingHappens);
+            Assert.AreEqual(1, field.Creatures.Count);
+            Assert.IsTrue(game.CanCreate(id));
+            game.ProcessGameStep(delayForcedTurn: false);
+            Assert.AreEqual(1, hero.Turn);
+        }
     }
 }
