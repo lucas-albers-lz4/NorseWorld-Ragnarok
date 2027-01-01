@@ -70,7 +70,25 @@ internal static class RussianPanelChecks
         var village = app.Checkpoint();
         hero.SetSkill(SkillID.Sk_Spellcasting, 10);
         hero.MPMax = hero.MPCur = 30;
-        var spell = Show(Command.Spells).Choices.Single(x => x.Id == (int)EffectID.eid_Entomb);
+        Choice Spell(EffectID id) => Show(Command.Spells).Choices.Single(x => x.Id == (int)id);
+        string GuardTarget(string prompt)
+        {
+            var targets = app.Open(Spell(EffectID.eid_DrawLife), false);
+            Contains(targets.Text, prompt);
+            return targets.Choices.Single(c => c.Target == guard.Id).Label;
+        }
+        string russian = GuardTarget("Выберите существо");
+        Contains(russian, "стражник");
+        string title = app.Open(Spell(EffectID.eid_Entomb), false).Title;
+        if (!app.TrySetLanguage(GameLanguage.English)) throw new Exception("English spellbook unavailable");
+        var english = app.Open(Spell(EffectID.eid_Entomb), false);
+        Contains(english.Text, "Choose a direction");
+        Contains(english.Choices.Single(c => c.Target == 2).Label, "Northeast");
+        Contains(GuardTarget("Choose a creature"), "guardsman");
+        if (english.Title == title || !app.TrySetLanguage(GameLanguage.Russian) ||
+            GuardTarget("Выберите существо") != russian || hero.MPCur != 30)
+            throw new Exception("Changed target, stale spell title or mana spent switching languages");
+        var spell = Spell(EffectID.eid_Entomb);
         Contains(spell.Label, "ОМ");
         var aim = app.Open(spell, false).Choices.Single(x => x.Target == 2);
         Contains(aim.Label, "Северо-восток");
