@@ -6,6 +6,7 @@ using NWR.Items;
 using NWR.Mobile;
 using NWR.Tests.Integration.Scenarios;
 using ZRLib.Core;
+using ZRLib.Map;
 
 internal static class ConjurerChecks
 {
@@ -93,5 +94,19 @@ internal static class ConjurerChecks
             if (actual != expected) throw new Exception($"Illusory Self turn and gold differ. Engine {expected}, touch {actual}");
         }
         Console.WriteLine($"OK  Illusory Self on turn {app.Turn}, {hero.Money} gold, {app.Health}");
+
+        // Waiting reveals all directions even if the last move faced east.
+        touch.Move(4);
+        var field = hero.CurrentField;
+        var spot = clone.Location;
+        var visible = field.GetTile(spot.X, spot.Y);
+        if (!visible.HasState(BaseTile.TS_SEEN) || !game.IsCreatureVisible(clone, visible))
+            throw new Exception("Expected to see the illusion after waiting");
+        app.Restore(app.Checkpoint());
+        field = game.Player.CurrentField;
+        var restored = field.GetTile(spot.X, spot.Y);
+        if (!restored.HasState(BaseTile.TS_SEEN) || field.FindCreature(spot.X, spot.Y) is not NWCreature { Illusion: true } copy ||
+            !game.IsCreatureVisible(copy, restored))
+            throw new Exception($"Reload after waiting lost sight of the illusion at {spot}");
     }
 }
