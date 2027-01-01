@@ -354,23 +354,23 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 
 | Page | Entry | Candidate identifier | Status | Related work |
 |---:|---|---|---|---|
-| 24 | Food ration | `FoodRation` | Planned | FOOD-10. Adds 200 before hunger. Verify on master. |
+| 24 | Food ration | `FoodRation` | Verified | FOOD-10. Adds 200 before hunger. |
 | 24 | Urn | `Urn` | Decision needed | FOOD-11 and FOOD-12. Food and powder effects match. The smaller urn message leaves no new urn. See [#169](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/169). |
 | 24 | Clay lump | `ClayLump` | Decision needed | CURE-06 and CURE-09 cover petrification. FOOD-10 measures 15 satiety instead of zero. See [#169](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/169). |
-| 24 | Strange herb | `StrangeHerb` | Planned | FOOD-10. Fills the stomach. The turn leaves 2,999 satiety. Verify on master. |
+| 24 | Strange herb | `StrangeHerb` | Verified | FOOD-10. Fills the stomach. The turn leaves 2,999 satiety. |
 | 24 | Magic cookie | `MagicCookie` | Unsupported | FOOD-23. Mystery has no shrinking result. The cookie adds 10 food and leaves all three outcomes unchanged. |
 | 24 | Speckled growth | `SpeckledGrowth` | Decision needed | FOOD-24. Insanity outlasts hallucination. Ivy Creeper clears it. See #169. |
-| 24 | Gnarled root | `GnarledRoot` | Planned | FOOD-13. Heals like Curing and gives 30 satiety. Verify on master. |
-| 24 | Red mushroom | `RedMushroom` | Planned | FOOD-22 and FOOD-25 through FOOD-28. Sight changes immediately and repeated doses extend a finite timer. Verify [#170](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/170) on master. |
+| 24 | Gnarled root | `GnarledRoot` | Verified | FOOD-13. Heals like Curing and gives 30 satiety. |
+| 24 | Red mushroom | `RedMushroom` | Verified | FOOD-22 and FOOD-25 through FOOD-28. Sight changes immediately and repeated doses extend a finite timer. See [#170](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/170). |
 | 24 | White mushroom | `WhiteMushroom` | Decision needed | FOOD-15. Causes withering instead of starvation. See [#169](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/169). |
 | 24 | Mottled mushroom | `MottledMushroom` | Decision needed | FOOD-16. Adds five satiety. No delayed damage in 40 turns. See [#169](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/169). |
 | 24 | Black mushroom | `BlackMushroom` | Decision needed | FOOD-20 and FOOD-21. Damage is 0–20. Fire Vision lasts at least 500 turns (#169). FOOD-29 and FOOD-30 check consumption on death ([#171](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/171)). |
-| 24 | Yellow mushroom | `YellowMushroom` | Planned | FOOD-18 and FOOD-19. Loses one Strength even with poison resistance. Verify on master. |
-| 24 | Green mushroom | `GreenMushroom` | Planned | FOOD-17. Adds one maximum HP before healing. Verify on master. |
-| 24 | Spongy mass | `SpongyMass` | Planned | FOOD-22. Clears both Sixth Sense gains. Verify on master. |
+| 24 | Yellow mushroom | `YellowMushroom` | Verified | FOOD-18 and FOOD-19. Loses one Strength even with poison resistance. |
+| 24 | Green mushroom | `GreenMushroom` | Verified | FOOD-17. Adds one maximum HP before healing. |
+| 24 | Spongy mass | `SpongyMass` | Verified | FOOD-22. Clears both Sixth Sense gains. |
 | 24 | Skeleton | Check name | Unreviewed | — |
 | 24 | Bleached root | `BleachedRoot` | Decision needed | FOOD-14. Normal roots give +1 Constitution, blessed +2 and cursed −1. No chance roll. See [#169](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/169). |
-| 24 | Green lump | `GreenLump` | Planned | FOOD-10. Adds 400 before hunger. Verify on master. |
+| 24 | Green lump | `GreenLump` | Verified | FOOD-10. Adds 400 before hunger. |
 
 </details>
 
@@ -379,107 +379,107 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 
 | Page | Entry | Candidate identifier | Status | Related work |
 |---:|---|---|---|---|
-| 24 | Anssk | `Anssk` | Planned | FOOD-22. Two meals give two Sixth Sense gains. Verify on master. |
+| 24 | Anssk | `Anssk` | Verified | FOOD-22. Two meals give two Sixth Sense gains. |
 | 24 | Basilisk | `Basilisk` | Verified | FOOD-03 compares immediate death with resistance from Hel dragon meat. |
-| 24 | Bear | `Bear` | Planned | FOOD-31. Listed nutrition minus one turn of hunger. Verify on master. |
-| 24 | Bloodslug | `Bloodslug` | Planned | FOOD-32. Costs 30 plus hunger. Verify on master. |
-| 24 | Blur | `Blur` | Planned | FOOD-36 and FOOD-37. Warning at speed 50 and death at 70. Verify on master. |
-| 24 | Borgon vile | `BorgonVile` | Planned | FOOD-31. Listed nutrition minus one turn of hunger. Verify on master. |
-| 24 | Breleor | `Breleor` | Planned | FOOD-35. Both skills improve and travel reaches the Crossroads. Verify on master. |
+| 24 | Bear | `Bear` | Verified | FOOD-31. Listed nutrition minus one turn of hunger. |
+| 24 | Bloodslug | `Bloodslug` | Verified | FOOD-32. Costs 30 plus hunger. |
+| 24 | Blur | `Blur` | Verified | FOOD-36 and FOOD-37. Warning at speed 50 and death at 70. |
+| 24 | Borgon vile | `BorgonVile` | Verified | FOOD-31. Listed nutrition minus one turn of hunger. |
+| 24 | Breleor | `Breleor` | Verified | FOOD-35. Both skills improve and travel reaches the Crossroads. |
 | 25 | Brown bat | `BrownBat` | Decision needed | FOOD-01 and FOOD-53. Confusion lasts 5–15 turns instead of 20–40 (#169). |
-| 25 | Chameleon | `Chameleon` | Planned | FOOD-31. Listed nutrition minus one turn of hunger. Verify on master. |
-| 25 | Charred wraith | `AirGhola` | Planned | FOOD-52. Air Ghola remains give two food with a 30% chance of Strength loss. Verify on master. |
+| 25 | Chameleon | `Chameleon` | Verified | FOOD-31. Listed nutrition minus one turn of hunger. |
+| 25 | Charred wraith | `AirGhola` | Verified | FOOD-52. Air Ghola remains give two food with a 30% chance of Strength loss. |
 | 25 | Cockatrice | `Cockatrice` | Verified | FOOD-03 compares immediate death with resistance from Hel dragon meat. |
 | 25 | Corpse | `Corpse` | Decision needed | FOOD-33. Disease persists without damage for 30 turns (#169). |
 | 25 | Draugr | `Draugr` | Decision needed | FOOD-38. No revival observed even when left to decay (#169). |
-| 25 | Dreg | `Dreg` | Planned | FOOD-34. Either acid or poison resistance prevents all three harmful effects. Verify #169 on master. |
-| 25 | Dwarf | `Dwarf` | Planned | FOOD-31. Listed nutrition minus one turn of hunger. Verify on master. |
-| 25 | Edgewort | `Edgewort` | Planned | FOOD-31. Listed nutrition minus one turn of hunger. Verify on master. |
-| 25 | Elgar | `Elgar` | Planned | FOOD-31. Listed nutrition minus one turn of hunger. Verify on master. |
-| 25 | Elle giant | `ElleGiant` | Planned | FOE-13 and FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 25 | Enchantress | `Enchantress` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 25 | Faleryn | `Faleryn` | Planned | FOOD-39, FOOD-40 and FOOD-72 through FOOD-74. Preserve progress, party and Restoration. No meal at sea. Verify #169 on master. |
-| 25 | Fire dragon | `FireDragon` | Planned | FOOD-02 and FOOD-41 through FOOD-44. Heat protection stacks. Verify on master. |
-| 25 | Fire giant | `FireGiant` | Planned | FOOD-41 and FOOD-42. Burns for 16–25 without protection. Verify on master. |
-| 25 | Frost bat | `FrostBat` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 25 | Fyleisch | `Fyleisch` | Planned | FOOD-45. Instant death bypasses Second Life. Verify on master. |
-| 25 | Gas ball | `GasBall` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 25 | Giant squid | `GiantSquid` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 25 | Gibberer | `Gibberer` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 25 | Glard | `Glard` | Planned | FOOD-45, FOOD-47 and FOOD-48. Compare fatal roll, damage and retained protection. Verify on master. |
-| 25 | Gnome | `Gnome` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 25 | Gorm | `Gorm` | Planned | FOOD-45 and FOOD-46. Acid resistance prevents death. Verify on master. |
-| 25 | Hatchetfish | `Hatchetfish` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 25 | Dreg | `Dreg` | Verified | FOOD-34. Either acid or poison resistance prevents all three harmful effects. See #169. |
+| 25 | Dwarf | `Dwarf` | Verified | FOOD-31. Listed nutrition minus one turn of hunger. |
+| 25 | Edgewort | `Edgewort` | Verified | FOOD-31. Listed nutrition minus one turn of hunger. |
+| 25 | Elgar | `Elgar` | Verified | FOOD-31. Listed nutrition minus one turn of hunger. |
+| 25 | Elle giant | `ElleGiant` | Verified | FOE-13 and FOOD-49. Staged meal gives listed nutrition before hunger. |
+| 25 | Enchantress | `Enchantress` | Verified | FOOD-49. Staged meal gives listed nutrition before hunger. |
+| 25 | Faleryn | `Faleryn` | Verified | FOOD-39, FOOD-40 and FOOD-72 through FOOD-74. Preserve progress, party and Restoration. No meal at sea. See #169. |
+| 25 | Fire dragon | `FireDragon` | Verified | FOOD-02 and FOOD-41 through FOOD-44. Heat protection stacks. |
+| 25 | Fire giant | `FireGiant` | Verified | FOOD-41 and FOOD-42. Burns for 16–25 without protection. |
+| 25 | Frost bat | `FrostBat` | Verified | FOOD-49. Staged meal gives listed nutrition before hunger. |
+| 25 | Fyleisch | `Fyleisch` | Verified | FOOD-45. Instant death bypasses Second Life. |
+| 25 | Gas ball | `GasBall` | Verified | FOOD-49. Staged meal gives listed nutrition before hunger. |
+| 25 | Giant squid | `GiantSquid` | Verified | FOOD-49. Staged meal gives listed nutrition before hunger. |
+| 25 | Gibberer | `Gibberer` | Verified | FOOD-49. Staged meal gives listed nutrition before hunger. |
+| 25 | Glard | `Glard` | Verified | FOOD-45, FOOD-47 and FOOD-48. Compare fatal roll, damage and retained protection. |
+| 25 | Gnome | `Gnome` | Verified | FOOD-49. Staged meal gives listed nutrition before hunger. |
+| 25 | Gorm | `Gorm` | Verified | FOOD-45 and FOOD-46. Acid resistance prevents death. |
+| 25 | Hatchetfish | `Hatchetfish` | Verified | FOOD-49. Staged meal gives listed nutrition before hunger. |
 | 25 | Hel dragon | `HelDragon` | Verified | FOOD-03 checks 87 satiety, 1–5 Constitution, one resistance point and two protected meals after reload. |
-| 25 | Hill giant | `HillGiant` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 25 | Homunculus | `Homunculus` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 25 | Hrygar | `Hrygar` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 25 | Human | Check name | Planned | FOOD-63. Norseman and Sage each give 11 food and cost 25 morality. Verify on master. |
-| 25 | Ice dragon | `IceDragon` | Planned | FOOD-50. Stops ice breath after reload. Verify on master. |
-| 25 | Ice sphere | `IceSphere` | Planned | FOOD-50. Stops ice breath after reload. Verify on master. |
-| 25 | Imp | `Imp` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 25 | Iridorn | `Iridorn` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 25 | Ivy creeper | `IvyCreeper` | Planned | FOOD-24 and FOOD-64. Clears four mental effects while leaving blindness. Verify on master. |
-| 25 | Jacchus | `Jacchus` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 25 | Jagrèdin | `Jagredin` | Planned | FOOD-55. Deals 24–109 even after Fire Dragon meat. Verify on master. |
-| 25 | Kalvin | `Kalvin` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 25 | Knell bird | `KnellBird` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 25 | Hill giant | `HillGiant` | Verified | FOOD-49. Staged meal gives listed nutrition before hunger. |
+| 25 | Homunculus | `Homunculus` | Verified | FOOD-49. Staged meal gives listed nutrition before hunger. |
+| 25 | Hrygar | `Hrygar` | Verified | FOOD-49. Staged meal gives listed nutrition before hunger. |
+| 25 | Human | Check name | Verified | FOOD-63. Norseman and Sage each give 11 food and cost 25 morality. |
+| 25 | Ice dragon | `IceDragon` | Verified | FOOD-50. Stops ice breath after reload. |
+| 25 | Ice sphere | `IceSphere` | Verified | FOOD-50. Stops ice breath after reload. |
+| 25 | Imp | `Imp` | Verified | FOOD-49. Staged meal gives listed nutrition before hunger. |
+| 25 | Iridorn | `Iridorn` | Verified | FOOD-49. Staged meal gives listed nutrition before hunger. |
+| 25 | Ivy creeper | `IvyCreeper` | Verified | FOOD-24 and FOOD-64. Clears four mental effects while leaving blindness. |
+| 25 | Jacchus | `Jacchus` | Verified | FOOD-49. Staged meal gives listed nutrition before hunger. |
+| 25 | Jagrèdin | `Jagredin` | Verified | FOOD-55. Deals 24–109 even after Fire Dragon meat. |
+| 25 | Kalvin | `Kalvin` | Verified | FOOD-49. Staged meal gives listed nutrition before hunger. |
+| 25 | Knell bird | `KnellBird` | Verified | FOOD-49. Staged meal gives listed nutrition before hunger. |
 | 25 | Knilb | `Knilb` | Verified | FOOD-04. Random jumps persist after ring removal, Curing and reload. |
-| 25 | Kobold | `Kobold` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 25 | Lacunar | `Lacunar` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 25 | Lorkesth | `Lorkesth` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 25 | Lower dwarf | `LowerDwarf` | Planned | FOOD-41, FOOD-43 and FOOD-44. Clears stacked heat resistance including worn bonuses. Verify #173 on master. |
-| 25 | Migdnart | `Migdnart` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 25 | Minion | `Minion` | Planned | FOOD-41 and FOOD-42. Burns for 16–25 without protection. Verify on master. |
-| 25 | Moleman | `Moleman` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 25 | Morph | `Morph` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 26 | Mudman | `Mudman` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 26 | Nidslacr | `Nidslacr` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 25 | Kobold | `Kobold` | Verified | FOOD-49. Staged meal gives listed nutrition before hunger. |
+| 25 | Lacunar | `Lacunar` | Verified | FOOD-49. Staged meal gives listed nutrition before hunger. |
+| 25 | Lorkesth | `Lorkesth` | Verified | FOOD-49. Staged meal gives listed nutrition before hunger. |
+| 25 | Lower dwarf | `LowerDwarf` | Verified | FOOD-41, FOOD-43 and FOOD-44. Clears stacked heat resistance including worn bonuses. See #173. |
+| 25 | Migdnart | `Migdnart` | Verified | FOOD-49. Staged meal gives listed nutrition before hunger. |
+| 25 | Minion | `Minion` | Verified | FOOD-41 and FOOD-42. Burns for 16–25 without protection. |
+| 25 | Moleman | `Moleman` | Verified | FOOD-49. Staged meal gives listed nutrition before hunger. |
+| 25 | Morph | `Morph` | Verified | FOOD-49. Staged meal gives listed nutrition before hunger. |
+| 26 | Mudman | `Mudman` | Verified | FOOD-56. Staged meal gives listed nutrition before hunger. |
+| 26 | Nidslacr | `Nidslacr` | Verified | FOOD-56. Staged meal gives listed nutrition before hunger. |
 | 26 | Nymph | `Nymph` | Verified | FOOD-04. Random jumps persist after ring removal, Curing and reload. |
-| 26 | Ogre | `Ogre` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 26 | Orc | `Orc` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 26 | Pale moss | `PaleMoss` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 26 | Pelgrat | `Pelgrat` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 26 | Phantom asp | `PhantomAsp` | Planned | FOOD-57 and FOOD-59. Glard immunity prevents death. Verify on master. |
+| 26 | Ogre | `Ogre` | Verified | FOOD-56. Staged meal gives listed nutrition before hunger. |
+| 26 | Orc | `Orc` | Verified | FOOD-56. Staged meal gives listed nutrition before hunger. |
+| 26 | Pale moss | `PaleMoss` | Verified | FOOD-56. Staged meal gives listed nutrition before hunger. |
+| 26 | Pelgrat | `Pelgrat` | Verified | FOOD-56. Staged meal gives listed nutrition before hunger. |
+| 26 | Phantom asp | `PhantomAsp` | Verified | FOOD-57 and FOOD-59. Glard immunity prevents death. |
 | 26 | Phausq | `Phausq` | Decision needed | FOOD-57 through FOOD-59. Fatal cutoff at 5% instead of 13% (#169). |
-| 26 | Preden | `Preden` | Planned | FOOD-61. Gagging and 30 food lost before hunger. Verify on master. |
-| 26 | Pulpy tissue | Check name | Planned | FOOD-70. Golem Creation retained the original Anssk name and meal effects. Verify on master. |
-| 26 | Pyrta ath | `PyrtaAth` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 26 | Qivuit | `Qivuit` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 26 | Ramapith | `Ramapith` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 26 | Rat | `Rat` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 26 | Raven | `Raven` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 26 | Retchweed | `Retchweed` | Planned | FOOD-61. Retching and one food lost before hunger. Verify on master. |
-| 26 | Rock giant | `RockGiant` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 26 | Preden | `Preden` | Verified | FOOD-61. Gagging and 30 food lost before hunger. |
+| 26 | Pulpy tissue | Check name | Verified | FOOD-70. Golem Creation retained the original Anssk name and meal effects. |
+| 26 | Pyrta ath | `PyrtaAth` | Verified | FOOD-56. Staged meal gives listed nutrition before hunger. |
+| 26 | Qivuit | `Qivuit` | Verified | FOOD-56. Staged meal gives listed nutrition before hunger. |
+| 26 | Ramapith | `Ramapith` | Verified | FOOD-56. Staged meal gives listed nutrition before hunger. |
+| 26 | Rat | `Rat` | Verified | FOOD-56. Staged meal gives listed nutrition before hunger. |
+| 26 | Raven | `Raven` | Verified | FOOD-56. Staged meal gives listed nutrition before hunger. |
+| 26 | Retchweed | `Retchweed` | Verified | FOOD-61. Retching and one food lost before hunger. |
+| 26 | Rock giant | `RockGiant` | Verified | FOOD-56. Staged meal gives listed nutrition before hunger. |
 | 26 | Rodent | Check name | Unreviewed | — |
-| 26 | Ruxicon | `Ruxicon` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 26 | Sandiff | `Sandiff` | Planned | FOOD-66. Acid resistance blocks 0–45 damage. Verify on master. |
-| 26 | Secitt | `Secitt` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 26 | Sentinel | `Sentinel` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 26 | Serpent | `Serpent` | Planned | FOOD-58 and FOOD-59. Poison resistance protects against all three effects. Verify on master. |
-| 26 | Shade | `Shade` | Planned | FOOD-60. Zero food before hunger. Verify on master. |
-| 26 | Shadow dog | `ShadowDog` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 26 | Ruxicon | `Ruxicon` | Verified | FOOD-56. Staged meal gives listed nutrition before hunger. |
+| 26 | Sandiff | `Sandiff` | Verified | FOOD-66. Acid resistance blocks 0–45 damage. |
+| 26 | Secitt | `Secitt` | Verified | FOOD-56. Staged meal gives listed nutrition before hunger. |
+| 26 | Sentinel | `Sentinel` | Verified | FOOD-56. Staged meal gives listed nutrition before hunger. |
+| 26 | Serpent | `Serpent` | Verified | FOOD-58 and FOOD-59. Poison resistance protects against all three effects. |
+| 26 | Shade | `Shade` | Verified | FOOD-60. Zero food before hunger. |
+| 26 | Shadow dog | `ShadowDog` | Verified | FOOD-56. Staged meal gives listed nutrition before hunger. |
 | 26 | Slinn | `Slinn` | Decision needed | FOOD-60. Edible until normal decay despite the rot message (#169). |
 | 26 | Stalker | `Stalker` | Decision needed | FOOD-62. Confusion lasts 5–15 turns and invisibility 110–210 (#169). |
-| 26 | Stun jelly | `StunJelly` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 26 | Stun worm | `StunWorm` | Planned | FOOD-65. Shock deals 11–20 or heals with ray absorption. Verify on master. |
-| 26 | Troll | `Troll` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 26 | Ull | `Ull` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 26 | Vanisher | `Vanisher` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 26 | Stun jelly | `StunJelly` | Verified | FOOD-56. Staged meal gives listed nutrition before hunger. |
+| 26 | Stun worm | `StunWorm` | Verified | FOOD-65. Shock deals 11–20 or heals with ray absorption. |
+| 26 | Troll | `Troll` | Verified | FOOD-56. Staged meal gives listed nutrition before hunger. |
+| 26 | Ull | `Ull` | Verified | FOOD-56. Staged meal gives listed nutrition before hunger. |
+| 26 | Vanisher | `Vanisher` | Verified | FOOD-56. Staged meal gives listed nutrition before hunger. |
 | 26 | Watcher | Check name | Unreviewed | — |
-| 26 | Werewolf | `Werewolf` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 26 | Wier | `Wier` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 26 | Werewolf | `Werewolf` | Verified | FOOD-56. Staged meal gives listed nutrition before hunger. |
+| 26 | Wier | `Wier` | Verified | FOOD-56. Staged meal gives listed nutrition before hunger. |
 | 26 | Wight | `Wight` | Decision needed | FOOD-67 and FOOD-68. Halving maximum HP can heal an injured player (#169). |
-| 26 | Wild boar | `WildBoar` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 26 | Wild dog | `WildDog` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 26 | Wood dwarf | `WoodDwarf` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 26 | Wild boar | `WildBoar` | Verified | FOOD-56. Staged meal gives listed nutrition before hunger. |
+| 26 | Wild dog | `WildDog` | Verified | FOOD-56. Staged meal gives listed nutrition before hunger. |
+| 26 | Wood dwarf | `WoodDwarf` | Verified | FOOD-56. Staged meal gives listed nutrition before hunger. |
 | 26 | Wraith | `Wraith` | Decision needed | FOOD-69. One XP with HP gain only at level-up (#169). |
-| 26 | Wyvern | `Wyvern` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 26 | Xyxort | `Xyxort` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 26 | Yapok | `Yapok` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 26 | Yeti | `Yeti` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 26 | Zardon | `Zardon` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 26 | Zombie | Check name | Planned | FOOD-70. Animation retained the original Anssk name and meal effects. Verify on master. |
+| 26 | Wyvern | `Wyvern` | Verified | FOOD-56. Staged meal gives listed nutrition before hunger. |
+| 26 | Xyxort | `Xyxort` | Verified | FOOD-56. Staged meal gives listed nutrition before hunger. |
+| 26 | Yapok | `Yapok` | Verified | FOOD-56. Staged meal gives listed nutrition before hunger. |
+| 26 | Yeti | `Yeti` | Verified | FOOD-56. Staged meal gives listed nutrition before hunger. |
+| 26 | Zardon | `Zardon` | Verified | FOOD-56. Staged meal gives listed nutrition before hunger. |
+| 26 | Zombie | Check name | Verified | FOOD-70. Animation retained the original Anssk name and meal effects. |
 
 </details>
 

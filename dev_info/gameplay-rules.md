@@ -4,6 +4,12 @@ This page records deliberate choices that affect how people play. **Approved** r
 
 ## Approved
 
+### Changing professions [#101](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/101)
+
+Master your starting profession before switching. You can then return to any mastered profession or resume one unfinished apprenticeship without losing progress. Finish that apprenticeship before starting another, even if you switch back to a mastered profession. Earned abilities remain usable in every profession. The requirements for training and mastery are still undecided.
+
+## Published
+
 ### Faleryn and Dreg meat [#169](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/169)
 
 Eating Faleryn meat always changes the hero into a Faleryn. The transformation
@@ -18,12 +24,6 @@ the meal on dry land, after disembarking.
 Either acid resistance or poison resistance protects against all harmful
 effects of Dreg meat. An unprotected hero takes 2–15 damage, becomes
 temporarily confused and loses one Strength point. There is no delayed poison.
-
-### Changing professions [#101](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/101)
-
-Master your starting profession before switching. You can then return to any mastered profession or resume one unfinished apprenticeship without losing progress. Finish that apprenticeship before starting another, even if you switch back to a mastered profession. Earned abilities remain usable in every profession. The requirements for training and mastery are still undecided.
-
-## Published
 
 ### Aiming a black gem [#155](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/155)
 
