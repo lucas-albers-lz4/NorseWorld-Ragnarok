@@ -4,6 +4,24 @@ This page records deliberate choices that affect how people play. **Approved** r
 
 ## Approved
 
+### Faleryn and Dreg meat [#169](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/169)
+
+Eating Faleryn meat always changes the hero into a Faleryn. The transformation
+follows the [potion rules](#transformation-potions-102) for experience, learned
+skills, companions, quest progress, equipment and the backpack. A Wand of
+Restoration can return the hero to their original form. Staying in Faleryn
+form for more than one turn is safe in itself.
+
+Either acid resistance or poison resistance protects against all harmful
+effects of Dreg meat. An unprotected hero takes 2–15 damage, becomes
+temporarily confused and loses one Strength point. There is no delayed poison.
+
+### Changing professions [#101](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/101)
+
+Master your starting profession before switching. You can then return to any mastered profession or resume one unfinished apprenticeship without losing progress. Finish that apprenticeship before starting another, even if you switch back to a mastered profession. Earned abilities remain usable in every profession. The requirements for training and mastery are still undecided.
+
+## Published
+
 ### Aiming a black gem [#155](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/155)
 
 Choose Use and aim in one of eight directions. Cancel for free. Firing
@@ -164,12 +182,6 @@ The Strategy Guide describes the three defenses on printed page 3 and
 the wand on page 35. The [DOS manual](ragnarok_dos_manual.txt) describes
 ray resistance and the Reflect spell. The [encounter tests](../project/NWR.Tests/Quests/DeathRayQuestTests.cs)
 check the C# behavior on the validation branch.
-
-### Changing professions [#101](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/101)
-
-Master your starting profession before switching. You can then return to any mastered profession or resume one unfinished apprenticeship without losing progress. Finish that apprenticeship before starting another, even if you switch back to a mastered profession. Earned abilities remain usable in every profession. The requirements for training and mastery are still undecided.
-
-## Published
 
 ### Amulet of Quickening [#94](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/94)
 
