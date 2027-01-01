@@ -20,6 +20,57 @@ namespace NWR.Tests.Serialization
         }
 
         [Test]
+        public void FailedLanguageSwitchLeavesEarlierTextsAndNamesIntact()
+        {
+            using var game = TestHost.CreateGameSpace(null);
+            string dir = Path.Combine(NWResourceManager.GetAppPath(), Locale.LANGS_FOLDER);
+            var locale = new Locale();
+            var russian = locale.GetLang(locale.FindLang("Русский"));
+            string prefix = "trial" + System.Guid.NewGuid().ToString("N");
+            russian.Prefix = prefix;
+            string db = Path.Combine(dir, prefix + "_db.xml");
+            string texts = Path.Combine(dir, prefix + "_texts.xml");
+            string dialogue = Path.Combine(dir, prefix + "_dlg_oldman.xml");
+            string english = BaseLocale.GetStr(RS.rs_New);
+            void Reject()
+            {
+                Assert.IsFalse(locale.SetLang("Русский"));
+                Assert.AreEqual("viking", game.FindDataEntry("Viking").Name);
+                Assert.AreEqual(english, BaseLocale.GetStr(RS.rs_New));
+            }
+            try {
+                File.Copy(Path.Combine(dir, "ru_db.xml"), db);
+                Reject(); // Missing texts must not leave the database in Russian.
+                File.WriteAllText(texts, "<Texts>");
+                Reject();
+                File.WriteAllText(texts, "<Texts><RS ID='1'><Text>Новая</Text></RS></Texts>");
+                Reject();
+                File.Copy(Path.Combine(dir, "ru_texts.xml"), texts, true);
+                foreach (string file in Directory.GetFiles(dir, "ru_dlg_*.xml"))
+                    File.Copy(file, Path.Combine(dir, prefix + Path.GetFileName(file).Substring(2)));
+                Assert.IsTrue(locale.SetLang("Русский"));
+                Assert.IsTrue(locale.SetLang("English"));
+                File.WriteAllText(dialogue, "<Dialog>");
+                Reject();
+                File.Delete(dialogue);
+                Reject();
+                File.Copy(Path.Combine(dir, "ru_dlg_oldman.xml"), dialogue);
+                File.WriteAllText(db, "<RDB/>");
+                Reject();
+                File.Copy(Path.Combine(dir, "ru_db.xml"), db, true);
+                russian.Prefix = "ru";
+                Assert.IsTrue(locale.SetLang("Русский"));
+                Assert.AreEqual("викинг", game.FindDataEntry("Viking").Name);
+                Assert.AreEqual("Новая", BaseLocale.GetStr(RS.rs_New));
+            } finally {
+                File.Delete(db);
+                File.Delete(texts);
+                foreach (string file in Directory.GetFiles(dir, prefix + "_dlg_*.xml")) File.Delete(file);
+                Assert.IsTrue(locale.SetLang("English"));
+            }
+        }
+
+        [Test]
         public void SharedTextReaderAllowsColdStartWithBifrostDeathMessage()
         {
             string dir = Path.Combine(NWResourceManager.GetAppPath(), Locale.LANGS_FOLDER);

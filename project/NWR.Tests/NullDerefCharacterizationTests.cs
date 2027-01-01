@@ -206,12 +206,6 @@ namespace NWR.Tests
             }
         }
 
-        // Site: project/Game/Locale.cs:161.
-        // LoadLangDB has the same commented-out null check (:158-160); a langs
-        // RDB without an Entries node NREs at `entries.ChildNodes`. The outer
-        // try/catch (:188-190) catches it, so the load aborts silently. The
-        // method is private, so it is invoked by reflection (the same pattern
-        // NumericRoundtripTests uses for SoundEngine.ApplyDistanceVolume).
         [Test]
         public void LoadLangDB_MissingEntriesNode_AbortsWithoutThrowing()
         {
@@ -230,22 +224,8 @@ namespace NWR.Tests
 
                 var locale = new Locale();
 
-                // Control: with an Entries node present, the method runs its
-                // body past the deref (entries.ChildNodes at :161) and returns
-                // normally. This proves the reflection path and the fixture
-                // reach the deref site at all.
-                Assert.DoesNotThrow(() => method.Invoke(locale, new object[] { presentPath }));
-
-                // Characterization: with Entries missing, the deref NREs and is
-                // swallowed by the method's own catch-all (:188-190) — so the
-                // load aborts silently. NOTE (test limitation): because the
-                // method catches ALL exceptions, a black-box DoesNotThrow
-                // cannot distinguish "deref reached + NRE swallowed" from
-                // "early return". The deref reachability is established by the
-                // present-entries control above plus code inspection; the
-                // swallow-all itself is a characterization finding for the
-                // owner (a future guard should not hide in this catch).
-                Assert.DoesNotThrow(() => method.Invoke(locale, new object[] { missingPath }));
+                Assert.IsNotNull(method.Invoke(locale, new object[] { presentPath }));
+                Assert.IsNull(method.Invoke(locale, new object[] { missingPath }));
             } finally {
                 try { File.Delete(missingPath); } catch (Exception) { }
                 try { File.Delete(presentPath); } catch (Exception) { }

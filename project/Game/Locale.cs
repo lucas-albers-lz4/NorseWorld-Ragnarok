@@ -90,18 +90,65 @@ namespace NWR.Game
         public bool SetLang(string name)
         {
             int idx = FindLang(name);
-            if (idx < 0) {
-                return false;
-            } else {
-                try {
-                    string prefix = fLangs[idx].Prefix;
-                    LoadLangDB(LangFile(prefix + "_db.xml"));
-                    LoadLangTexts(LangFile(prefix + "_texts.xml"));
-                    LoadLangDialogs(prefix);
-                    return true;
-                } catch (Exception) {
-                    return false;
+            if (idx < 0) return false;
+
+            // Names and strings are shared across worlds. Parse the entire pack
+            // before replacing anything a running game can still read.
+            var dialogs = new Dictionary<CreatureEntry, DialogEntry>();
+            try {
+                string prefix = fLangs[idx].Prefix;
+                var texts = ReadTexts(LangFile(prefix + "_texts.xml"));
+                var entries = LoadLangDB(LangFile(prefix + "_db.xml"));
+                if (entries == null) return false;
+
+                var names = new Dictionary<int, (string name, string desc, string morph)>();
+                foreach (XmlElement el in entries.SelectNodes("Entry")) {
+                    int id = int.Parse(el.GetAttribute("ID"));
+                    string nameText = DataEntry.ReadElement(el, "Name");
+                    if (GlobalVars.nwrDB.GetEntry(id) == null || string.IsNullOrWhiteSpace(nameText)) return false;
+                    string desc = DataEntry.ReadElement(el, "Desc")
+                        .Replace("\r\n", " ").Replace('\r', ' ').Replace('\n', ' ').Replace("  ", " ");
+                    names.Add(id, (nameText, desc, DataEntry.ReadElement(el, "Morphology")));
                 }
+
+                var db = GlobalVars.nwrDB;
+                for (int i = 0; i < db.EntriesCount; i++) {
+                    var entry = db.GetEntry(i);
+                    if (entry == null || entry.Kind == DataEntry.ek_EventHandler) continue;
+                    if (!names.ContainsKey(i)) return false;
+                    if (entry is CreatureEntry creature && !string.IsNullOrEmpty(creature.Dialog.ExternalFile)) {
+                        string file = LangFile(prefix + creature.Dialog.ExternalFile);
+                        var dialog = new DialogEntry { ExternalFile = creature.Dialog.ExternalFile };
+                        dialogs.Add(creature, dialog);
+                        // Desktop English has no external conversation files.
+                        if (prefix == "en" && !File.Exists(file)) continue;
+                        var root = ReadXml(file);
+                        if (root.Name != "Dialog") return false;
+                        dialog.LoadXML(root, null, false);
+                        if (dialog.ConversationsCount == 0) return false;
+                    }
+                }
+
+                InitList(texts.Length);
+                for (int i = 0; i < texts.Length; i++) LoadStr(i, texts[i]);
+                foreach (var pair in names) {
+                    var entry = db.GetEntry(pair.Key);
+                    if (entry == null) continue;
+                    entry.Name = pair.Value.name;
+                    entry.Desc = pair.Value.desc;
+                    entry.Morphology = pair.Value.morph;
+                }
+                foreach (var pair in dialogs) {
+                    pair.Key.Dialog.Dispose();
+                    pair.Key.Dialog = pair.Value;
+                }
+                dialogs.Clear();
+                return true;
+            } catch (Exception ex) {
+                Logger.Write("Locale.SetLang(): " + ex.Message);
+                return false;
+            } finally {
+                foreach (var dialog in dialogs.Values) dialog.Dispose();
             }
         }
 
@@ -134,107 +181,32 @@ namespace NWR.Game
             }
         }
 
-        private void LoadLangDB(string fileName)
+        private static XmlElement ReadXml(string fileName)
         {
-            using (var f = File.OpenRead(fileName))
-            try {
-                XmlDocument xmlDocument = new XmlDocument();
-                xmlDocument.Load(f);
-
-                XmlNode root = xmlDocument.DocumentElement;
-                if (!root.Name.Equals("RDB")) {
-                    throw new Exception("Its not RDB!");
-                }
-
-                XmlNode entries = root.SelectSingleNode("Entries");
-                if (entries == null) {
-                    //throw new RuntimeException("Not found entries!");
-                }
-                XmlNodeList nl = entries.ChildNodes;
-                for (int i = 0; i < nl.Count; i++) {
-                    XmlNode el = nl[i];
-                    if (el.Name.Equals("Entry")) {
-                        try {
-                            int id = Convert.ToInt32(el.Attributes["ID"].InnerText);
-                            string name = DataEntry.ReadElement(el, "Name");
-                            string desc = DataEntry.ReadElement(el, "Desc");
-                            string morph = DataEntry.ReadElement(el, "Morphology");
-
-                            DataEntry entry = GlobalVars.nwrDB.GetEntry(id);
-                            if (entry != null) {
-                                entry.Name = name;
-
-                                desc = desc.Replace(AuxUtils.CRLF, " ");
-                                desc = desc.Replace(("" + AuxUtils.CR), " ");
-                                desc = desc.Replace(("" + AuxUtils.LF), " ");
-                                desc = desc.Replace("  ", " ");
-                                entry.Desc = desc;
-
-                                entry.Morphology = morph;
-                            }
-                        } catch (Exception ex) {
-                            Logger.Write("Locale.loadLangDB.1(): " + ex.Message);
-                        }
-                    }
-                }
-            } catch (Exception ex) {
-                Logger.Write("Locale.loadLangDB(): " + ex.Message);
-            }
+            var doc = new XmlDocument();
+            using (var stream = File.OpenRead(fileName)) doc.Load(stream);
+            return doc.DocumentElement;
         }
 
-        private void LoadLangTexts(string fileName)
+        private XmlNode LoadLangDB(string fileName)
         {
-            try {
-                using (var f = File.OpenRead(fileName)) {
-                    base.LoadLangTexts(f);
-                }
-            } catch (Exception ex) {
-                Logger.Write("Locale.loadLangTexts(): " + ex.Message);
-                throw; // SetLang must report that required text was unavailable.
-            }
+            return ReadXml(fileName).SelectSingleNode("/RDB/Entries");
         }
 
-        private XmlNode LoadLangDialog(string fileName)
+        private static string[] ReadTexts(string fileName)
         {
-            if (!File.Exists(fileName)) {
-                return null;
+            var texts = new string[RS.rs_Last + 1];
+            foreach (XmlElement el in ReadXml(fileName).SelectNodes("/Texts/RS")) {
+                int id = int.Parse(el.GetAttribute("ID"));
+                if (texts[id] != null || string.IsNullOrWhiteSpace(el["Text"]?.InnerText))
+                    throw new InvalidDataException("Invalid text entry " + id);
+                texts[id] = el["Text"].InnerText;
             }
-
-            try {
-                XmlDocument xmlDocument = new XmlDocument();
-                using (var f = File.OpenRead(fileName)) {
-                    xmlDocument.Load(f);
-                }
-
-                XmlNode root = xmlDocument.DocumentElement;
-                return root;
-            } catch (Exception ex) {
-                Logger.Write("Locale.loadLangDialog(): " + ex.Message);
+            for (int id = 0; id < texts.Length; id++) {
+                if (texts[id] == null && (id == RS.rs_New || id == RS.rs_Last || GetStr(id) != null))
+                    throw new InvalidDataException("Missing text entry " + id);
             }
-            return null;
-        }
-
-        private void LoadLangDialogs(string langPrefix)
-        {
-            int num = GlobalVars.nwrDB.EntriesCount;
-            for (int i = 0; i < num; i++) {
-                DataEntry entry = GlobalVars.nwrDB.GetEntry(i);
-                if (entry != null && entry.Kind == DataEntry.ek_Creature) {
-                    CreatureEntry crEntry = (CreatureEntry)entry;
-
-                    if (!string.IsNullOrEmpty(crEntry.Dialog.ExternalFile)) {
-                        string filename = LangFile(langPrefix + crEntry.Dialog.ExternalFile);
-
-                        try {
-                            XmlNode dialogRoot = LoadLangDialog(filename);
-                            // may be null, but check only in loadXML
-                            crEntry.Dialog.LoadXML(dialogRoot, null, false);
-                        } catch (Exception ex) {
-                            Logger.Write("Locale.loadLangDialogs(): " + ex.Message);
-                        }
-                    }
-                }
-            }
+            return texts;
         }
     }
 }
