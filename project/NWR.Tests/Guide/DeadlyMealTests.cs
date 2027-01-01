@@ -18,7 +18,7 @@ namespace NWR.Tests.Guide
             public override int Next(int maxValue) => maxValue == 101 ? roll : base.Next(maxValue);
         }
 
-        private static NWGameSpace Start()
+        internal static NWGameSpace Start()
         {
             SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", SaveLoadScenarios.TestSlot);
             var game = TravelTests.Load();
@@ -27,7 +27,7 @@ namespace NWR.Tests.Guide
             return game;
         }
 
-        private static void Eat(NWGameSpace game, string sign, int nutrition, int roll = 4)
+        internal static void Eat(NWGameSpace game, string sign, int nutrition, int roll = 4)
         {
             var hero = game.Player;
             var meal = TestWorld.SpawnItem(hero, "DeadBody", 1, true);
@@ -45,7 +45,7 @@ namespace NWR.Tests.Guide
             Assert.AreEqual(-1, hero.CurrentField.Items.IndexOf(meal));
         }
 
-        private static Player Reload(NWGameSpace game, CreatureState expected)
+        internal static Player Reload(NWGameSpace game, CreatureState expected)
         {
             Assert.AreEqual(expected, game.Player.State);
             int turn = game.Player.Turn, food = game.Player.Satiety;
