@@ -139,7 +139,7 @@ async function run() {
         await text('Выберите героя');
         await text('Викинг');
         const gear = await page.getByRole('button', {name:'Викинг', exact:true}).getAttribute('aria-describedby');
-        assert.equal(await page.locator('#' + gear).innerText(), 'Булава и кожаный доспех');
+        assert.equal(await page.locator('#' + gear).innerText(), 'Палица и кожаный панцирь');
         await page.screenshot({path:'russian-heroes.png'});
         await tap('Быстрый старт · Викинг');
         await text('Ход 0');
