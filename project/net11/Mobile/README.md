@@ -216,7 +216,7 @@ python3 check-android.py emulator-5556 "$evidence/android"
 ### Run all touch journeys
 
 Run `./dev_info/check-touch-routes.sh` from the repository root to run
-the seven engine fixtures and all twelve shared replays. It builds Smoke once,
+the eight engine fixtures and all thirteen shared replays. It builds Smoke once,
 isolates each replay in its own process and deletes temporary checkpoint
 exports on success. On failure it prints the directory containing the
 generated saves and expected results. Reuse those files to reproduce the
@@ -399,6 +399,24 @@ turn and remaining gold with the engine. Run from the repository root.
     dotnet run --project project/net11/Mobile/Smoke -c Release -- --eyes "$MIDGARD_EYES_START" &&
     dotnet run --project project/net11/Mobile/Smoke -c Release --no-build -- --eyes-mixed "$MIDGARD_EYES_MIXED_START" &&
     dotnet run --project project/net11/Mobile/Smoke -c Release --no-build -- --eyes-transport "$MIDGARD_EYES_TRANSPORT_START"
+)
+```
+
+### Delivering Mjollnir without wishes
+
+The `--hammer` replay follows a Viking from the village through the
+five-Eye purchase and Transport return, then on to Grynr Halls and Thor.
+The merchant opens the doors immediately after payment. Selected rolls
+and a known path through the pits allow the Viking to finish with a
+spare Time Stop and Blessing scroll. After reload the two drivers compare
+Thor’s hammer count, turn, gold, HP and satiety.
+
+```sh
+(
+  route=$(mktemp -d)
+  export MIDGARD_HAMMER_START="$route/hammer.zip" MIDGARD_HAMMER_RESULT="$route/hammer.txt"
+  python3 dev_info/validate_gameplay.py --fixtures EarnedHammerTests &&
+    dotnet run --project project/net11/Mobile/Smoke -c Release -- --hammer "$MIDGARD_HAMMER_START"
 )
 ```
 

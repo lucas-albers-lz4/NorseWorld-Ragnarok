@@ -99,7 +99,7 @@ namespace NWR.Tests.Guide
             int delivered = CountItems(game.FindCreature(GlobalVars.cid_Thor), "Mjollnir");
             Assert.AreEqual(1, delivered);
             if (Environment.GetEnvironmentVariable("MIDGARD_HAMMER_RESULT") is string path)
-                System.IO.File.WriteAllText(path, $"{delivered} {turn} {hero.Money}");
+                System.IO.File.WriteAllText(path, $"{delivered} {turn} {hero.Money} {hero.HPCur} {hero.Satiety}");
             Console.WriteLine($"Delivered Mjollnir by turn {turn} with {hero.Money} gold, {hero.HPCur} HP and {hero.Satiety} satiety");
         }
 

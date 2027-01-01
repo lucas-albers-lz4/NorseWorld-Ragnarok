@@ -1898,10 +1898,11 @@ The scroll is consumed. Recall inside the Bazaar would kill the Viking.
 The trip depends on finding both the scroll and sufficient stock.
 
 GOD-50 continues from the paid return in SHOP-19. The Viking buys Mead
-and Traveling, revisits the fortress and brings two blessed Time Stop
-scrolls into Grynr Halls. Place one Eye in each pit, reloading partway
+and Traveling, revisits the fortress and brings a blessed Time Stop
+scroll and an ordinary reserve into Grynr Halls. Place one Eye in each pit, reloading partway
 through. Recover Mjollnir and return to Thor. After another reload,
-Thor must hold the hammer. This engine route uses selected shop and
+Thor must hold the hammer. The Viking keeps one ordinary Time Stop
+and one Blessing scroll. Engine and touch use selected shop and
 travel rolls and knowledge of pit and trap locations. It requires no
 wishes or supplied equipment.
 

@@ -102,7 +102,7 @@ internal sealed partial class ThokkChecks
             if (reserve.Count != 1 || reserve.State != ItemState.is_Normal)
                 throw new Exception("Incorrect reserve " + sign);
         }
-        string result = $"{delivered} {turn} {hero.Money}";
+        string result = $"{delivered} {turn} {hero.Money} {hero.HPCur} {hero.Satiety}";
         if (Environment.GetEnvironmentVariable("MIDGARD_HAMMER_RESULT") is string path && File.ReadAllText(path) != result)
             throw new Exception($"Engine returned {File.ReadAllText(path)}, touch returned {result}");
         Console.WriteLine($"OK  Thor holds Mjollnir after reload on turn {turn}, {hero.Money} gold left");
