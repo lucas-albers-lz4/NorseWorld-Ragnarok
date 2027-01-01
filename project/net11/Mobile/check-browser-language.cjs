@@ -12,6 +12,51 @@ async function saves(page) {
     });
 }
 
+// Short screens may scroll the panel body, but no fixed action may cover it.
+async function checkLayout(page, label) {
+    const clipped = await page.evaluate(() => {
+        const problems = [];
+        if (document.documentElement.scrollWidth > innerWidth) problems.push('horizontal page scroll');
+        const dialog = document.querySelector('article');
+        const controls = dialog ? 'article button, article, .panel-content' : 'nav button, .keys button';
+        for (const element of document.querySelectorAll(controls)) {
+            if (element.scrollWidth > element.clientWidth) problems.push(element.innerText.slice(0, 50));
+        }
+        const body = dialog?.querySelector('.panel-content');
+        if (body) {
+            if (dialog.classList.contains('heroes') && body.scrollHeight > body.clientHeight)
+                problems.push('hero picker requires scrolling');
+            for (const button of dialog.querySelectorAll('.panel-actions button')) {
+                const rect = button.getBoundingClientRect();
+                if (rect.top < body.getBoundingClientRect().bottom || rect.bottom > innerHeight ||
+                    document.elementFromPoint(rect.x + rect.width/2, rect.y + rect.height/2) !== button)
+                    problems.push(button.innerText);
+            }
+        }
+        return problems;
+    });
+    assert.deepEqual(clipped, [], label + ' at ' + page.viewportSize().width);
+}
+
+async function checkPhones(page, tap, ru) {
+    const close = ru ? 'Закрыть' : 'Close';
+    const ground = ru ? 'На земле' : 'On the ground';
+    for (const [width, height] of [[320,568],[360,640],[568,320],[640,360]]) {
+        await page.setViewportSize({width, height});
+        await checkLayout(page, 'toolbar');
+        await tap(ru ? 'Вещи' : 'Inventory');
+        await checkLayout(page, 'inventory');
+        await tap(ground + ' · 0');
+        assert.equal(await page.locator('#heading').innerText(), ground);
+        await checkLayout(page, 'ground');
+        await tap(close, ru ? 'Герой' : 'Character');
+        await checkLayout(page, 'character');
+        await tap(close, ru ? 'Меню' : 'Menu');
+        await checkLayout(page, 'menu');
+        await tap(ru ? 'Продолжить' : 'Resume');
+    }
+}
+
 async function run() {
     const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome' });
     try {
@@ -28,13 +73,20 @@ async function run() {
         await page.waitForFunction(() => !!navigator.serviceWorker.controller);
         await context.setOffline(true);
         const empty = await saves(page);
+        await page.setViewportSize({width:320,height:568});
+        await checkLayout(page, 'English hero picker');
+        await page.setViewportSize({width:568,height:320});
+        await checkLayout(page, 'English hero picker');
         await tap('Русский');
         await text('Быстрый старт · Викинг');
+        await checkLayout(page, 'Russian hero picker');
         assert.equal(await language(), 'ru');
         assert.deepEqual(await saves(page), empty);
         await page.reload();
         await text('Быстрый старт · Викинг');
         assert.equal(await language(), 'ru');
+        await page.setViewportSize({width:320,height:568});
+        await checkLayout(page, 'Russian hero picker');
         await text('Выберите героя');
         await text('Викинг');
         await page.screenshot({path:'russian-heroes.png'});
@@ -42,10 +94,12 @@ async function run() {
         await text('Ход 0');
         assert.deepEqual(await page.locator('nav button').allTextContents(), ['Вещи','Действия','Магия','Герой','Меню']);
         assert.match(await page.locator('#field').getAttribute('aria-label'), /Карта мира/);
+        await checkPhones(page, tap, true);
         await tap('Меню','English');
         await text('Turn 0');
         assert.equal(await language(), 'en');
         assert.deepEqual(await saves(page), empty);
+        await checkPhones(page, tap, false);
         await tap('Menu','Save game');
         await text('Manual save · Turn 0');
         await tap('Wait');
@@ -53,6 +107,7 @@ async function run() {
         const first = await saves(page);
         assert.ok(first[0] && first[1]);
         assert.notDeepEqual(first[0], first[1]);
+        await page.setViewportSize({width:390,height:844});
         await tap('Menu','Русский');
         await text('Ход 1');
         assert.deepEqual(await saves(page), first);
