@@ -97,15 +97,16 @@ namespace NWR.Tests.Guide
         }
 
         [Test]
-        public void OnlyAcidResistancePreventsDregDamageConfusionAndWeakness()
+        public void AcidOrPoisonResistancePreventsDregDamageConfusionAndWeakness()
         {
-            foreach (var resistance in new[] { AbilityID.Ab_None, AbilityID.Resist_Poison, AbilityID.Resist_Acid }) {
+            foreach (var (acid, poison) in new[] { (0, 0), (0, 1), (1, 0), (1, 1) }) {
                 using var seed = new SeededEngine(58);
                 using var game = Start();
                 var meal = Collect(game, "Dreg");
                 var hero = game.Player;
-                if (resistance != AbilityID.Ab_None) hero.SetAbility(resistance, 100);
-                bool harmed = resistance != AbilityID.Resist_Acid;
+                hero.SetAbility(AbilityID.Resist_Acid, acid);
+                hero.SetAbility(AbilityID.Resist_Poison, poison);
+                bool harmed = acid == 0 && poison == 0;
                 int hp = hero.HPCur, food = hero.Satiety, strength = hero.Strength, turn = hero.Turn;
                 game.DoPlayerAction(CreatureAction.caItemUse, meal.UID);
                 if (harmed) Assert.That(hp - hero.HPCur, Is.InRange(2, 15));
@@ -115,6 +116,8 @@ namespace NWR.Tests.Guide
                 Assert.AreEqual(turn + 1, hero.Turn);
                 Assert.AreEqual(food, hero.Satiety);
                 Assert.AreEqual(harmed ? strength - 1 : strength, hero.Strength);
+                Assert.AreEqual(acid, hero.GetAbility(AbilityID.Resist_Acid));
+                Assert.AreEqual(poison, hero.GetAbility(AbilityID.Resist_Poison));
                 Assert.AreEqual(harmed, hero.Confused);
                 Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Poisoned));
                 if (harmed) {

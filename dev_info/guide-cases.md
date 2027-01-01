@@ -97,7 +97,7 @@ Recipe inputs come from `Craft.dbRecipes`. The guide motivates the outcome. Supp
 | FOOD-31 | 24-25 | food saves | Eat six staged fresh bodies separately. Check hunger, health and morality across reloads. | OrdinaryMealTests.FreshMealsGiveListedNutritionMinusOneTurnAcrossReloads |
 | FOOD-32 | 24 | food combat | Kill a weakened Bloodslug and eat its remains. Check both the food loss and hunger cost. | HarmfulCorpseTests.BloodslugCostsThirtyNutritionPlusOneTurn |
 | FOOD-33 | 25 | food remedies | Eat a defeated Corpse, reload, wait 30 turns and cure the persistent disease. | HarmfulCorpseTests.CorpseLeavesPersistentDiseaseWithoutDamageUntilCured |
-| FOOD-34 | 25 | food combat | Compare poison and acid resistance after killing and eating a Dreg. Check damage, confusion and Strength. | HarmfulCorpseTests.OnlyAcidResistancePreventsDregDamageConfusionAndWeakness |
+| FOOD-34 | 25 | food combat | Eat a defeated Dreg with neither defense, each resistance alone and both together. Check damage, confusion and Strength. | HarmfulCorpseTests.AcidOrPoisonResistancePreventsDregDamageConfusionAndWeakness |
 | FOOD-35 | 24 | food travel | Eat staged Breleor meals, reload and use the acquired Dimension Travel skill. | PowerMealTests.Breleor_RetainsBothSkillsAndReachesCrossroadsAfterReload |
 | FOOD-36 | 24 | food saves | Time the speed gain from one staged Blur meal through reload and expiry. | PowerMealTests.Blur_SingleMealWearsOffAfterReload |
 | FOOD-37 | 24 | food saves | Use seeded Blur meals to check speed warnings and compare speeds 69 and 70 from the same save. | PowerMealTests.Blur_RepeatedMealsWarnAtFiftyAndKillAtSeventyAfterReload |

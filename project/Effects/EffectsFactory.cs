@@ -1663,9 +1663,9 @@ namespace NWR.Effects
                     // check-ok
                     creature.AddEffect(EffectID.eid_Diseased, state, EffectAction.ea_Persistent, false, "");
                 } else if (deadSign.Equals("Dreg")) {
-                    // check-ok
                     GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_ThatWasPoisonous));
-                    if (creature.GetAbility(AbilityID.Resist_Acid) <= 0) {
+                    if (creature.GetAbility(AbilityID.Resist_Acid) <= 0 &&
+                        creature.GetAbility(AbilityID.Resist_Poison) <= 0) {
                         e_Confusion(EffectID.eid_Confusion, creature, source, state, invokeMode, null);
                         creature.ApplyDamage(RandomHelper.GetBoundedRnd(2, 15), DamageKind.Physical, null, BaseLocale.GetStr(RS.rs_KilledByGluttony));
                         creature.Strength--;

@@ -392,7 +392,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 25 | Cockatrice | `Cockatrice` | Verified | FOOD-03 compares immediate death with resistance from Hel dragon meat. |
 | 25 | Corpse | `Corpse` | Decision needed | FOOD-33. Disease persists without damage for 30 turns (#169). |
 | 25 | Draugr | `Draugr` | Decision needed | FOOD-38. No revival observed even when left to decay (#169). |
-| 25 | Dreg | `Dreg` | Decision needed | FOOD-34. Acid resistance blocks the reported poisoning (#169). |
+| 25 | Dreg | `Dreg` | Planned | FOOD-34. Either acid or poison resistance prevents all three harmful effects. Verify #169 on master. |
 | 25 | Dwarf | `Dwarf` | Planned | FOOD-31. Listed nutrition minus one turn of hunger. Verify on master. |
 | 25 | Edgewort | `Edgewort` | Planned | FOOD-31. Listed nutrition minus one turn of hunger. Verify on master. |
 | 25 | Elgar | `Elgar` | Planned | FOOD-31. Listed nutrition minus one turn of hunger. Verify on master. |
