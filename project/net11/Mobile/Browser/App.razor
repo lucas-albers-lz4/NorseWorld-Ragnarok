@@ -73,38 +73,42 @@ else if (panel != null)
 {
     <div class="shade">
         <article @key="panel" class="@(ChoosingHero ? "heroes" : "")" role="dialog" aria-modal="true" aria-labelledby="heading">
-            @if (ChoosingHero) { <div class="brand">ᛟ &nbsp; MIDGARD</div> }
-            <h2 id="heading">@panel.Title</h2>
-            <div class="details">@panel.Text</div>
-            @if (panel.Choices.FirstOrDefault()?.Command == Command.Create)
-            {
-                <input placeholder='@T("Hero name", "Имя героя")' aria-label='@T("Hero name", "Имя героя")' autocomplete="off" maxlength="20" @bind="heroName" @bind:event="oninput" />
-            }
-            else if (panel.Choices.FirstOrDefault()?.Command == Command.Wish)
-            {
-                <input placeholder='@T("Item name", "Название предмета")' aria-label='@T("Item name", "Название предмета")' autocomplete="off" @bind="wishText" @bind:event="oninput" />
-            }
-            <div class="options">
-                @foreach (var choice in panel.Choices)
+            <div class="panel-content">
+                @if (ChoosingHero) { <div class="brand">ᛟ &nbsp; MIDGARD</div> }
+                <h2 id="heading">@panel.Title</h2>
+                <div class="details">@panel.Text</div>
+                @if (panel.Choices.FirstOrDefault()?.Command == Command.Create)
                 {
-                    <button aria-label="@choice.Label" disabled="@(busy || (choice.Command == Command.Wish && string.IsNullOrWhiteSpace(wishText)))" @onclick="() => Select(choice)">
-                        @if (ChoosingHero)
-                        {
-                            <canvas id="hero-@choice.Id" width="32" height="30" aria-hidden="true"></canvas>
-                            <strong>@choice.Label</strong>
-                            <small>@(Russian ? RussianGear[choice.Id] : Gear[choice.Id])</small>
-                        }
-                        else { @choice.Label }
-                    </button>
+                    <input placeholder='@T("Hero name", "Имя героя")' aria-label='@T("Hero name", "Имя героя")' autocomplete="off" maxlength="20" @bind="heroName" @bind:event="oninput" />
                 }
+                else if (panel.Choices.FirstOrDefault()?.Command == Command.Wish)
+                {
+                    <input placeholder='@T("Item name", "Название предмета")' aria-label='@T("Item name", "Название предмета")' autocomplete="off" @bind="wishText" @bind:event="oninput" />
+                }
+                <div class="options">
+                    @foreach (var choice in panel.Choices)
+                    {
+                        <button aria-label="@choice.Label" disabled="@(busy || (choice.Command == Command.Wish && string.IsNullOrWhiteSpace(wishText)))" @onclick="() => Select(choice)">
+                            @if (ChoosingHero)
+                            {
+                                <canvas id="hero-@choice.Id" width="32" height="30" aria-hidden="true"></canvas>
+                                <strong>@choice.Label</strong>
+                                <small>@(Russian ? RussianGear[choice.Id] : Gear[choice.Id])</small>
+                            }
+                            else { @choice.Label }
+                        </button>
+                    }
+                </div>
             </div>
-            @if (CanSwitchLanguage)
-            {
-                @if (preferenceError != null) { <small role="alert">@preferenceError</small> }
-                <button class="language" lang="@(Russian ? "en" : "ru")" disabled="@busy" @onclick="SwitchLanguage">@(Russian ? "English" : "Русский")</button>
-            }
-            <button class="close" disabled="@busy" @onclick="Close">@(quick ? T("Quick start · Viking", "Быстрый старт · Викинг") :
-                MenuOpen && game?.Dead != true ? T("Resume", "Продолжить") : T("Close", "Закрыть"))</button>
+            @if (CanSwitchLanguage && preferenceError != null) { <small role="alert">@preferenceError</small> }
+            <div class="panel-actions">
+                @if (CanSwitchLanguage)
+                {
+                    <button class="language" lang="@(Russian ? "en" : "ru")" disabled="@busy" @onclick="SwitchLanguage">@(Russian ? "English" : "Русский")</button>
+                }
+                <button class="close" disabled="@busy" @onclick="Close">@(quick ? T("Quick start · Viking", "Быстрый старт · Викинг") :
+                    MenuOpen && game?.Dead != true ? T("Resume", "Продолжить") : T("Close", "Закрыть"))</button>
+            </div>
         </article>
     </div>
 }

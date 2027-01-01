@@ -20,13 +20,18 @@ header,[role=alert]{grid-column:1/-1}canvas{max-height:calc(100dvh - 180px)}
 }
 nav{display:grid;grid-template-columns:1.15fr 1fr .85fr 1.2fr .8fr;gap:4px;margin:6px 0}
 nav button{font-size:clamp(10px,3.1vw,14px);height:48px;padding:0 2px;color:#ffd084}
-.shade{position:fixed;inset:0;display:grid;place-items:center;background:#020d11cc;padding:12px}
+.shade{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;background:#020d11cc;padding:12px}
 article{width:min(420px,100%);max-height:90dvh;overflow:auto;background:#162d32;border:1px solid #517273;border-radius:16px;padding:18px}
 h2{font: bold 22px Georgia,serif;color:#ffd084;margin:4px 0 10px}
 .details{white-space:pre-line;line-height:1.5;margin-bottom:12px;color:#c1ddd8}
 article button{display:block;width:100%;height:auto;min-height:48px;font-size:16px;margin-top:6px;padding:10px;text-align:left}
-article .language{text-align:center;color:#90dbc3}
-article .close{text-align:center;color:#ffd084;background:#101d20;position:sticky;bottom:0}
+/* Keep scrollable choices clear of the always-visible footer controls. */
+article:has(.panel-content){display:flex;flex-direction:column;overflow:hidden}
+.panel-content{overflow:auto;overflow-wrap:anywhere}
+.panel-actions{display:flex;gap:6px}
+.panel-actions .language{width:auto;text-align:center;color:#90dbc3}
+.panel-actions .close{flex:1}
+article .close{text-align:center;color:#ffd084;background:#101d20}
 article input{width:100%;font-size:18px;border:1px solid #90dbc3;background:#0c1e22;color:white;border-radius:9px;padding:13px;margin:4px 0 12px}
 article button:focus-visible{outline:2px solid #ffd084}
 .loading{min-height:100dvh;display:grid;place-content:center;gap:10px;padding:24px}
@@ -36,7 +41,7 @@ article button:focus-visible{outline:2px solid #ffd084}
 .heroes canvas{width:64px;height:60px;max-height:none;margin-bottom:3px}
 .heroes strong{color:#ffe0a8;font-family:Georgia,serif;font-size:18px}
 .heroes small{font-size:12px}
-.heroes .close{margin-top:12px}
+.heroes .panel-actions{margin-top:6px}
 article button:active{background:#36565b}
 @media(max-height:740px){
 main{padding:8px;gap:6px}
@@ -53,5 +58,5 @@ nav button{font-size:clamp(10px,1.56vw,14px)}
 .heroes .options{grid-template-columns:repeat(3,1fr)}
 .heroes .brand{display:none}
 .heroes .details{font-size:14px;margin-bottom:6px}
-.heroes .close{margin-top:6px}
+.heroes .panel-actions{margin-top:0}
 }
