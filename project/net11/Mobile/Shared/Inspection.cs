@@ -14,11 +14,13 @@ public sealed partial class Midgard
         var choices = new List<Choice>();
         for (int row = 0; row < 9; row++)
             for (int col = 0; col < 11; col++) {
-                var label = (col, row) == (5, 4) ? "Your tile" : Occupant(col, row);
+                var label = (col, row) == (5, 4) ? L("Your tile", "Ваша клетка") : Occupant(col, row);
                 if (label != null)
                     choices.Add(new(label, Command.Inspect, col, row));
             }
-        return new("Inspect terrain", "Tap any map tile or choose a visible creature.", choices.ToArray());
+        return new(L("Inspect terrain", "Осмотреть местность"),
+            L("Tap any map tile or choose a visible creature.",
+                "Коснитесь клетки карты или выберите видимое существо."), choices.ToArray());
     }
 
     string? Occupant(int col, int row)
@@ -38,14 +40,14 @@ public sealed partial class Midgard
         var field = p.CurrentField;
         int x = p.PosX + col - 5, y = p.PosY + row - 4;
         if ((uint)col >= 11 || (uint)row >= 9 || !field.IsValid(x, y))
-            return new("Terrain", "Outside the map.");
+            return new(L("Terrain", "Местность"), L("Outside the map.", "За пределами карты."));
         var tile = (NWTile)field.GetTile(x, y);
         var lines = new List<string>();
         if (Occupant(col, row) is string name) lines.Add(name);
         // GetPlaceName also describes concealed traps and gate destinations.
         // Only name the layers that the renderer shows in direct sight.
-        if (!tile.HasState(BaseTile.TS_SEEN)) lines.Add("Terrain out of sight.");
-        else if (tile.FogID != 0) lines.Add("Terrain obscured by fog.");
+        if (!tile.HasState(BaseTile.TS_SEEN)) lines.Add(L("Terrain out of sight.", "Местность вне поля зрения."));
+        else if (tile.FogID != 0) lines.Add(L("Terrain obscured by fog.", "Местность скрыта туманом."));
         else {
             void Layer(int id)
             {
@@ -55,6 +57,6 @@ public sealed partial class Midgard
             if (!field.IsTrap(x, y) || tile.Trap_Discovered) Layer(tile.ForeBase);
             Layer(tile.BackBase);
         }
-        return new($"Terrain · {x}, {y}", string.Join("\n", lines));
+        return new($"{L("Terrain", "Местность")} · {x}, {y}", string.Join("\n", lines));
     }
 }

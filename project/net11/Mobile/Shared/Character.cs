@@ -26,13 +26,17 @@ public sealed partial class Midgard
         }
 
         static string Section(string title, List<string> entries) =>
-            $"\n\n{title}\n" + (entries.Count == 0 ? "None" : string.Join("\n", entries));
+            $"\n\n{title}\n" + (entries.Count == 0 ? L("None", "Нет") : string.Join("\n", entries));
 
         return new($"{p.Name} · {p.Entry.Name}", (outcome == null ? "" : outcome + "\n\n") +
-            $"{Health}\nLevel {p.Level}   ·   Experience {p.Experience}\n\n" +
-            $"Strength {p.Strength}\nDexterity {p.Dexterity}\nConstitution {p.Constitution}\n" +
-            $"Armor class {p.ArmorClass}\nSpeed {p.Speed}\n\n{LoadLabel}" +
-            Section("Active effects", effects) +
+            $"{Health}\n{BaseLocale.GetStr(RS.rs_Level)} {p.Level}   ·   " +
+            $"{BaseLocale.GetStr(RS.rs_Experience)} {p.Experience}\n\n" +
+            $"{BaseLocale.GetStr(RS.rs_Strength)} {p.Strength}\n" +
+            $"{BaseLocale.GetStr(RS.rs_Dexterity)} {p.Dexterity}\n" +
+            $"{BaseLocale.GetStr(RS.rs_Constitution)} {p.Constitution}\n" +
+            $"{L("Armor class", "Класс брони")} {p.ArmorClass}\n" +
+            $"{BaseLocale.GetStr(RS.rs_Speed)} {p.Speed}\n\n{LoadLabel}" +
+            Section(L("Active effects", "Действующие эффекты"), effects) +
             Section(BaseLocale.GetStr(RS.rs_Abilities), abilities) +
             Section(BaseLocale.GetStr(RS.rs_Skills), skills));
     }

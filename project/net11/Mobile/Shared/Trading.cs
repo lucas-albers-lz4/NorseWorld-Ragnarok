@@ -28,14 +28,19 @@ public sealed partial class Midgard
         int debt = p.GetDebt(trader.Name);
         int price = item == null ? Math.Min(p.Money, debt) : action == Command.Buy
             ? item.GetTradePrice(p, trader) : item.GetTradePrice(trader, p);
-        string label = item == null ? $"Pay {price} gold" : action == Command.Buy
-            ? $"Buy on credit · {price} gold · {ItemName(item)}" : $"Sell for {price} gold";
+        string amount = $"{price} {L("gold", "зол.")}";
+        string label = item == null ? $"{L("Pay", "Заплатить")} {amount}" : action == Command.Buy
+            ? $"{L("Buy on credit", "Купить в долг")} · {amount} · {ItemName(item)}"
+            : $"{L("Sell for", "Продать за")} {amount}";
         return new(label, action, shop, trader, Turn, p.Money, trader.Money, debt,
             item, item?.CLSID ?? 0, item?.Count ?? 0, price);
     }
 
     bool CanOffer(Item item) => item.Ware && !(item.Equipment && item.InUse) &&
         !ActiveShip(item);
+
+    static string Balance(int money, int debt) =>
+        L($"{money} gold · Debt {debt}", $"Золото {money} · Долг {debt}");
 
     Panel ShopPanel(Building shop)
     {
@@ -52,8 +57,9 @@ public sealed partial class Midgard
             item.Identified = true;
             if (!p.RestrictedForm) options.Add(Quote(shop, Command.Buy, item));
         }
-        return new($"Shop · {trader.Name}", $"{p.Money} gold · Debt {debt}\n" +
-            "Pay here to reopen the doors. Sell items from Inventory.", options.ToArray());
+        return new($"{L("Shop", "Лавка")} · {trader.Name}", Balance(p.Money, debt) + "\n" +
+            L("Pay here to reopen the doors. Sell items from Inventory.",
+              "Чтобы открыть двери, погасите долг здесь. Продать предметы можно в разделе «Вещи»."), options.ToArray());
     }
 
     bool Trade(Choice choice)
@@ -83,7 +89,7 @@ public sealed partial class Midgard
         }
         int debt = p.GetDebt(trader.Name);
         shop.SwitchDoors(debt > 0 ? DoorState.Closed : DoorState.Opened);
-        MovementFeedback = $"{p.Money} gold · Debt {debt}";
+        MovementFeedback = Balance(p.Money, debt);
         return true;
     }
 }
