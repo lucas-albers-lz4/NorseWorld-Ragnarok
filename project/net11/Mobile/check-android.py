@@ -10,6 +10,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("serial", help="emulator serial from adb devices")
 parser.add_argument("evidence", type=Path)
 fixtures = parser.add_mutually_exclusive_group()
+fixtures.add_argument("--languages", action="store_true", help="Switch languages and restart on a fresh LanguageTest AVD")
 fixtures.add_argument("--backfire", type=Path, help="Run risky banishment on a fresh OrbTest AVD")
 fixtures.add_argument("--orb", type=Path, help="Run only orb targeting on a fresh OrbTest AVD")
 fixtures.add_argument("--locus", type=Path, help="Run only Locus Mastery targeting on a fresh LocusTest AVD")
@@ -147,6 +148,8 @@ def seed(name, data):
     verify_file(name, data)
 
 
+if args.languages:
+    require_fixture_device("LanguageTest")
 if args.ocarina:
     require_fixture_device("OcarinaTest")
 if args.vampire:
@@ -189,6 +192,50 @@ if args.sleep:
 # Never clear, uninstall or overwrite a tester's saved progress.
 if "files" in shell("run-as", package, "ls").splitlines() and ".zip" in shell("run-as", package, "ls", "files"):
     parser.error("This installation already has a checkpoint. Use a fresh emulator.")
+
+if args.languages:
+    launch()
+    find("Quick start · Viking", timeout=55)
+    tap("Русский")
+    find("Выберите героя.*", timeout=45)
+    screenshot("russian-heroes")
+    tap("Быстрый старт · Викинг")
+    find("МИДГАРД.*Ход 0")
+    find("Карта · Осмотреть местность")
+    tap("Вещи")
+    find("Вещи.*Вес .*")
+    screenshot("russian-inventory")
+    tap("Закрыть", "Ждать")
+    find("МИДГАРД.*Ход 1")
+    tap("Меню", "Сохранить игру")
+    find("Ручное сохранение · Ход 1")
+    manual = adb("exec-out", "run-as", package, "cat", "files/viking.zip.manual")
+    tap("Запад")
+    find("МИДГАРД.*Ход 2")
+    saved = adb("exec-out", "run-as", package, "cat", "files/viking.zip")
+    if not manual or not saved or saved == manual:
+        raise AssertionError("Expected distinct saves at turns one and two")
+
+    shell("am", "force-stop", package)
+    launch()
+    find("МИДГАРД.*Ход 2", timeout=55)
+    find(r"ОЗ 30/30\s+ОМ 0/0\s+32, 11")
+    screenshot("russian-resumed")
+    verify_file("viking.zip", saved)
+    verify_file("viking.zip.manual", manual)
+    tap("Меню", "English")
+    find("MIDGARD.*Turn 2", timeout=45)
+    find(r"HP 30/30\s+MP 0/0\s+32, 11")
+    verify_file("viking.zip", saved)
+    verify_file("viking.zip.manual", manual)
+    restart_at(2)
+    tap("Menu", "Load game", "Load saved game")
+    find("MIDGARD.*Turn 1", timeout=45)
+    find("HP 30/30.*33, 11")
+    verify_file("viking.zip.manual", manual)
+    screenshot("english-loaded")
+    print("OK  Android English/Russian switch, Cyrillic controls, cold restarts and both saves")
+    raise SystemExit(0)
 
 if args.vampire:
     fixture = args.vampire.read_bytes()
