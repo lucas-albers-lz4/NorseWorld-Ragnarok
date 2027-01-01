@@ -25,7 +25,7 @@ public sealed partial class Midgard : IDisposable
     static readonly string[] Parts = ["rgp", "rgt", "rgj"];
     NWGameSpace game;
     readonly string root;
-    public GameLanguage Language { get; }
+    public GameLanguage Language { get; private set; }
 
     public Midgard(string directory, byte[]? checkpoint = null, GameLanguage language = GameLanguage.English)
     {

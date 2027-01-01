@@ -15,6 +15,19 @@ internal static class LanguageChecks
             russian.CreateHero((int)SysCreature.sc_First, name);
             CheckLocale("ru", "Наполнить флакон");
             if (russian.HeroName != name) throw new Exception("Cyrillic hero name changed");
+            var world = GlobalVars.nwrGame;
+            var hero = world.Player;
+            var host = (HeadlessHost)GlobalVars.nwrHost;
+            var position = (hero.PosX, hero.PosY);
+            var messages = host.Messages.ToArray();
+            foreach (var lang in new[] { GameLanguage.English, GameLanguage.Russian }) {
+                if (!russian.TrySetLanguage(lang) || russian.Language != lang ||
+                    world != GlobalVars.nwrGame || world.Player != hero || russian.Turn != 0 ||
+                    (hero.PosX, hero.PosY) != position || !messages.SequenceEqual(host.Messages))
+                    throw new Exception("Changing language altered the world or message history");
+                if (lang == GameLanguage.English) CheckLocale("en", "FillVial");
+                else CheckLocale("ru", "Наполнить флакон");
+            }
             save = russian.Checkpoint();
         }
         using (var english = new Midgard(root, save)) {

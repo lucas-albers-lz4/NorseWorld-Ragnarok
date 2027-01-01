@@ -79,6 +79,15 @@ namespace NWR.Harness
         public bool ExtremeMode { get; set; }
         public int Style { get; set; }
         public string LangExt { get; private set; }
+
+        public bool TrySetLanguage(GameLanguage language)
+        {
+            var locale = new Locale();
+            string name = language == GameLanguage.Russian ? "Русский" : "English";
+            if (!locale.SetLang(name)) return false;
+            LangExt = locale.GetLang(locale.FindLang(name)).Prefix;
+            return true;
+        }
         public GameState GameState { get; set; }
 
         public GhostsList GhostsList { get { return fGhosts; } }

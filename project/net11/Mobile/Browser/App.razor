@@ -163,8 +163,6 @@ else if (panel != null)
         if (busy || disposed || error != null || !CanSwitchLanguage || game == null) return;
         busy = true;
         try {
-            // Keep even an unsaved turn-zero Viking. Neither save slot is written.
-            var checkpoint = game.Checkpoint();
             try {
                 if (!await JS.InvokeAsync<bool>("village.setLanguage", Russian ? "en" : "ru")) {
                     Fail(new InvalidOperationException("Another tab saved this game. Reload to resume its progress."));
@@ -175,10 +173,13 @@ else if (panel != null)
                 return;
             }
             if (disposed) return;
-            game.Dispose();
-            game = null;
-            language = Russian ? GameLanguage.English : GameLanguage.Russian;
-            game = new Midgard("/midgard", checkpoint, language);
+            var next = Russian ? GameLanguage.English : GameLanguage.Russian;
+            if (!game.TrySetLanguage(next)) {
+                await JS.InvokeAsync<bool>("village.setLanguage", Russian ? "ru" : "en");
+                preferenceError = T("Could not change language.", "Не удалось сменить язык.");
+                return;
+            }
+            language = next;
             reportStatus = null;
             preferenceError = null;
             status = T("Language · English", "Язык · Русский");

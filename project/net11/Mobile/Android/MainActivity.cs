@@ -101,37 +101,15 @@ public class MainActivity : Activity
         }
         if (failureReport != null || !(game.Ready || game.Dead)) return;
 
-        // Midgard owns process-wide engine state. Take a private snapshot even for
-        // a new quick start, and leave both user save files untouched on failure.
-        byte[] snapshot;
-        try { snapshot = game.Checkpoint(); }
-        catch (Exception) {
-            Toast.MakeText(this, Local("Could not change language", "Не удалось сменить язык"), ToastLength.Long)?.Show();
-            return;
-        }
-        try {
-            RestoreLanguage(snapshot, next);
+        if (game.TrySetLanguage(next)) {
+            language = next;
+            BuildLayout(game.Dead);
             Refresh(Local("Language · English", "Язык · Русский"));
             RememberLanguage();
-        } catch (Exception) {
-            try {
-                RestoreLanguage(snapshot, previous);
-                Refresh(Local("Could not change language", "Не удалось сменить язык"));
-            } catch (Exception e) {
-                StopGame(e);
-                return;
-            }
+        } else {
+            Toast.MakeText(this, Local("Could not change language", "Не удалось сменить язык"), ToastLength.Long)?.Show();
         }
         if (quick) SelectChoice(new("", Command.Heroes), true);
-    }
-
-    void RestoreLanguage(byte[] snapshot, GameLanguage selected)
-    {
-        game?.Dispose();
-        game = null;
-        language = selected;
-        game = new Midgard(World, snapshot, language);
-        BuildLayout(game.Dead);
     }
 
     void RememberLanguage()
