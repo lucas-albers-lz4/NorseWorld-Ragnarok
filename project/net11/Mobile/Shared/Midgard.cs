@@ -20,9 +20,11 @@ public sealed partial class Midgard : IDisposable
     static readonly string[] Parts = ["rgp", "rgt", "rgj"];
     NWGameSpace game;
     readonly string root;
+    public GameLanguage Language { get; }
 
-    public Midgard(string directory, byte[]? checkpoint = null)
+    public Midgard(string directory, byte[]? checkpoint = null, GameLanguage language = GameLanguage.English)
     {
+        Language = language;
         root = directory;
         AppContext.SetData("NWR.DataRoot", root);
         var data = typeof(Midgard).Assembly;
@@ -33,7 +35,7 @@ public sealed partial class Midgard : IDisposable
             using var output = File.Create(path);
             input.CopyTo(output);
         }
-        game = HarnessBootstrap.Init(root);
+        game = HarnessBootstrap.Init(root, Language);
         ConfigureHost();
         try { Restore(checkpoint); }
         catch { game.Dispose(); throw; }

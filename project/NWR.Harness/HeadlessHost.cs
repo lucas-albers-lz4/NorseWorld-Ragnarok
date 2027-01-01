@@ -14,7 +14,7 @@ namespace NWR.Harness
     {
         private readonly GhostsList fGhosts;
 
-        public HeadlessHost(string appPath)
+        public HeadlessHost(string appPath, string languagePrefix = "en")
         {
             fGhosts = new GhostsList();
             string ghostsFile = appPath + StaticData.GHOSTS_FILE;
@@ -22,7 +22,7 @@ namespace NWR.Harness
                 fGhosts.Load(ghostsFile);
             }
 
-            LangExt = "en";
+            LangExt = languagePrefix;
             GameState = GameState.gsDefault;
             Style = GraphicsStyle.Classic;
             Messages = new List<string>();

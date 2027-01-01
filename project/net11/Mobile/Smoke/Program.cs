@@ -10,6 +10,10 @@ Console.WriteLine($"OK  Decoded {art.Length} classic sprites");
 
 var folder = Directory.CreateTempSubdirectory("midgard-");
 try {
+    if (args is ["--languages"]) {
+        LanguageChecks.Run(Path.Combine(folder.FullName, "languages"));
+        return;
+    }
     if (args is ["--lessons", var lessons]) {
         ConjurerChecks.Run(Path.Combine(folder.FullName, "lessons"), File.ReadAllBytes(lessons));
         return;
