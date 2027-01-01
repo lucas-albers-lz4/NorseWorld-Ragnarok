@@ -327,9 +327,9 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 23 | Chain mail | `ChainMail` | Decision needed | ITEM-103. Adds 6 AC. ITEM-11 and ITEM-15 check enchantment and recovery after transformation. See [#124](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/124). [#167](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/167). |
 | 23 | Scale mail | `ScaleMail` | Decision needed | ITEM-103. Adds 4 AC. See [#167](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/167). |
 | 23 | Leather armor | `LeatherArmor` | Decision needed | ITEM-103. Adds 2 AC. ITEM-11 and ITEM-15 check enchantment and recovery after transformation. See [#124](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/124). [#167](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/167). |
-| 23 | Helm of knowledge | `KnowledgeHelm` | Unreviewed | — |
-| 23 | Disperser helm | `DisperserHelm` | Unreviewed | — |
-| 23 | Helmet | `Helmet` | Decision needed | ITEM-102. Adds 2 AC. See [#167](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/167). |
+| 23 | Helm of knowledge | `KnowledgeHelm` | Decision needed | ITEM-109. Adds 31 AC. The same rolls teach the same lessons without the helm. See [#167](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/167). |
+| 23 | Disperser helm | `DisperserHelm` | Decision needed | ITEM-110 and ITEM-111. Distinct name before identification. No psionic resistance. See [#168](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/168). |
+| 23 | Helmet | `Helmet` | Decision needed | ITEM-102, ITEM-110 and ITEM-111. Adds 2 AC. Shares artwork with the disperser helm. See #167 and #168. |
 | 23 | Blazing cape | `BlazingCape` | Unreviewed | LOST-05, LOST-06 |
 | 23 | Silver mantle | `SilverMantle` | Planned | G18 |
 | 23 | Holocaust cloak | `HolocaustCloak` | Unreviewed | — |
@@ -343,9 +343,9 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 23 | Leather boots | `LeatherBoots` | Decision needed | ITEM-102. Adds 1 AC. See [#167](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/167). |
 | 23 | Greaves | `Greaves` | Decision needed | ITEM-102. Adds 2 AC. See [#167](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/167). |
 | 23 | Bracers | `Bracers` | Decision needed | ITEM-102. Adds 2 AC. See [#167](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/167). |
-| 23 | Gorget | `Gorget` | Decision needed | ITEM-102. Adds 2 AC. Check Iridorn contact separately. See [#167](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/167). |
-| 23 | Golden togs | `GoldenTogs` | Unreviewed | — |
-| 23 | Chin strap | `ChinStrap` | Unreviewed | — |
+| 23 | Gorget | `Gorget` | Decision needed | ITEM-102 and ITEM-112. Adds 2 AC. The Iridorn beheading attack is unfinished. See #167 and #168. |
+| 23 | Golden togs | `GoldenTogs` | Decision needed | ITEM-108. Named immediately. Adds 1 AC. Combat does not reveal a curse. See [#164](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/164). |
+| 23 | Chin strap | `ChinStrap` | Decision needed | ITEM-108. No slot or AC. One normal dispel undoes an induced curse. See #164. |
 
 </details>
 
