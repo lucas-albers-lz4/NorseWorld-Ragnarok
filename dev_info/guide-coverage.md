@@ -289,7 +289,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 21 | Gungnir (wielded) | `Gungnir` | Decision needed | ITEM-70 and ITEM-71. Melee damage matches. Odin accepts the equipped spear. Wielding works at 34/34. See [#161](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/161). |
 | 21 | Mjollnir (wielded) | `Mjollnir` | Decision needed | ITEM-66 and ITEM-67. Base damage matches. No level or Strength gate at 19 and no lightning command. See [#160](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/160). |
 | 21 | Runesword | `Runesword` | Unreviewed | — |
-| 21 | Katana | Check name | Unreviewed | — |
+| 21 | Katana | Check name | Unsupported | ITEM-84 and ITEM-85. No named katana or Weaponmaster. `Sword_4` matches 13–25. Both swords gain accuracy with training. Identity remains unconfirmed. |
 | 21 | Trident | `Trident` | Planned | ITEM-81. Base 8–31 matches after reload. Verify on master. |
 | 21 | War hammer | `WarHammer` | Unreviewed | ITEM-82. Base 11–20 matches. Armor interaction remains open. |
 | 21 | Battle axe | `BattleAxe` | Planned | ITEM-81. Base 7–22 matches after reload. Verify on master. |
