@@ -381,6 +381,9 @@ Separate the seven lost artifacts from the six quest objectives. The equipment t
 | SCROLL-05 | 28 | scrolls travel saves | Destroy a species near minimum morality. Check exile and the stored penalty after reload. | MoralityScrollTests.Extinction_PenaltyStopsAtMinimumInsteadOfRewardingTheReader |
 | SCROLL-06 | 29 | scrolls saves | Force Pure Evil blindness at and across the lower morality limit. Check the saved score. | MoralityPenaltyTests.PureEvilBlindnessSaturatesMoralityAtTheSignedMinimum |
 | SCROLL-07 | 28-29,42 | scrolls saves | Supply scores around the four character sheet boundaries and reload the minimum. | MoralityDisplayTests.CharacterSheetDistinguishesAllFourMoralityBands |
+| SCROLL-08 | 28-29 | scrolls saves | Compare normal, blessed and cursed duration endpoints with a nearby guard. Reload during the curse and check when the reader regains control. | TimeStopTests.Village_DurationEndpointsAndCursedReaderRecovery |
+| SCROLL-09 | 29 | scrolls locations | Read each state of Time Stop in the Bazaar and Mimer’s Well. Verify consumption, one turn spent, no gate and no time effect. | TimeStopTests.BazaarAndMimerWell_AllThreeStatesSpendOneTurnWithoutEitherEffect |
+| SCROLL-10 | 29 | scrolls polymorph | Compare a transformed Viking and an NPC Hill Giant reading Time Stop. Only the transformed player stops time. | TimeStopTests.HillGiant_OnlyTheTransformedPlayerCanStopTime |
 
 ## Routes, traps, trade and quest outcomes
 

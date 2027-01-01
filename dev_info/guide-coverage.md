@@ -498,7 +498,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 28 | Extinction | `Scroll_Extinction` | Verified | G20, SCROLL-01 to SCROLL-04 |
 | 28 | Identification | `Scroll_Identification` | Unreviewed | — |
 | 28 | Knowledge | `Scroll_Knowledge` | Unreviewed | SKILL-04 |
-| 28–29 | Time stop | `Scroll_TimeStop` | Planned | GOD-22 covers normal expiry and remote combat. TimeStopTests checks the Valhalla gate. Compare curses, nonhuman readers and excluded lands separately. |
+| 28–29 | Time stop | `Scroll_TimeStop` | Decision needed | GOD-22 and GOD-23 cover remote combat and expiry. SCROLL-08 through SCROLL-10 cover durations, curses, excluded lands and a transformed reader. The reader rule differs from the guide [#178](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/178). |
 | 29 | Summoning | `Scroll_Summoning` | Unreviewed | — |
 | 29 | Recharging | `Scroll_Recharging` | Unreviewed | WAND-03 to WAND-07 |
 | 29 | Pure evil | `Scroll_PureEvil` | Unreviewed | — |
@@ -507,7 +507,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 30 | Enchantment | `Scroll_Enchantment` | Unreviewed | ITEM-01, ITEM-05, ITEM-11 |
 | 30 | Wonder | `Scroll_Wonder` | Unreviewed | — |
 | 30 | Recall | `Scroll_Recall` | Unreviewed | LAND-02, SPELL-01 |
-| 31 | Cartography | `Scroll_Cartography` | Planned | G04, G21, LAND-14, LAND-15. Compare the confused display with the guide’s random map claim. |
+| 31 | Cartography | `Scroll_Cartography` | Decision needed | G04, G21, LAND-14 and LAND-15. In the touch test `ScrollChecks.CompareMaps`, confusion changes the message but leaves each rendered map identical to its clear control through reload [#178](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/178). |
 | 31 | Transport | `Scroll_Transport` | Unreviewed | — |
 | 31 | Lava strike | `Scroll_LavaStrike` | Unreviewed | — |
 
