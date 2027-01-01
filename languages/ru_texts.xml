@@ -343,7 +343,7 @@
     <Text>Долги</Text>
   </RS>
   <RS ID="114">
-    <Text>FillVial</Text>
+    <Text>Наполнить флакон</Text>
   </RS>
   <RS ID="115">
     <Text>Неизвестный</Text>
@@ -2168,7 +2168,7 @@
     <Text>Нет количества</Text>
   </RS>
   <RS ID="722">
-    <Text>-- unknown or invalid command</Text>
+    <Text>-- неизвестная или неверная команда</Text>
   </RS>
   <RS ID="723">
     <Text>Ходов для экипировки: 0</Text>
@@ -2580,10 +2580,10 @@
     <Text>Использование черного камня</Text>
   </RS>
   <RS ID="859">
-    <Text>Lodestone</Text>
+    <Text>Самородок</Text>
   </RS>
   <RS ID="860">
-    <Text>Cube</Text>
+    <Text>Куб</Text>
   </RS>
   <RS ID="861">
     <Text>Вы пойманы оглушающей газовой ловушкой. Вы замедлены. Вы можете перемещаться снова.</Text>
@@ -3156,7 +3156,7 @@
     <Text>Падающие обломки ранят вас.</Text>
   </RS>
   <RS ID="1051">
-    <Text>You are charmed into staying your hand.</Text>
+    <Text>Чары не дают вам нанести удар.</Text>
   </RS>
   <RS ID="1052">
     <Text>{0} булькает своим умирающим дыханием, "Вы никогда не освободите Бальдра".</Text>

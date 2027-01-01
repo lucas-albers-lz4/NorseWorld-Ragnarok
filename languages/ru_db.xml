@@ -2229,7 +2229,7 @@
     </Entry>
     <Entry ID="400">
       <Name>Крепость Асов</Name>
-      <Desc>intobj</Desc>
+      <Desc>Крепость Асов</Desc>
     </Entry>
     <Entry ID="401">
       <Name>Мидгард</Name>
@@ -2237,15 +2237,15 @@
     </Entry>
     <Entry ID="402">
       <Name>Колодец Мимира</Name>
-      <Desc>intobj</Desc>
+      <Desc>Колодец Мимира</Desc>
     </Entry>
     <Entry ID="403">
       <Name>Арсенал</Name>
-      <Desc>intobj</Desc>
+      <Desc>Арсенал</Desc>
     </Entry>
     <Entry ID="404">
       <Name>Залы Гринра</Name>
-      <Desc>intobj</Desc>
+      <Desc>Залы Гринра</Desc>
     </Entry>
     <Entry ID="405">
       <Name>Свартальфахейм (1)</Name>
@@ -2261,27 +2261,27 @@
     </Entry>
     <Entry ID="408">
       <Name>Альвхейм</Name>
-      <Desc>intobj</Desc>
+      <Desc>Альвхейм</Desc>
     </Entry>
     <Entry ID="409">
       <Name>Распутье Мира</Name>
-      <Desc>intobj</Desc>
+      <Desc>Распутье Мира</Desc>
     </Entry>
     <Entry ID="410">
       <Name>Ванахейм</Name>
-      <Desc>intobj</Desc>
+      <Desc>Ванахейм</Desc>
     </Entry>
     <Entry ID="411">
       <Name>Муспельхейм</Name>
-      <Desc>intobj</Desc>
+      <Desc>Муспельхейм</Desc>
     </Entry>
     <Entry ID="412">
       <Name>Пустошь</Name>
-      <Desc>intobj</Desc>
+      <Desc>Пустошь</Desc>
     </Entry>
     <Entry ID="413">
       <Name>Нифльхейм</Name>
-      <Desc>intobj</Desc>
+      <Desc>Нифльхейм</Desc>
     </Entry>
     <Entry ID="414">
       <Name>Асгард [0, 0]</Name>
