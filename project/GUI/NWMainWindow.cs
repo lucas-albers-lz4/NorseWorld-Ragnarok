@@ -2856,7 +2856,7 @@ namespace NWR.GUI
                     switch (ep) {
                         case EffectParams.ep_Place:
                             fTargetData.Target = EffectTarget.et_PlaceFar;
-                            ShowTextAux(BaseLocale.GetStr(StaticData.dbEffectTarget[(int)EffectTarget.et_PlaceNear].Question));
+                            ShowTextAux(BaseLocale.GetStr(StaticData.dbEffectTarget[(int)fTargetData.Target].Question));
                             return;
 
                         case EffectParams.ep_Direction:

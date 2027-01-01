@@ -1,11 +1,13 @@
 using System;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using BSLib;
 using NUnit.Framework;
 using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
 using NWR.GUI;
+using NWR.GUI.Controls;
 using NWR.Tests.Quests;
 using NWR.Tests.Integration.Scenarios;
 using ZRLib.Engine;
@@ -139,6 +141,26 @@ namespace NWR.Tests.Integration
                 Assert.AreEqual(20, hero.PosX);
                 var window = AimWest(game, EffectTarget.et_PlaceFar);
                 Assert.AreEqual(EffectID.eid_Relocation, window.TargetData.EffID);
+                // Capture the real desktop prompt without a renderer. A far
+                // landing must not tell the player to choose a nearby square.
+                var box = (TextBox)RuntimeHelpers.GetUninitializedObject(typeof(TextBox));
+                GC.SuppressFinalize(box);
+                using var lines = new StringList();
+                typeof(TextControl).GetField("fLines", Private).SetValue(box, lines);
+                typeof(NWMainWindow).GetField("fTextBox", Private).SetValue(window, box);
+                var host = (TestHost)GlobalVars.nwrHost;
+                var locale = new Locale();
+                try {
+                    window.UseTarget();
+                    Assert.AreEqual("Define a place.", lines[0].Trim());
+                    Assert.IsTrue(locale.SetLang("Русский"));
+                    host.LangExt = "ru";
+                    window.UseTarget();
+                    Assert.AreEqual("Укажите место.", lines[1].Trim());
+                } finally {
+                    host.LangExt = "en";
+                    Assert.IsTrue(locale.SetLang("English"));
+                }
                 Click(window);
                 Assert.IsNull(window.TargetData);
                 Assert.AreEqual(19, hero.PosX);
