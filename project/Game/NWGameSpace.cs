@@ -65,6 +65,7 @@ namespace NWR.Game
         internal const ushort GhostRevision = 25;
         internal const ushort DungeonRevision = 27;
         internal const ushort FloodRevision = 28;
+        internal const ushort IllusionRevision = 29;
         private const byte KnownDeliveries = 0x3f;
         private const byte RagnarokStarted = 1;
         private const byte BridgeCollapsed = 2;
@@ -1379,15 +1380,16 @@ namespace NWR.Game
                             if (creature.Ghost && !ghosts.Add(creature.GhostId)) {
                                 throw new InvalidDataException("Duplicate ghost identity in terrain");
                             }
+                            if (creature.Illusion) revision = IllusionRevision;
                             if (creature.Prowling) {
                                 creature.ValidateProwlImage();
-                                revision = ProwlingRevision;
+                                revision = Math.Max(revision, ProwlingRevision);
                             }
                         }
                     }
                 }
             }
-            return ghosts.Count == 0 ? revision : GhostRevision;
+            return ghosts.Count == 0 ? revision : Math.Max(revision, GhostRevision);
         }
 
         public void SaveGame(int index)
@@ -1449,9 +1451,9 @@ namespace NWR.Game
                         } else if (events != 0 && creatureRevision < WorldEventsRevision) {
                             header.Version.Revision = WorldEventsRevision;
                         }
-                        if (fDigJobs.Count > 0) header.Version.Revision = DiggingRevision;
-                        if (fLayers.Exists(layer => layer.HasFlood())) header.Version.Revision = FloodRevision;
-                        else if (fLayers.Exists(layer => layer.HasDungeonRooms())) header.Version.Revision = DungeonRevision;
+                        if (fDigJobs.Count > 0) header.Version.Revision = Math.Max(header.Version.Revision, DiggingRevision);
+                        if (fLayers.Exists(layer => layer.HasFlood())) header.Version.Revision = Math.Max(header.Version.Revision, FloodRevision);
+                        else if (fLayers.Exists(layer => layer.HasDungeonRooms())) header.Version.Revision = Math.Max(header.Version.Revision, DungeonRevision);
                         header.Write(dos);
 
                         fTime.SaveToStream(dos, header.Version);

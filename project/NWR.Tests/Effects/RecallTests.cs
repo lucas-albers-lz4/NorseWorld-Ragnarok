@@ -109,6 +109,26 @@ namespace NWR.Tests.Effects
             var escort = illusion.Brain.FindGoalByKind(GoalKind.gk_Escort) as EscortGoal;
             Assert.IsNotNull(escort);
             Assert.AreSame(player, escort.Leader);
+            Assert.IsTrue(escort.NotParty);
+
+            var location = illusion.Location.Clone();
+            using var game = player.Space;
+            for (int round = 0; round < 2; round++) {
+                game.SaveGame(Slot);
+                game.LoadGame(Slot);
+                player = game.Player;
+                illusion = (NWCreature)player.CurrentField.FindCreature(location.X, location.Y);
+                Assert.IsNotNull(illusion);
+                Assert.IsTrue(illusion.Illusion, "Reload turned an illusion into an ordinary creature");
+                Assert.IsFalse(player.Illusion);
+                Assert.AreEqual(player.CLSID, illusion.CLSID);
+                Assert.AreEqual(0, illusion.Items.Count);
+                escort = illusion.Brain.FindGoalByKind(GoalKind.gk_Escort) as EscortGoal;
+                Assert.IsNotNull(escort);
+                Assert.AreSame(player, escort.Leader);
+                Assert.IsTrue(escort.NotParty);
+            }
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
         }
 
         [Test]

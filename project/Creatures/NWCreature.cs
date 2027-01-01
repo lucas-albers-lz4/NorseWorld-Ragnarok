@@ -23,6 +23,7 @@ using System.IO;
 using System.Collections.Generic;
 using BSLib;
 using NWR.Creatures.Brain;
+using NWR.Creatures.Brain.Goals;
 using NWR.Database;
 using NWR.Effects;
 using NWR.Game;
@@ -4179,11 +4180,20 @@ namespace NWR.Creatures
                     }
                 }
 
+                // Prowling restores a legacy snapshot of this same actor.
+                byte illusion = version.Revision >= NWGameSpace.IllusionRevision ? stream.ReadByte() : (byte)0;
+                if (illusion > 2) throw new InvalidDataException("Invalid illusion marker");
+                if (!fRestoringProwlImage) Illusion = illusion != 0;
+
                 InitBody();
-                InitBrain();
+                // Clone gives a player copy its own sentient brain regardless of class.
+                if (illusion == 2) Brain = new SentientBrain(this);
+                else InitBrain();
 
                 NWBrainEntity brain = (NWBrainEntity)fBrain;
                 brain?.LoadFromStream(stream, version);
+                if (illusion == 2 && brain is SentientBrain escortBrain)
+                    escortBrain.SetEscortGoal(Space.Player, false);
 
                 if (fBody != null) {
                     ((CustomBody)fBody).LoadFromStream(stream, version);
@@ -4269,6 +4279,12 @@ namespace NWR.Creatures
                 if (version.Revision >= NWGameSpace.GhostRevision) {
                     stream.Write(Ghost);
                     if (Ghost) stream.Write(GhostId.ToByteArray());
+                }
+                if (version.Revision >= NWGameSpace.IllusionRevision) {
+                    // Distinguish a player escort from other illusions.
+                    bool followsPlayer = Illusion && Brain?.FindGoalByKind(GoalKind.gk_Escort) is EscortGoal escort &&
+                        escort.Leader == Space.Player;
+                    stream.Write((byte)(followsPlayer ? 2 : Illusion ? 1 : 0));
                 }
 
                 NWBrainEntity brain = (NWBrainEntity)fBrain;
