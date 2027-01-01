@@ -112,7 +112,10 @@ namespace NWR.Creatures
                 gpChanged = gpi.GlobalChanged;
 
                 NWLayer layer = Map.Layer;
-                if (fx >= 0 && fx != layer.W && fy >= 0 && fy != layer.H && gpChanged) {
+                // Returning weapons are picked up from the thrower's field.
+                // Only transfer missiles that actually land across the boundary.
+                if (gpChanged && !ProjectileItem.Entry.Flags.Contains(ItemFlags.if_ReturnWeapon) &&
+                    fx >= 0 && fx < layer.W && fy >= 0 && fy < layer.H) {
                     Map.Items.Extract(ProjectileItem);
                     Map = space.GetField(Creature.LayerID, fx, fy);
                     Map.Items.Add(ProjectileItem, false);
