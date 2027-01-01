@@ -110,7 +110,6 @@ namespace NWR.Creatures
         public byte[] ProwlImage;
         private bool fProwlingEndPending;
         private bool fRestoringProwlImage;
-        protected NWTile RestoringTile { get; set; }
 
 
         public NWField CurrentField
@@ -3756,8 +3755,8 @@ namespace NWR.Creatures
         private void EnterTrap(NWField field, NWTile tile, int pFore)
         {
             try {
-                // Rebuilding occupancy on load is not another step onto a trap.
-                if (RestoringTile == tile) return;
+                // Restoring the saved position must not start another Flood.
+                if (pFore == PlaceID.pid_WaterTrap && this is Player player && player.RestoringTile == tile) return;
 
                 // Waiting and restoring a position recheck the tile without leaving the pit.
                 if (pFore == PlaceID.pid_PitTrap && fEffects.FindEffectByID(EffectID.eid_PitTrap) != null) return;
@@ -4218,12 +4217,7 @@ namespace NWR.Creatures
                 // tile entry would apply hazards or disembark on another world's map.
                 // The start tile in a prowl image can now belong to another creature.
                 if (!IsPlayer && !fRestoringProwlImage && fState != CreatureState.Dead) {
-                    try {
-                        RestoringTile = (NWTile)CurrentField?.GetTile(PosX, PosY);
-                        CheckTile(true);
-                    } finally {
-                        RestoringTile = null;
-                    }
+                    CheckTile(true);
                 }
             } catch (Exception ex) {
                 Logger.Write("NWCreature.loadFromStream(): " + ex.Message);

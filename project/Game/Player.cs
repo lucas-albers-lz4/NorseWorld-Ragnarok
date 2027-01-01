@@ -865,6 +865,8 @@ namespace NWR.Game
             }
         }
 
+        internal NWTile RestoringTile { get; private set; }
+
         internal void RestorePosition()
         {
             if (LastDir == Directions.DtNone || (LastDir >= Directions.DtFlatFirst && LastDir <= Directions.DtFlatLast)) {
