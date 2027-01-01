@@ -26,6 +26,10 @@ namespace NWR.Tests.Guide
         {
             using var seed = new SeededEngine(91);
             var layer = game.GetLayerByID(GlobalVars.Layer_Svartalfheim3);
+            // The first population may already have rolled the unique Ghost.
+            // Clearing the fields does not clear its global creation flag. Keep
+            // it unavailable during this replay so every run rolls the same roster.
+            game.SetVolatileState(game.FindDataEntry("Ghost").GUID, VolatileState.Created);
             for (int y = 0; y < layer.H; y++) {
                 var field = layer.GetField(0, y);
                 Assert.AreEqual(GlobalVars.Land_Crypt, field.LandID);

@@ -1597,6 +1597,10 @@ of the helm, anvil and last dose. The Tyr delivery stays in its own slot.
 The cave builder resets the random stream. For repeatable combat the
 test regenerates the inhabitants of all three adjoining Crypt fields
 with one sequence seeded at 91. Creatures can cross field boundaries.
+The original population can leave the unique Ghost marked as created
+even after clearing the fields. The replay always reserves that unique
+slot before generating inhabitants. Allowing a new Ghost on the same
+rolls changes the roster and removes the expected Vampire encounter.
 The engine then places gates and artifacts. The hero follows known
 coordinates and the carrier’s movements. This tests recovery and travel costs,
 without measuring the odds of discovering the route.
