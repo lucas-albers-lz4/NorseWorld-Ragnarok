@@ -355,21 +355,21 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | Page | Entry | Candidate identifier | Status | Related work |
 |---:|---|---|---|---|
 | 24 | Food ration | `FoodRation` | Planned | FOOD-10. Adds 200 before hunger. Verify on master. |
-| 24 | Urn | `Urn` | Decision needed | FOOD-11 and FOOD-12. Food and powder effects match. The smaller urn message leaves no new urn. |
-| 24 | Clay lump | `ClayLump` | Decision needed | CURE-06 and CURE-09 cover petrification. FOOD-10 measures 15 satiety instead of zero. |
+| 24 | Urn | `Urn` | Decision needed | FOOD-11 and FOOD-12. Food and powder effects match. The smaller urn message leaves no new urn. See [#169](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/169). |
+| 24 | Clay lump | `ClayLump` | Decision needed | CURE-06 and CURE-09 cover petrification. FOOD-10 measures 15 satiety instead of zero. See [#169](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/169). |
 | 24 | Strange herb | `StrangeHerb` | Planned | FOOD-10. Fills the stomach. The turn leaves 2,999 satiety. Verify on master. |
 | 24 | Magic cookie | `MagicCookie` | Unreviewed | — |
 | 24 | Speckled growth | `SpeckledGrowth` | Unreviewed | — |
 | 24 | Gnarled root | `GnarledRoot` | Planned | FOOD-13. Heals like Curing and gives 30 satiety. Verify on master. |
 | 24 | Red mushroom | `RedMushroom` | Unreviewed | — |
-| 24 | White mushroom | `WhiteMushroom` | Decision needed | FOOD-15. Causes withering instead of starvation. |
-| 24 | Mottled mushroom | `MottledMushroom` | Decision needed | FOOD-16. Adds five satiety. No delayed damage in 40 turns. |
+| 24 | White mushroom | `WhiteMushroom` | Decision needed | FOOD-15. Causes withering instead of starvation. See [#169](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/169). |
+| 24 | Mottled mushroom | `MottledMushroom` | Decision needed | FOOD-16. Adds five satiety. No delayed damage in 40 turns. See [#169](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/169). |
 | 24 | Black mushroom | `BlackMushroom` | Unreviewed | — |
 | 24 | Yellow mushroom | `YellowMushroom` | Unreviewed | — |
 | 24 | Green mushroom | `GreenMushroom` | Unreviewed | — |
 | 24 | Spongy mass | `SpongyMass` | Unreviewed | — |
 | 24 | Skeleton | Check name | Unreviewed | — |
-| 24 | Bleached root | `BleachedRoot` | Decision needed | FOOD-14. Normal roots give +1 Constitution, blessed +2 and cursed −1. No chance roll. |
+| 24 | Bleached root | `BleachedRoot` | Decision needed | FOOD-14. Normal roots give +1 Constitution, blessed +2 and cursed −1. No chance roll. See [#169](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/169). |
 | 24 | Green lump | `GreenLump` | Planned | FOOD-10. Adds 400 before hunger. Verify on master. |
 
 </details>
