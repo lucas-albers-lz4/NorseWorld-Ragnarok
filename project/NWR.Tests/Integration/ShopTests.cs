@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using BSLib;
 using NUnit.Framework;
 using NWR.Creatures;
@@ -912,6 +913,64 @@ namespace NWR.Tests.Integration
             Assert.AreEqual(purse, hero.Money);
             Assert.AreEqual(till, seller.Money);
             Assert.AreEqual(debt, hero.GetDebt(seller.Name));
+        }
+
+        [Test]
+        public void ShopCredit_TracksLiveDesktopLanguageChanges()
+        {
+            SaveLoadScenarios.CopyFixtureToSlot(Root, "slot8", Slot);
+            using var game = TravelTests.Load();
+            var hero = game.Player;
+            var seller = (NWCreature)hero.CurrentField.FindBuilding(44, 8).Holder;
+            string english = seller.Name;
+            int coins = hero.Money, till = seller.Money;
+            var host = (TestHost)GlobalVars.nwrHost;
+            var locale = new Locale();
+            hero.AddDebt(english, 11);
+            try {
+                Assert.IsTrue(locale.SetLang("Русский"));
+                host.LangExt = "ru";
+                Assert.AreNotEqual(english, seller.Name);
+                Assert.AreEqual(11, hero.GetDebt(seller.Name));
+                var record = (Debt)hero.Memory.Find("Debt_" + seller.Name);
+                Assert.AreEqual(seller.Name, record.Lender);
+                hero.AddDebt(seller.Name, 7);
+                Assert.AreEqual(18, hero.GetDebt(seller.Name));
+                Assert.IsFalse(locale.SetLang("missing-language"));
+                Assert.AreEqual(18, hero.GetDebt(seller.Name));
+            } finally {
+                host.LangExt = "en";
+                Assert.IsTrue(locale.SetLang("English"));
+            }
+            Assert.AreEqual(english, seller.Name);
+            Assert.AreEqual(18, hero.GetDebt(english));
+            hero.PayDebt(seller);
+            Assert.AreEqual(0, hero.GetDebt(english));
+            Assert.AreEqual(coins - 18, hero.Money);
+            Assert.AreEqual(till + 18, seller.Money);
+        }
+
+        [Test]
+        public void Debt_StandaloneSerializationWithoutDatabase()
+        {
+            var db = GlobalVars.nwrDB;
+            try {
+                GlobalVars.nwrDB = null;
+                foreach (var lender in new string[] { "купец Erik", null }) {
+                    using var stream = new MemoryStream();
+                    using var writer = new BinaryWriter(stream);
+                    var debt = new Debt(null) { Lender = lender, Value = 23 };
+                    debt.SaveToStream(writer, NWGameSpace.RGF_Version);
+                    stream.Position = 0;
+                    using var reader = new BinaryReader(stream);
+                    var restored = new Debt(null);
+                    restored.LoadFromStream(reader, NWGameSpace.RGF_Version);
+                    Assert.AreEqual(lender ?? "", restored.Lender);
+                    Assert.AreEqual(23, restored.Value);
+                }
+            } finally {
+                GlobalVars.nwrDB = db;
+            }
         }
 
         [Test]

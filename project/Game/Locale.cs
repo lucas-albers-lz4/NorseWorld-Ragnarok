@@ -143,6 +143,7 @@ namespace NWR.Game
                     pair.Key.Dialog = pair.Value;
                 }
                 dialogs.Clear();
+                GlobalVars.nwrGame?.Player?.Memory?.RefreshDebts();
                 return true;
             } catch (Exception ex) {
                 Logger.Write("Locale.SetLang(): " + ex.Message);

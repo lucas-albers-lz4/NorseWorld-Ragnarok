@@ -63,6 +63,21 @@ namespace NWR.Game
             }
         }
 
+        // Changing language can change trader names without loading a checkpoint.
+        internal void RefreshDebts()
+        {
+            foreach (var pair in new List<KeyValuePair<string, MemoryEntry>>(fTable)) {
+                if (pair.Value is not Debt debt) continue;
+                string lender = debt.LocalizedLender;
+                string key = "Debt_" + lender;
+                if (fTable.ContainsKey(key)) continue;
+                fTable.Remove(pair.Key);
+                debt.Lender = lender;
+                debt.Sign = key;
+                fTable.Add(key, debt);
+            }
+        }
+
         public void LoadFromStream(BinaryReader  stream, FileVersion version)
         {
             fTable.Clear();

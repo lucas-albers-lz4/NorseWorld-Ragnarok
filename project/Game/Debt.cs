@@ -80,6 +80,7 @@ namespace NWR.Game
 
         private static string LenderName(string name, bool saving)
         {
+            if (string.IsNullOrEmpty(name) || GlobalVars.nwrDB == null) return name;
             foreach (var (sign, russian) in Shopkeepers) {
                 string key = sign.ToLowerInvariant();
                 string title = GlobalVars.nwrDB.FindEntryBySign(sign)?.Name;
@@ -96,6 +97,8 @@ namespace NWR.Game
             }
             return name;
         }
+
+        internal string LocalizedLender => LenderName(Lender, saving: false);
 
         public override void LoadFromStream(BinaryReader  stream, FileVersion version)
         {
