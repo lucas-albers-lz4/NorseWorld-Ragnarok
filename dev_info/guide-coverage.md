@@ -320,16 +320,16 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 
 | Page | Entry | Candidate identifier | Status | Related work |
 |---:|---|---|---|---|
-| 23 | War vest | `WarVest` | Unreviewed | LOST-01 |
-| 23 | Mithril mail | `MithrilMail` | Unreviewed | — |
-| 23 | Plate mail | `PlateMail` | Unreviewed | ITEM-11 and ITEM-15 check enchantment and recovery after transformation. See [#124](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/124). |
-| 23 | Banded mail | `BandedMail` | Unreviewed | — |
-| 23 | Chain mail | `ChainMail` | Unreviewed | ITEM-11 and ITEM-15 check enchantment and recovery after transformation. See [#124](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/124). |
-| 23 | Scale mail | `ScaleMail` | Unreviewed | — |
-| 23 | Leather armor | `LeatherArmor` | Unreviewed | ITEM-11 and ITEM-15 check enchantment and recovery after transformation. See [#124](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/124). |
+| 23 | War vest | `WarVest` | Decision needed | ITEM-106 and ITEM-107. Adds 21 AC and accelerates healing. Poison and missing parts persist. LOST-01 See [#167](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/167). |
+| 23 | Mithril mail | `MithrilMail` | Decision needed | ITEM-103. Adds 11 AC. Weighs one. See [#167](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/167). |
+| 23 | Plate mail | `PlateMail` | Decision needed | ITEM-103. Adds 8 AC. ITEM-11 and ITEM-15 check enchantment and recovery after transformation. See [#124](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/124). [#167](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/167). |
+| 23 | Banded mail | `BandedMail` | Decision needed | ITEM-103. Adds 7 AC. See [#167](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/167). |
+| 23 | Chain mail | `ChainMail` | Decision needed | ITEM-103. Adds 6 AC. ITEM-11 and ITEM-15 check enchantment and recovery after transformation. See [#124](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/124). [#167](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/167). |
+| 23 | Scale mail | `ScaleMail` | Decision needed | ITEM-103. Adds 4 AC. See [#167](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/167). |
+| 23 | Leather armor | `LeatherArmor` | Decision needed | ITEM-103. Adds 2 AC. ITEM-11 and ITEM-15 check enchantment and recovery after transformation. See [#124](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/124). [#167](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/167). |
 | 23 | Helm of knowledge | `KnowledgeHelm` | Unreviewed | — |
 | 23 | Disperser helm | `DisperserHelm` | Unreviewed | — |
-| 23 | Helmet | `Helmet` | Unreviewed | — |
+| 23 | Helmet | `Helmet` | Decision needed | ITEM-102. Adds 2 AC. See [#167](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/167). |
 | 23 | Blazing cape | `BlazingCape` | Unreviewed | LOST-05, LOST-06 |
 | 23 | Silver mantle | `SilverMantle` | Planned | G18 |
 | 23 | Holocaust cloak | `HolocaustCloak` | Unreviewed | — |
@@ -337,13 +337,13 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 23 | Mirror shield | `MirrorShield` | Unreviewed | — |
 | 23 | Smooth shield | `SmoothShield` | Unreviewed | — |
 | 23 | Iron shield | `IronShield` | Unreviewed | — |
-| 23 | Crystal gloves | `CrystalGloves` | Unreviewed | LOST-01 |
-| 23 | Norse boots | `NorseBoots` | Unreviewed | LOST-01 |
-| 23 | Gauntlets | `Gauntlets` | Unreviewed | — |
-| 23 | Leather boots | `LeatherBoots` | Unreviewed | — |
-| 23 | Greaves | `Greaves` | Unreviewed | — |
-| 23 | Bracers | `Bracers` | Unreviewed | — |
-| 23 | Gorget | `Gorget` | Unreviewed | — |
+| 23 | Crystal gloves | `CrystalGloves` | Decision needed | ITEM-104 and ITEM-105. Adds 3 AC. No extra unarmed damage. LOST-01 See [#167](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/167). |
+| 23 | Norse boots | `NorseBoots` | Decision needed | ITEM-105. Adds 1 AC. LOST-01 See [#167](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/167). |
+| 23 | Gauntlets | `Gauntlets` | Decision needed | ITEM-102. Adds 3 AC. See [#167](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/167). |
+| 23 | Leather boots | `LeatherBoots` | Decision needed | ITEM-102. Adds 1 AC. See [#167](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/167). |
+| 23 | Greaves | `Greaves` | Decision needed | ITEM-102. Adds 2 AC. See [#167](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/167). |
+| 23 | Bracers | `Bracers` | Decision needed | ITEM-102. Adds 2 AC. See [#167](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/167). |
+| 23 | Gorget | `Gorget` | Decision needed | ITEM-102. Adds 2 AC. Check Iridorn contact separately. See [#167](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/167). |
 | 23 | Golden togs | `GoldenTogs` | Unreviewed | — |
 | 23 | Chin strap | `ChinStrap` | Unreviewed | — |
 
