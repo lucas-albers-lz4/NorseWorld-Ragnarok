@@ -119,6 +119,13 @@ Recipe inputs come from `Craft.dbRecipes`. The guide motivates the outcome. Supp
 | FOOD-53 | 25 | food saves | Time natural confusion expiry from a slain Brown Bat at both roll endpoints across reload. | WraithMealTests.BrownBatConfusionExpiresNaturallyAfterReloadAtBothEndpoints |
 | FOOD-54 | 25 | food remedies | Check two Knilb meals after blessed Curing and reload, suppress jumps and test both rolls on one turn. | UnstableMealTests.RepeatedKnilbMealsSurviveBlessedCuringAndCanBothFireInOneTurn |
 | FOOD-55 | 25 | food remedies | Compare both damage endpoints for Jagredin with and without Fire Dragon protection. Check for lingering burns and heal. | UnstableMealTests.JagredinDamageIgnoresFireDragonResistanceAndLeavesNoBurns |
+| FOOD-56 | 26 | food saves | Supply 30 fresh bodies separately and check consumption, nutrition, HP, morality and turn cost through reloads. | OrdinaryMealTests.FreshMealsFromMudmanThroughZardonRetainNutritionAcrossReloads |
+| FOOD-57 | 26 | food powers | Compare acid resistance and Second Life against Phantom Asp and the fatal Phausq roll. | VenomMealTests.PhantomAspAndLowPhausqRollKillThroughAcidResistanceAndSecondLife |
+| FOOD-58 | 26 | food remedies | Compare surviving Phausq and Serpent meals, then check confusion and Strength after Curing. | VenomMealTests.PhausqAndSerpentCauseDamageConfusionAndWeaknessWithoutInoculation |
+| FOOD-59 | 26 | food saves | Earn poison resistance from Glard and check all three venomous meals after reload. | VenomMealTests.GlardResistanceProtectsAllThreeMealsAfterReload |
+| FOOD-60 | 26 | food combat | Kill Shade and Slinn. Compare fresh and last-turn meals with natural decay after reload. | DecayMealTests.ShadeAndSlinn_ZeroNutritionOnFreshAndLastEdibleTurns |
+| FOOD-61 | 26 | food combat | Kill Preden and Retchweed. Check messages and food loss on eating their remains. | DecayMealTests.PredenAndRetchweed_NegativeNutritionAndGaggingAfterPickup |
+| FOOD-62 | 26 | food saves | Check both Stalker meal timer endpoints after reload, including whether a Hill Giant can see the player. | StalkerMealTests.StalkerConfusionEndsBeforeTheGiantCanSeeTheHeroAgain |
 | CURE-01 | 32,62-63 | remedies | Normal curing removes fever and withering while leaving contamination and lycanthropy. | RemedyTests.NormalCuring_RemovesFeverAndWithering_ButLeavesContaminationAndLycanthropy |
 | CURE-02 | 32,62-63 | remedies polymorph | Blessed curing removes lycanthropy, contamination and vertigo but leaves stoning. | RemedyTests.BlessedCuring_RemovesContaminationLycanthropyAndVertigo_ButLeavesStoning |
 | CURE-03 | 32,62 | remedies | Compare the last fever tick with and without curing. | RemedyTests.Fever_LastTickIsFatalUnlessCured |

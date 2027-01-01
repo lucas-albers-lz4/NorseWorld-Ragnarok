@@ -433,52 +433,52 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 25 | Minion | `Minion` | Planned | FOOD-41 and FOOD-42. Burns for 16–25 without protection. Verify on master. |
 | 25 | Moleman | `Moleman` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 25 | Morph | `Morph` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 26 | Mudman | `Mudman` | Unreviewed | — |
-| 26 | Nidslacr | `Nidslacr` | Unreviewed | — |
+| 26 | Mudman | `Mudman` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 26 | Nidslacr | `Nidslacr` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 26 | Nymph | `Nymph` | Verified | FOOD-04. Random jumps persist after ring removal, Curing and reload. |
-| 26 | Ogre | `Ogre` | Unreviewed | — |
-| 26 | Orc | `Orc` | Unreviewed | — |
-| 26 | Pale moss | `PaleMoss` | Unreviewed | — |
-| 26 | Pelgrat | `Pelgrat` | Unreviewed | — |
-| 26 | Phantom asp | `PhantomAsp` | Unreviewed | — |
-| 26 | Phausq | `Phausq` | Unreviewed | — |
-| 26 | Preden | `Preden` | Unreviewed | — |
+| 26 | Ogre | `Ogre` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 26 | Orc | `Orc` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 26 | Pale moss | `PaleMoss` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 26 | Pelgrat | `Pelgrat` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 26 | Phantom asp | `PhantomAsp` | Planned | FOOD-57 and FOOD-59. Glard immunity prevents death. Verify on master. |
+| 26 | Phausq | `Phausq` | Decision needed | FOOD-57 through FOOD-59. Fatal cutoff at 5% instead of 13% (#169). |
+| 26 | Preden | `Preden` | Planned | FOOD-61. Gagging and 30 food lost before hunger. Verify on master. |
 | 26 | Pulpy tissue | Check name | Unreviewed | — |
-| 26 | Pyrta ath | `PyrtaAth` | Unreviewed | — |
-| 26 | Qivuit | `Qivuit` | Unreviewed | — |
-| 26 | Ramapith | `Ramapith` | Unreviewed | — |
-| 26 | Rat | `Rat` | Unreviewed | — |
-| 26 | Raven | `Raven` | Unreviewed | — |
-| 26 | Retchweed | `Retchweed` | Unreviewed | — |
-| 26 | Rock giant | `RockGiant` | Unreviewed | — |
+| 26 | Pyrta ath | `PyrtaAth` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 26 | Qivuit | `Qivuit` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 26 | Ramapith | `Ramapith` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 26 | Rat | `Rat` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 26 | Raven | `Raven` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 26 | Retchweed | `Retchweed` | Planned | FOOD-61. Retching and one food lost before hunger. Verify on master. |
+| 26 | Rock giant | `RockGiant` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 26 | Rodent | Check name | Unreviewed | — |
-| 26 | Ruxicon | `Ruxicon` | Unreviewed | — |
+| 26 | Ruxicon | `Ruxicon` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 26 | Sandiff | `Sandiff` | Unreviewed | — |
-| 26 | Secitt | `Secitt` | Unreviewed | — |
-| 26 | Sentinel | `Sentinel` | Unreviewed | — |
-| 26 | Serpent | `Serpent` | Unreviewed | — |
-| 26 | Shade | `Shade` | Unreviewed | — |
-| 26 | Shadow dog | `ShadowDog` | Unreviewed | — |
-| 26 | Slinn | `Slinn` | Unreviewed | FOE-14 |
-| 26 | Stalker | `Stalker` | Unreviewed | — |
-| 26 | Stun jelly | `StunJelly` | Unreviewed | — |
+| 26 | Secitt | `Secitt` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 26 | Sentinel | `Sentinel` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 26 | Serpent | `Serpent` | Planned | FOOD-58 and FOOD-59. Poison resistance protects against all three effects. Verify on master. |
+| 26 | Shade | `Shade` | Planned | FOOD-60. Zero food before hunger. Verify on master. |
+| 26 | Shadow dog | `ShadowDog` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 26 | Slinn | `Slinn` | Decision needed | FOOD-60. Edible until normal decay despite the rot message (#169). |
+| 26 | Stalker | `Stalker` | Decision needed | FOOD-62. Confusion lasts 5–15 turns and invisibility 110–210 (#169). |
+| 26 | Stun jelly | `StunJelly` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 26 | Stun worm | `StunWorm` | Unreviewed | — |
-| 26 | Troll | `Troll` | Unreviewed | — |
-| 26 | Ull | `Ull` | Unreviewed | — |
-| 26 | Vanisher | `Vanisher` | Unreviewed | — |
+| 26 | Troll | `Troll` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 26 | Ull | `Ull` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 26 | Vanisher | `Vanisher` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 26 | Watcher | Check name | Unreviewed | — |
-| 26 | Werewolf | `Werewolf` | Unreviewed | — |
-| 26 | Wier | `Wier` | Unreviewed | — |
+| 26 | Werewolf | `Werewolf` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 26 | Wier | `Wier` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 26 | Wight | `Wight` | Unreviewed | — |
-| 26 | Wild boar | `WildBoar` | Unreviewed | — |
-| 26 | Wild dog | `WildDog` | Unreviewed | — |
-| 26 | Wood dwarf | `WoodDwarf` | Unreviewed | — |
+| 26 | Wild boar | `WildBoar` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 26 | Wild dog | `WildDog` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 26 | Wood dwarf | `WoodDwarf` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 26 | Wraith | `Wraith` | Unreviewed | — |
-| 26 | Wyvern | `Wyvern` | Unreviewed | — |
-| 26 | Xyxort | `Xyxort` | Unreviewed | — |
-| 26 | Yapok | `Yapok` | Unreviewed | — |
-| 26 | Yeti | `Yeti` | Unreviewed | — |
-| 26 | Zardon | `Zardon` | Unreviewed | — |
+| 26 | Wyvern | `Wyvern` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 26 | Xyxort | `Xyxort` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 26 | Yapok | `Yapok` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 26 | Yeti | `Yeti` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 26 | Zardon | `Zardon` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 26 | Zombie | Check name | Unreviewed | — |
 
 </details>

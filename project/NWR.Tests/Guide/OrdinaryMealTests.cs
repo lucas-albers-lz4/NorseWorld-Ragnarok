@@ -34,6 +34,21 @@ namespace NWR.Tests.Guide
             });
         }
 
+        [Test]
+        public void FreshMealsFromMudmanThroughZardonRetainNutritionAcrossReloads()
+        {
+            CheckMeals(new[] {
+                ("Mudman", 13), ("Nidslacr", 85), ("Ogre", 24), ("Orc", 19),
+                ("PaleMoss", 1), ("Pelgrat", 11), ("PyrtaAth", 2), ("Qivuit", 11),
+                ("Ramapith", 8), ("Rat", 3), ("Raven", 3), ("RockGiant", 29),
+                ("Ruxicon", 0), ("Secitt", 6), ("Sentinel", 2), ("ShadowDog", 6),
+                ("StunJelly", 13), ("Troll", 28), ("Ull", 41), ("Vanisher", 6),
+                ("Werewolf", 13), ("Wier", 11), ("WildBoar", 41), ("WildDog", 6),
+                ("WoodDwarf", 19), ("Wyvern", 85), ("Xyxort", 41), ("Yapok", 15),
+                ("Yeti", 24), ("Zardon", 10)
+            });
+        }
+
         private static void CheckMeals((string Sign, int Nutrition)[] meals)
         {
             using var seed = new SeededEngine(58);
