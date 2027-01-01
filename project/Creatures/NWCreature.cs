@@ -4641,8 +4641,8 @@ namespace NWR.Creatures
             // Switch Bodies drops the reader's loose scroll with the old
             // gear. Consume that exact scroll even after it changes hands.
             if (item.Entry.Sign == "Scroll_BodiesSwitch" && bag == null) itemContainer = item.ItemContainer;
-            // A lethal effect drops loose inventory before the dose is spent.
-            else if (fin_remove && State == CreatureState.Dead && item.Owner is NWField floor) itemContainer = floor.Items;
+            // Death and Faleryn transformation can drop a loose dose before it is spent.
+            else if (fin_remove && bag == null && item.Owner is NWField floor) itemContainer = floor.Items;
             if ((bag != null ? bag.Contents.IndexOf(item) : itemContainer.IndexOf(item)) >= 0) {
                 if (!item.Identified) {
                     item.Identified = true;
