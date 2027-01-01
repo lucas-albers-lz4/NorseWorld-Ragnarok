@@ -23,6 +23,7 @@ using NWR.Database;
 using NWR.Game.Story;
 using NWR.Game.Types;
 using NWR.Items;
+using ZRLib.Core;
 using ZRLib.Grammar;
 
 namespace NWR.Game.Quests
@@ -47,33 +48,22 @@ namespace NWR.Game.Quests
         public override string Description
         {
             get {
-                string res;
-    
-                DataEntry entry = fSpace.GetDataEntry(ArtefactID);
-                DataEntry target = fSpace.GetDataEntry(DeityID);
-                string qst = "Квест \"" + entry.Name + "\"";
-                string st = "";
-    
                 // A completed hand-in remains in the journal even if the recipient dies.
                 if (!IsComplete) {
                     Stage = fSpace.CheckQuestItem(ArtefactID, DeityID);
                 }
     
+                string item = fSpace.GetDataEntry(ArtefactID).Name;
                 switch (Stage) {
-                    case QuestItemState.None:
-                        st = ": задание получено";
-                        break;
                     case QuestItemState.Founded:
-                        st = ": предмет найден";
-                        break;
+                        return BaseLocale.Format(RS.rs_QuestItemFound, item);
                     case QuestItemState.Completed:
-                        st = ": предмет найден и передан " + target.GetNounDeclension(Number.nSingle, Case.cDative);
-                        break;
+                        DataEntry target = fSpace.GetDataEntry(DeityID);
+                        return BaseLocale.Format(RS.rs_QuestDelivered, item,
+                            target.GetNounDeclension(Number.nSingle, Case.cDative));
+                    default:
+                        return BaseLocale.Format(RS.rs_QuestReceived, item);
                 }
-    
-                res = qst + st;
-    
-                return res;
             }
         }
 

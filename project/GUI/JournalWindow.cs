@@ -113,7 +113,7 @@ namespace NWR.GUI
             }
 
             lines.Add("");
-            lines.AddObject("    " + "Квесты:", new JournalItem(JournalItem.SIT_QUESTS));
+            lines.AddObject("    " + BaseLocale.GetStr(RS.rs_QuestHeading), new JournalItem(JournalItem.SIT_QUESTS));
             int num = space.QuestsCount;
             for (int i = 0; i < num; i++) {
                 Quest quest = space.GetQuest(i);

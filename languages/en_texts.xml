@@ -4352,4 +4352,16 @@ You are struck down by an unseen force.</Text>
   <RS ID="1531">
     <Text>The black gem draws life from your victim. Your maximum HP increases by one.</Text>
   </RS>
+  <RS ID="1532">
+    <Text>Quests:</Text>
+  </RS>
+  <RS ID="1533">
+    <Text>Quest "{0}": assignment received</Text>
+  </RS>
+  <RS ID="1534">
+    <Text>Quest "{0}": item found</Text>
+  </RS>
+  <RS ID="1535">
+    <Text>Quest "{0}": item found and delivered to {1}</Text>
+  </RS>
 </Texts>

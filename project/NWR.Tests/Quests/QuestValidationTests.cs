@@ -136,6 +136,34 @@ namespace NWR.Tests.Quests
         }
 
         [Test]
+        public void Journal_LocalizesAllStagesOfTheSameDelivery()
+        {
+            using var game = ReloadSlot8(FindRepoRoot());
+            var quest = RequireQuest(game, GlobalVars.iid_Gungnir);
+            var host = (TestHost)GlobalVars.nwrHost;
+            var locale = new Locale();
+            StringAssert.Contains("Quest", quest.Description);
+            StringAssert.Contains("received", quest.Description);
+            TestWorld.SpawnItem(game.Player, "Gungnir", 1, true);
+            StringAssert.Contains("item found", quest.Description);
+            try {
+                Assert.IsTrue(locale.SetLang("Русский"));
+                host.LangExt = "ru";
+                StringAssert.Contains("предмет найден", quest.Description);
+                StringAssert.Contains(game.GetDataEntry(quest.ArtefactID).Name, quest.Description);
+                TestWorld.PlaceCreatureNearPlayer(game, GlobalVars.cid_Odin);
+                for (int i = 0; i < MaxHandinTurns && !quest.IsComplete; i++)
+                    TestWorld.RunTurns(game, 1);
+                StringAssert.Contains("передан Одину", quest.Description);
+            } finally {
+                host.LangExt = "en";
+                Assert.IsTrue(locale.SetLang("English"));
+            }
+            StringAssert.Contains("delivered to Odin", quest.Description);
+            Assert.IsTrue(quest.IsComplete);
+        }
+
+        [Test]
         public void JournalReadAfterOdinsDeath_PreservesDelivery()
         {
             using (var game = ReloadSlot8(FindRepoRoot())) {

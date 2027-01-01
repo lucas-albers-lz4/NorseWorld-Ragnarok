@@ -1252,8 +1252,12 @@ namespace NWR.Game
             rs_DrainingWarning = 1529,
             rs_OrbBackfireWarning = 1530,
             rs_BlackGemVitality = 1531,
+            rs_QuestHeading = 1532,
+            rs_QuestReceived = 1533,
+            rs_QuestItemFound = 1534,
+            rs_QuestDelivered = 1535,
 
             rs_First = 1,
-            rs_Last = 1531;
+            rs_Last = 1535;
     }
 }
