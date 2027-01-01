@@ -19,6 +19,7 @@
  */
 
 using NWR.Game.Story;
+using ZRLib.Core;
 using NWR.Items;
 
 namespace NWR.Game.Quests
@@ -43,8 +44,7 @@ namespace NWR.Game.Quests
 
         public override void Announce()
         {
-            // FIXME: localize it
-            fSpace.ShowText("You must find a {1}.");
+            fSpace.ShowText(BaseLocale.Format(RS.rs_QuestFindItem, GlobalVars.nwrDB.GetEntry(ItemID).Name));
         }
     }
 }

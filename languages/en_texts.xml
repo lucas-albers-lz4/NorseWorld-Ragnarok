@@ -4367,4 +4367,16 @@ You are struck down by an unseen force.</Text>
   <RS ID="1536">
     <Text>Wait until you regain control before saving.</Text>
   </RS>
+  <RS ID="1537">
+    <Text>Could not load this game.</Text>
+  </RS>
+  <RS ID="1538">
+    <Text>Could not save this game.</Text>
+  </RS>
+  <RS ID="1539">
+    <Text>Target: {0}. Remaining: {1}.</Text>
+  </RS>
+  <RS ID="1540">
+    <Text>Required item: {0}.</Text>
+  </RS>
 </Texts>

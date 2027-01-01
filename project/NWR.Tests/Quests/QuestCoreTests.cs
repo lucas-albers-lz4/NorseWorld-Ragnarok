@@ -87,6 +87,32 @@ namespace NWR.Tests.Quests
         }
 
         [Test]
+        public void QuestAnnouncementsUseLiveNamesAndRemainingCount()
+        {
+            using var game = LoadSlot8();
+            var locale = new Locale();
+            var item = new ItemQuest(game, GlobalVars.iid_Gjall);
+            var target = new EnemyQuest(game, GlobalVars.cid_Thokk, 2);
+            var enemy = new NWCreature(game, null);
+            enemy.InitEx(GlobalVars.cid_Thokk, true, false);
+            var messages = ((TestHost)GlobalVars.nwrHost).Messages;
+            string Name(int id) => GlobalVars.nwrDB.GetEntry(id).Name;
+            try {
+                item.Announce();
+                Assert.AreEqual($"Required item: {Name(item.ItemID)}.", messages[^1]);
+                target.Announce();
+                Assert.AreEqual($"Target: {Name(target.EnemyID)}. Remaining: 2.", messages[^1]);
+                Assert.IsTrue(locale.SetLang("Русский"));
+                item.Announce();
+                Assert.AreEqual($"Нужный предмет — {Name(item.ItemID)}.", messages[^1]);
+                Assert.IsFalse(target.KillMonster(enemy));
+                Assert.AreEqual($"Цель — {Name(target.EnemyID)}. Осталось победить — 1.", messages[^1]);
+            } finally {
+                Assert.IsTrue(locale.SetLang("English"));
+            }
+        }
+
+        [Test]
         public void ItemQuest_CompletesOnMatchingPickup()
         {
             NWGameSpace game = LoadSlot8();

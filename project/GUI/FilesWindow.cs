@@ -118,7 +118,8 @@ namespace NWR.GUI
             }
             catch (Exception ex) {
                 Logger.Write("FilesWindow.prepareFile(): " + ex.Message);
-                NWMainWindow.Instance.ShowMessage("Critical error!");
+                NWMainWindow.Instance.ShowMessage(BaseLocale.GetStr(
+                    FilesMode == FWMODE_SAVE ? RS.rs_SaveFailed : RS.rs_LoadFailed));
             }
         }
 

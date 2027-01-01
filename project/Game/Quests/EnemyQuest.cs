@@ -20,6 +20,7 @@
 
 using NWR.Creatures;
 using NWR.Game.Story;
+using ZRLib.Core;
 
 namespace NWR.Game.Quests
 {
@@ -41,7 +42,7 @@ namespace NWR.Game.Quests
                 Remains--;
 
                 if (Remains > 0) {
-                    fSpace.ShowText("{1} await[s] death at your hands.");
+                    Announce();
                 }
             }
             return (Remains <= 0);
@@ -49,8 +50,7 @@ namespace NWR.Game.Quests
 
         public override void Announce()
         {
-            // FIXME: localize it
-            fSpace.ShowText("You must kill {1}.");
+            fSpace.ShowText(BaseLocale.Format(RS.rs_QuestTarget, GlobalVars.nwrDB.GetEntry(EnemyID).Name, Remains));
         }
     }
 }
