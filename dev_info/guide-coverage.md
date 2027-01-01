@@ -284,7 +284,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 
 | Page | Entry | Candidate identifier | Status | Related work |
 |---:|---|---|---|---|
-| 21 | Hela's Scythe | `Scythe` | Decision needed | ITEM-80. Hela lacks it in the fixture. A staged copy adds 60–360. A wish yields a black sword. See [#163](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/163). |
+| 21 | Hela's Scythe | `Scythe` | Decision needed | ITEM-80 and ITEM-87. Generated Hela carries and drops no scythe before or after the exchange. A staged copy adds 60–360. A wish yields a black sword. See [#163](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/163). |
 | 21 | Mimming | `Mimming` | Decision needed | ITEM-72. Melee damage matches. Freyr accepts the equipped sword. Wielding works at 29/29. See [#161](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/161). |
 | 21 | Gungnir (wielded) | `Gungnir` | Decision needed | ITEM-70 and ITEM-71. Melee damage matches. Odin accepts the equipped spear. Wielding works at 34/34. See [#161](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/161). |
 | 21 | Mjollnir (wielded) | `Mjollnir` | Decision needed | ITEM-66 and ITEM-67. Base damage matches. No level or Strength gate at 19 and no lightning command. See [#160](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/160). |
