@@ -12,6 +12,7 @@ var folder = Directory.CreateTempSubdirectory("midgard-");
 try {
     if (args is ["--languages"]) {
         LanguageChecks.Run(Path.Combine(folder.FullName, "languages"));
+        OutcomeChecks.Run(Path.Combine(folder.FullName, "outcomes"));
         return;
     }
     if (args is ["--lessons", var lessons]) {

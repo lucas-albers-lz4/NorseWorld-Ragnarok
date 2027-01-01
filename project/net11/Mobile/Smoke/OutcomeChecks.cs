@@ -45,6 +45,17 @@ internal static class OutcomeChecks
             after = app.Checkpoint();
         }
 
+        using (var translated = new Midgard(root, after, GameLanguage.Russian)) {
+            string result = win ? "Победа · " + BaseLocale.GetStr(RS.rs_RagnarokVictory)
+                : "Поражение · " + BaseLocale.GetStr(RS.rs_RagnarokDefeat);
+            if (translated.Message != result || !translated.Open(new("", Command.Character), false).Text.Contains(result))
+                throw new Exception("English ending lost after switching to Russian");
+            translated.Restore(before);
+            new TouchRoute(translated).Move(4);
+            if (translated.Message != result) throw new Exception("Missing Russian ending");
+            after = translated.Checkpoint();
+        }
+
         using var resumed = new Midgard(root, after);
         var host = (HeadlessHost)GlobalVars.nwrHost;
         var journal = GlobalVars.nwrGame.Journal;

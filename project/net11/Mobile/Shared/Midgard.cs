@@ -103,13 +103,13 @@ public sealed partial class Midgard : IDisposable
     string FileName(string part) => Path.Combine(root, "save", "rgame_9." + part);
     public int Turn => game.Player.Turn;
     public bool Dead => game.Player.State == CreatureState.Dead;
-    public string Health => Dead ? "Dead" : $"HP {game.Player.HPCur}/{game.Player.HPMax_Renamed}   MP {game.Player.MPCur}/{game.Player.MPMax}";
+    public string Health => Dead ? L("Dead", "Вы погибли") : $"{L("HP", "ОЗ")} {game.Player.HPCur}/{game.Player.HPMax_Renamed}   {L("MP", "ОМ")} {game.Player.MPCur}/{game.Player.MPMax}";
     public string Position => $"{game.Player.PosX}, {game.Player.PosY}";
-    public string Message => Dead ? "You have died. Open Menu to load a save or start a new game." :
-        ChoosingLanding ? "Locus Mastery · Tap a tile or open Actions for coordinates." :
-        ForcedTurnPending ? "Waiting for control to return…" :
+    public string Message => Dead ? L("You have died. Open Menu to load a save or start a new game.", "Вы погибли. Откройте меню, чтобы загрузить сохранение или начать новую игру.") :
+        ChoosingLanding ? L("Locus Mastery · Tap a tile or open Actions for coordinates.", "Выбор места · Нажмите на клетку или задайте координаты в разделе «Действия».") :
+        ForcedTurnPending ? L("Waiting for control to return…", "Ожидание возможности действовать…") :
         Ready && game.ThokkRemovalPending ? BaseLocale.GetStr(RS.rs_ThokkCaptured) :
-        ((HeadlessHost)GlobalVars.nwrHost).Messages.LastOrDefault() ?? "Explore the village.";
+        ((HeadlessHost)GlobalVars.nwrHost).Messages.LastOrDefault() ?? L("Explore the village.", "Осмотрите деревню.");
     public bool Ready => game.TurnState == TurnState.Wait && game.Player.State is CreatureState.Alive or CreatureState.Undead;
 
     public string MovementFeedback { get; private set; } = "";
@@ -133,17 +133,17 @@ public sealed partial class Midgard : IDisposable
             tile.HasState(BaseTile.TS_SEEN) && !player.CanMove(field, x, y)
             ? Map()[4 + direction.DY][5 + direction.DX] : ' ';
         var reason = cell switch {
-            '=' => "blocked by fence",
-            '#' => "blocked by wall",
-            '+' => "closed door",
-            '▲' => "blocked by mountain",
-            '♠' => "blocked by tree",
-            '≈' => "blocked by water",
-            '|' => "blocked by gate",
-            '×' => "impassable terrain",
-            _ => "no movement"
+            '=' => L("blocked by fence", "мешает ограда"),
+            '#' => L("blocked by wall", "мешает стена"),
+            '+' => L("closed door", "дверь закрыта"),
+            '▲' => L("blocked by mountain", "мешает гора"),
+            '♠' => L("blocked by tree", "мешает дерево"),
+            '≈' => L("blocked by water", "мешает вода"),
+            '|' => L("blocked by gate", "мешают ворота"),
+            '×' => L("impassable terrain", "непроходимая местность"),
+            _ => L("no movement", "пройти не удалось")
         };
-        MovementFeedback = $"{Actions[index]} · {reason}";
+        MovementFeedback = $"{DirectionNames[index]} · {reason}";
     }
 
     public string[] Map()
@@ -184,7 +184,7 @@ public sealed partial class Midgard : IDisposable
 
     public byte[] Checkpoint()
     {
-        if (ChoosingLanding) throw new InvalidOperationException("Choose a landing before saving.");
+        if (ChoosingLanding) throw new InvalidOperationException(L("Choose a landing before saving.", "Перед сохранением выберите место прибытия."));
         game.SaveGame(9);
         using var buffer = new MemoryStream();
         using (var zip = new ZipArchive(buffer, ZipArchiveMode.Create)) {

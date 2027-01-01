@@ -12,8 +12,8 @@ public sealed partial class Midgard
 
     // The engine reports the result once. Keep the desktop score text in a
     // regular journal entry, without inferring a winner from later casualties.
-    static string Victory => "Victory · " + BaseLocale.GetStr(RS.rs_RagnarokVictory);
-    static string Defeat => "Defeat · " + BaseLocale.GetStr(RS.rs_RagnarokDefeat);
+    static string Victory => L("Victory · ", "Победа · ") + BaseLocale.GetStr(RS.rs_RagnarokVictory);
+    static string Defeat => L("Defeat · ", "Поражение · ") + BaseLocale.GetStr(RS.rs_RagnarokDefeat);
 
     void RecordOutcome(EventID result)
     {
@@ -23,15 +23,23 @@ public sealed partial class Midgard
         ((HeadlessHost)GlobalVars.nwrHost).Messages.Add(outcome);
     }
 
+    // Journal entries are saved verbatim. Recognize exact past translations
+    // without treating arbitrary quest messages as an ending.
+    static bool MatchesResult(string text, bool won) => won
+        ? text == Victory || text is "Victory · Ragnarok done. The aesirs won."
+            or "Победа · Рагнарок свершился. Боги победили."
+        : text == Defeat || text is "Defeat · Ragnarok done. The aesirs overthrow."
+            or "Поражение · Рагнарок свершился. Боги повержены.";
+
     void RestoreOutcome()
     {
         outcome = null;
         if (!game.IsRagnarok || !game.RagnarokOutcomeReported) return;
         for (int i = game.Journal.Count - 1; i >= 0; i--) {
             var entry = game.Journal.GetItem(i);
-            if ((entry.Type == JournalItem.SIT_QUEST_Y && entry.Text == Victory) ||
-                (entry.Type == JournalItem.SIT_QUEST_N && entry.Text == Defeat)) {
-                outcome = entry.Text;
+            if ((entry.Type == JournalItem.SIT_QUEST_Y && MatchesResult(entry.Text, true)) ||
+                (entry.Type == JournalItem.SIT_QUEST_N && MatchesResult(entry.Text, false))) {
+                outcome = entry.Type == JournalItem.SIT_QUEST_Y ? Victory : Defeat;
                 ((HeadlessHost)GlobalVars.nwrHost).Messages.Add(outcome);
                 return;
             }
