@@ -499,17 +499,17 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 28 | Identification | `Scroll_Identification` | Unreviewed | — |
 | 28 | Knowledge | `Scroll_Knowledge` | Unreviewed | SKILL-04 |
 | 28–29 | Time stop | `Scroll_TimeStop` | Decision needed | GOD-22 and GOD-23 cover remote combat and expiry. SCROLL-08 through SCROLL-10 cover durations, curses, excluded lands and a transformed reader. The reader rule differs from the guide [#178](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/178). |
-| 29 | Summoning | `Scroll_Summoning` | Unreviewed | — |
+| 29 | Summoning | `Scroll_Summoning` | Decision needed | SCROLL-14 through SCROLL-19 check helpers, placement, Grey Terror and collapse. Resolve allegiance and repeat summons in [#179](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/179). |
 | 29 | Recharging | `Scroll_Recharging` | Unreviewed | WAND-03 to WAND-07 |
 | 29 | Pure evil | `Scroll_PureEvil` | Unreviewed | — |
-| 29 | Alliance | `Scroll_Alliance` | Planned | SCROLL-11 and SCROLL-12. Adjacent allies turn hostile under a curse. Both normal and blessed allies fight without joining the party. Compare the intended blessing bonus. |
+| 29 | Alliance | `Scroll_Alliance` | Decision needed | SCROLL-11 and SCROLL-12. Adjacent allies turn hostile under a curse. Both normal and blessed allies fight without joining the party. Decide the blessing bonus in [#179](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/179). |
 | 30 | Trap generation | `Scroll_TrapGeneration` | Unreviewed | LAND-13, [last pit rule](gameplay-rules.md), [#110](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/110) |
 | 30 | Enchantment | `Scroll_Enchantment` | Unreviewed | ITEM-01, ITEM-05, ITEM-11 |
 | 30 | Wonder | `Scroll_Wonder` | Unreviewed | — |
 | 30 | Recall | `Scroll_Recall` | Unreviewed | LAND-02, SPELL-01 |
 | 31 | Cartography | `Scroll_Cartography` | Decision needed | G04, G21, LAND-14 and LAND-15. In the touch test `ScrollChecks.CompareMaps`, confusion changes the message but leaves each rendered map identical to its clear control through reload [#178](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/178). |
 | 31 | Transport | `Scroll_Transport` | Unreviewed | — |
-| 31 | Lava strike | `Scroll_LavaStrike` | Planned | SCROLL-13 checks range, corner hits, confusion and reload. The game excludes the reader from impacts. Compare damage to occupied tiles separately. |
+| 31 | Lava strike | `Scroll_LavaStrike` | Decision needed | SCROLL-13 checks range, corner hits, confusion and reload. The game excludes the reader from impacts. Decide whether the reader should be at risk in [#179](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/179). |
 
 </details>
 

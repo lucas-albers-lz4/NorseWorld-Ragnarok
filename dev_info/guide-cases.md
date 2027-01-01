@@ -387,6 +387,12 @@ Separate the seven lost artifacts from the six quest objectives. The equipment t
 | SCROLL-11 | 29 | scrolls combat saves | Compare normal and blessed Alliance. A Hill Giant attacks its former ally without joining the party. Check allegiance after reload. | AllianceScrollTests.NormalAndBlessed_GiantFightsItsFormerAllyWithoutJoiningTheParty |
 | SCROLL-12 | 29 | scrolls combat | Read each state of Alliance with and without confusion. Compare diagonal allies and enemies, a distant dwarf and three immune rulers. | AllianceScrollTests.AllStates_WithAndWithoutConfusionCompareDiagonalNeighborsAndImmuneRaces |
 | SCROLL-13 | 31 | scrolls terrain saves | Compare Lava Strike against a legal corner, blocked terrain, the reader’s own tile and a fourth diagonal. Check lava or blue rocks after reload. | LavaStrikeTests.ThirdDiagonalIsInReachButFourthAndReaderAreExcluded |
+| SCROLL-14 | 29 | scrolls combat saves | Roll each of five helpers and check its identity, turn, party status and persistence. | SummoningScrollTests.Summoning_AllFiveReinforcementsActAndPersist |
+| SCROLL-15 | 29 | scrolls combat | Read while confused on the Grey Terror side of the roll boundary. Confirm hostility and scroll consumption. | SummoningScrollTests.Confused_GreyTerrorOpposesTheReader |
+| SCROLL-16 | 29 | scrolls travel | Trigger a collapse. Compare relocation of an ordinary human and rat with the reader and an Aesir. | SummoningScrollTests.Confused_CollapseMovesHumanAndRatButLeavesReaderAndAesir |
+| SCROLL-17 | 29 | scrolls travel | Fill the destination. Check that no one is displaced onto the occupied corner. | SummoningScrollTests.Confused_FullDestinationDoesNotOverwriteTheCorner |
+| SCROLL-18 | 29 | scrolls terrain | Roll invalid summon squares near the edge. Check range and preserve the reader’s occupancy. | SummoningScrollTests.Summoning_InvalidRollsStayNearAndDoNotReplaceTheReader |
+| SCROLL-19 | 29 | scrolls terrain | Block all legal arrivals. Spend the scroll without claiming a helper joined. | SummoningScrollTests.Summoning_NoRoomSpendsTheScrollWithoutClaimingAReinforcement |
 
 ## Routes, traps, trade and quest outcomes
 
