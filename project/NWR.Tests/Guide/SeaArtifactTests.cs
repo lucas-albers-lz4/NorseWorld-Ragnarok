@@ -119,6 +119,10 @@ namespace NWR.Tests.Guide
             Reach(hero, landing);
             CheckReturn(game, sign, GlobalVars.Layer_Midgard, origin);
             var home = game.GetField(GlobalVars.Layer_Midgard, village.X, village.Y);
+            // Synchronize rolls at the village boundary before residents move.
+            var approach = game.GetField(GlobalVars.Layer_Midgard, village.X, village.Y + 1);
+            OdinRoute.Walk(hero, approach.GetLayerTileCoords(70, 0), askPassage: true);
+            using var homeward = new SeededEngine(63);
             OdinRoute.Walk(hero, home.GetLayerTileCoords(57, 12), askPassage: true);
             game.SaveGame(SaveLoadScenarios.TestSlot);
             game.LoadGame(SaveLoadScenarios.TestSlot);

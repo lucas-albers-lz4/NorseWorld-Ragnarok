@@ -102,6 +102,8 @@ internal static class SeaChecks
         if (hero.CurrentField != game.GetField(GlobalVars.Layer_Midgard, 4, 4) || app.Position != "5, 14")
             throw new Exception("Expected the return vortex in the forest");
         CheckCargo(false);
+        Walk(2, 3, 70, 0);
+        using var homeward = new SeededEngine(63);
         Walk(2, 2, 57, 12);
         int returned = app.Turn;
         app.Restore(app.Checkpoint());
