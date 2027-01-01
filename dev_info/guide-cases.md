@@ -384,6 +384,9 @@ Separate the seven lost artifacts from the six quest objectives. The equipment t
 | SCROLL-08 | 28-29 | scrolls saves | Compare normal, blessed and cursed duration endpoints with a nearby guard. Reload during the curse and check when the reader regains control. | TimeStopTests.Village_DurationEndpointsAndCursedReaderRecovery |
 | SCROLL-09 | 29 | scrolls locations | Read each state of Time Stop in the Bazaar and Mimer’s Well. Verify consumption, one turn spent, no gate and no time effect. | TimeStopTests.BazaarAndMimerWell_AllThreeStatesSpendOneTurnWithoutEitherEffect |
 | SCROLL-10 | 29 | scrolls polymorph | Compare a transformed Viking and an NPC Hill Giant reading Time Stop. Only the transformed player stops time. | TimeStopTests.HillGiant_OnlyTheTransformedPlayerCanStopTime |
+| SCROLL-11 | 29 | scrolls combat saves | Compare normal and blessed Alliance. A Hill Giant attacks its former ally without joining the party. Check allegiance after reload. | AllianceScrollTests.NormalAndBlessed_GiantFightsItsFormerAllyWithoutJoiningTheParty |
+| SCROLL-12 | 29 | scrolls combat | Read each state of Alliance with and without confusion. Compare diagonal allies and enemies, a distant dwarf and three immune rulers. | AllianceScrollTests.AllStates_WithAndWithoutConfusionCompareDiagonalNeighborsAndImmuneRaces |
+| SCROLL-13 | 31 | scrolls terrain saves | Compare Lava Strike against a legal corner, blocked terrain, the reader’s own tile and a fourth diagonal. Check lava or blue rocks after reload. | LavaStrikeTests.ThirdDiagonalIsInReachButFourthAndReaderAreExcluded |
 
 ## Routes, traps, trade and quest outcomes
 
