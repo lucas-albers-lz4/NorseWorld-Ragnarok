@@ -414,12 +414,12 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 25 | Hill giant | `HillGiant` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 25 | Homunculus | `Homunculus` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 25 | Hrygar | `Hrygar` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 25 | Human | Check name | Unreviewed | — |
+| 25 | Human | Check name | Planned | FOOD-63. Norseman and Sage each give 11 food and cost 25 morality. Verify on master. |
 | 25 | Ice dragon | `IceDragon` | Planned | FOOD-50. Stops ice breath after reload. Verify on master. |
 | 25 | Ice sphere | `IceSphere` | Planned | FOOD-50. Stops ice breath after reload. Verify on master. |
 | 25 | Imp | `Imp` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 25 | Iridorn | `Iridorn` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 25 | Ivy creeper | `IvyCreeper` | Unreviewed | — |
+| 25 | Ivy creeper | `IvyCreeper` | Planned | FOOD-24 and FOOD-64. Clears four mental effects while leaving blindness. Verify on master. |
 | 25 | Jacchus | `Jacchus` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 25 | Jagrèdin | `Jagredin` | Planned | FOOD-55. Deals 24–109 even after Fire Dragon meat. Verify on master. |
 | 25 | Kalvin | `Kalvin` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
@@ -443,7 +443,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 26 | Phantom asp | `PhantomAsp` | Planned | FOOD-57 and FOOD-59. Glard immunity prevents death. Verify on master. |
 | 26 | Phausq | `Phausq` | Decision needed | FOOD-57 through FOOD-59. Fatal cutoff at 5% instead of 13% (#169). |
 | 26 | Preden | `Preden` | Planned | FOOD-61. Gagging and 30 food lost before hunger. Verify on master. |
-| 26 | Pulpy tissue | Check name | Unreviewed | — |
+| 26 | Pulpy tissue | Check name | Planned | FOOD-70. Golem Creation retained the original Anssk name and meal effects. Verify on master. |
 | 26 | Pyrta ath | `PyrtaAth` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 26 | Qivuit | `Qivuit` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 26 | Ramapith | `Ramapith` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
@@ -453,7 +453,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 26 | Rock giant | `RockGiant` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 26 | Rodent | Check name | Unreviewed | — |
 | 26 | Ruxicon | `Ruxicon` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 26 | Sandiff | `Sandiff` | Unreviewed | — |
+| 26 | Sandiff | `Sandiff` | Planned | FOOD-66. Acid resistance blocks 0–45 damage. Verify on master. |
 | 26 | Secitt | `Secitt` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 26 | Sentinel | `Sentinel` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 26 | Serpent | `Serpent` | Planned | FOOD-58 and FOOD-59. Poison resistance protects against all three effects. Verify on master. |
@@ -462,24 +462,24 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 26 | Slinn | `Slinn` | Decision needed | FOOD-60. Edible until normal decay despite the rot message (#169). |
 | 26 | Stalker | `Stalker` | Decision needed | FOOD-62. Confusion lasts 5–15 turns and invisibility 110–210 (#169). |
 | 26 | Stun jelly | `StunJelly` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 26 | Stun worm | `StunWorm` | Unreviewed | — |
+| 26 | Stun worm | `StunWorm` | Planned | FOOD-65. Shock deals 11–20 or heals with ray absorption. Verify on master. |
 | 26 | Troll | `Troll` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 26 | Ull | `Ull` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 26 | Vanisher | `Vanisher` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 26 | Watcher | Check name | Unreviewed | — |
 | 26 | Werewolf | `Werewolf` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 26 | Wier | `Wier` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 26 | Wight | `Wight` | Unreviewed | — |
+| 26 | Wight | `Wight` | Decision needed | FOOD-67 and FOOD-68. Halving maximum HP can heal an injured player (#169). |
 | 26 | Wild boar | `WildBoar` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 26 | Wild dog | `WildDog` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 26 | Wood dwarf | `WoodDwarf` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 26 | Wraith | `Wraith` | Unreviewed | — |
+| 26 | Wraith | `Wraith` | Decision needed | FOOD-69. One XP with HP gain only at level-up (#169). |
 | 26 | Wyvern | `Wyvern` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 26 | Xyxort | `Xyxort` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 26 | Yapok | `Yapok` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 26 | Yeti | `Yeti` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 26 | Zardon | `Zardon` | Planned | FOOD-56. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 26 | Zombie | Check name | Unreviewed | — |
+| 26 | Zombie | Check name | Planned | FOOD-70. Animation retained the original Anssk name and meal effects. Verify on master. |
 
 </details>
 

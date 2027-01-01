@@ -126,6 +126,14 @@ Recipe inputs come from `Craft.dbRecipes`. The guide motivates the outcome. Supp
 | FOOD-60 | 26 | food combat | Kill Shade and Slinn. Compare fresh and last-turn meals with natural decay after reload. | DecayMealTests.ShadeAndSlinn_ZeroNutritionOnFreshAndLastEdibleTurns |
 | FOOD-61 | 26 | food combat | Kill Preden and Retchweed. Check messages and food loss on eating their remains. | DecayMealTests.PredenAndRetchweed_NegativeNutritionAndGaggingAfterPickup |
 | FOOD-62 | 26 | food saves | Check both Stalker meal timer endpoints after reload, including whether a Hill Giant can see the player. | StalkerMealTests.StalkerConfusionEndsBeforeTheGiantCanSeeTheHeroAgain |
+| FOOD-63 | 25 | food saves | Compare a Viking eating Norseman and Sage meat with Rat meat. Verify morality and satiety after reload. | MealIdentityTests.DifferentHumanClassesStillCountAsCannibalism |
+| FOOD-64 | 25 | food remedies | Stage brain scarring, confusion, hallucination, Insanity and blindness. Eat Ivy Creeper and check which effects persist. | MealIdentityTests.IvyCreeperClearsFourMentalEffectsButLeavesBlindness |
+| FOOD-65 | 26 | food powers | Check both Stun Worm shock endpoints, ray absorption and failed defenses. Reload a lethal result. | ShockMealTests.StunWormShockHealsOnlyWithRayAbsorption |
+| FOOD-66 | 26 | food powers | Compare Sandiff damage and protection at both roll endpoints. Check lethal consumption after reload. | ShockMealTests.SandiffBurnsUnlessAcidResistant |
+| FOOD-67 | 26 | food saves | Eat Wight meat at 1 and 30 current HP with the same maximum. Check both health values after reload. | WightMealTests.WightHalvesMaximumAndFillsItEvenForAnInjuredHero |
+| FOOD-68 | 26 | food powers | Check Wight death and messages at low maximum HP with Second Life. Reload and inspect health. | WightMealTests.WightKillsBelowFourMaximumDespiteSecondLife |
+| FOOD-69 | 26 | food saves | Compare Wraith nutrition, experience, current and maximum HP below and at the level threshold. | WightMealTests.WraithGrantsOneExperienceAndOnlyLevelUpRaisesMaximumAndHeals |
+| FOOD-70 | 26 | food skills | Compare Animation and Golem Creation on Anssk. Reload, defeat it again and check nutrition and Sixth Sense. | ReanimatedMealTests.ReanimatedAnssk_RetainsNutritionAndSixthSenseAfterSecondDeath |
 | CURE-01 | 32,62-63 | remedies | Normal curing removes fever and withering while leaving contamination and lycanthropy. | RemedyTests.NormalCuring_RemovesFeverAndWithering_ButLeavesContaminationAndLycanthropy |
 | CURE-02 | 32,62-63 | remedies polymorph | Blessed curing removes lycanthropy, contamination and vertigo but leaves stoning. | RemedyTests.BlessedCuring_RemovesContaminationLycanthropyAndVertigo_ButLeavesStoning |
 | CURE-03 | 32,62 | remedies | Compare the last fever tick with and without curing. | RemedyTests.Fever_LastTickIsFatalUnlessCured |
