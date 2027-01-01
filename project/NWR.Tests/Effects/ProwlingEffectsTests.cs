@@ -157,6 +157,44 @@ namespace NWR.Tests.Effects
             CheckThokkExpiry(true);
         }
 
+        [Test]
+        public void IllusorySelf_RetainsIdentityThroughProwlingAndLegacySnapshotRestore()
+        {
+            const int slot = SaveLoadScenarios.TestSlot;
+            foreach (var source in new[] { EffectID.eid_Insanity, EffectID.eid_Lycanthropy }) {
+                using var seed = new SeededEngine(58);
+                SaveLoadScenarios.CopyFixtureToSlot(FindRepoRoot(), "slot8", slot);
+                using var game = TravelTests.Load();
+                var hero = game.Player;
+                hero.SetSkill(SkillID.Sk_Spellcasting, 3);
+                hero.MPMax = hero.MPCur = 6;
+                int before = hero.CurrentField.Creatures.Count;
+                hero.UseSpell(EffectID.eid_IllusorySelf, null);
+                var copy = hero.CurrentField.Creatures[before];
+                Assert.IsTrue(copy.Illusion);
+                var where = copy.Location.Clone();
+                copy.ProwlingBegin(source);
+                Assert.IsTrue(copy.Prowling);
+                int form = copy.CLSID;
+                var image = copy.ProwlImage;
+                game.SaveGame(slot);
+                Assert.AreEqual(29, TerrainRevision(slot));
+                game.LoadGame(slot);
+                hero = game.Player;
+                copy = (NWCreature)hero.CurrentField.FindCreature(where.X, where.Y);
+                Assert.IsTrue(copy.Prowling);
+                Assert.IsTrue(copy.Illusion);
+                Assert.AreEqual(form, copy.CLSID);
+                CollectionAssert.AreEqual(image, copy.ProwlImage);
+                copy.ProwlingEnd();
+                Assert.IsFalse(copy.Prowling);
+                Assert.AreEqual(hero.CLSID, copy.CLSID);
+                Assert.IsTrue(copy.Illusion);
+                Assert.IsFalse(hero.Illusion);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
         private static int TerrainRevision(int slot)
         {
             using (var reader = new BinaryReader(File.OpenRead(NWGameSpace.GetSaveFile(NWGameSpace.SAVEFILE_TERRAINS, slot)))) {
