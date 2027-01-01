@@ -11,6 +11,43 @@ namespace NWR.Tests.Guide
     [TestFixture]
     public class ArmorSlotTests
     {
+        private sealed class ContactRoll(int roll) : Random(12)
+        {
+            public override int Next(int maxValue) => maxValue == 101 ? roll : base.Next(maxValue);
+        }
+
+        [Test]
+        public void GorgetChangesIridornAccuracyButLandedHitsStillDealPhysicalDamage()
+        {
+            using var seed = new SeededEngine(58);
+            SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", SaveLoadScenarios.TestSlot);
+            foreach (bool wear in new[] { false, true })
+            foreach (int roll in new[] { 0, 23 }) {
+                using var game = TravelTests.Load();
+                var hero = game.Player;
+                hero.DropAll();
+                hero.ArmorClass = 0;
+                hero.SetAbility(AbilityID.Ab_Parry, 0);
+                var gorget = TestWorld.SpawnItem(hero, "Gorget", 1, true);
+                gorget.State = ItemState.is_Normal;
+                gorget.Bonus = 0;
+                if (wear) VillageShop.Equip(game, gorget, true);
+                Assert.AreEqual(wear ? 2 : 0, hero.ArmorClass);
+                var foe = hero.CurrentField.AddCreature(hero.PosX - 1, hero.PosY, game.FindDataEntry("Iridorn").GUID);
+                Assert.AreEqual(25, foe.ToHit);
+                int hp = hero.HPCur;
+                bool hit;
+                using (new SeededEngine(new ContactRoll(roll)))
+                    hit = foe.AttackTo(AttackKind.Melee, hero, null, null);
+                Assert.AreEqual(!wear || roll == 0, hit);
+                if (hit) Assert.That(hp - hero.HPCur, Is.InRange(5, 8));
+                else Assert.AreEqual(hp, hero.HPCur);
+                Assert.AreEqual(CreatureState.Alive, hero.State);
+                Assert.AreEqual(wear, gorget.InUse);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
         [Test]
         public void SixArmorPiecesStackAcrossSlotsAndComeOffAfterReload()
         {
