@@ -293,7 +293,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 21 | Trident | `Trident` | Planned | ITEM-81. Base 8–31 matches after reload. Verify on master. |
 | 21 | War hammer | `WarHammer` | Planned | ITEM-82 and ITEM-88. Base 11–20. Plate remains intact and training reduces damage as with a mace. The description gives no armor destruction rule. Verify on master. |
 | 21 | Battle axe | `BattleAxe` | Planned | ITEM-81. Base 7–22 matches after reload. Verify on master. |
-| 21 | Barbed whip | `BarbedWhip` | Unreviewed | — |
+| 21 | Barbed whip | `BarbedWhip` | Decision needed | ITEM-92. Recharging works. Melee consumes no charges and has no submission or surrender roll. See [#162](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/162). |
 | 21 | Ivory staff | `IvoryStaff` | Decision needed | ITEM-78 and ITEM-79. Magical contact works. No extra damage against the vampire. See [#162](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/162). |
 | 21 | Phaseblade | `Phaseblade` | Decision needed | ITEM-75. Phasing reduces hit chance without adding damage. See [#162](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/162). |
 | 21 | Silver sword | `SilverSword` | Decision needed | ITEM-76 and ITEM-77. Only lethal physical damage kills the werewolf. See [#162](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/162). |
