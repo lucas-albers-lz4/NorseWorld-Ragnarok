@@ -432,6 +432,50 @@ async function checkDigging(page, fixture, tap) {
     console.log('OK offline wand digging, canceled descent and no-rope climb refusal after reload');
 }
 
+// A generated Conjurer after two Knowledge lessons and both magic potions.
+async function checkIllusion(page, fixture, tap) {
+    const bytes = require('node:fs').readFileSync(fixture);
+    await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.getByText(/^Turn [1-9][0-9]+$/).waitFor();
+    const turn = Number((await page.locator('#turn').innerText()).split(' ')[1]);
+    const before = await saveDigests(page);
+    const spell = 'Illusory self · 6 MP';
+    await tap('Spells', spell, 'Close');
+    assert.equal(await page.locator('#turn').innerText(), 'Turn ' + turn);
+    assert.match(await page.locator('.stats b').innerText(), /MP 6\/6/);
+    assert.deepEqual(await saveDigests(page), before);
+    await tap('Spells', spell, 'Cast');
+    await page.getByText('Turn ' + (turn + 1) + ' saved on this device').waitFor({timeout:10000});
+    assert.match(await page.locator('.stats b').innerText(), /MP 0\/6/);
+    // Look around once so the escort can be seen even behind the hero.
+    await tap('Wait');
+    await page.getByText('Turn ' + (turn + 2) + ' saved on this device').waitFor({timeout:10000});
+    const saved = await saveDigests(page);
+    assert.notDeepEqual(saved[0], before[0]);
+    assert.deepEqual(saved[1], before[1]);
+
+    // The escort can appear on different tiles. Match the full visible
+    // label, including direction and coordinates, across the offline reload.
+    async function inspect() {
+        await page.getByText('Turn ' + (turn + 2), {exact:true}).waitFor();
+        await tap('Actions', 'Inspect terrain');
+        const illusion = page.getByRole('button', {name:/illusion Student · \d+, \d+$/});
+        assert.equal(await illusion.count(), 1);
+        const name = await illusion.innerText();
+        await illusion.tap();
+        assert.equal(await page.locator('#heading').innerText(), 'Terrain · ' + name.split(' · ')[1]);
+        assert.equal((await page.locator('.details').innerText()).split('\n')[0], name);
+        await tap('Close');
+        return name;
+    }
+    const name = await inspect();
+    await page.reload({waitUntil:'domcontentloaded'});
+    assert.equal(await inspect(), name);
+    assert.deepEqual(await saveDigests(page), saved);
+    console.log('OK offline Illusory Self, free cancel, six MP and restored escort', name);
+}
+
 async function checkVampire(page, fixture, tap, state) {
     const bytes = require('node:fs').readFileSync(fixture);
     await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
@@ -1177,6 +1221,8 @@ async function run() {
         }
         console.log('OK named Conjurer, spell and offline resume');
         console.log('OK offline inventory, equipment, restart, manual save and restore');
+        if (process.env.MIDGARD_ILLUSION_FIXTURE)
+            await checkIllusion(page, process.env.MIDGARD_ILLUSION_FIXTURE, tap);
         if (process.env.MIDGARD_VAMPIRE_FIXTURE)
             await checkVampire(page, process.env.MIDGARD_VAMPIRE_FIXTURE, tap, state);
         if (process.env.MIDGARD_MELEE_FIXTURE)
