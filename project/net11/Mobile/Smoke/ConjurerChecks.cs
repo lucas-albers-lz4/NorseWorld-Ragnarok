@@ -60,7 +60,10 @@ internal static class ConjurerChecks
         Use("Potion_RestoreMagic", Command.Use);
         Check(3, 6, 6);
         int turn = app.Turn;
-        app.Restore(app.Checkpoint());
+        var ready = app.Checkpoint();
+        if (Environment.GetEnvironmentVariable("MIDGARD_ILLUSION_FIXTURE") is string beforeCast)
+            File.WriteAllBytes(beforeCast, ready);
+        app.Restore(ready);
         hero = game.Player;
         Check(3, 6, 6);
         var creatures = hero.CurrentField.Creatures;
