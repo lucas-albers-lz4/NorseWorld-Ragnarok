@@ -10,6 +10,10 @@ Console.WriteLine($"OK  Decoded {art.Length} classic sprites");
 
 var folder = Directory.CreateTempSubdirectory("midgard-");
 try {
+    if (args is ["--lessons", var lessons]) {
+        ConjurerChecks.Run(Path.Combine(folder.FullName, "lessons"), File.ReadAllBytes(lessons));
+        return;
+    }
     if (args is ["--eyes" or "--eyes-mixed" or "--eyes-transport" or "--hammer", var eyeStart]) {
         EyeChecks.Run(Path.Combine(folder.FullName, "eyes"), File.ReadAllBytes(eyeStart), args[0]);
         return;
