@@ -15,6 +15,11 @@ public sealed partial class Midgard : IDisposable
 {
     public static readonly string[] Labels = ["↖", "↑", "↗", "←", "Wait", "→", "↙", "↓", "↘"];
     public static readonly string[] Actions = ["Northwest", "North", "Northeast", "West", "Wait", "East", "Southwest", "South", "Southeast"];
+    static readonly string[] RussianLabels = ["↖", "↑", "↗", "←", "Ждать", "→", "↙", "↓", "↘"];
+    static readonly string[] RussianActions = ["Северо-запад", "Север", "Северо-восток", "Запад", "Ждать",
+        "Восток", "Юго-запад", "Юг", "Юго-восток"];
+    public string[] DirectionLabels => Language == GameLanguage.Russian ? RussianLabels : Labels;
+    public string[] DirectionNames => Language == GameLanguage.Russian ? RussianActions : Actions;
     static readonly int[] Moves = [Directions.DtNorthWest, Directions.DtNorth, Directions.DtNorthEast,
         Directions.DtWest, Directions.DtPlace, Directions.DtEast, Directions.DtSouthWest, Directions.DtSouth, Directions.DtSouthEast];
     static readonly string[] Parts = ["rgp", "rgt", "rgj"];
