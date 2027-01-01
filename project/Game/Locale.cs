@@ -22,6 +22,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Xml;
+using NWR.Creatures.Brain;
 using NWR.Database;
 using ZRLib.Core;
 
@@ -141,6 +142,9 @@ namespace NWR.Game
                     pair.Key.Dialog = pair.Value;
                 }
                 dialogs.Clear();
+                // Scripted conversations use string resources instead of XML.
+                EitriBrain.RefreshDialog();
+                VictimBrain.RefreshDialog();
                 GlobalVars.nwrGame?.Player?.Memory?.RefreshDebts();
                 return true;
             } catch (Exception ex) {

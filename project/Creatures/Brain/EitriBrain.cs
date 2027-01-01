@@ -33,7 +33,7 @@ namespace NWR.Creatures.Brain
     /// </summary>
     public sealed class EitriBrain : SentientBrain
     {
-        private static readonly DialogEntry SfDialog;
+        private static readonly DialogEntry SfDialog = new DialogEntry();
 
         public override Services AvailableServices
         {
@@ -49,9 +49,9 @@ namespace NWR.Creatures.Brain
             }
         }
 
-        static EitriBrain()
+        internal static void RefreshDialog()
         {
-            SfDialog = new DialogEntry();
+            SfDialog.Clear();
 
             ConversationEntry defConvers = SfDialog.AddConversation();
             defConvers.Name = BaseLocale.GetStr(RS.rs_EitriTopic);

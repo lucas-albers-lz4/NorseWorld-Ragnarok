@@ -33,9 +33,9 @@ namespace NWR.Creatures.Brain
     /// </summary>
     public sealed class VictimBrain : SentientBrain
     {
-        private static readonly DialogEntry SfAgnarDialog;
-        private static readonly DialogEntry SfHaddingrDialog;
-        private static readonly DialogEntry SfKetillDialog;
+        private static readonly DialogEntry SfAgnarDialog = new DialogEntry();
+        private static readonly DialogEntry SfHaddingrDialog = new DialogEntry();
+        private static readonly DialogEntry SfKetillDialog = new DialogEntry();
 
         public VictimBrain(CreatureEntity owner)
             : base(owner)
@@ -66,9 +66,9 @@ namespace NWR.Creatures.Brain
             }
         }
 
-        static VictimBrain()
+        internal static void RefreshDialog()
         {
-            SfAgnarDialog = new DialogEntry();
+            SfAgnarDialog.Clear();
             ConversationEntry defConvers = SfAgnarDialog.AddConversation(BaseLocale.GetStr(RS.rs_Sacrifice));
 
             TopicEntry rootTopic = defConvers.AddTopic();
@@ -89,7 +89,7 @@ namespace NWR.Creatures.Brain
             topic3.Answer = "";
 
 
-            SfHaddingrDialog = new DialogEntry();
+            SfHaddingrDialog.Clear();
             defConvers = SfHaddingrDialog.AddConversation(BaseLocale.GetStr(RS.rs_Sacrifice));
 
             rootTopic = defConvers.AddTopic();
@@ -110,7 +110,7 @@ namespace NWR.Creatures.Brain
             topic3.Answer = "";
 
 
-            SfKetillDialog = new DialogEntry();
+            SfKetillDialog.Clear();
             defConvers = SfKetillDialog.AddConversation(BaseLocale.GetStr(RS.rs_Sacrifice));
 
             rootTopic = defConvers.AddTopic();

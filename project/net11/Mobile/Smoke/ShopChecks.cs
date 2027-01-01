@@ -41,6 +41,15 @@ internal static class ShopChecks
             price = stock.GetTradePrice(hero, seller);
             coins = hero.Money;
             till = seller.Money;
+            string item = stock.Entry.Name;
+            if (!ru.TrySetLanguage(GameLanguage.English) || ru.Perform(buy) ||
+                hero.GetDebt(seller.Name) != 0 || stock.Entry.Name == item)
+                throw new Exception("Old shop quote accepted or item name not updated");
+            var english = ru.Open(new("", Command.Ground), false).Choices.Single(c => c.Command == Command.Buy && c.Id == stock.UID);
+            if (!english.Label.Contains($"{price} gold") || !english.Label.Contains(stock.Entry.Name) ||
+                !ru.TrySetLanguage(GameLanguage.Russian) || ru.Perform(english) || stock.Entry.Name != item)
+                throw new Exception("Shop price or name changed on live switch: " + english.Label);
+            buy = ru.Open(new("", Command.Ground), false).Choices.Single(c => c.Command == Command.Buy && c.Id == stock.UID);
             if (!buy.Label.Contains($"Купить в долг · {price} зол.") || !ru.Perform(buy) ||
                 hero.GetDebt(seller.Name) != price || !ru.MovementFeedback.Contains($"Долг {price}"))
                 throw new Exception("Missing Russian purchase on credit");
