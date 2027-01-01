@@ -306,7 +306,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 22 | Shuriken | — | Unsupported | Neither throwing stars nor blue stars occur among the throwable items. BlueRock has zero base damage and no equipment slot. There is no star skill or multiple-star shot. |
 | 22 | Boomerang | — | Unsupported | Only Gungnir and Mjollnir carry the return flag used by Projectile. Neither matches the listed 1–7 weapon. See ITEM-69 for field crossings. |
 | 22 | Spear (thrown) | `CrudeSpear` | Unreviewed | FOE-07 |
-| 22 | Net | `Net` | Unreviewed | ITEM-05 |
+| 22 | Net | `Net` | Planned | ITEM-93. Zero base damage. A physical hit adds the stat bonus. Even a miss on contact holds the rat for the rolled duration. ITEM-05 checks enchantment. Verify on master. |
 | 22 | Flask | `Flask` | Unreviewed | — |
 | 22 | Black gem | `BlackGem` | Verified | G12, ITEM-12 and ITEM-13, [#122](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/122) |
 | 22 | Gungnir (thrown) | `Gungnir` | Decision needed | ITEM-69, ITEM-73 and ITEM-74. Returns even across fields. Throws below 35 use melee base damage. Spear training affects accuracy. See [#161](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/161). |
