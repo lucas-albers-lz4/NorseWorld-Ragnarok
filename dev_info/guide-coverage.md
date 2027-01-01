@@ -364,7 +364,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 24 | Red mushroom | `RedMushroom` | Planned | FOOD-22 and FOOD-25 through FOOD-28. Sight changes immediately and repeated doses extend a finite timer. Verify [#170](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/170) on master. |
 | 24 | White mushroom | `WhiteMushroom` | Decision needed | FOOD-15. Causes withering instead of starvation. See [#169](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/169). |
 | 24 | Mottled mushroom | `MottledMushroom` | Decision needed | FOOD-16. Adds five satiety. No delayed damage in 40 turns. See [#169](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/169). |
-| 24 | Black mushroom | `BlackMushroom` | Decision needed | FOOD-20 and FOOD-21. Damage is 0–20. Fire Vision remains usable after 500 turns. See #169. |
+| 24 | Black mushroom | `BlackMushroom` | Decision needed | FOOD-20 and FOOD-21. Damage is 0–20. Fire Vision lasts at least 500 turns (#169). FOOD-29 and FOOD-30 check consumption on death ([#171](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/171)). |
 | 24 | Yellow mushroom | `YellowMushroom` | Planned | FOOD-18 and FOOD-19. Loses one Strength even with poison resistance. Verify on master. |
 | 24 | Green mushroom | `GreenMushroom` | Planned | FOOD-17. Adds one maximum HP before healing. Verify on master. |
 | 24 | Spongy mass | `SpongyMass` | Planned | FOOD-22. Clears both Sixth Sense gains. Verify on master. |

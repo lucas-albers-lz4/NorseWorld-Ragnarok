@@ -92,6 +92,8 @@ Recipe inputs come from `Craft.dbRecipes`. The guide motivates the outcome. Supp
 | FOOD-26 | 24 | food remedies potions saves | Recover from blindness with Curing after reload. Check the forward view and party direction. | BlindSightTests.Curing_RestoresFacingViewOnDrinkingTurn |
 | FOOD-27 | 24 | food saves | Advance the last tick of blindness with a ration. Check the guard ahead, unseen tile behind and companion order. | BlindSightTests.BlindnessExpiry_RestoresFacingViewOnLastTick |
 | FOOD-28 | 24 | food potions | Follow a red mushroom with a Blindness potion. Wait through the combined duration without Curing. | BlindSightTests.SecondDoseExtendsBlindnessButBothExpireWithoutCuring |
+| FOOD-29 | 24 | food | Eat a lethal black mushroom from one or two doses. Compare floor counts with and without an existing stack. | BlackMushroomTests.DeathDropsOnlyUneatenMushroomsEvenOntoAnExistingStack |
+| FOOD-30 | 24,30,32 | food scrolls potions | Compare fatal potion and scroll use from a bag and loose inventory. Check that the exact spare survives. | LethalConsumptionTests.FatalScrollAndPotionConsumeOnlyTheUsedItemInsideOrOutsideABag |
 | CURE-01 | 32,62-63 | remedies | Normal curing removes fever and withering while leaving contamination and lycanthropy. | RemedyTests.NormalCuring_RemovesFeverAndWithering_ButLeavesContaminationAndLycanthropy |
 | CURE-02 | 32,62-63 | remedies polymorph | Blessed curing removes lycanthropy, contamination and vertigo but leaves stoning. | RemedyTests.BlessedCuring_RemovesContaminationLycanthropyAndVertigo_ButLeavesStoning |
 | CURE-03 | 32,62 | remedies | Compare the last fever tick with and without curing. | RemedyTests.Fever_LastTickIsFatalUnlessCured |
