@@ -214,6 +214,7 @@ The Weird Fume is adjacent and the engine seed selects the growth outcome. This 
 | FOE-34 | 42,58 | artifacts travel | Reject hazardous entry and accept the only safe corner. | OrbReturnTests.VoluntaryEntry_RejectsHazardsBeforeUsingTheOnlySafeCorner |
 | FOE-35 | 5,25 | combat powers | An Elle giant’s boulder triggers Second Life. The next lethal boulder names the giant even after a different creature attacked earlier. | RayTests.ElleGiant_FatalBoulderNamesThrowerOnlyAfterSecondLifeIsSpent |
 | FOE-36 | 6-12,13-17 | combat powers | Check that only a lethal Wyvern breath replaces prior attacker credit. | RayTests.WyvernBreath_OnlyAttributesTheFatalHitToTheCaster |
+| FOE-37 | 5 | combat equipment saves | Drop and retrieve cockatrice and rat remains bare-handed, with gauntlets or petrification resistance. Compare survival, equipment eligibility and reload. | GuideInteractionTests.CockatriceHandling_CompareBareHandsGauntletsAndResistanceWithRat |
 
 ## Magic items, artifacts, wands and wishes
 

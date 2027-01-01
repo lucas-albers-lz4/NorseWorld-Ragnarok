@@ -531,6 +531,38 @@ namespace NWR.Tests.Guide
             }
         }
 
+        [Test]
+        public void CockatriceHandling_CompareBareHandsGauntletsAndResistanceWithRat()
+        {
+            using var seed = new SeededEngine(58);
+            foreach (var sign in new[] { "Cockatrice", "Rat" }) {
+                foreach (var protection in new[] { "none", "gloves", "resistance" }) {
+                    using var game = Start();
+                    var hero = game.Player;
+                    if (protection == "gloves") {
+                        var gloves = Supply(hero, "Gauntlets");
+                        TakeFoodTestTurn(game, CreatureAction.caItemWear, gloves);
+                        Assert.IsTrue(gloves.InUse);
+                    }
+                    hero.SetAbility(AbilityID.Resist_Petrification, protection == "resistance" ? 100 : 0);
+                    var body = SupplyMeal(game, sign);
+                    TakeFoodTestTurn(game, CreatureAction.caItemDrop, body);
+                    Assert.IsNull(hero.FindItem("DeadBody"));
+                    TakeFoodTestTurn(game, CreatureAction.caItemPickup, body);
+                    Assert.AreSame(body, hero.FindItem("DeadBody"));
+                    Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_Stoning));
+                    Assert.AreEqual(BodypartType.bp_None, body.EquipmentKind);
+                    Assert.IsFalse(hero.CanBeUsed(body));
+                    game.SaveGame(Slot);
+                    game.LoadGame(Slot);
+                    var saved = game.Player.FindItem("DeadBody");
+                    Assert.AreEqual(sign, ((NWCreature)saved.Contents[0]).Entry.Sign);
+                    Assert.IsFalse(game.Player.CanBeUsed(saved));
+                    Assert.IsNull(game.Player.Effects.FindEffectByID(EffectID.eid_Stoning));
+                }
+            }
+        }
+
         // FOOD-03. The two meals kill on contact, without the gaze's persistent effect.
         [Test]
         public void PetrifyingMeals_CompareResistanceSecondLifeAndGazeAfterReload()

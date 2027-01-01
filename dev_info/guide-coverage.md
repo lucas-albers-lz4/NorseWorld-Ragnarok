@@ -130,7 +130,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 5 | Breleor | `Breleor` | Unreviewed | — |
 | 5 | Brown bat | `BrownBat` | Unreviewed | — |
 | 5 | Chameleon | `Chameleon` | Unreviewed | — |
-| 5 | Cockatrice | `Cockatrice` | Planned | FOE-01, FOE-02 and FOOD-03 cover the gaze and clay. Bare hands, gauntlets and wielding a corpse remain open. |
+| 5 | Cockatrice | `Cockatrice` | Decision needed | FOE-01, FOE-02 and FOOD-03 cover gaze and food. FOE-37 finds pickup safe with or without gauntlets and no equip option. Resolve corpse handling and unarmed attacks in [#177](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/177). |
 | 5 | Corpse | `Corpse` | Unreviewed | — |
 | 5 | Draugr | `Draugr` | Unreviewed | — |
 | 5 | Dreg | `Dreg` | Unreviewed | — |
