@@ -3831,6 +3831,8 @@ namespace NWR.Effects
                         // Leave quest actors, party members and fixed services
                         // in place. The village Jarl handles recruitment without
                         // owning a building or carrying the unique flag.
+                        // A single landing square cannot safely place a whole body.
+                        if (cr is NWR.Creatures.Specials.SegmentedCreature) continue;
                         if (cr.IsPlayer || cr.Mercenary || cr.IsTrader || cr.CLSID == GlobalVars.cid_Jarl ||
                             cr.Entry.Flags.Contains(CreatureFlags.esUnique) || cr.FindHouse() != null) continue;
                         RaceID race = cr.Entry.Race;

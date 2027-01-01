@@ -119,6 +119,26 @@ namespace NWR.Tests.Guide
         }
 
         [Test]
+        public void Confused_CollapseLeavesSegmentedBodiesOnTheirOriginalField()
+        {
+            foreach (var sign in new[] { "Snake", "IvyCreeper" }) {
+                using var seed = new SeededEngine(58);
+                using var game = Start();
+                var hero = game.Player;
+                var field = hero.CurrentField;
+                var body = field.AddCreature(16, 10, game.FindDataEntry(sign).GUID);
+                Assert.IsInstanceOf<NWR.Creatures.Specials.SegmentedCreature>(body);
+                Assert.AreSame(body, field.FindCreature(16, 10));
+                Confuse(hero);
+                Read(game, 0, ItemState.is_Normal, 92);
+                Message(RS.rs_AlcoRecallCausedACollapse);
+                Assert.AreSame(field, body.CurrentField);
+                Assert.AreSame(body, field.FindCreature(16, 10));
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
         public void Confused_CollapseMovesHumanAndRatButLeavesReaderAndAesir()
         {
             using var seed = new SeededEngine(58);
