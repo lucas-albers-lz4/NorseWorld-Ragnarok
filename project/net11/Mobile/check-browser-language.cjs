@@ -1,0 +1,110 @@
+// Standalone, opt-in check against a local release build with its service worker.
+const { chromium } = require('playwright-core');
+const assert = require('node:assert/strict');
+
+async function saves(page) {
+    return page.evaluate(async () => {
+        const hash = async slot => {
+            const bytes = await village.load(slot);
+            return bytes && Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)));
+        };
+        return [await hash('current'), await hash('manual'), await village.load('revision')];
+    });
+}
+
+async function run() {
+    const browser = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome' });
+    try {
+        const context = await browser.newContext({viewport:{width:390, height:844}, isMobile:true, hasTouch:true});
+        const page = await context.newPage();
+        const tap = async (...names) => {
+            for (const name of names) await page.getByRole('button', {name, exact:true}).tap({timeout:10000});
+        };
+        const text = value => page.getByText(value, {exact:true}).waitFor({timeout:15000});
+        const language = () => page.locator('html').getAttribute('lang');
+        await page.goto(process.argv[2] || 'http://127.0.0.1:48761/');
+        await text('Quick start · Viking');
+        assert.equal(await language(), 'en');
+        await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+        await context.setOffline(true);
+        const empty = await saves(page);
+        await tap('Русский');
+        await text('Быстрый старт · Викинг');
+        assert.equal(await language(), 'ru');
+        assert.deepEqual(await saves(page), empty);
+        await page.reload();
+        await text('Быстрый старт · Викинг');
+        assert.equal(await language(), 'ru');
+        await text('Выберите героя');
+        await text('Викинг');
+        await page.screenshot({path:'russian-heroes.png'});
+        await tap('Быстрый старт · Викинг');
+        await text('Ход 0');
+        assert.deepEqual(await page.locator('nav button').allTextContents(), ['Вещи','Действия','Магия','Герой','Меню']);
+        assert.match(await page.locator('#field').getAttribute('aria-label'), /Карта мира/);
+        await tap('Меню','English');
+        await text('Turn 0');
+        assert.equal(await language(), 'en');
+        assert.deepEqual(await saves(page), empty);
+        await tap('Menu','Save game');
+        await text('Manual save · Turn 0');
+        await tap('Wait');
+        await text('Turn 1 saved on this device');
+        const first = await saves(page);
+        assert.ok(first[0] && first[1]);
+        assert.notDeepEqual(first[0], first[1]);
+        await tap('Menu','Русский');
+        await text('Ход 1');
+        assert.deepEqual(await saves(page), first);
+        await page.reload();
+        await text('Ход 1');
+        assert.equal(await language(), 'ru');
+        assert.equal(await page.locator('#position').innerText(), '33, 11');
+        assert.match(await page.locator('.stats b').innerText(), /ОЗ 30\/30\s+ОМ 0\/0/);
+        await page.screenshot({path:'russian-play.png'});
+        await tap('Герой');
+        assert.match(await page.locator('#heading').innerText(), /· викинг$/i);
+        assert.match(await page.locator('.details').innerText(), /Сила/);
+        await tap('Закрыть');
+        console.log('OK offline startup, unsaved quick start and two distinct unchanged slots after switching languages');
+
+        const stale = await context.newPage();
+        await stale.goto(page.url());
+        await stale.getByText('Ход 1', {exact:true}).waitFor();
+        await stale.getByRole('button', {name:'Меню', exact:true}).tap();
+        await tap('Ждать');
+        await text('Ход 2 сохранён на этом устройстве');
+        const second = await saves(page);
+        assert.notDeepEqual(second[0], first[0]);
+        assert.deepEqual(second[1], first[1]);
+        await stale.getByRole('button', {name:'English', exact:true}).tap();
+        await stale.getByRole('alert').filter({hasText:'в другой вкладке'}).waitFor();
+        await stale.close();
+        await page.reload();
+        await text('Ход 2');
+        assert.equal(await language(), 'ru');
+        assert.deepEqual(await saves(page), second);
+        await tap('Меню','English');
+        await text('Turn 2');
+        await page.reload();
+        await text('Turn 2');
+        assert.equal(await language(), 'en');
+        assert.deepEqual(await saves(page), second);
+        console.log('OK stale language switch refused, Russian moves persist and English restart preserves both slots');
+        await page.setViewportSize({width:844, height:390});
+        await tap('Menu','Русский','Меню','Новая игра','Викинг');
+        await page.getByLabel('Имя героя').fill('Варвара');
+        assert.deepEqual(await saves(page), second);
+        await tap('Начать новую игру');
+        await page.getByText('Новая игра · Варвара', {exact:true}).waitFor({timeout:90000});
+        await page.reload();
+        await text('Ход 0');
+        await tap('Герой');
+        assert.match(await page.locator('#heading').innerText(), /^Варвара · викинг$/i);
+        assert.deepEqual((await saves(page))[1], second[1]);
+        await page.screenshot({path:'russian-character.png'});
+        console.log('OK offline Russian character creation, Cyrillic name restored and manual save retained');
+    } finally { await browser.close(); }
+}
+
+run().catch(error => { console.error(error); process.exitCode = 1; });
