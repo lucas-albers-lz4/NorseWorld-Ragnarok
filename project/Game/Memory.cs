@@ -72,7 +72,14 @@ namespace NWR.Game
                 sbyte kind = (sbyte)StreamUtils.ReadByte(stream);
                 MemoryEntry data = (MemoryEntry)SerializablesManager.CreateSerializable(kind, Owner);
                 data.LoadFromStream(stream, version);
-                fTable[data.Sign] = data;
+                // Old bilingual saves could contain one balance per language
+                // for the same shopkeeper. Neither purchase was paid.
+                if (data is Debt debt && Find(data.Sign) is Debt existing &&
+                    existing.SavedLender != debt.SavedLender) {
+                    existing.Value = checked(existing.Value + debt.Value);
+                } else {
+                    fTable[data.Sign] = data;
+                }
             }
         }
 

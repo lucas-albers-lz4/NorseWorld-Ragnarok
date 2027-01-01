@@ -26,6 +26,7 @@ internal static class LanguageChecks
             CheckLocale("ru", "Наполнить флакон");
             if (restored.HeroName != name || restored.Turn != 0) throw new Exception("Russian restore changed the hero");
         }
+        ShopChecks.CheckLanguages(root);
         Console.WriteLine("OK  Russian startup, Cyrillic hero creation and English/Russian checkpoint exchange");
     }
 

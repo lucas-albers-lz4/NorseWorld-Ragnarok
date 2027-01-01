@@ -28,6 +28,7 @@ namespace NWR.Game
     public sealed class Debt : MemoryEntry
     {
         public string Lender;
+        internal string SavedLender { get; private set; }
         public int Value;
 
         public Debt(object owner)
@@ -69,9 +70,37 @@ namespace NWR.Game
             }
         }
 
+        // Village shops and the Bazaar use these six titles before the
+        // trader's personal name. Keep the historical English spelling
+        // (lower-case database sign) on disk and accept old Russian saves.
+        private static readonly (string Sign, string Russian)[] Shopkeepers = {
+            ("Merchant", "купец"), ("Blacksmith", "кузнец"), ("Alchemist", "алхимик"),
+            ("Conjurer", "фокусник"), ("Sage", "мудрец"), ("Woodsman", "охотник")
+        };
+
+        private static string LenderName(string name, bool saving)
+        {
+            foreach (var (sign, russian) in Shopkeepers) {
+                string key = sign.ToLowerInvariant();
+                string title = GlobalVars.nwrDB.FindEntryBySign(sign)?.Name;
+                if (string.IsNullOrEmpty(title)) continue;
+                if (saving) {
+                    if (name.StartsWith(title + " ", StringComparison.Ordinal))
+                        return key + name.Substring(title.Length);
+                } else {
+                    if (name.StartsWith(key + " ", StringComparison.Ordinal))
+                        return title + name.Substring(key.Length);
+                    if (name.StartsWith(russian + " ", StringComparison.Ordinal))
+                        return title + name.Substring(russian.Length);
+                }
+            }
+            return name;
+        }
+
         public override void LoadFromStream(BinaryReader  stream, FileVersion version)
         {
-            Lender = StreamUtils.ReadString(stream, StaticData.DefEncoding);
+            SavedLender = StreamUtils.ReadString(stream, StaticData.DefEncoding);
+            Lender = LenderName(SavedLender, saving: false);
             Value = StreamUtils.ReadInt(stream);
 
             Sign = "Debt_" + Lender;
@@ -79,7 +108,7 @@ namespace NWR.Game
 
         public override void SaveToStream(BinaryWriter stream, FileVersion version)
         {
-            StreamUtils.WriteString(stream, Lender, StaticData.DefEncoding);
+            StreamUtils.WriteString(stream, LenderName(Lender, saving: true), StaticData.DefEncoding);
             StreamUtils.WriteInt(stream, Value);
         }
     }

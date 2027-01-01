@@ -1,9 +1,12 @@
 using NWR.Creatures;
 using NWR.Game;
 using NWR.Game.Types;
+using NWR.Harness;
 using NWR.Items;
+using NWR.Tests.Integration.Scenarios;
 using NWR.Mobile;
 using NWR.Universe;
+using ZRLib.Core;
 
 internal static class ShopChecks
 {
@@ -20,6 +23,82 @@ internal static class ShopChecks
                 return item;
         }
         throw new Exception("No affordable stock");
+    }
+
+    public static void CheckLanguages(string root)
+    {
+        using var seed = new SeededEngine(58);
+        byte[] save;
+        int price, coins, till;
+        static NWCreature Seller(Player p) => (NWCreature)p.CurrentField.FindBuilding(p.PosX, p.PosY).Holder;
+        using (var ru = new Midgard(root, language: GameLanguage.Russian)) {
+            ru.CreateHero((int)SysCreature.sc_Blacksmith, "Ярослав");
+            var hero = GlobalVars.nwrGame.Player;
+            var stock = Stock(hero);
+            hero.TransferTo(hero.LayerID, hero.Field.X, hero.Field.Y, stock.PosX, stock.PosY, StaticData.MapArea, true, false);
+            var seller = Seller(hero);
+            var buy = ru.Open(new("", Command.Ground), false).Choices.Single(c => c.Command == Command.Buy && c.Id == stock.UID);
+            price = stock.GetTradePrice(hero, seller);
+            coins = hero.Money;
+            till = seller.Money;
+            if (!buy.Label.Contains($"Купить в долг · {price} зол.") || !ru.Perform(buy) ||
+                hero.GetDebt(seller.Name) != price || !ru.MovementFeedback.Contains($"Долг {price}"))
+                throw new Exception("Missing Russian purchase on credit");
+            save = ru.Checkpoint();
+            LegacyBalances();
+        }
+        using (var en = new Midgard(root, save)) {
+            var hero = GlobalVars.nwrGame.Player;
+            var seller = Seller(hero);
+            var shop = en.Open(new("", Command.Ground), false);
+            if (hero.GetDebt(seller.Name) != price || !shop.Text.Contains($"Debt {price}"))
+                throw new Exception($"English reload lost {price} owed to {seller.Name}");
+            if (!en.Perform(shop.Choices.Single(c => c.Command == Command.Pay)) || hero.GetDebt(seller.Name) != 0)
+                throw new Exception("Payment unavailable after changing language");
+            save = en.Checkpoint();
+        }
+        using (var ru = new Midgard(root, save, GameLanguage.Russian)) {
+            var hero = GlobalVars.nwrGame.Player;
+            var seller = Seller(hero);
+            if (hero.GetDebt(seller.Name) != 0 || hero.Money != coins - price || seller.Money != till + price ||
+                ru.Open(new("", Command.Ground), false).Choices.Any(c => c.Command == Command.Pay))
+                throw new Exception("Changing language revived a paid debt or altered balances");
+        }
+        Console.WriteLine("OK  Russian shop credit, English payment and Russian recheck");
+    }
+
+    static void LegacyBalances()
+    {
+        // Write old records directly. The same personal name under a different
+        // shop title and a different person with the same title stay separate.
+        using var stream = new MemoryStream();
+        using var writer = new BinaryWriter(stream);
+        void DebtRecord(string lender, int value)
+        {
+            writer.Write((byte)StaticData.SID_DEBT);
+            StreamUtils.WriteString(writer, lender, StaticData.DefEncoding);
+            StreamUtils.WriteInt(writer, value);
+        }
+        StreamUtils.WriteInt(writer, 9);
+        DebtRecord("кузнец Erik", 7);
+        DebtRecord("blacksmith Erik", 11);
+        DebtRecord("merchant Erik", 13);
+        DebtRecord("blacksmith Eriksson", 17);
+        DebtRecord("unknown Erik", 19);
+        DebtRecord("conjurer Erik", 23);
+        DebtRecord("woodsman Erik", 29);
+        DebtRecord("alchemist Erik", 31);
+        DebtRecord("sage Erik", 37);
+        stream.Position = 0;
+        using var reader = new BinaryReader(stream);
+        var memory = new Memory(GlobalVars.nwrGame.Player);
+        memory.LoadFromStream(reader, NWGameSpace.RGF_Version);
+        int Due(string lender) => ((Debt)memory.Find("Debt_" + lender)).Value;
+        if (memory.Data.Count != 8 || Due("кузнец Erik") != 18 || Due("купец Erik") != 13 ||
+            Due("кузнец Eriksson") != 17 || Due("unknown Erik") != 19 ||
+            Due("фокусник Erik") != 23 || Due("охотник Erik") != 29 || Due("алхимик Erik") != 31 ||
+            Due("мудрец Erik") != 37)
+            throw new Exception("Legacy lender aliases or distinct balances lost");
     }
 
     public static void Run(string root)
