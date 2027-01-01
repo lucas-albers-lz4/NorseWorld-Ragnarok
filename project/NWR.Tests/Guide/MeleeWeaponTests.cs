@@ -1,6 +1,7 @@
 using System;
 using NUnit.Framework;
 using NWR.Game;
+using NWR.Items;
 using NWR.Game.Types;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
@@ -55,6 +56,47 @@ namespace NWR.Tests.Guide
                 Assert.AreEqual(max, hero.DBMax, sign);
             }
             LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
+        [Test]
+        public void WarHammerAndMaceRespectPlateTrainingAndLeaveTheArmorIntact()
+        {
+            using var seed = new SeededEngine(58);
+            SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", SaveLoadScenarios.TestSlot);
+            foreach (string sign in new[] { "WarHammer", "Mace" })
+            foreach (int skill in new[] { 0, 50 }) {
+                using var game = TravelTests.Load();
+                var hero = game.Player;
+                VillageShop.Equip(game, hero.PrimaryWeapon, false);
+                var weapon = TestWorld.SpawnItem(hero, sign, 1, true);
+                weapon.State = ItemState.is_Normal;
+                weapon.Bonus = 0;
+                VillageShop.Equip(game, weapon, true);
+                Assert.AreSame(weapon, hero.PrimaryWeapon);
+
+                var target = hero.CurrentField.AddCreature(hero.PosX - 1, hero.PosY, GlobalVars.cid_Viking);
+                var old = target.GetItemByEquipmentKind(BodypartType.bp_Torso);
+                if (old != null) old.InUse = false;
+                var plate = new Item(game, target) {
+                    CLSID = game.FindDataEntry("PlateMail").GUID, Count = 1, Identified = true
+                };
+                target.AddItem(plate);
+                plate.InUse = true;
+                Assert.AreSame(plate, target.GetItemByEquipmentKind(BodypartType.bp_Torso));
+                int armor = target.ArmorClass, bonus = plate.Bonus;
+                Assert.Greater(armor, 0);
+                target.HPMax = target.HPCur = 200;
+                target.SetAbility(AbilityID.Ab_HeavyArmor, skill);
+                int damage = hero.DBMax - skill / 10;
+                using (new SeededEngine(new Endpoint(hero.DBMax - hero.DBMin + 1, true)))
+                    game.DoPlayerAction(CreatureAction.caAttackMelee, Directions.DtWest);
+                Assert.AreEqual(damage, 200 - target.HPCur, sign);
+                Assert.AreEqual(skill + 1, target.GetAbility(AbilityID.Ab_HeavyArmor));
+                Assert.AreSame(plate, target.GetItemByEquipmentKind(BodypartType.bp_Torso));
+                Assert.AreEqual(bonus, plate.Bonus);
+                Assert.AreEqual(armor, target.ArmorClass);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
         }
 
         [Test]
