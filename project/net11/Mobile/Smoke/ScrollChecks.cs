@@ -5,6 +5,7 @@ using NWR.Harness;
 using NWR.Items;
 using NWR.Mobile;
 using NWR.Tests.Integration;
+using NWR.Universe;
 using ZRLib.Core;
 using ZRLib.Map;
 
@@ -121,5 +122,66 @@ internal static class ScrollChecks
             game.Player.FindItem("Scroll_Transport") != null)
             throw new Exception("Transport to the village lost on reload");
         Console.WriteLine("OK  Transport to the Bazaar and back to the village across reloads");
+
+        app.Restore(start);
+        CompareMaps(app, () => Consume("Cartography"));
+    }
+
+    // The guide describes a random map. Compare the actual touch frames,
+    // including unseen terrain and an undiscovered pit behind a mountain.
+    static void CompareMaps(Midgard app, Action read)
+    {
+        var game = GlobalVars.nwrGame;
+        var field = game.GetField(GlobalVars.Layer_Midgard, 4, 4);
+        field.Items.Clear();
+        field.Creatures.Clear();
+        field.FillBackground(PlaceID.pid_Grass);
+        field.FillForeground(PlaceID.pid_Undefined);
+        field.GetTile(10, 9).Foreground = PlaceID.pid_Mountain;
+        field.AddTrap(10, 7, PlaceID.pid_PitTrap, false);
+        field.Normalize();
+        game.Player.TransferTo(GlobalVars.Layer_Midgard, 4, 4, 10, 10, StaticData.MapArea, true, false);
+        var start = app.Checkpoint();
+        var frames = new List<int[]>();
+        foreach (var state in new[] { ItemState.is_Normal, ItemState.is_Blessed, ItemState.is_Cursed }) {
+            bool maps = state != ItemState.is_Cursed;
+            foreach (bool confused in new[] { false, true }) {
+                app.Restore(start);
+                var hero = game.Player;
+                hero.FindItem("Scroll_Cartography").State = state;
+                if (confused) hero.AddEffect(EffectID.eid_Confusion, ItemState.is_Normal, EffectAction.ea_Persistent, 5, "");
+                var pit = (NWTile)hero.CurrentField.GetTile(10, 7);
+                if (maps) pit.ExcludeState(BaseTile.TS_VISITED);
+                else pit.IncludeState(BaseTile.TS_VISITED);
+                if (pit.HasState(BaseTile.TS_SEEN) || pit.Trap_Discovered) throw new Exception("Pit already visible");
+
+                read();
+                var messages = ((HeadlessHost)GlobalVars.nwrHost).Messages;
+                if (messages.Contains(BaseLocale.GetStr(RS.rs_GarbleWords)) != confused)
+                    throw new Exception("Missing or unexpected confused reading message");
+                CheckMap();
+                var frame = app.Render().ToArray();
+                if (!confused) {
+                    if (frames.Any(previous => previous.SequenceEqual(frame)))
+                        throw new Exception("Cartography controls did not distinguish terrain and trap discovery");
+                    frames.Add(frame);
+                } else if (!frame.SequenceEqual(frames.Last()))
+                    throw new Exception($"Confusion changed the rendered {state} map");
+
+                app.Restore(app.Checkpoint());
+                CheckMap();
+                if (!frame.SequenceEqual(app.Render())) throw new Exception($"Map changed on reload: {state}");
+
+                void CheckMap()
+                {
+                    var tile = (NWTile)hero.CurrentField.GetTile(10, 7);
+                    if (hero.Confused != confused || hero.Hallucinations || hero.FindItem("Scroll_Cartography") != null ||
+                        tile.ForeBase != PlaceID.pid_PitTrap || tile.HasState(BaseTile.TS_SEEN) ||
+                        tile.HasState(BaseTile.TS_VISITED) != maps || tile.Trap_Discovered != (state == ItemState.is_Blessed))
+                        throw new Exception($"Unexpected {state} map under confusion={confused}");
+                }
+            }
+        }
+        Console.WriteLine("OK  Confused and clear Cartography display identical maps for all three scroll states across reload");
     }
 }
