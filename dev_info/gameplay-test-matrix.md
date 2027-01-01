@@ -1939,6 +1939,19 @@ remain open. Across a field edge, verify that Mjollnir and Gungnir stay with
 the thrower and a flint knife lands in the next field. Count each weapon
 again after reload to catch duplicate ownership (#159).
 
+## Projectile range and inventory
+
+ITEM-98 through ITEM-101 compare actual contact at the limit and one tile
+farther at Strength 18. A single arrow or bolt reaches 14 tiles. With 24
+rounds, arrows reach 11 and bolts reach 8. A single spear reaches 7 and a
+single knife reaches 9. Stacks of ten reduce these to 3 and 6. Every attempt
+uses one projectile and one turn. The thrower is recorded as the last
+attacker even when the accuracy roll misses.
+
+These comparisons retain the [Java stack weight rule](fixtures/ab/README.txt)
+pending [#166](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/166).
+ITEM-94 through ITEM-96 check training and damage separately.
+
 ## Next milestones
 
 1. Check alternate artifact landings and routes back to the village.

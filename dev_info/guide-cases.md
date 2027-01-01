@@ -270,6 +270,10 @@ Separate the seven lost artifacts from the six quest objectives. The equipment t
 | ITEM-95 | 22 | combat equipment skills | Throw crude spears with separate changes to Marksman, Spear and enchantment. Compare contact, damage and training. | ThrowTrainingTests.CrudeSpear_ThrowDamageAccuracyAndTraining |
 | ITEM-96 | 22 | combat equipment skills | Repeat the accuracy and damage checks with flint knives and Short Blades. | ThrowTrainingTests.FlintKnife_ThrowDamageAccuracyAndTraining |
 | ITEM-97 | 22 | equipment saves | Compare an empty flask and a flask with staged water. Try to prepare a shot, drop, recover and reload. | FlaskTests.EmptyAndLoadedFlasksCannotPrepareAShotAndSurviveDropAndPickup |
+| ITEM-98 | 22 | combat equipment | Shoot with one arrow and 24 at Strength 18. Check reported range and contact at the limit and one tile beyond. | AmmoRangeTests.LongBowRangeDecreasesWithArrowCount |
+| ITEM-99 | 22 | combat equipment | Repeat the distance and shot cost comparison with a crossbow and one or 24 bolts. | AmmoRangeTests.CrossBowRangeDecreasesWithBoltCount |
+| ITEM-100 | 22 | combat equipment | Throw one spear from a stack of one or ten at both distance boundaries. Check contact and cost. | StackRangeTests.CrudeSpear_RangeUsesStackWeight |
+| ITEM-101 | 22 | combat equipment | Throw one knife from a stack of one or ten at both distance boundaries. Check contact and cost. | StackRangeTests.FlintKnife_RangeUsesStackWeight |
 | WISH-01 | 36-38,50 | wishes wands | Request a counted multiword stack. Reject trailing unknown text, missing names, zero, overflow and a multi-ring request. | GuideWishTests.WishQuantity_UsesTheEntireStackableItemName |
 | WISH-02 | 37,57-59 | wishes wands quests | Check quest substitutions after reload and try using an empty wand. | QuestAcquisitionTests.WishForQuestItems_SubstitutesPersist_EmptyWandCannotWish |
 | WISH-03 | 37-38,49-50 | wishes wands | Compare 12 green lumps at Luck 11 and 13. Try the singular, plural, blessed and cursed names, a ring bonus and printed wand charges. Check rejection costs and reload. | GuideWishTests.WishModifiers_CompareEnglishNamesAndQuantitiesAcrossLuckBoundary |

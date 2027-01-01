@@ -301,17 +301,17 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 22 | Spear (wielded) | `CrudeSpear` | Planned | ITEM-82. Base 5–8 matches. Verify on master. |
 | 22 | Mace | `Mace` | Unreviewed | ITEM-83. Base 2–8 matches. GOD-12 and FOE-11. Described as wood with spikes, tagged `mk_None`. |
 | 22 | Black sword | `BlackSword` | Decision needed | ITEM-91. The substitute is removable and adds no damage. No self-harm on either hit or miss. See [#164](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/164). |
-| 22 | Long bow/arrow | `LongBow`, `Arrow` | Decision needed | ITEM-94. Arrow base 1–5. Accuracy improves with training. See #165, FOE-06, FOE-12, FOE-17 and SHOP-09. |
-| 22 | Crossbow/bolt | `CrossBow`, `Bolt` | Decision needed | ITEM-94 and FOE-17. Same damage and higher accuracy than the long bow. See [#165](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/165). |
+| 22 | Long bow/arrow | `LongBow`, `Arrow` | Decision needed | ITEM-94. Arrow base 1–5. Accuracy improves with training. See #165, FOE-06, FOE-12, FOE-17 and SHOP-09. ITEM-98 checks stack range ([#166](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/166)). |
+| 22 | Crossbow/bolt | `CrossBow`, `Bolt` | Decision needed | ITEM-94 and FOE-17. Same damage and higher accuracy than the long bow. See [#165](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/165). ITEM-99 checks stack range ([#166](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/166)). |
 | 22 | Shuriken | — | Unsupported | Neither throwing stars nor blue stars occur among the throwable items. BlueRock has zero base damage and no equipment slot. There is no star skill or multiple-star shot. |
 | 22 | Boomerang | — | Unsupported | Only Gungnir and Mjollnir carry the return flag used by Projectile. Neither matches the listed 1–7 weapon. See ITEM-69 for field crossings. |
-| 22 | Spear (thrown) | `CrudeSpear` | Decision needed | ITEM-95 and FOE-07. Base 5–8. Marksman trains on hits. See #165. |
+| 22 | Spear (thrown) | `CrudeSpear` | Decision needed | ITEM-95 and FOE-07. Base 5–8. Marksman trains on hits. See #165. ITEM-100 checks stack range ([#166](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/166)). |
 | 22 | Net | `Net` | Planned | ITEM-93. Zero base damage. A physical hit adds the stat bonus. Even a miss on contact holds the rat for the rolled duration. ITEM-05 checks enchantment. Verify on master. |
 | 22 | Flask | `Flask` | Unsupported | ITEM-97. A flask is a container without the throw flag. No liquid-fire projectile matches the entry. |
 | 22 | Black gem | `BlackGem` | Verified | G12, ITEM-12 and ITEM-13, [#122](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/122) |
 | 22 | Gungnir (thrown) | `Gungnir` | Decision needed | ITEM-69, ITEM-73 and ITEM-74. Returns even across fields. Throws below 35 use melee base damage. Spear training affects accuracy. See [#161](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/161). |
 | 22 | Mjollnir (thrown) | `Mjollnir` | Decision needed | ITEM-68 and ITEM-69. Returns after impact. The remake uses melee base damage and allows throws below the listed thresholds. See [#160](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/160). |
-| 22 | Knife | `FlintKnife` | Decision needed | ITEM-96 and FOE-07. Base 1–5. Marksman trains on hits. See #165. |
+| 22 | Knife | `FlintKnife` | Decision needed | ITEM-96 and FOE-07. Base 1–5. Marksman trains on hits. See #165. ITEM-101 checks stack range ([#166](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/166)). |
 
 </details>
 
