@@ -5,7 +5,16 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 source dev_info/dotnet-env.sh
 
 routes=$(mktemp -d)
-trap 'rm -rf -- "$routes"' EXIT
+finish_routes() {
+    local status=$?
+    if ((status == 0)); then
+        rm -rf -- "$routes"
+    else
+        printf 'Route checks failed. Generated saves and expected results retained in %s\n' "$routes" >&2
+    fi
+    exit "$status"
+}
+trap finish_routes EXIT
 export MIDGARD_SEA_RESULT="$routes/sea-result.txt"
 export MIDGARD_SEA_RETREAT_RESULT="$routes/retreat-result.txt"
 export MIDGARD_SEA_START="$routes/sea.zip"

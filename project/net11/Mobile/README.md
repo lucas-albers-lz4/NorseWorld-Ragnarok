@@ -218,7 +218,11 @@ python3 check-android.py emulator-5556 "$evidence/android"
 Run `./dev_info/check-touch-routes.sh` from the repository root to run
 the seven engine fixtures and all twelve shared replays. It builds Smoke once,
 isolates each replay in its own process and deletes temporary checkpoint
-exports on exit. The river and Wasteland routes share the same starting
+exports on success. On failure it prints the directory containing the
+generated saves and expected results. Reuse those files to reproduce the
+same world, then delete that temporary directory when finished.
+
+The river and Wasteland routes share the same starting
 save. For each return, both drivers buy the same supplies from turn 103
 and compare turn, position, health, gold and satiety after reload.
 The village-to-Muspelheim replay compares the relic, final turn
