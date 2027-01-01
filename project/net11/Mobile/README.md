@@ -34,6 +34,15 @@ Open the link in an up-to-date browser. The .NET 11 runtime needs WebAssembly
 exception references. Chrome 133 lacks this feature. A first download and
 new world generation can take time. Keep the tab open.
 
+English is the default. Select **Русский** on the start screen or choose
+**Menu → Русский** during play. Use **Меню → English** to switch back.
+The preference stays on this device or browser even if you load another
+hero. Finish any forced movement or landing choice before switching.
+
+Чтобы играть на русском языке, выберите **Русский** на начальном экране
+или откройте **Menu → Русский** во время игры. Чтобы вернуться к английскому,
+выберите **Меню → English**. Выбор языка сохраняется отдельно от игры.
+
 Select **Quick start · Viking** for the repeatable village route. Use
 **Actions → Talk** to greet the guard beside you. Try **Menu → Save game**
 before **Menu → New game**. Pick **Conjurer** and enter a name to generate
@@ -212,6 +221,26 @@ the following command with its serial. The test refuses existing saves.
 ```sh
 python3 check-android.py emulator-5556 "$evidence/android"
 ```
+
+### English and Russian
+
+From this directory, run the resource audit and the shared checks first.
+The browser check needs a published build with a service worker and the
+same Chrome setup as the main browser test. The Android check requires
+a fresh, disposable AVD named `LanguageTest` with the debug APK installed.
+Use its actual serial in place of the example.
+
+```sh
+python3 ../../../dev_info/check_localization.py
+dotnet run --project Smoke/Smoke.csproj -c Release -- --languages
+node check-browser-language.cjs "$url"
+python3 check-android.py emulator-5556 "$evidence/languages" --languages
+```
+
+The desktop game reads its language files from `languages/`. The touch
+clients also bundle the four English conversations in `Shared/Dialog/`.
+The browser check covers Cyrillic names, compact screens, offline startup
+and stale tabs. The Android check covers cold restarts and both save slots.
 
 ### Run all touch journeys
 
