@@ -44,9 +44,11 @@ JAR is missing. CI requires the successful ab-diff marker in the private headles
 What ab-diff checks
 -------------------
 
-The Java comparisons require byte equality for en_db.xml, ru_db.xml,
-ru_dlg_oldman.xml and langs.xml, plus matching RGF version and RGP/RGT
-signatures. A missing input file fails even for the two text files below.
+The Java comparisons require matching RGF versions, RGP/RGT signatures
+and byte equality for langs.xml. For en_db.xml, ru_db.xml and
+ru_dlg_oldman.xml, accept byte equality or the exact reviewed hash pairs
+in DifferentialScenarios.cs. The exceptions cover the ring and orb rules,
+the Oldman quest and Russian resource translations (#175). A missing input file fails even for the two text files below.
 For each has-turn case construct a new NWCreature without a world in both
 runtimes. Add the named persistent effects with duration and magnitude 1.
 Compare turn eligibility before ticking. Both return true with no effect

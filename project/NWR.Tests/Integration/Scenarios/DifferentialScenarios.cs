@@ -112,17 +112,17 @@ namespace NWR.Tests.Integration.Scenarios
             string detail = "sha256 cs=" + csHash.Substring(0, 12) + " java=" + javaHash.Substring(0, 12) +
                 " bytes " + csLen + "/" + javaLen;
             // #136, #125 and #145 update the soul trapping, draining and orb descriptions.
-            // #175 replaces ten Russian layer placeholders with their names.
+            // #175 translates Russian layer labels, hero statistics and item descriptions.
             // Pin both files so any other edit fails comparison.
             if ((name == "en_db.xml" &&
                 csHash == "230b3b9c727e07e8ed81c5e27e37d03d8fdeaecd8c7f08f54615be02aa4f1311" &&
                 javaHash == "22d82990a1ac10aea53cd06dbdebe1dbed3b962acc00d25c63e40dc76b631e91") ||
                 (name == "ru_db.xml" &&
-                csHash == "9bd6bc655e7b31ed2b0e7ecbab99e49607fbd61bc0b2ac367d64943ec549952e" &&
+                csHash == "359a6f288422ebb694fde13de55b9625414e8162625f12ed37dbe0701981b306" &&
                 javaHash == "36f78e0ffa9e9c664991f68186639edf958ac066d20ba31a4cc508671eb5ad16")) {
                 checks.Add(DiffCheck.Pass("lang:" + name,
                     "KNOWN_DIFF " + detail + " (soul trapping #136, draining #125 and imprisonment #145)" +
-                    (name == "ru_db.xml" ? " (Russian layer names #175)" : "")));
+                    (name == "ru_db.xml" ? " (Russian resource translations #175)" : "")));
             } else if (name == "ru_dlg_oldman.xml" &&
                 csHash == "b1e6f1cb2747bba7efc81191e3572fa995139e75b3acd24d18210128322929f0" &&
                 javaHash == "bdc6c4dc572977107c18d3280af1fd232ab78b7361ebffddc9cddd148056e8c3") {
