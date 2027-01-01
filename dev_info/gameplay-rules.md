@@ -11,6 +11,9 @@ follows the [potion rules](#transformation-potions-102) for experience, learned
 skills, companions, quest progress, equipment and the backpack. A Wand of
 Restoration can return the hero to their original form. Staying in Faleryn
 form for more than one turn is safe in itself.
+A Faleryn can use a charged Wand of Restoration on its own tile or keep
+a charged wand it was wielding. The rest of the pack drops intact. Eat
+the meal on dry land, after disembarking.
 
 Either acid resistance or poison resistance protects against all harmful
 effects of Dreg meat. An unprotected hero takes 2–15 damage, becomes

@@ -102,8 +102,8 @@ Recipe inputs come from `Craft.dbRecipes`. The guide motivates the outcome. Supp
 | FOOD-36 | 24 | food saves | Time the speed gain from one staged Blur meal through reload and expiry. | PowerMealTests.Blur_SingleMealWearsOffAfterReload |
 | FOOD-37 | 24 | food saves | Use seeded Blur meals to check speed warnings and compare speeds 69 and 70 from the same save. | PowerMealTests.Blur_RepeatedMealsWarnAtFiftyAndKillAtSeventyAfterReload |
 | FOOD-38 | 25 | food combat | Defeat a weakened Draugr and compare eating the body with natural decay through turn 30. | DraugrMealTests.DraugrStaysDeadAfterEatingOrNaturalDecay |
-| FOOD-39 | 25 | food polymorph | Eat Faleryn meat from the pack and verify the meal is gone after the equipment drops and after reload. | FalerynMealTests.Faleryn_PackMealCannotBeEatenAgainAfterThePackDrops |
-| FOOD-40 | 25 | food equipment | Compare floor and bag Faleryn meals. Inspect the dropped wand, ring and bag through reload. | FalerynMealTests.Faleryn_FloorAndBagMealsDropGearAndLeaveOneBagAfterReload |
+| FOOD-39 | 25 | food polymorph | Eat Faleryn meat from the pack. Verify progression and ground Restoration after the pack drops, waiting and reload. | FalerynMealTests.Faleryn_PackMealCannotBeEatenAgainAfterThePackDrops |
+| FOOD-40 | 25 | food equipment | Compare floor and bag Faleryn meals. Check the held wand, dropped ring and bag through reload and restoration. | FalerynMealTests.Faleryn_FloorAndBagMealsDropGearAndLeaveOneBagAfterReload |
 | FOOD-41 | 25 | food powers | Use staged Fire Dragon meals to protect against Fire Giant and Minion meat. Eat Lower Dwarf to clear stacked resistance. | ElementMealTests.DragonProtectsAgainstBothMealsAndLowerDwarfClearsStackedResistance |
 | FOOD-42 | 25 | food combat | Force the low and high burn rolls for fresh Fire Giant and Minion meals without protection. | ElementMealTests.BothUnprotectedMealsBurnAtEachDamageEndpoint |
 | FOOD-43 | 25 | food equipment | Remove Ashes after a Lower Dwarf meal and check protection from a subsequent dragon meal. | ElementMealTests.RemovingAshesAfterLowerDwarfDoesNotCreateNegativeResistance |
