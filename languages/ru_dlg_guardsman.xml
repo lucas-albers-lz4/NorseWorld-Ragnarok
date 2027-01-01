@@ -8,9 +8,7 @@
           <Conversation Name="Судьба">
               <Topic>
                 <Answer>Судьба норнами уже спрядена. Встреть её, как подобает викингу.</Answer>
-				<Action>
-				//win.showText('test script engine = ' + player.getName());
-				</Action>
+				<Action />
               </Topic>
           </Conversation>
           <Conversation Name="Деревня">
