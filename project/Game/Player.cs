@@ -47,6 +47,7 @@ namespace NWR.Game
         private short fSatiety;
         private bool fLaunchingShip;
         private int? fSavedFacing;
+        private bool fBlindAtLastView;
 
         public Craft Craft
         {
@@ -905,17 +906,7 @@ namespace NWR.Game
                     fSavedFacing = null;
                 }
 
-                AbstractMap fld = CurrentField;
-                FOV.FOV_Prepare(fld, false);
-                if (Effects.FindEffectByID(EffectID.eid_Blindness) == null && !InFog) {
-                    int dir;
-                    if (GlobalVars.nwrHost.CircularFOV) {
-                        dir = Directions.DtNone;
-                    } else {
-                        dir = LastDir;
-                    }
-                    FOV.FOV_Start(PosX, PosY, (int)base.Survey, dir);
-                }
+                RefreshSight();
 
                 // this is need for work of the brain goals, also isAvailable and etc
                 Effect ef = Effects.FindEffectByID(EffectID.eid_Sail);
@@ -1432,18 +1423,28 @@ namespace NWR.Game
             if (Space.TurnState == TurnState.Wait) Space.TurnState = TurnState.Done;
         }
 
+        // Food, cures and effect expiry can change sight without moving.
+        // Rebuild only the view, leaving the party order and tile untouched.
+        internal void RefreshSightIfBlindnessChanged()
+        {
+            if (Blindness != fBlindAtLastView) RefreshSight();
+        }
+
+        private void RefreshSight(bool lookingAround = false)
+        {
+            FOV.FOV_Prepare(CurrentField, false);
+            fBlindAtLastView = Blindness;
+            if (fBlindAtLastView || (!lookingAround && InFog)) return;
+            int dir = lookingAround || GlobalVars.nwrHost.CircularFOV ? Directions.DtNone : LastDir;
+            FOV.FOV_Start(PosX, PosY, (int)base.Survey, dir);
+        }
+
         public void WaitTurn()
         {
             // Waiting looks in every direction. Remember that view for reload
             // without issuing a new formation order to companions.
             LastDir = Directions.DtNone;
-            AbstractMap fld = CurrentField;
-
-            FOV.FOV_Prepare(fld, false);
-            if (Effects.FindEffectByID(EffectID.eid_Blindness) == null) {
-                FOV.FOV_Start(PosX, PosY, (int)base.Survey, Directions.DtNone);
-            }
-
+            RefreshSight(lookingAround: true);
             CheckTile(true);
         }
 

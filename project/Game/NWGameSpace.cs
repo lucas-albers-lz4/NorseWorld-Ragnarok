@@ -455,6 +455,8 @@ namespace NWR.Game
                         fTurnState = TurnState.Wait;
                         fPlayer.DiscardProwling();
                         GlobalVars.nwrHost.DoEvent(EventID.event_Dead, null, null, null);
+                    } else {
+                        fPlayer.RefreshSightIfBlindnessChanged();
                     }
 
                     if (fPlayer.Turn % 200 == 0) {

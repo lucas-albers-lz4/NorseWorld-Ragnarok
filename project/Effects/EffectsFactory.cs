@@ -309,7 +309,8 @@ namespace NWR.Effects
 
         public static void e_Blindness(EffectID effectID, NWCreature creature, object source, ItemState state, InvokeMode invokeMode, EffectExt ext)
         {
-            // check-ok
+            // The last tick ends blindness instead of applying another dose.
+            if (invokeMode == InvokeMode.im_FinAction) return;
             creature.AddEffect(EffectID.eid_Blindness, state, EffectAction.ea_Persistent, true, BaseLocale.GetStr(RS.rs_YouAreBlinding));
         }
 
