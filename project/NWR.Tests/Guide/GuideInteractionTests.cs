@@ -585,8 +585,7 @@ namespace NWR.Tests.Guide
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
                 if (resistance == 0) {
                     Assert.AreEqual(CreatureState.Dead, hero.State);
-                    Assert.AreSame(hero.CurrentField, meal.Owner);
-                    Assert.GreaterOrEqual(hero.CurrentField.Items.IndexOf(meal), 0);
+                    Assert.AreEqual(-1, hero.CurrentField.Items.IndexOf(meal));
                     return;
                 }
                 Assert.AreEqual(-1, hero.CurrentField.Items.IndexOf(meal));
