@@ -499,7 +499,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 28 | Identification | `Scroll_Identification` | Unreviewed | — |
 | 28 | Knowledge | `Scroll_Knowledge` | Unreviewed | SKILL-04 |
 | 28–29 | Time stop | `Scroll_TimeStop` | Decision needed | GOD-22 and GOD-23 cover remote combat and expiry. SCROLL-08 through SCROLL-10 cover durations, curses, excluded lands and a transformed reader. The reader rule differs from the guide [#178](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/178). |
-| 29 | Summoning | `Scroll_Summoning` | Decision needed | SCROLL-14 through SCROLL-19 check helpers, placement, Grey Terror and collapse. Resolve allegiance and repeat summons in [#179](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/179). |
+| 29 | Summoning | `Scroll_Summoning` | Decision needed | SCROLL-14 through SCROLL-20 check helpers, placement, Grey Terror and collapse. Resolve allegiance and repeat summons in [#179](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/179). |
 | 29 | Recharging | `Scroll_Recharging` | Unreviewed | WAND-03 to WAND-07 |
 | 29 | Pure evil | `Scroll_PureEvil` | Unreviewed | — |
 | 29 | Alliance | `Scroll_Alliance` | Decision needed | SCROLL-11 and SCROLL-12. Adjacent allies turn hostile under a curse. Both normal and blessed allies fight without joining the party. Decide the blessing bonus in [#179](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/179). |
