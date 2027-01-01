@@ -303,8 +303,8 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 22 | Black sword | `BlackSword` | Decision needed | ITEM-91. The substitute is removable and adds no damage. No self-harm on either hit or miss. See [#164](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/164). |
 | 22 | Long bow/arrow | `LongBow`, `Arrow` | Unreviewed | FOE-06, FOE-12 FOE-17, SHOP-09. |
 | 22 | Crossbow/bolt | `CrossBow`, `Bolt` | Unreviewed | FOE-17. |
-| 22 | Shuriken | Check name | Unreviewed | — |
-| 22 | Boomerang | Check name | Unreviewed | — |
+| 22 | Shuriken | — | Unsupported | Neither throwing stars nor blue stars occur among the throwable items. BlueRock has zero base damage and no equipment slot. There is no star skill or multiple-star shot. |
+| 22 | Boomerang | — | Unsupported | Only Gungnir and Mjollnir carry the return flag used by Projectile. Neither matches the listed 1–7 weapon. See ITEM-69 for field crossings. |
 | 22 | Spear (thrown) | `CrudeSpear` | Unreviewed | FOE-07 |
 | 22 | Net | `Net` | Unreviewed | ITEM-05 |
 | 22 | Flask | `Flask` | Unreviewed | — |
