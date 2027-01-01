@@ -80,6 +80,14 @@ Recipe inputs come from `Craft.dbRecipes`. The guide motivates the outcome. Supp
 | FOOD-14 | 24 | food saves | Eat two normal, blessed or cursed bleached roots. Check Constitution and satiety. | RootMealTests.BleachedRootChangesConstitutionByItemState |
 | FOOD-15 | 24 | food remedies saves | Eat a white mushroom. Compare hunger, withering, a ration, Curing and natural expiry. | MushroomHazardTests.WhiteMushroomWitheringSurvivesReloadAndEndsNaturallyOrWithCuring |
 | FOOD-16 | 24 | food saves | Track HP and satiety for 40 turns after a mottled mushroom, with and without reload. | MushroomHazardTests.MottledMushroomAddsFoodWithoutDelayedDamageOverFortyTurns |
+| FOOD-17 | 24 | food saves | Check maximum and current HP immediately after green mushrooms and during recovery. | ColoredMushroomTests.GreenAddsCapacityImmediatelyAndOrdinaryHealingFillsItAfterReload |
+| FOOD-18 | 24 | food powers | Eat yellow mushrooms while resistant to poison. Check Strength. | ColoredMushroomTests.PoisonResistanceDoesNotPreventYellowStrengthLoss |
+| FOOD-19 | 24 | food potions saves | Test natural recovery across Strength loss, reload and a Strength potion. | ColoredMushroomTests.YellowReducesStrengthAndRecoveryUntilStrengthIsRestored |
+| FOOD-20 | 24 | food skills saves | Measure black mushroom damage endpoints and use Fire Vision after 500 turns and reload. | BlackMushroomTests.DamageEndpointsAndFireVisionAfterFiveHundredTurnsAndReload |
+| FOOD-21 | 24 | food powers | Compare a lethal mushroom dose with and without Second Life. | BlackMushroomTests.LethalDoseConsumesSecondLifeOrKillsTheHero |
+| FOOD-22 | 24 | food powers saves | Eat Anssk twice. Compare detection of an invisible guard during blindness, after Curing and after Spongy Mass. | SenseMealTests.Anssk_SixthSenseSurvivesBlindnessUntilSpongyMassClearsBothGains |
+| FOOD-23 | 24,33 | food potions skills saves | Select all three Mystery results. Eat a Magic Cookie and check the result after reload. | MysteryMealTests.CookieFeedsWithoutReversingAnyOfTheThreeMysteryResults |
+| FOOD-24 | 24 | food remedies saves | Eat Speckled Growth. Check both effects across reload and after hallucination expires. Eat Ivy Creeper to clear Insanity. | MysteryMealTests.SpeckledGrowthInsanityOutlastsHallucinationUntilIvyCreeperMeal |
 | CURE-01 | 32,62-63 | remedies | Normal curing removes fever and withering while leaving contamination and lycanthropy. | RemedyTests.NormalCuring_RemovesFeverAndWithering_ButLeavesContaminationAndLycanthropy |
 | CURE-02 | 32,62-63 | remedies polymorph | Blessed curing removes lycanthropy, contamination and vertigo but leaves stoning. | RemedyTests.BlessedCuring_RemovesContaminationLycanthropyAndVertigo_ButLeavesStoning |
 | CURE-03 | 32,62 | remedies | Compare the last fever tick with and without curing. | RemedyTests.Fever_LastTickIsFatalUnlessCured |
