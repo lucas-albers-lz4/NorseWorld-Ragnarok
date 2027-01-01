@@ -1740,7 +1740,12 @@ namespace NWR.Effects
                     creature.AddEffect(EffectID.eid_Relocation, ItemState.is_Normal, EffectAction.ea_RandomTurn, false, "");
                     AuxUtils.ExStub("todo: добавить модификатор неизлечимости");
                 } else if (deadSign.Equals("LowerDwarf")) {
-                    // check-ok
+                    // The reset also spends worn Ashes bonuses. Removing a ring
+                    // later must not subtract newly earned heat resistance.
+                    for (int i = 0; i < creature.Items.Count; i++) {
+                        var ring = creature.Items[i];
+                        if (ring.Entry.Sign == "Ring_Ashes") ring.CancelAbilityBonus();
+                    }
                     creature.SetAbility(AbilityID.Resist_Heat, 0);
                     GlobalVars.nwrHost.ShowText(creature, BaseLocale.GetStr(RS.rs_LakeOfFire));
                 } else if (deadSign.Equals("Mudman")) {
