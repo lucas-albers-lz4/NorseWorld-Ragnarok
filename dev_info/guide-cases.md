@@ -135,6 +135,9 @@ Recipe inputs come from `Craft.dbRecipes`. The guide motivates the outcome. Supp
 | FOOD-69 | 26 | food saves | Compare Wraith nutrition, experience, current and maximum HP below and at the level threshold. | WightMealTests.WraithGrantsOneExperienceAndOnlyLevelUpRaisesMaximumAndHeals |
 | FOOD-70 | 26 | food skills | Compare Animation and Golem Creation on Anssk. Reload, defeat it again and check nutrition and Sixth Sense. | ReanimatedMealTests.ReanimatedAnssk_RetainsNutritionAndSixthSenseAfterSecondDeath |
 | FOOD-71 | 25 | food travel saves | Eat human remains repeatedly through Niflheim exile and reload. Morality must not wrap back to positive. | MoralityMealTests.RepeatedHumanMealsInNiflheimCannotWrapMoralityToPositive |
+| FOOD-72 | 25,48 | food travel | Attempt the Faleryn meal while sailing with a passenger and while swimming. Keep the meal, ship and turn. | FalerynSafetyTests.WaterRefusalKeepsTheMealShipAndPassengerWithoutSpendingATurn |
+| FOOD-73 | 25,48 | food wands | Move a weakened Faleryn in an isolated field. Try empty and remote wands before using a charged wand on the same tile. | FalerynSafetyTests.UnarmedFalerynWalksButCannotUseARemoteOrEmptyGroundWand |
+| FOOD-74 | 25,48 | food polymorph saves | Change from Hill Giant to Faleryn. Check the party, reload and restore the original Viking. | FalerynSafetyTests.GiantThenFalerynKeepsTheSamePartyAndRestoresTheOriginalViking |
 | CURE-01 | 32,62-63 | remedies | Normal curing removes fever and withering while leaving contamination and lycanthropy. | RemedyTests.NormalCuring_RemovesFeverAndWithering_ButLeavesContaminationAndLycanthropy |
 | CURE-02 | 32,62-63 | remedies polymorph | Blessed curing removes lycanthropy, contamination and vertigo but leaves stoning. | RemedyTests.BlessedCuring_RemovesContaminationLycanthropyAndVertigo_ButLeavesStoning |
 | CURE-03 | 32,62 | remedies | Compare the last fever tick with and without curing. | RemedyTests.Fever_LastTickIsFatalUnlessCured |

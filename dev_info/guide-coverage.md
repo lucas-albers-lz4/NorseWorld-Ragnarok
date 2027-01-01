@@ -398,7 +398,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 25 | Elgar | `Elgar` | Planned | FOOD-31. Listed nutrition minus one turn of hunger. Verify on master. |
 | 25 | Elle giant | `ElleGiant` | Planned | FOE-13 and FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 25 | Enchantress | `Enchantress` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
-| 25 | Faleryn | `Faleryn` | Planned | FOOD-39 and FOOD-40. Verify retained progress, dropped pack and held or ground Restoration after reload (#169, #172) on master. |
+| 25 | Faleryn | `Faleryn` | Planned | FOOD-39, FOOD-40 and FOOD-72 through FOOD-74. Preserve progress, party and Restoration. No meal at sea. Verify #169 on master. |
 | 25 | Fire dragon | `FireDragon` | Planned | FOOD-02 and FOOD-41 through FOOD-44. Heat protection stacks. Verify on master. |
 | 25 | Fire giant | `FireGiant` | Planned | FOOD-41 and FOOD-42. Burns for 16–25 without protection. Verify on master. |
 | 25 | Frost bat | `FrostBat` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
