@@ -120,8 +120,6 @@ namespace NWR.Game
                         string file = LangFile(prefix + creature.Dialog.ExternalFile);
                         var dialog = new DialogEntry { ExternalFile = creature.Dialog.ExternalFile };
                         dialogs.Add(creature, dialog);
-                        // Desktop English has no external conversation files.
-                        if (prefix == "en" && !File.Exists(file)) continue;
                         var root = ReadXml(file);
                         if (root.Name != "Dialog") return false;
                         dialog.LoadXML(root, null, false);

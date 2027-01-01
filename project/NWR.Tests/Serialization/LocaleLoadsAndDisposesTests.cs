@@ -20,6 +20,37 @@ namespace NWR.Tests.Serialization
         }
 
         [Test]
+        public void VillageConversationsAndNestedQuestSurviveLiveLanguageChanges()
+        {
+            using var game = TestHost.CreateGameSpace(null);
+            var locale = new Locale();
+            DialogEntry Dialog(int id) => ((CreatureEntry)GlobalVars.nwrDB.GetEntry(id)).Dialog;
+            void Check(string fate, string quest)
+            {
+                Assert.AreEqual(4, Dialog(GlobalVars.cid_Jarl).ConversationsCount);
+                Assert.AreEqual(3, Dialog(GlobalVars.cid_Merchant).ConversationsCount);
+                var guard = Dialog(GlobalVars.cid_Guardsman).GetConversation(1);
+                Assert.AreEqual(fate, guard.Name);
+                Assert.IsTrue(string.IsNullOrEmpty(guard.GetTopic(0).Action));
+                var offer = Dialog(GlobalVars.cid_Oldman).GetConversation(4);
+                Assert.AreEqual(quest, offer.Name);
+                var task = offer.GetTopic(0);
+                Assert.AreEqual("NPC.hasItem('DemonBane')", task.Condition);
+                var reward = task.GetTopic(1);
+                Assert.AreEqual("NPC.isFieldCleared()", reward.Condition);
+                Assert.AreEqual("NPC.transferItem(player, 'DemonBane');", reward.Action);
+            }
+            Check("Fate", "A task");
+            try {
+                Assert.IsTrue(locale.SetLang("Русский"));
+                Check("Судьба", "Задание");
+            } finally {
+                Assert.IsTrue(locale.SetLang("English"));
+            }
+            Check("Fate", "A task");
+        }
+
+        [Test]
         public void FailedLanguageSwitchLeavesEarlierTextsAndNamesIntact()
         {
             using var game = TestHost.CreateGameSpace(null);
@@ -329,15 +360,6 @@ namespace NWR.Tests.Serialization
         [Test]
         public void LocaleLoadsAndDisposesStreams()
         {
-            // Locale.cs opens four stream sites during SetLang("English"):
-            //   LoadLangs    (Locale.cs:118) -> languages/langs.xml
-            //   LoadLangDB   (Locale.cs:147) -> languages/<prefix>_db.xml
-            //   LoadLangTexts(Locale.cs:196) -> languages/<prefix>_texts.xml
-            //   LoadLangDialog(Locale.cs:210) -> only when a creature entry
-            //     references an external dialog file — current en/ru data has
-            //     ZERO such entries, so this path is not exercised by the
-            //     test host; it is structurally covered by the identical
-            //     `using` pattern (documented, not directly assertable here).
             string langsPath = Path.Combine(
                 NWResourceManager.GetAppPath(),
                 Locale.LANGS_FOLDER,
@@ -357,8 +379,7 @@ namespace NWR.Tests.Serialization
             Assert.IsTrue(File.Exists(dbPath), "en_db.xml not found at " + dbPath);
             Assert.IsTrue(File.Exists(textsPath), "en_texts.xml not found at " + textsPath);
 
-            // First load — opens every FileStream (LoadLangs, LoadLangDB,
-            // LoadLangTexts) and must dispose each.
+            // First load opens the registry, database, texts and conversations.
             Assert.AreEqual("viking", TestHost.CreateGameSpace(null).FindDataEntry("Viking").Name);
 
             // Idempotent re-load — succeeds only if the first load released
@@ -381,9 +402,11 @@ namespace NWR.Tests.Serialization
             // The deterministic disposal guarantee comes from the `using`
             // patterns in Locale.cs (verified by code review); these
             // assertions are a best-effort regression smoke for live leaks.
-            AssertExclusiveOpen(langsPath, "LoadLangs (Locale.cs:118)");
-            AssertExclusiveOpen(dbPath, "LoadLangDB (Locale.cs:147)");
-            AssertExclusiveOpen(textsPath, "LoadLangTexts (Locale.cs:196)");
+            foreach (string file in Directory.GetFiles(Path.GetDirectoryName(langsPath), "en_dlg_*.xml"))
+                AssertExclusiveOpen(file, "English dialogue");
+            AssertExclusiveOpen(langsPath, "Language registry");
+            AssertExclusiveOpen(dbPath, "Localized database");
+            AssertExclusiveOpen(textsPath, "Language texts");
         }
 
         private static void AssertExclusiveOpen(string path, string site)

@@ -65,13 +65,14 @@ Use `--root PATH` to inspect another checkout. The command reads source
 files and XML without building the game or touching saves.
 
 A nonzero exit indicates a missing or invalid resource, ID, text, name,
-placeholder or required Russian dialogue. The expected text IDs include
+placeholder or required dialogue in either language. The expected text IDs include
 diary and prefix ranges from `RS.cs`. The database excludes event handlers.
 Prayer and sacrifice use position-dependent grammatical tokens in Russian.
 
 Review warnings separately. They flag possible English text in Russian,
-placeholder descriptions and missing English dialogue files. Check actual wording, inflection, screen fit
-and dialogue actions in the game. The static check cannot verify them.
+or placeholder descriptions. The audit compares nested conditions and
+actions across translations. Check wording, inflection, screen fit and the
+effects of those actions in the game.
 
 ## Historical control
 

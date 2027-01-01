@@ -34,9 +34,9 @@ Use separate save slots or note file names under save/ if you compare mid-game.
 
 Language note
 -------------
-The desktop comparison uses languages/ru_dlg_oldman.xml. The mobile
-clients also provide English dialogue.
-In-game, set language to Russian if the Oldman topics do not appear in English.
+The C# desktop, browser and Android builds use languages/en_dlg_oldman.xml
+and languages/ru_dlg_oldman.xml. Use Russian to compare dialogue with the
+original Java distribution, which lacks English village conversations.
 
 Quest script reference (ru_dlg_oldman.xml)
 ------------------------------------------

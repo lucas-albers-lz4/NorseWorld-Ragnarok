@@ -237,8 +237,9 @@ node check-browser-language.cjs "$url"
 python3 check-android.py emulator-5556 "$evidence/languages" --languages
 ```
 
-The desktop game reads its language files from `languages/`. The touch
-clients also bundle the four English conversations in `Shared/Dialog/`.
+The desktop and touch clients use the same English and Russian resources
+in `languages/`, including the four village conversations in each language.
+Changing language leaves the current world and previous messages intact.
 The browser check covers Cyrillic names, compact screens, offline startup
 and stale tabs. The Android check covers cold restarts and both save slots.
 

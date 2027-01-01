@@ -74,6 +74,13 @@ def signature(text, grammar):
     return slots, text.count("#self#")
 
 
+def topic_signature(topic, where, errors):
+    if not topic.findtext("Answer", "").strip():
+        errors.append(f"{where}: missing answer")
+    return (topic.findtext("Condition", "").strip(), topic.findtext("Action", "").strip(),
+            [topic_signature(child, where, errors) for child in topic.findall("Topic")])
+
+
 def check(root):
     langs = root / "languages"
     ids, required = required_ids(root / "project/Game/RS.cs")
@@ -120,8 +127,8 @@ def check(root):
     count = 0
     for suffix in sorted(dialogs):
         scripts = {}
-        for lang, folder in (("ru", langs), ("en", root / "project/net11/Mobile/Shared/Dialog")):
-            path = folder / (lang + suffix)
+        for lang in ("ru", "en"):
+            path = langs / (lang + suffix)
             conversations = xml(path, "Dialog").findall("Conversation")
             if lang == "ru":
                 count += len(conversations)
@@ -131,11 +138,11 @@ def check(root):
             for conversation in conversations:
                 topics = conversation.findall("Topic")
                 # Merchant and guard topics can supply an answer without a phrase.
-                if not topics or any(not topic.findtext("Answer", "").strip() for topic in topics):
-                    errors.append(f"{path.name}: missing topic or answer in {conversation.get('Name')!r}")
-                # Even a commented script can suppress a normal reply at runtime.
-                scripts[lang].append([(t.findtext("Condition", "").strip(),
-                                       t.findtext("Action", "").strip()) for t in topics])
+                where = f"{path.name}: {conversation.get('Name')!r}"
+                if not topics:
+                    errors.append(f"{where}: missing topic")
+                # A commented script can suppress a reply. Quest actions can be nested.
+                scripts[lang].append([topic_signature(t, where, errors) for t in topics])
         if scripts["en"] != scripts["ru"]:
             errors.append(f"{suffix}: topic counts, conditions or actions differ between languages")
     print(f"Expected per language: {len(required)} texts, {len(names)} names. "
