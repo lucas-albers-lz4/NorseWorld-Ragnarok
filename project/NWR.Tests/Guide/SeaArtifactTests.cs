@@ -65,9 +65,10 @@ namespace NWR.Tests.Guide
 
         private static void Voyage(int linkSeed, int gateX)
         {
-            using var seed = new SeededEngine(71);
-            // Start both drivers from the same serialized world, including creature state.
-            Generate(linkSeed);
+            using (new SeededEngine(71)) Generate(linkSeed);
+            // Cave generation replaces the RNG. Start loading the checkpoint
+            // with the same fresh stream as the independent touch replay.
+            using var replay = new SeededEngine(71);
             using var game = HarnessBootstrap.Init(AppDomain.CurrentDomain.BaseDirectory);
             ((TestHost)GlobalVars.nwrHost).ForwardQueuedEvents = true;
             game.LoadGame(9);
