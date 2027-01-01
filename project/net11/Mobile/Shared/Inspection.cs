@@ -12,22 +12,22 @@ public sealed partial class Midgard
     Panel InspectMap()
     {
         var choices = new List<Choice>();
-        for (int row = 0; row < 9; row++)
-            for (int col = 0; col < 11; col++) {
-                var label = (col, row) == (5, 4) ? L("Your tile", "Ваша клетка") : Occupant(col, row);
+        for (int row = 0; row < Rows; row++)
+            for (int col = 0; col < Columns; col++) {
+                var label = (col, row) == (Columns / 2, Rows / 2) ? L("Your tile", "Ваша клетка") : Occupant(col, row);
                 if (label != null)
                     choices.Add(new(label, Command.Inspect, col, row));
             }
         return new(L("Inspect terrain", "Осмотреть местность"),
-            L("Tap any map tile or choose a visible creature.",
-                "Коснитесь клетки карты или выберите видимое существо."), choices.ToArray());
+            L("Hold any map tile or choose a visible creature.",
+                "Удерживайте клетку карты или выберите видимое существо."), choices.ToArray());
     }
 
     string? Occupant(int col, int row)
     {
         var p = game.Player;
         var field = p.CurrentField;
-        int x = p.PosX + col - 5, y = p.PosY + row - 4;
+        int x = p.PosX + col - Columns / 2, y = p.PosY + row - Rows / 2;
         if (!field.IsValid(x, y)) return null;
         if (x == p.PosX && y == p.PosY) return p.Name;
         return field.FindCreature(x, y) is NWCreature c && game.IsCreatureVisible(c, field.GetTile(x, y))
@@ -38,8 +38,8 @@ public sealed partial class Midgard
     {
         var p = game.Player;
         var field = p.CurrentField;
-        int x = p.PosX + col - 5, y = p.PosY + row - 4;
-        if ((uint)col >= 11 || (uint)row >= 9 || !field.IsValid(x, y))
+        int x = p.PosX + col - Columns / 2, y = p.PosY + row - Rows / 2;
+        if ((uint)col >= Columns || (uint)row >= Rows || !field.IsValid(x, y))
             return new(L("Terrain", "Местность"), L("Outside the map.", "За пределами карты."));
         var tile = (NWTile)field.GetTile(x, y);
         var lines = new List<string>();

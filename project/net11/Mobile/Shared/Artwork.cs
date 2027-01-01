@@ -11,7 +11,21 @@ public sealed partial class Midgard
 {
     const int W = Sprites.Width, H = Sprites.Height;
     public const int Width = 11 * W, Height = 9 * H;
-    readonly int[] frame = new int[Width * Height];
+    public int Columns { get; private set; } = 11;
+    public int Rows { get; private set; } = 9;
+    public int PixelWidth => Columns * W;
+    public int PixelHeight => Rows * H;
+    int[] frame = new int[Width * Height];
+
+    public void Resize(int columns, int rows)
+    {
+        columns = Math.Clamp(columns | 1, 7, 61);
+        rows = Math.Clamp(rows | 1, 5, 39);
+        if (columns == Columns && rows == Rows) return;
+        Columns = columns;
+        Rows = rows;
+        frame = new int[PixelWidth * PixelHeight];
+    }
 
     public static byte[] Portrait(int id)
     {
@@ -25,14 +39,14 @@ public sealed partial class Midgard
         Array.Fill(frame, unchecked((int)0xff0c171a));
         var player = game.Player;
         var field = player.CurrentField;
-        int left = player.PosX - 5, top = player.PosY - 4;
+        int left = player.PosX - Columns / 2, top = player.PosY - Rows / 2;
         bool detect = player.Effects.FindEffectByID(EffectID.eid_DetectItems) != null;
-        for (int row = 0; row < 9; row++) {
-            for (int col = 0; col < 11; col++) {
+        for (int row = 0; row < Rows; row++) {
+            for (int col = 0; col < Columns; col++) {
                 int x = left + col, y = top + row;
                 if (!field.IsValid(x, y)) continue;
                 var tile = (NWTile)field.GetTile(x, y);
-                int origin = row * H * Width + col * W;
+                int origin = row * H * PixelWidth + col * W;
                 bool seen = tile.HasState(BaseTile.TS_SEEN);
                 if (tile.HasState(BaseTile.TS_VISITED) || seen) {
                     bool painted = Tile(origin, tile.Background);
@@ -52,7 +66,7 @@ public sealed partial class Midgard
                     }
                     // A faint grid makes a single step legible on solid grass.
                     for (int i = 0; i < W; i++) GridPixel(origin + i);
-                    for (int i = 1; i < H; i++) GridPixel(origin + i * Width);
+                    for (int i = 1; i < H; i++) GridPixel(origin + i * PixelWidth);
                     if (!seen) Shade(origin, Math.Clamp((int)game.GetTileBrightness(field, tile, false), 95, 160));
                 }
                 if (seen || detect) {
@@ -70,6 +84,7 @@ public sealed partial class Midgard
                 }
             }
         }
+        PaintAim();
         return frame;
     }
 
@@ -87,7 +102,7 @@ public sealed partial class Midgard
         for (int y = 0; y < H; y++)
             for (int x = 0; x < W; x++) {
                 int pixel = sprite[y * W + x];
-                if (pixel != 0) frame[origin + y * Width + x] = pixel;
+                if (pixel != 0) frame[origin + y * PixelWidth + x] = pixel;
             }
         return true;
     }
@@ -102,7 +117,7 @@ public sealed partial class Midgard
     {
         for (int y = 0; y < H; y++)
             for (int x = 0; x < W; x++) {
-                ref int pixel = ref frame[origin + y * Width + x];
+                ref int pixel = ref frame[origin + y * PixelWidth + x];
                 int rb = ((pixel & 0xff00ff) * light >> 8) & 0xff00ff;
                 int g = ((pixel & 0xff00) * light >> 8) & 0xff00;
                 pixel = unchecked((int)0xff000000) | rb | g;
@@ -115,7 +130,7 @@ public sealed partial class Midgard
             for (int x = 0; x < W; x++) {
                 int dx = Math.Min(x, W - 1 - x), dy = Math.Min(y, H - 1 - y);
                 if (Math.Min(dx, dy) < 2 && Math.Max(dx, dy) < 8)
-                    frame[origin + y * Width + x] = (int)color;
+                    frame[origin + y * PixelWidth + x] = (int)color;
             }
     }
 }

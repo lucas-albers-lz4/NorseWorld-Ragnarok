@@ -15,12 +15,12 @@ public enum Command
     Inventory, Actions, Character, Menu, Ground, Item, Journal, Help,
     ConfirmRestart, ConfirmLoad, ConfirmSave, Save, Load, Diagnostics, ExportReport, ConfirmExport, ExportSave, Inspect, InspectMap,
     PickUp, Drop, Equip, Remove, Use, Wait, LandingRow, Land, AimOrb, ConfirmOrb, ConfirmBackfire, UseOrb, DrinkGround, Stairs, Read, ScrollUnavailable, AimGem, UseGem, HoleWarning, Dig, AimPick, Buy, Sell, Pay, AimShip, LaunchShip, AimItemScroll, ApplyItemScroll, EnterWish, Wish, AimOcarina, PlayOcarina, Melee, ConfirmMelee, Attack, ConfirmGjall, SoundGjall, AimWand, FireWand,
-    EatBody, RestoreGround
+    EatBody, RestoreGround, Step, DirectionsPanel, AimedShot
 }
 
 public record Choice(string Label, Command Command, int Id = 0, int Target = -1)
 {
-    public bool OpensPanel => Command is Command.HoleWarning or Command.LandingRow or Command.Inventory or Command.Actions or Command.Character or
+    public bool OpensPanel => Command is Command.DirectionsPanel or Command.HoleWarning or Command.LandingRow or Command.Inventory or Command.Actions or Command.Character or
         Command.Menu or Command.Ground or Command.Item or Command.Journal or Command.Help or Command.Diagnostics or Command.ConfirmExport or Command.Inspect or Command.InspectMap or
         Command.ConfirmLoad or Command.ConfirmRestart or Command.ConfirmSave or
         Command.Heroes or Command.Spells or Command.Aim or Command.AimShip or Command.AimPick or Command.AimWand or Command.AimGem or Command.AimOrb or Command.ConfirmOrb or Command.ConfirmBackfire or Command.Shoot or
@@ -142,6 +142,9 @@ public sealed partial class Midgard
         var p = game.Player;
         var options = new List<Choice>();
         switch (choice.Command) {
+            case Command.DirectionsPanel:
+                return new(L("Move", "Идти"), "", Enumerable.Range(0, 9)
+                    .Select(i => new Choice(DirectionNames[i], Command.Step, i)).ToArray());
             case Command.Heroes:
                 for (var i = SysCreature.sc_First; i <= SysCreature.sc_Last; i++)
                     options.Add(new(ClassLabel((int)i), Command.ConfirmRestart, (int)i));
@@ -258,7 +261,7 @@ public sealed partial class Midgard
                 AddResumeDigChoices(options);
                 options.AddRange([new(L("Talk", "Поговорить"), Command.Talk), new(L("Shoot", "Стрелять"), Command.Shoot), new(L("Melee attack", "Удар"), Command.Melee),
                     new(L("Inspect terrain", "Осмотреть местность"), Command.InspectMap), new(CurrentShop() != null ? L("Shop", "Лавка") : L("Pick up", "Поднять"), Command.Ground),
-                    new(L("Wait one turn", "Пропустить ход"), Command.Wait), new(L("Recent messages", "Последние сообщения"), Command.Journal)]);
+                    new(L("Move", "Идти"), Command.DirectionsPanel), new(L("Wait one turn", "Пропустить ход"), Command.Wait), new(L("Recent messages", "Последние сообщения"), Command.Journal)]);
                 return new(L("Actions", "Действия"), $"{L("Turn", "Ход")} {Turn}   ·   {Position}", options.ToArray());
             case Command.Inspect: return Inspect(choice.Id, choice.Target);
             case Command.InspectMap: return InspectMap();
@@ -292,8 +295,8 @@ public sealed partial class Midgard
                 return new(L("Load manual save?", "Загрузить ручное сохранение?"), L("This replaces the current autosave with your manual save.", "Ручное сохранение заменит текущее автосохранение."),
                     new Choice(L("Load saved game", "Загрузить сохранение"), Command.Load));
             case Command.Help:
-                return new(L("How to play", "Как играть"), L("Gold corners mark your character. Tap a map tile to inspect visible creatures and terrain. Tap a direction to move or attack. Wait passes one turn.\n\nInventory lets you equip, remove or drop gear. Actions lets you pick up items, shoot in a direction or talk to an adjacent neighbor. Spells lists magic you can cast. Close the targeting panel to cancel. Browsing costs no turns.\n\nProgress saves automatically on this device. Use Save game to keep one separate checkpoint before restarting.",
-                    "Золотые уголки отмечают героя. Коснитесь клетки, чтобы осмотреть местность и видимых существ. Выберите направление, чтобы идти или атаковать. «Ждать» пропускает ход.\n\nВ разделе «Вещи» можно надеть, снять или выбросить предмет. В разделе «Действия» можно поднять вещи, выстрелить или поговорить с соседом. В разделе «Магия» собраны заклинания. Чтобы отменить прицеливание, закройте панель. Просмотр не тратит ход.\n\nИгра сохраняется на этом устройстве автоматически. Перед началом новой игры можно отдельно сохранить текущую с помощью команды «Сохранить игру»."));
+                return new(L("How to play", "Как играть"), L("Gold corners mark your character. Tap to walk, tap again to stop. Hold to inspect. Use Actions → Move for single steps. Tap a highlighted target or path to fire. Use ★ to pin a shortcut for this session. Tap a food warning to open Inventory. Wait passes one turn.\n\nInventory lets you equip, remove or drop gear. Actions lets you pick up items, shoot in a direction or talk to an adjacent neighbor. Spells lists magic you can cast. Close the targeting panel to cancel. Browsing costs no turns.\n\nProgress saves automatically on this device. Use Save game to keep one separate checkpoint before restarting.",
+                    "Золотые уголки отмечают героя. Нажмите для движения, ещё раз для остановки. Удерживайте для осмотра. «Действия → Идти» — один шаг. Нажмите на цель или луч для выстрела. ★ закрепляет действие до конца сеанса. Предупреждение о голоде открывает вещи. «Ждать» пропускает ход.\n\nВ разделе «Вещи» можно надеть, снять или выбросить предмет. В разделе «Действия» можно поднять вещи, выстрелить или поговорить с соседом. В разделе «Магия» собраны заклинания. Чтобы отменить прицеливание, закройте панель. Просмотр не тратит ход.\n\nИгра сохраняется на этом устройстве автоматически. Перед началом новой игры можно отдельно сохранить текущую с помощью команды «Сохранить игру»."));
             default: throw new ArgumentOutOfRangeException(nameof(choice));
         }
     }
@@ -334,6 +337,8 @@ public sealed partial class Midgard
             game.ProcessGameStep(delayForcedTurn: false);
             return true;
         }
+        if (choice.Command == Command.Step && (uint)choice.Id < 9) { Act(choice.Id); return true; }
+        if (choice is TargetShot aimed) return FireAt(aimed);
         if (choice.Command == Command.Wait) { Act(4); return true; }
         bool ground = choice.Command is Command.PickUp or Command.DrinkGround or Command.RestoreGround ||
             choice is Meal { Command: Command.EatBody, GroundName: not null };

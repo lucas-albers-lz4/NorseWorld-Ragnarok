@@ -76,6 +76,7 @@ public sealed partial class Midgard : IDisposable
 
     public void Restore(byte[]? checkpoint)
     {
+        ResetTouch();
         ClearLanding();
         if (checkpoint != null) {
             using var archive = new ZipArchive(new MemoryStream(checkpoint));

@@ -968,7 +968,12 @@ namespace NWR.Game
                 case CreatureAction.caAttackShoot:
                     {
                         int dir = (aExt);
-                        fPlayer.ShootToDir(dir);
+                        if (actionTarget?.GetParam(EffectParams.ep_Creature) is NWCreature victim) {
+                            if (victim != fPlayer && victim.CurrentField == fld &&
+                                fPlayer.TryPrepareShot(out var weapon, out _, out _, out _) &&
+                                fPlayer.CanShoot(victim) && fPlayer.HasViableShot(victim, weapon))
+                                fPlayer.ShootTo(victim, weapon);
+                        } else fPlayer.ShootToDir(dir);
                         break;
                     }
 

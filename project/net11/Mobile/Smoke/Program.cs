@@ -10,6 +10,14 @@ Console.WriteLine($"OK  Decoded {art.Length} classic sprites");
 
 var folder = Directory.CreateTempSubdirectory("midgard-");
 try {
+    if (args.Length == 0 || args is ["--touch"]) {
+        TouchMapChecks.Run(Path.Combine(folder.FullName,"touch"));
+        if (args.Length != 0) {
+            using (new SeededEngine(95))
+                ShootingChecks.Run(Path.Combine(folder.FullName, "shooting"));
+            return;
+        }
+    }
     if (args is ["--languages"]) {
         LanguageChecks.Run(Path.Combine(folder.FullName, "languages"));
         RussianPanelChecks.Run(Path.Combine(folder.FullName, "ru-panels"));

@@ -52,6 +52,23 @@ internal static class ShootingChecks
         turn = app.Turn;
         if (!app.Perform(shot) || app.Perform(shot) || app.Turn != turn + 1 || arrows.Count != before - 1)
             throw new Exception("Equipped ammunition or repeated shot");
+        var field = hero.CurrentField;
+        int x = hero.PosX - 1, y = hero.PosY + 2;
+        var tile = field.GetTile(x,y);
+        tile.IncludeState(ZRLib.Map.BaseTile.TS_SEEN);
+        field.AddCreature(x,y,GlobalVars.nwrGame.FindDataEntry("Rat").GUID);
+        var aimMap = new Choice("",Command.Shoot);
+        if (!app.AimOnMap(aimMap,app.Open(aimMap,false)))
+            throw new Exception("Missing off-axis target");
+        before = arrows.Count;
+        turn = app.Turn;
+        if (app.Tap(4,5) != null || !app.Aiming || arrows.Count!=before || app.Turn!=turn)
+            throw new Exception("Unmarked tile accepted");
+        var strike = app.Tap(4,6);
+        if (strike?.Command != Command.AimedShot || !app.Perform(strike) || app.Perform(strike) ||
+            arrows.Count != before-1 || app.Turn != turn+1)
+            throw new Exception("Off-axis shot should spend one arrow and one turn");
+        Console.WriteLine("OK  Marked off-axis shot spends one arrow and one turn");
         Console.WriteLine("OK  Stale aim cannot throw a replacement weapon");
     }
 }

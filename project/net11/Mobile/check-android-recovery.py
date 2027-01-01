@@ -61,7 +61,7 @@ def find(*patterns, rotation=None):
         labels = {node.get("content-desc") or node.get("text") or "": node.get("bounds")
                   for node in tree.iter("node") if node.get("package") == package}
         matches = [next((bounds for label, bounds in labels.items()
-                         if re.fullmatch(pattern, label, re.I | re.S)), None) for pattern in patterns]
+                         if re.fullmatch(pattern, re.sub(r"   (Food|Еда) -?\d+$","",label), re.I | re.S)), None) for pattern in patterns]
         if all(matches):
             return tuple(map(int, re.findall(r"\d+", matches[0])))
     raise AssertionError(f"Expected {patterns!r} at rotation {rotation}, saw {list(labels)!r}")
@@ -75,16 +75,20 @@ def tap(*patterns):
 
 def check_map(rotation):
     shell("wm", "user-rotation", "lock", str(rotation))
-    left, top, right, bottom = find("Map · Inspect terrain", "MIDGARD.*Turn 0", rotation=rotation)
-    scale = min((right - left) / 352, (bottom - top) / 270)
+    left, top, right, bottom = find("Map · Tap to move, hold to inspect", "MIDGARD.*Turn 0", rotation=rotation)
+    density = int(shell("wm", "density").split()[-1]) / 160
+    width = min(61,max(7,round((right-left) / (41*density)) | 1)) * 32
+    height = min(39,max(5,round((bottom-top) / (41*density)*32/30) | 1)) * 30
+    scale = min((right - left) / width, (bottom - top) / height)
     x, y = (left + right) // 2, (top + bottom) // 2
     # A tap in the margin must not open an inspection panel.
-    if right - left > scale * 352 + 16:
+    if right - left > scale * width + 16:
         shell("input", "tap", str(left + 5), str(y))
-    elif bottom - top > scale * 270 + 16:
+    elif bottom - top > scale * height + 16:
         shell("input", "tap", str(x), str(top + 5))
-    find("Map · Inspect terrain")
-    shell("input", "tap", str(x + round(scale * 32)), str(y))
+    find("Map · Tap to move, hold to inspect")
+    guard = str(x + round(scale * 32))
+    shell("input", "swipe", guard, str(y), guard, str(y), "550")
     find("Terrain · 34, 11", r".*guard.*34, 11\n.+")
     screenshot("guard-landscape" if rotation else "guard-portrait")
     tap("Close")

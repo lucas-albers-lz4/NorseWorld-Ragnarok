@@ -32,8 +32,8 @@ public sealed partial class Midgard
             "Если клетка недоступна, место будет выбрано случайно.");
         string land = L("Land at", "Переместиться в клетку");
         // Offer coordinates without testing terrain, occupants or hidden traps.
-        if (choice.Command == Command.Inspect && (uint)choice.Id < 11 && (uint)choice.Target < 9) {
-            int x = p.PosX + choice.Id - 5, y = p.PosY + choice.Target - 4;
+        if (choice.Command == Command.Inspect && (uint)choice.Id < Columns && (uint)choice.Target < Rows) {
+            int x = p.PosX + choice.Id - Columns / 2, y = p.PosY + choice.Target - Rows / 2;
             if (field.IsValid(x, y))
                 return new(title, blocked,
                     new Choice($"{land} {x}, {y}", Command.Land, x, y));

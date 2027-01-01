@@ -19,9 +19,10 @@ distinct lost artifacts using the regular world generator. The Crypt,
 Wasteland, Slaeter’s Sea and Muspelheim each receive one. Existing
 checkpoints keep their contents, including older games without relics.
 
-Use the eight directions and Wait. Gold corners mark the player. Dim
-terrain is explored but out of sight. Both clients use the same 11×9 map
-and classic 32×30 sprites. The shared renderer reads the bundled TGA
+Tap the map to move. Gold corners mark the player. Dim terrain is explored
+but out of sight. Both clients fit an odd number of rows and columns to
+the available screen and keep the player centered. Resizing changes only
+the viewport. The game still controls visibility. Both use classic 32×30 sprites. The shared renderer reads the bundled TGA
 files directly and draws terrain, visible items and creatures in order.
 A missing creature sprite gets cyan corners. A missing barrier sprite
 gets coral corners. Rendering uses static frames. Audio, recruitment, training
@@ -51,10 +52,26 @@ An existing save resumes automatically.
 
 ## Touch controls
 
-- Tap a map tile to see its coordinates, visible occupant and terrain.
-  **Actions → Inspect terrain** lists visible occupants for selection.
-  Inspection costs no turn. Fog and undiscovered traps stay hidden.
-- **Inventory** shows equipped gear, pack contents, carrying weight and
+- Tap a neighboring tile for one step. Tap farther away to start walking
+  immediately along a visible route. Each step uses the normal movement
+  action and saves the completed turn. Tap again to stop at no extra cost.
+  Automatic walking stops for danger and worsening hunger. Use
+  **Actions → Move** for single steps in any of the eight directions.
+- Hold and release a tile to inspect it for free. Tap the hero for character
+  details. **Actions → Inspect terrain** also lists visible occupants.
+- **Shoot** marks visible targets within range and clear of cover. Tap a
+  marked creature to shoot, including at an angle. Use **List** to return
+  to directional shooting. With no targets the direction picker opens directly.
+- When aiming a ray, tap a highlighted tile or creature to fire down that
+  line. Lines show possible reach. Range, obstacles and defenses still
+  determine the result. **List** offers all directions. **Cancel** is free.
+- **Food** shows satiety. A persistent warning appears at 300, becomes
+  urgent at 200 and warns of fainting at 150. Tap it to open the bag.
+  These are display thresholds. Food use and starvation rules are unchanged.
+- In **Bag** or **Spells**, tap the name for details or the action button
+  for immediate use or aiming. A star pins one shortcut until a new game,
+  load or restart. The default shortcut selects food if available.
+- **Bag** opens **Inventory**, which shows equipped gear, pack contents, carrying weight and
   items underfoot. Select an item to equip, remove, drop, eat or drink.
   Remove equipped gear before dropping it. For an Orb of imprisoning,
   choose **Use orb** and a visible creature. **Yourself** asks before you
@@ -593,7 +610,7 @@ python3 check-android.py emulator-5556 "$evidence/android" --terrain "$MIDGARD_T
 ```
 
 Check the screenshots in both orientations. The snowcap should be visible
-above the Halcyon immediately north of the gold marker. Tap the tile to
+above the Halcyon immediately north of the gold marker. Hold the tile to
 confirm both names without advancing a turn.
 
 ### Locus Mastery (#140)
@@ -749,6 +766,17 @@ disposable `ScrollTest` emulator with the debug APK, run
 `python3 check-android.py "$serial" "$evidence/scroll" --scroll "$MIDGARD_SCROLL_FIXTURE"`.
 Move west once, close the item panel without reading and then read Recall.
 Restarting should restore (33,11) on turn 2 without the spent scroll.
+
+## Touch and hunger checks
+
+From this directory, set `MIDGARD_HUNGER_FIXTURE` to an unused temporary
+zip path. Run `dotnet run --project Smoke -- --touch` to generate a
+low-food Viking with a charged fire wand and check map sizing, travel,
+hunger, aiming and off-axis shooting. Leave the variable set when running
+`check-browser.cjs` against the locally published site. On a fresh
+disposable TouchTest emulator with the x64 APK, run
+`python3 check-android.py "$serial" "$evidence" --touch "$MIDGARD_HUNGER_FIXTURE"`.
+These checks load a test checkpoint and do not require playing to starvation.
 
 ## Offline browser
 

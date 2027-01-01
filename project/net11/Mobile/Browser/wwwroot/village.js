@@ -80,6 +80,19 @@ window.village = {
       };
     });
   },
+  hidden() { return document.hidden; },
+  measure(owner) {
+    const canvas = document.getElementById("field");
+    if (this.observed !== canvas) {
+      this.resize?.disconnect();
+      this.observed = canvas;
+      this.resize = new ResizeObserver(() => owner.invokeMethodAsync("ResizeMap"));
+      this.resize.observe(canvas);
+    }
+    const {width, height} = canvas.getBoundingClientRect();
+    const size = width > 760 ? 38 : 42;
+    return [Math.round(width / size), Math.round(height / (size * 30/32))];
+  },
   tileAt(clientX, clientY) {
     const canvas = document.getElementById("field");
     const box = canvas.getBoundingClientRect();
@@ -89,11 +102,13 @@ window.village = {
     const x = (clientX - box.left - box.width / 2) / (canvas.width * scale) + 0.5;
     const y = (clientY - box.top - box.height / 2) / (canvas.height * scale) + 0.5;
     if (x < 0 || x >= 1 || y < 0 || y >= 1) return null;
-    return [Math.floor(x * 11), Math.floor(y * 9)];
+    return [Math.floor(x * canvas.width / 32), Math.floor(y * canvas.height / 30)];
   },
-  draw(bytes, id = "field") {
+  draw(bytes, id = "field", width, height) {
     const canvas = document.getElementById(id);
     if (!canvas) return;
+    if (width && canvas.width !== width) canvas.width = width;
+    if (height && canvas.height !== height) canvas.height = height;
     // WebAssembly stores the shared ARGB integers in little-endian order.
     const rgba = new Uint8ClampedArray(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     for (let i = 0; i < rgba.length; i += 4) {

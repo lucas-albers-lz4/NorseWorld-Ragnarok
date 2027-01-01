@@ -143,10 +143,12 @@ async function run() {
         await page.screenshot({path:'russian-heroes.png'});
         await tap('Быстрый старт · Викинг');
         await text('Ход 0');
-        assert.deepEqual(await page.locator('nav button').allTextContents(), ['Вещи','Действия','Магия','Герой','Меню']);
+        assert.equal(await page.locator("nav button").count(),6);
         assert.match(await page.locator('#field').getAttribute('aria-label'), /Карта мира/);
-        assert.deepEqual(await page.locator('.keys button').evaluateAll(buttons => buttons.map(b => b.ariaLabel)),
+        await tap('Действия','Идти');
+        assert.deepEqual(await page.locator('.options button').allTextContents(),
             ['Северо-запад','Север','Северо-восток','Запад','Ждать','Восток','Юго-запад','Юг','Юго-восток']);
+        await tap('Закрыть');
         await checkPhones(page, tap, true);
         await tap('Меню','English');
         await text('Turn 0');

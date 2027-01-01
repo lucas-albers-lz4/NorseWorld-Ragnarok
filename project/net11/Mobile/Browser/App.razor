@@ -5,8 +5,15 @@
 @inject IJSRuntime JS
 @implements IDisposable
 
-<main inert="@(panel != null || confirmingRecovery)">
-    <header><span>ᛟ &nbsp; MIDGARD</span>@if (error == null && game is { Dead: false }) { <small id="turn">@T("Turn", "Ход") @game.Turn</small> }</header>
+<main aria-hidden="@(panel != null || confirmingRecovery ? "true" : null)" class="@(game is { Dead:false } && error == null ? "play" : "")" inert="@(panel != null || confirmingRecovery)">
+    <header>
+        @if (game is { Dead:false } && error == null) {
+            <button aria-label='@T("Character","Герой")' disabled="@busy" @onclick='() => Select(game.ToolbarChoices[3])'>@T("Hero","Герой")</button>
+        }
+        <span>ᛟ &nbsp; MIDGARD</span>@if (error == null && game is { Dead: false }) { <small id="turn">@T("Turn", "Ход") @game.Turn</small> }@if (game is { Dead:false } && error == null) {
+            <button disabled="@busy" @onclick='() => Select(game.ToolbarChoices[4])'>@game.ToolbarChoices[4].Label</button>
+        }
+    </header>
     @if (error == null && game is { Dead: true })
     {
         <section>
@@ -21,29 +28,38 @@
     }
     else if (game != null && error == null)
     {
-        <section>
-            <div class="stats"><b>@game.Health</b> <span id="position">@game.Position</span></div>
-            <canvas id="field" width="@Midgard.Width" height="@Midgard.Height" @onclick="Inspect"
-                    aria-label='@T("World map. Gold corners mark your hero. Tap a tile to inspect terrain.", "Карта мира. Герой отмечен золотыми уголками. Коснитесь клетки, чтобы осмотреть местность.")'></canvas>
-            <p role="status">@game.Message</p>
-        </section>
-        <aside>
-            <div class="keys">
-                @for (int i = 0; i < game.DirectionNames.Length; i++)
-                {
-                    int k = i;
-                    <button aria-label="@game.DirectionNames[k]" disabled="@(busy || !game.Ready || game.ChoosingLanding || error != null)"
-                            @onclick="() => Act(k)">@game.DirectionLabels[k]</button>
-                }
-            </div>
-            <nav>
-                @foreach (var choice in game.ToolbarChoices)
-                {
-                    <button disabled="@(busy || error != null)" @onclick="() => Select(choice)">@choice.Label</button>
-                }
-            </nav>
-            <small id="status">@(game.ForcedTurnPending ? T("Advancing turns…", "Ходы проходят…") : busy ? T("Saving…", "Сохранение…") : reportStatus ?? status)</small>
-        </aside>
+        <div class="stats">
+            <b>@game.Health</b><strong>@T("Lv","Ур") @game.Level</strong>
+            <span class="food">@game.Food</span><span id="position">@game.Position</span>
+        </div>
+        <div class="meters" aria-hidden="true">
+            <i style="--fill:@(game.HpPercent)%"></i><i style="--fill:@(game.MpPercent)%"></i>
+        </div>
+        <canvas id="field" width="@game.PixelWidth" height="@game.PixelHeight"
+                @onpointerdown="Press" @onpointerup="Release" @onpointercancel="CancelPress" @onpointerleave="CancelPress"
+                @oncontextmenu:preventDefault="true"
+                aria-label='@T("World map. Tap to move. Hold to inspect.", "Карта мира. Нажмите для движения. Удерживайте для осмотра.")'></canvas>
+        @if (game.Hunger > 0) {
+            <button role="alert" class="hunger h@(game.Hunger)" disabled="@(busy || !game.Ready || game.ChoosingLanding)"
+                    @onclick="() => Select(game.ToolbarChoices[0])">⚠ @game.Warning</button>
+        }
+        <p role="status">@game.MapMessage</p>
+        <nav>
+            @if (game.Aiming) {
+                <button @onclick="ListTargets">@T("List","Список")</button>
+                <button @onclick="Stop">@T("Cancel","Отмена")</button>
+            } else if (game.Walking) {
+                <button @onclick="Stop">@T("Stop","Стоп")</button>
+            } else {
+                <button disabled="@(busy || !game.Ready || game.ChoosingLanding)" @onclick="() => Act(4)"><i aria-hidden="true">◷</i>@game.DirectionLabels[4]</button>
+                <button disabled="@busy" @onclick="() => Select(game.ToolbarChoices[1])"><i aria-hidden="true">✦</i>@game.ToolbarChoices[1].Label</button>
+                <button disabled="@(busy || game.ChoosingLanding)" @onclick='() => Select(new("",Command.Shoot))'><canvas id="icon-LongBow" width="32" height="30" aria-hidden="true"></canvas>@T("Shoot","Стрелять")</button>
+                <button disabled="@(busy || game.ChoosingLanding)" aria-label="@game.Quick.Label" title="@game.Quick.Label" @onclick="() => Select(game.Shortcut(game.Quick) ?? game.Quick)"><canvas id="icon-quick" width="32" height="30" aria-hidden="true"></canvas>@game.QuickLabel</button>
+                <button disabled="@busy" @onclick="() => Select(game.ToolbarChoices[2])"><i aria-hidden="true">ᚱ</i>@game.ToolbarChoices[2].Label</button>
+                <button disabled="@busy" aria-label="@game.ToolbarChoices[0].Label" @onclick="() => Select(game.ToolbarChoices[0])"><canvas id="icon-RedBag" width="32" height="30" aria-hidden="true"></canvas>@T("Bag","Вещи")</button>
+            }
+        </nav>
+        <small id="status">@(game.ForcedTurnPending ? T("Advancing turns…", "Ходы проходят…") : busy ? T("Saving…", "Сохранение…") : reportStatus ?? status)</small>
     }
     @if (generating) { <div class="shade" role="status"><article><h2>@T("Creating your world…", "Создаём ваш мир…")</h2>@T("Keep this tab open while Midgard takes shape.", "Не закрывайте вкладку, пока создаётся Мидгард.")</article></div> }
     @if (error != null)
@@ -88,6 +104,8 @@ else if (panel != null)
                 <div class="options">
                     @foreach (var choice in panel.Choices)
                     {
+                        var shortcut = game?.Shortcut(choice);
+                        <div class="@(ChoosingHero ? "hero-wrapper" : "option-row")">
                         <button aria-label="@choice.Label" aria-describedby='@(ChoosingHero ? $"gear-{choice.Id}" : null)'
                                 disabled="@(busy || (choice.Command == Command.Wish && string.IsNullOrWhiteSpace(wishText)))" @onclick="() => Select(choice)">
                             @if (ChoosingHero)
@@ -98,6 +116,11 @@ else if (panel != null)
                             }
                             else { @choice.Label }
                         </button>
+                        @if (shortcut != null) {
+                            <button class="use" disabled="@busy" @onclick="() => Select(shortcut)">@shortcut.Label</button>
+                            <button class="pin" disabled="@busy" aria-label='@(T("Pin ","Закрепить ") + choice.Label)' @onclick="() => Pin(choice)">★</button>
+                        }
+                        </div>
                     }
                 </div>
             </div>
@@ -195,6 +218,7 @@ else if (panel != null)
     {
         if (disposed || error != null || game == null) return false;
         if (game.ForcedTurnPending) {
+            Stop();
             Close();
             if (!await game.ResolveForcedTurnsAsync(StateHasChanged, () => disposed || error != null))
                 return false;
@@ -244,9 +268,17 @@ else if (panel != null)
                     await JS.InvokeVoidAsync("village.draw", portrait, "hero-" + hero.Id);
                 }
             }
-            if (game.Dead) return;
+            if (game.Dead || generating) return;
+            if (!game.Aiming && !game.Walking)
+                foreach (var key in new[] { "LongBow", "RedBag", "quick" }) {
+                    var icon = System.Runtime.InteropServices.MemoryMarshal.AsBytes(game.Icon(key).AsSpan()).ToArray();
+                    await JS.InvokeVoidAsync("village.draw", icon, "icon-" + key);
+                }
+            observer ??= DotNetObjectReference.Create(this);
+            var size = await JS.InvokeAsync<int[]>("village.measure", observer);
+            game.Resize(size[0],size[1]);
             var pixels = System.Runtime.InteropServices.MemoryMarshal.AsBytes(game.Render().AsSpan()).ToArray();
-            await JS.InvokeVoidAsync("village.draw", pixels);
+            await JS.InvokeVoidAsync("village.draw", pixels, "field", game.PixelWidth, game.PixelHeight);
         } catch (Exception e) {
             Fail(e);
             StateHasChanged();
@@ -255,19 +287,61 @@ else if (panel != null)
 
     Task Act(int index) => Execute(index, null);
 
-    async Task Inspect(MouseEventArgs e)
+    DotNetObjectReference<App>? observer;
+    [JSInvokable] public void ResizeMap() { if (!disposed) StateHasChanged(); }
+    int walkId;
+    long pressedAt;
+    double pressX, pressY;
+    void Stop() { walkId++; game?.CancelTouch(); }
+    void Pin(Choice entry) { game?.Pin(entry); Close(); }
+    void ListTargets() { panel = game?.DirectionList(); }
+    void CancelPress() => pressedAt = 0;
+    void Press(PointerEventArgs e)
     {
-        if (busy || panel != null || error != null || game?.Dead != false) return;
+        CancelPress();
+        if (game?.Walking == true) { Stop(); return; }
+        if (busy || !e.IsPrimary || e.Button != 0) return;
+        pressedAt = Environment.TickCount64;
+        pressX = e.ClientX;
+        pressY = e.ClientY;
+    }
+
+    async Task Release(PointerEventArgs e)
+    {
+        var start = pressedAt;
+        CancelPress();
+        if (start == 0 || busy || panel != null || error != null || game?.Dead != false ||
+            Math.Abs(pressX-e.ClientX)>12 || Math.Abs(pressY-e.ClientY)>12) return;
         int[]? tile;
         try { tile = await JS.InvokeAsync<int[]?>("village.tileAt", e.ClientX, e.ClientY); }
-        catch (JSException) { reportStatus = T("Could not inspect map. Try Actions → Inspect terrain.", "Не удалось осмотреть карту. Попробуйте открыть осмотр через меню «Действия»."); return; }
-        if (tile != null) await Select(new Choice("", Command.Inspect, tile[0], tile[1]));
+        catch (JSException) { Stop(); return; }
+        if (tile == null || busy || panel != null) return;
+        var choice = game.Tap(tile[0], tile[1], Environment.TickCount64-start >= 420);
+        if (choice == null) return;
+        if (choice.Command != Command.Step) { await Select(choice); return; }
+        int id = ++walkId;
+        while (choice != null && !disposed && error == null && id == walkId) {
+            await Execute(-1,choice);
+            if (!game.Walking || disposed || error != null) return;
+            StateHasChanged();
+            await Task.Delay(175);
+            if (disposed || id != walkId) return;
+            bool hidden;
+            try { hidden = await JS.InvokeAsync<bool>("village.hidden"); }
+            catch (JSException) { Stop(); return; }
+            if (disposed || id != walkId || panel != null || busy || hidden) {
+                if (id == walkId) Stop();
+                return;
+            }
+            choice = game.NextStep();
+        }
     }
 
     async Task Select(Choice choice)
     {
         if (game == null || busy || error != null) return;
         preferenceError = reportStatus = null;
+        Stop();
         if (choice.Command == Command.ExportSave) {
             Close();
             busy = true;
@@ -290,6 +364,7 @@ else if (panel != null)
             if (choice.Command == Command.EnterWish) wishText = "";
             try {
                 panel = game.Open(choice, hasSave);
+                if (game.AimOnMap(choice,panel)) panel = null;
                 if (choice.Command == Command.Topic) {
                     busy = true;
                     await Autosave();
@@ -305,6 +380,7 @@ else if (panel != null)
     async Task Execute(int index, Choice? choice)
     {
         if (busy || error != null || game == null) return;
+        if (choice == null) Stop();
         reportStatus = null;
         if (game.ChoosingLanding && choice?.Command != Command.Land) return;
         if (!game.Ready && choice?.Command is not (Command.Create or Command.Load or Command.Land)) return;
@@ -366,6 +442,7 @@ else if (panel != null)
     public void Dispose()
     {
         disposed = true;
+        observer?.Dispose();
         game?.Dispose();
     }
 }

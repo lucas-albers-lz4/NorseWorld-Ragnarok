@@ -10,6 +10,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("serial", help="emulator serial from adb devices")
 parser.add_argument("evidence", type=Path)
 fixtures = parser.add_mutually_exclusive_group()
+fixtures.add_argument("--touch", type=Path, help="Run touch/hunger checks on a fresh TouchTest AVD")
 fixtures.add_argument("--languages", action="store_true", help="Switch languages and restart on a fresh LanguageTest AVD")
 fixtures.add_argument("--backfire", type=Path, help="Run risky banishment on a fresh OrbTest AVD")
 fixtures.add_argument("--orb", type=Path, help="Run only orb targeting on a fresh OrbTest AVD")
@@ -87,7 +88,7 @@ def find(pattern, timeout=15, rotation=None, *, picker=False, return_label=False
                 continue
             label = node.get("content-desc") or node.get("text") or node.get("hint") or ""
             labels.append(label)
-            if re.fullmatch(pattern, label, re.I | re.S):
+            if re.fullmatch(pattern, re.sub(r"   (Food|Еда) -?\d+$", "", label), re.I | re.S) or re.fullmatch(pattern,label,re.I|re.S):
                 if return_label:
                     return label
                 return [int(n) for n in re.findall(r"\d+", node.get("bounds"))]
@@ -95,8 +96,30 @@ def find(pattern, timeout=15, rotation=None, *, picker=False, return_label=False
     raise AssertionError(f"Expected {pattern!r}, saw {labels!r}")
 
 
+def scale_for(width, height):
+    density = int(shell("wm","density").split()[-1]) / 160
+    cols = min(61,max(7,round(width / (41*density)) | 1))
+    rows = min(39,max(5,round(height / (41*density)*32/30) | 1))
+    return min(width / (32*cols), height / (30*rows))
+
+
+def map_tile(dx, dy, hold=False):
+    left, top, right, bottom = find("Map · Tap to move, hold to inspect|Карта · Нажмите для движения, удерживайте для осмотра")
+    scale = scale_for(right-left,bottom-top)
+    x = str(round((left+right)/2 + dx*scale*32))
+    y = str(round((top+bottom)/2 + dy*scale*30))
+    if hold:
+        shell("input", "swipe", x, y, x, y, "550")
+    else:
+        shell("input", "tap", x, y)
+
+
 def tap(*patterns):
     for pattern in patterns:
+        steps = {"West":(-1,0),"East":(1,0),"Northwest":(-1,-1),"Запад":(-1,0)}
+        if pattern in steps:
+            map_tile(*steps[pattern])
+            continue
         x1, y1, x2, y2 = find(pattern)
         shell("input", "tap", str((x1+x2)//2), str((y1+y2)//2))
         print("Tapped", pattern, flush=True)
@@ -148,6 +171,8 @@ def seed(name, data):
     verify_file(name, data)
 
 
+if args.touch:
+    require_fixture_device("TouchTest")
 if args.languages:
     require_fixture_device("LanguageTest")
 if args.ocarina:
@@ -193,6 +218,32 @@ if args.sleep:
 if "files" in shell("run-as", package, "ls").splitlines() and ".zip" in shell("run-as", package, "ls", "files"):
     parser.error("This installation already has a checkpoint. Use a fresh emulator.")
 
+if args.touch:
+    fixture = args.touch.read_bytes()
+    shell("run-as",package,"mkdir","-p","files")
+    seed("viking.zip",fixture)
+    launch()
+    find(".*Hungry!.*",timeout=55)
+    screenshot("hungry")
+    map_tile(0,1,hold=True)
+    find("Terrain · 33, 13")
+    tap("Close","Inventory","Aim wand")
+    find("Cancel")
+    screenshot("aim")
+    map_tile(1,2)
+    find("Cancel")
+    tap("Cancel")
+    verify_file("viking.zip",fixture)
+    tap(".*Hungry!.*","Eat")
+    find("MIDGARD.*Turn 2")
+    reject_visible(".*Hungry!.*")
+    tap("Inventory","Aim wand")
+    map_tile(0,2)
+    find("MIDGARD.*Turn 3")
+    screenshot("fired")
+    print("OK Android hunger, inspection, aim, cancellation and eating")
+    raise SystemExit(0)
+
 if args.languages:
     launch()
     find("Quick start · Viking", timeout=55)
@@ -201,7 +252,7 @@ if args.languages:
     screenshot("russian-heroes")
     tap("Быстрый старт · Викинг")
     find("МИДГАРД.*Ход 0")
-    find("Карта · Осмотреть местность")
+    find("Карта · Нажмите для движения, удерживайте для осмотра")
     tap("Вещи")
     find("Вещи.*Вес .*")
     screenshot("russian-inventory")
@@ -873,15 +924,16 @@ if args.death_wand:
     aim = ("Inventory", r"wand of death \(1\)", "Aim wand")
     west = r"←\s+West"
     tap(*aim)
-    find(".*ray can reflect back at you.*")
-    find(west)
+    find(".*Rays may reflect.*")
+    find("Cancel")
     screenshot("death-wand-aim")
-    tap("Close")
+    tap("Cancel")
     find("MIDGARD.*Turn 0")
     find(re.escape(initial))
     verify_file("viking.zip", fixture)
 
-    tap(*aim, west)
+    tap(*aim)
+    map_tile(-1,0)
     find("MIDGARD.*Turn 1", timeout=30)
     # A kill can raise level and health. Compare against this shot's actual result.
     stats = find(r"HP \d+/\d+\s+MP \d+/\d+\s+33, 11", return_label=True)
@@ -916,13 +968,14 @@ if args.gem:
     aim = ("Inventory", "black gem", "Aim ray")
     west = r"←\s+West"
     tap(*aim)
-    find(west)
+    find("Cancel")
     screenshot("gem-aim")
-    tap("Close")
+    tap("Cancel")
     find("MIDGARD.*Turn 0")
     find("HP 10/30.*33, 11")
     verify_file("viking.zip", fixture)
-    tap(*aim, west)
+    tap(*aim)
+    map_tile(-1,0)
     find("MIDGARD.*Turn 1", timeout=30)
     find("HP 30/30.*33, 11")
     screenshot("gem-fired")
@@ -934,9 +987,9 @@ if args.gem:
     find("MIDGARD.*Turn 1", timeout=55)
     find("HP 30/30.*33, 11")
     tap(*aim)
-    find(west)
+    find("Cancel")
     screenshot("gem-restored")
-    tap("Close")
+    tap("Cancel")
     find("MIDGARD.*Turn 1")
     verify_file("viking.zip", saved)
     print("OK  Android gem cancellation, one westward ray, healing and retained gem after restart")
@@ -1048,8 +1101,8 @@ if args.sleep:
         find("MIDGARD.*Turn 5")
         find("HP .*11, 9")
         screenshot("forced-landing")
-        left, top, right, bottom = find("Map · Inspect terrain")
-        scale = min((right - left) / 352, (bottom - top) / 270)
+        left, top, right, bottom = find("Map · Tap to move, hold to inspect")
+        scale = scale_for(right-left,bottom-top)
         x = round((left + right) / 2 + 32 * scale)
         y = round((top + bottom) / 2)
         shell("input", "tap", str(x), str(y))
@@ -1079,7 +1132,7 @@ if args.death:
     launch()
     find("Game over", timeout=55)
     find("You have died.*Open Menu to load a save or start a new game.*")
-    reject_visible(".*Turn -[0-9]+.*|HP .*|Map · Inspect terrain|North|Northeast|East|Southeast|"
+    reject_visible(".*Turn -[0-9]+.*|HP .*|Map · Tap to move, hold to inspect|North|Northeast|East|Southeast|"
                    "South|Southwest|West|Northwest|Wait|Inventory|Actions|Spells|Character")
     screenshot("game-over")
     tap("Menu")
@@ -1097,7 +1150,7 @@ if args.death:
     verify_file("viking.zip.manual", live)
     tap("Menu", "New game", "Conjurer", "Start new game")
     find("MIDGARD.*Turn 0", timeout=150)
-    find("Map · Inspect terrain")
+    find("Map · Tap to move, hold to inspect")
     screenshot("new-hero")
     shell("am", "force-stop", package)
     verify_file("viking.zip.manual", live)
@@ -1109,7 +1162,7 @@ if args.death:
     tap("Menu", "Load game", "Load saved game")
     find("MIDGARD.*Turn 2", timeout=45)
     find("HP 30/30.*32, 11")
-    find("Map · Inspect terrain")
+    find("Map · Tap to move, hold to inspect")
     screenshot("recovered")
     shell("am", "force-stop", package)
     launch()
@@ -1180,8 +1233,8 @@ if args.terrain or args.locus or args.orb:
         screenshot("prompt")
         if adb("exec-out", "run-as", package, "cat", "files/viking.zip") != fixture:
             raise AssertionError("Unresolved relocation replaced the autosave")
-        left, top, right, bottom = find("Map · Inspect terrain")
-        scale = min((right - left) / 352, (bottom - top) / 270)
+        left, top, right, bottom = find("Map · Tap to move, hold to inspect")
+        scale = scale_for(right-left,bottom-top)
         x = round((left + right) / 2 + 32 * scale)
         y = round((top + bottom) / 2 - 30 * scale)
         shell("input", "tap", str(x), str(y))
@@ -1201,19 +1254,17 @@ if args.terrain or args.locus or args.orb:
     try:
         for rotation, orientation in [(0, "portrait"), (1, "landscape")]:
             shell("wm", "user-rotation", "lock", str(rotation))
-            left, top, right, bottom = find("Map · Inspect terrain", timeout=45, rotation=rotation)
+            left, top, right, bottom = find("Map · Tap to move, hold to inspect", timeout=45, rotation=rotation)
             find("HP .*10, 10")
             screenshot(orientation)
-            # The 11x9 bitmap is centered and letterboxed inside the map view.
-            x, y = (left + right) // 2, (top + bottom) // 2
-            scale = min((right - left) / 352, (bottom - top) / 270)
+            # The adaptive bitmap is centered inside the map view.
             for offset, subject in [(0, "halcyon"), (-1, "mountain")]:
-                shell("input", "tap", str(x + round(offset * 32 * scale)), str(y - round(30 * scale)))
+                map_tile(offset, -1, hold=True)
                 find(f"Terrain · {10 + offset}, 9")
                 find(".*halcyon.*mountain.*" if offset == 0 else "mountain.*")
                 screenshot(orientation + "-" + subject)
                 tap("Close")
-                find("Map · Inspect terrain")
+                find("Map · Tap to move, hold to inspect")
             find("MIDGARD.*Turn 0")
             if adb("exec-out", "run-as", package, "cat", "files/viking.zip") != fixture:
                 raise AssertionError("Inspecting terrain changed the checkpoint")

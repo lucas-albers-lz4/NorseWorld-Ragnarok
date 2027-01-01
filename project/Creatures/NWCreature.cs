@@ -4329,7 +4329,7 @@ namespace NWR.Creatures
             return weapon.Flags.Contains(ItemFlags.if_ThrowWeapon) ? weapon : null;
         }
 
-        internal bool HasViableShot(NWCreature enemy, Item weapon)
+        public bool HasViableShot(NWCreature enemy, Item weapon)
         {
             AttackKind kind;
             Item projectile = EquippedProjectile(weapon, out kind);

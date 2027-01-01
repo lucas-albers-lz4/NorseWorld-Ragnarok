@@ -2,6 +2,31 @@
 const { chromium } = require('playwright-core');
 const assert = require('node:assert/strict');
 
+// Resolve the live bitmap after a resize, including any object-fit margins.
+async function mapTile(page, dx, dy, hold=false) {
+    await page.waitForFunction(() => {
+        const c = document.querySelector('#field');
+        if (!c) return false;
+        const {width,height} = c.getBoundingClientRect();
+        const unit = width > 760 ? 38 : 42;
+        const cols = Math.round(width/unit), rows = Math.round(height/(unit*30/32));
+        return c.width === 32*Math.min(61,Math.max(7,cols|1)) &&
+            c.height === 30*Math.min(39,Math.max(5,rows|1));
+    });
+    const [x,y] = await page.locator('#field').evaluate((c,[dx,dy]) => {
+        const box = c.getBoundingClientRect();
+        const scale = Math.min(box.width/c.width,box.height/c.height);
+        return [box.left+box.width/2+dx*32*scale, box.top+box.height/2+dy*30*scale];
+    },[dx,dy]);
+    if (hold) await page.mouse.click(x,y,{delay:520});
+    else await page.touchscreen.tap(x,y);
+}
+
+function heroMarked() {
+    const c = document.querySelector('#field');
+    return c?.getContext('2d').getImageData(c.width/2-16,c.height/2-15,1,1).data.join() === '255,209,106,255';
+}
+
 async function exportReport(page) {
     const [file] = await Promise.all([
         page.waitForEvent('download', {timeout:10000}),
@@ -273,14 +298,14 @@ async function checkDeathWand(page, fixture, tap, state) {
     const before = await saveDigests(page);
     const aim = () => tap('Inventory', 'wand of death (1)', 'Aim wand');
     await aim();
-    await page.getByText(/ray can reflect back at you/).waitFor();
+    await page.getByText(/Rays may reflect/).waitFor();
     await page.screenshot({path:'death-wand-aim.png'});
-    await tap('Close');
+    await tap('Cancel');
     await state(0, 33);
     assert.deepEqual(await saveDigests(page), before);
 
     await aim();
-    await tap('← West');
+    await mapTile(page,-1,0);
     await page.getByText('Turn 1 saved on this device').waitFor({timeout:10000});
     // A kill can raise the hero's level and maximum HP.
     const stats = await page.locator('.stats').innerText();
@@ -308,12 +333,12 @@ async function checkGem(page, fixture, tap, state) {
     const before = await saveDigests(page);
     const aim = () => tap('Inventory', 'black gem', 'Aim ray');
     await aim();
-    await tap('Close');
+    await tap('Cancel');
     await state(0, 33, 10);
     assert.deepEqual(await saveDigests(page), before);
 
     await aim();
-    await tap('← West');
+    await mapTile(page,-1,0);
     await page.getByText('Turn 1 saved on this device').waitFor({timeout:10000});
     await state(1, 33);
     const saved = await saveDigests(page);
@@ -322,7 +347,7 @@ async function checkGem(page, fixture, tap, state) {
     await page.reload({waitUntil:'domcontentloaded'});
     await state(1, 33);
     await aim();
-    await tap('Close');
+    await tap('Cancel');
     assert.deepEqual(await saveDigests(page), saved);
     console.log('OK offline gem cancellation, one westward ray, healing and retained gem after reload');
 }
@@ -562,7 +587,7 @@ async function checkThokk(page, tap, encounter, captured) {
     const before = await saveDigests(page);
     const aim = () => tap('Actions', 'Melee attack', '↘ Thokk · 61, 4');
     await aim();
-    await tap('Close');
+    await tap('Cancel');
     assert.deepEqual(await saveDigests(page), before);
     assert.equal(await page.locator('#turn').innerText(), 'Turn 186');
     await aim();
@@ -1035,10 +1060,7 @@ async function chooseLanding(page, fixture, tap) {
     await tap('Actions', 'Row 9');
     await page.getByRole('button', {name:'Land at 11, 9', exact:true}).waitFor();
     await tap('Close');
-    const field = page.locator('#field');
-    const {width, height} = await field.boundingBox();
-    const scale = Math.min(width / (11 * 32), height / (9 * 30));
-    await field.tap({position:{x:width / 2 + 32 * scale, y:height / 2 - 30 * scale}});
+    await mapTile(page,1,-1);
     await page.getByRole('dialog', {name:'Locus Mastery', exact:true}).waitFor({timeout:7000});
     await page.screenshot({path:'locus-landing.png'});
     assert.deepEqual(await saveDigests(page), before);
@@ -1062,17 +1084,14 @@ async function inspectTerrain(page, fixture) {
     await page.reload({waitUntil:'domcontentloaded'});
     await page.getByText('10, 10', {exact:true}).waitFor();
     const field = page.locator('#field');
-    await page.waitForFunction(() => document.querySelector('#field')?.getContext('2d')
-        .getImageData(160,120,1,1).data.join() === '255,209,106,255');
+    await page.waitForFunction(heroMarked);
     const turn = await page.locator('#turn').innerText();
     const slots = await saveDigests(page);
     for (const viewport of [{width:390,height:844}, {width:844,height:390}]) {
         await page.setViewportSize(viewport);
         const orientation = viewport.width < viewport.height ? 'portrait' : 'landscape';
         await page.screenshot({path:'terrain-' + orientation + '.png'});
-        const {width, height} = await field.boundingBox();
-        const tileHeight = Math.min(height / 9, width / 11 * 30 / 32);
-        await field.tap({position:{x:width / 2, y:height / 2 - tileHeight}});
+        await mapTile(page,0,-1,true);
         await page.getByRole('dialog', {name:'Terrain · 10, 9', exact:true}).waitFor({timeout:5000});
         const details = await page.locator('.details').innerText();
         assert.match(details, /halcyon/i);
@@ -1087,7 +1106,7 @@ async function inspectTerrain(page, fixture) {
     // bird leaves just 3 of the 37 snow pixels visible on this mountain.
     const colors = await field.evaluate(canvas => {
         const tile = col => {
-            const data = canvas.getContext('2d').getImageData(col * 32, 90, 32, 30).data;
+            const data = canvas.getContext('2d').getImageData(canvas.width/2-16+col*32, canvas.height/2-45, 32, 30).data;
             let snow = 0, feathers = 0;
             for (let i = 0; i < data.length; i += 4) {
                 if (data[i] === 227 && data[i+1] === 255 && data[i+2] === 255) snow++;
@@ -1095,7 +1114,7 @@ async function inspectTerrain(page, fixture) {
             }
             return {snow, feathers};
         };
-        return {occupied:tile(5), empty:tile(4)};
+        return {occupied:tile(0), empty:tile(-1)};
     });
     console.log('Terrain pixels', colors);
     assert.ok(colors.empty.snow > 0 && colors.empty.feathers === 0);
@@ -1119,17 +1138,17 @@ async function run() {
             await page.waitForFunction(n => document.querySelector('#turn')?.innerText === 'Turn ' + n &&
                 document.querySelector('#status')?.innerText !== 'Saving…', turn, {timeout:10000});
             // The top left corner of the centered player's tile is gold.
-            await page.waitForFunction(() => {
-                const canvas = document.querySelector('#field');
-                return canvas?.getContext('2d').getImageData(160,120,1,1).data.join() === '255,209,106,255';
-            }, null, {timeout:10000});
+            await page.waitForFunction(heroMarked);
             assert.equal(await page.locator('#turn').innerText(), 'Turn ' + turn);
             assert.equal(await page.locator('#position').innerText(), x + ', 11');
             assert.equal((await page.locator('.stats b').innerText()).replace(/\s+/g, ' '), `HP ${hp}/30 MP 0/0`);
         };
         const tap = async (...names) => {
-            for (const name of names)
-                await page.getByRole('button', {name, exact:true}).tap({timeout:7000});
+            for (const name of names) {
+                const step = {West:[-1,0], Northwest:[-1,-1], East:[1,0]}[name];
+                if (step) await mapTile(page,...step);
+                else await page.getByRole('button', {name, exact:true}).tap({timeout:7000});
+            }
         };
         await page.waitForFunction(() => [...document.querySelectorAll('.heroes canvas')].filter(c => c.getContext('2d').getImageData(0,0,32,30).data.some(n => n)).length === 6);
         await page.screenshot({path:'welcome.png'});
@@ -1137,18 +1156,16 @@ async function run() {
         const field = page.locator('#field');
         for (const viewport of [{width:390, height:844}, {width:844, height:390}]) {
             await page.setViewportSize(viewport);
-            const {width, height} = await field.boundingBox();
-            // The starting guard is one 32x30 tile east of the centered Viking.
-            const tileWidth = Math.min(width / 11, height / 9 * 32 / 30);
-            if (width > tileWidth * 11 + 12) {
-                await field.tap({position:{x:4, y:height / 2}});
-                assert.equal(await page.getByRole('dialog').count(), 0);
-            }
-            await field.tap({position:{x:width / 2 + tileWidth, y:height / 2}});
+            await mapTile(page,1,0,true);
             await page.getByRole('dialog', {name:'Terrain · 34, 11', exact:true}).waitFor({timeout:5000});
             await tap('Close');
             await state(0,33);
         }
+        await page.setViewportSize({width:1440,height:900});
+        await mapTile(page,1,0,true);
+        await tap('Close');
+        assert(await field.evaluate(c=>c.width>11*32 && c.height>9*30));
+        await page.screenshot({path:'wide-map.png'});
         await page.setViewportSize({width:390,height:844});
         console.log('OK map inspection in portrait and landscape without advancing the turn');
         await tap('Actions','Talk');
@@ -1163,7 +1180,7 @@ async function run() {
         await page.screenshot({path: 'midgard-portrait.png'});
         for (let turn = 1; turn <= 30; turn++) {
             const name = turn === 2 ? 'West' : 'Wait';
-            await page.getByRole('button', {name, exact: true}).tap();
+            await tap(name);
             await page.waitForFunction(n => document.querySelector('#status')?.innerText ===
                 'Turn ' + n + ' saved on this device', turn, {timeout: 10000});
             await state(turn, turn === 1 ? 33 : 32);
@@ -1233,7 +1250,7 @@ async function run() {
         }
         await tap('Spells');
         await page.screenshot({path:'spells.png'});
-        await page.getByRole('button',{name:/1 MP/}).tap({timeout:6000});
+        await page.getByRole('button',{name:'Set recall · 1 MP',exact:true}).tap({timeout:6000});
         await tap('Cast');
         await page.getByText('Turn 1 saved on this device').waitFor({timeout:10000});
         await page.reload({waitUntil:'domcontentloaded'});
@@ -1250,7 +1267,7 @@ async function run() {
             await tap('Actions','Talk');
             await page.getByRole('button',{name:/Oldman/}).tap();
             await tap('A task', 'I will drive them out or defeat them.', 'Other topics', 'Close');
-            await tap('Spells', 'Draw life · 11 MP', 'Close');
+            await tap('Spells', 'Draw life · 11 MP', 'Cancel');
             await tap('Spells', 'Entomb · 13 MP', 'Close');
             assert.match(await page.locator('.stats').innerText(), /MP 30\/30/);
             await tap('Spells', 'Entomb · 13 MP');
@@ -1289,6 +1306,28 @@ async function run() {
             await checkGjall(page, process.env.MIDGARD_GJALL_FIXTURE, tap, state);
         if (process.env.MIDGARD_FALERYN_FIXTURE)
             await checkFaleryn(page, process.env.MIDGARD_FALERYN_FIXTURE, tap, state);
+        if (process.env.MIDGARD_HUNGER_FIXTURE) {
+            const bytes = require('node:fs').readFileSync(process.env.MIDGARD_HUNGER_FIXTURE);
+            await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
+            await page.reload();
+            const warning = page.locator(".hunger");
+            await warning.waitFor();
+            assert.match(await warning.innerText(), /Hungry/);
+            const before = await saveDigests(page);
+            await page.screenshot({path:"hungry.png"});
+            await tap('Inventory','Pin wand of fire (3)','wand of fire (3)');
+            await page.screenshot({path:"fire-path.png"});
+            await mapTile(page,1,2);
+            await tap('Cancel');
+            assert.deepEqual(await saveDigests(page),before);
+            await warning.tap();
+            await tap('Eat');
+            await warning.waitFor({state:'detached'});
+            await tap('Inventory','Aim wand');
+            await mapTile(page,0,2);
+            await page.getByText('Turn 3 saved on this device').waitFor({timeout:10000});
+            console.log('OK persistent hunger, warning opens inventory, eating, free cancel and tap to fire');
+        }
         if (process.env.MIDGARD_DEATH_WAND_FIXTURE)
             await checkDeathWand(page, process.env.MIDGARD_DEATH_WAND_FIXTURE, tap, state);
         if (process.env.MIDGARD_GEM_FIXTURE)

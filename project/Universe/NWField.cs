@@ -1331,7 +1331,7 @@ namespace NWR.Universe
 
         // Manual movement may step into space. Only automatic hero steps
         // avoid a fatal fall. Bifrost has its own fall and landing rules.
-        internal bool CanStepAutomatically(CreatureEntity creature, int x, int y)
+        public bool CanStepAutomatically(CreatureEntity creature, int x, int y)
         {
             if (!(creature is Player player)) return creature.CanMove(this, x, y);
 

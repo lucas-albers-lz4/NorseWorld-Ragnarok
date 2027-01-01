@@ -22,8 +22,11 @@ public class MainActivity : Activity
     string Manual => checkpoint + ".manual";
     TextView title = null!, stats = null!, message = null!, status = null!;
     Village village = null!;
-    readonly List<Button> buttons = [], tabs = [];
-    bool landscape, generating, resolving, gameOver;
+    readonly List<Button> tabs = [];
+    TextView food = null!;
+    Button shortcut = null!, list = null!, cancel = null!;
+    int walkId;
+    bool generating, resolving, gameOver;
     const int CreateDocument = 1;
     string? failureReport;
     byte[]? pendingExport;
@@ -141,14 +144,34 @@ public class MainActivity : Activity
     static LinearLayout.LayoutParams Weight(bool horizontal, float weight = 1) =>
         new(horizontal ? 0 : -1, horizontal ? -1 : 0, weight);
 
+    ProgressBar hpMeter = null!, mpMeter = null!;
+    ProgressBar Meter(LinearLayout row, Color color)
+    {
+        var meter = new ProgressBar(this,null,Android.Resource.Attribute.ProgressBarStyleHorizontal) {
+            Max = 100, ProgressTintList = Android.Content.Res.ColorStateList.ValueOf(color)
+        };
+        row.AddView(meter, Weight(true));
+        return meter;
+    }
+
+    void SetIcon(Button button, string key)
+    {
+        var image = Bitmap.CreateBitmap(game!.Icon(key),32,30,Bitmap.Config.Argb8888!);
+        var drawable = new Android.Graphics.Drawables.BitmapDrawable(Resources,image);
+        drawable.SetFilterBitmap(false);
+        int size = (int)(Resources!.DisplayMetrics!.Density*28);
+        drawable.SetBounds(0,0,size,size);
+        button.SetCompoundDrawables(null, drawable, null, null);
+    }
+
     void BuildLayout(bool dead)
     {
-        landscape = Resources!.Configuration!.Orientation == Android.Content.Res.Orientation.Landscape;
-        var root = new LinearLayout(this) { Orientation = landscape ? Orientation.Horizontal : Orientation.Vertical };
+        StopWalk();
+        var root = new LinearLayout(this) { Orientation = Orientation.Vertical };
         root.SetBackgroundColor(Night);
-        int pad = (int)(Resources.DisplayMetrics!.Density * 12);
+        int pad = (int)(Resources!.DisplayMetrics!.Density * 12);
         root.SetPadding(pad, pad * 3, pad, pad * 4);
-        buttons.Clear();
+
         tabs.Clear();
         gameOver = dead;
         if (gameOver) {
@@ -169,61 +192,98 @@ public class MainActivity : Activity
             SetContentView(root);
             return;
         }
-        var board = new LinearLayout(this) { Orientation = Orientation.Vertical };
-        var padView = new LinearLayout(this) { Orientation = Orientation.Vertical };
-        root.AddView(board, Weight(landscape, 1.45f));
-        root.AddView(padView, Weight(landscape));
-        board.AddView(title = Label("", 19));
-        title.SetTextColor(Amber);
-        board.AddView(stats = Label("", 15));
-        village = new Village(this) { ContentDescription = Local("Map · Inspect terrain", "Карта · Осмотреть местность") };
-        village.Click += (_, _) => {
-            if (failureReport == null && !generating) SelectChoice(village.Selection);
-        };
-        board.AddView(village, Weight(false));
-        board.AddView(message = Label("", 15));
-        message.SetMaxLines(2);
-
-        for (int y = 0; y < 3; y++) {
-            var row = new LinearLayout(this) { Orientation = Orientation.Horizontal };
-            padView.AddView(row, Weight(false));
-            for (int x = 0; x < 3; x++) {
-                int index = y * 3 + x;
-                var button = new Button(this) {
-                    Text = game!.DirectionLabels[index], ContentDescription = game.DirectionNames[index],
-                    TextSize = index == 4 ? 15 : 25, Gravity = GravityFlags.Center
-                };
-                button.SetPadding(0, 0, 0, 0);
-                button.SetBackgroundColor(index == 4 ? Amber : Color.Rgb(32, 56, 61));
-                button.SetTextColor(index == 4 ? Night : Color.White);
-                button.Click += (_, _) => Execute(null, index);
-                var layout = Weight(true);
-                layout.SetMargins(5, 5, 5, 5);
-                row.AddView(button, layout);
-                buttons.Add(button);
-            }
-        }
+        var head = new LinearLayout(this) { Orientation = Orientation.Horizontal };
         var toolbar = new LinearLayout(this) { Orientation = Orientation.Horizontal };
-        foreach (var choice in game!.ToolbarChoices) {
-            var tab = new Button(this) { Text = choice.Label, TextSize = 12 };
+        Button Control(LinearLayout row, string text, Action action, string? description = null)
+        {
+            var tab = new Button(this) { Text = text, TextSize = 12, ContentDescription = description };
             tab.SetAllCaps(false);
-            tab.SetPadding(0, 0, 0, 0);
+            tab.SetPadding(0,0,0,0);
             tab.SetTextColor(Amber);
+            tab.SetMaxLines(2);
             tab.SetBackgroundColor(Color.Rgb(34, 66, 69));
-            tab.Click += (_, _) => SelectChoice(choice);
+            tab.Click += (_, _) => action();
             var cell = Weight(true);
-            cell.SetMargins(4, 6, 4, 6);
-            toolbar.AddView(tab, cell);
+            cell.SetMargins(3,3,3,3);
+            row.AddView(tab,cell);
             tabs.Add(tab);
+            return tab;
         }
-        (landscape ? board : padView).AddView(toolbar, new LinearLayout.LayoutParams(-1, pad * 5));
-        padView.AddView(status = Label("", 14));
+        var choices = game!.ToolbarChoices;
+        Control(head, Local("Hero","Герой"), () => SelectChoice(choices[3]),choices[3].Label);
+        head.AddView(title = Label("", 15), Weight(true,3));
+        title.SetTextColor(Amber);
+        Control(head, choices[4].Label, () => SelectChoice(choices[4]));
+        root.AddView(head, new LinearLayout.LayoutParams(-1,pad*4));
+        root.AddView(stats = Label("", 13));
+        var meters = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+        hpMeter = Meter(meters, Color.Rgb(133,218,161));
+        mpMeter = Meter(meters, Color.Rgb(133,202,255));
+        root.AddView(meters, new LinearLayout.LayoutParams(-1,pad));
+        village = new Village(this) { ContentDescription = Local("Map · Tap to move, hold to inspect", "Карта · Нажмите для движения, удерживайте для осмотра") };
+        village.Click += (_, _) => TapTile(village.Selection, village.Held);
+        root.AddView(village, Weight(false));
+        root.AddView(food = Label("", 14));
+        food.SetMinHeight(pad*4);
+        food.Click += (_, _) => SelectChoice(choices[0]);
+        root.AddView(message = Label("", 14));
+        message.SetMaxLines(2);
+        Control(toolbar, "◷\n"+game.DirectionLabels[4], () => Execute(null,4),game.DirectionLabels[4]);
+        Control(toolbar, "✦\n"+choices[1].Label, () => SelectChoice(choices[1]),choices[1].Label);
+        SetIcon(Control(toolbar, Local("Shoot","Стрелять"), () => SelectChoice(new("",Command.Shoot))), "LongBow");
+        shortcut = Control(toolbar, "", () => SelectChoice(game.Shortcut(game.Quick) ?? game.Quick));
+        Control(toolbar, "ᚱ\n"+choices[2].Label, () => SelectChoice(choices[2]),choices[2].Label);
+        SetIcon(Control(toolbar, Local("Bag","Вещи"), () => SelectChoice(choices[0]), choices[0].Label), "RedBag");
+        list = Control(toolbar,Local("List","Список"), () => {
+            if (game.DirectionList() is not {} panel) return;
+            Refresh("");
+            var dialog = new AlertDialog.Builder(this);
+            dialog.SetTitle(panel.Title);
+            dialog.SetItems(panel.Choices.Select(c => c.Label).ToArray(), (_,e) => SelectChoice(panel.Choices[e.Which]));
+            dialog.SetNegativeButton(Local("Close","Закрыть"),(_,_)=>{});
+            var shown = dialog.Show();
+            if (shown != null) shown.DismissEvent += (_,_) => game?.DismissWand(panel);
+        });
+        cancel = Control(toolbar,"", () => { StopWalk(); Refresh(""); });
+        root.AddView(toolbar, new LinearLayout.LayoutParams(-1, pad * 5));
+        root.AddView(status = Label("", 12));
         SetContentView(root);
+    }
+
+    void StopWalk()
+    {
+        walkId++;
+        game?.CancelTouch();
+    }
+
+    protected override void OnPause()
+    {
+        if (game?.Walking == true && !generating && !resolving) { StopWalk(); Refresh(""); }
+        base.OnPause();
+    }
+
+    async void TapTile(Choice tile, bool held)
+    {
+        if (failureReport != null || generating || resolving || game == null) return;
+        int id = ++walkId;
+        var option = game.Tap(tile.Id,tile.Target,held);
+        if (option == null) { Refresh(""); return; }
+        if (option.Command != Command.Step) { SelectChoice(option); return; }
+        while (option != null) {
+            Execute(option);
+            if (!game.Walking || generating || resolving || failureReport != null || game.ChoosingLanding) return;
+            await Task.Delay(175);
+            if (IsDestroyed || IsFinishing || id != walkId) return;
+            option = game.NextStep();
+        }
+        Refresh("");
     }
 
     async void SelectChoice(Choice choice, bool quick = false)
     {
         if (game == null || generating || resolving) return;
+        StopWalk();
+        if (!gameOver && failureReport == null && !game.Dead) Refresh("");
         if (choice.Command is Command.ExportReport or Command.ExportSave) {
             ExportFile(choice.Command == Command.ExportSave);
             return;
@@ -236,6 +296,7 @@ public class MainActivity : Activity
             Panel panel;
             try {
                 panel = game.Open(choice, File.Exists(Manual));
+                if (game.AimOnMap(choice,panel)) { Refresh(""); return; }
                 if (choice.Command == Command.Topic) {
                     if (!await FinishTurn()) return;
                     Save(checkpoint);
@@ -249,6 +310,7 @@ public class MainActivity : Activity
                 return;
             }
             var dialog = new AlertDialog.Builder(this);
+            AlertDialog? open = null;
             if ((quick || choice.Command == Command.Menu) && !game.ChoosingLanding)
                 dialog.SetNeutralButton(OtherLanguage, (_, _) => SwitchLanguage(quick));
             dialog.SetNegativeButton(quick ? Local("Quick start · Viking", "Быстрый старт · Викинг") :
@@ -278,9 +340,31 @@ public class MainActivity : Activity
                     heading.MovementMethod = Android.Text.Method.ScrollingMovementMethod.Instance;
                     dialog.SetCustomTitle(scroll);
                 } else dialog.SetCustomTitle(heading);
-                dialog.SetItems(panel.Choices.Select(c => c.Label).ToArray(), (_, e) => SelectChoice(panel.Choices[e.Which]));
+                if (choice.Command is Command.Inventory or Command.Spells && !game.ChoosingLanding) {
+                    var rows = new LinearLayout(this) { Orientation = Orientation.Vertical };
+                    var scroll = new ScrollView(this);
+                    scroll.AddView(rows);
+                    foreach (var entry in panel.Choices) {
+                        var row = new LinearLayout(this) { Orientation = Orientation.Horizontal };
+                        rows.AddView(row);
+                        void Option(string text, Action action, float weight)
+                        {
+                            var button = new Button(this) { Text = text, TextSize = 13 };
+                            button.SetAllCaps(false);
+                            button.SetPadding(2,3,2,3);
+                            button.Click += (_,_) => { open?.Dismiss(); action(); };
+                            row.AddView(button,new LinearLayout.LayoutParams(0,-2,weight));
+                        }
+                        Option(entry.Label, () => SelectChoice(entry),4);
+                        if (game.Shortcut(entry) is {} use) {
+                            Option(use.Label, () => SelectChoice(use),2);
+                            Option("★", () => { game.Pin(entry); Refresh(entry.Label); },1);
+                        }
+                    }
+                    dialog.SetView(scroll);
+                } else dialog.SetItems(panel.Choices.Select(c => c.Label).ToArray(), (_, e) => SelectChoice(panel.Choices[e.Which]));
             }
-            var shown = dialog.Show();
+            var shown = open = dialog.Show();
             // A direction is performed synchronously by SelectChoice before
             // the list dismisses. Back, Close and outside taps only dismiss.
             if (choice.Command == Command.AimWand && shown != null)
@@ -294,7 +378,6 @@ public class MainActivity : Activity
     {
         failureReport = Midgard.FailureReport("Android", error);
         status.Text = Local("Stopped · ", "Игра остановлена · ") + error.GetBaseException().Message;
-        foreach (var button in buttons) button.Enabled = false;
         foreach (var tab in tabs) tab.Enabled = true;
         ShowFailure();
     }
@@ -365,6 +448,7 @@ public class MainActivity : Activity
     async Task<bool> FinishTurn()
     {
         if (game!.ForcedTurnPending) {
+            StopWalk();
             resolving = true;
             try {
                 if (!await game.ResolveForcedTurnsAsync(() => Refresh(Local("Automatic turns", "Автоматические ходы")),
@@ -414,19 +498,32 @@ public class MainActivity : Activity
     void Refresh(string note)
     {
         if (gameOver != game!.Dead) BuildLayout(game.Dead);
-        message.Text = game.Message;
+        message.Text = game.MapMessage;
         if (gameOver) {
             status.Text = "";
             return;
         }
-        title.Text = Local("MIDGARD     ·     Turn ", "МИДГАРД     ·     Ход ") + game.Turn;
-        stats.Text = game.Health + "     " + game.Position;
+        title.Text = Local("MIDGARD · Lv ", "МИДГАРД · Ур ") + game.Level + Local(" · Turn ", " · Ход ") + game.Turn;
+        stats.Text = game.Health + "   " + game.Position;
+        stats.Text += "   " + game.Food;
+        food.Visibility = game.Hunger > 0 ? ViewStates.Visible : ViewStates.Gone;
+        food.Text = "⚠ " + game.Warning;
+        food.SetBackgroundColor(game.Hunger >= 2 ? Color.Rgb(148,42,31) : Color.Rgb(110,73,24));
+        food.Enabled = game.Ready && !game.ChoosingLanding;
+        if (shortcut.ContentDescription != game.Quick.Label) SetIcon(shortcut, "quick");
+        shortcut.Text = game.QuickLabel;
+        shortcut.ContentDescription = game.Quick.Label;
+        hpMeter.Progress = game.HpPercent;
+        mpMeter.Progress = game.MpPercent;
+        foreach (var tab in tabs) tab.Visibility = game.Aiming || game.Walking ? ViewStates.Gone : ViewStates.Visible;
+        cancel.Visibility = game.Aiming || game.Walking ? ViewStates.Visible : ViewStates.Gone;
+        cancel.Text = game.Walking ? Local("Stop","Стоп") : Local("Cancel","Отмена");
+        list.Visibility = game.Aiming ? ViewStates.Visible : ViewStates.Gone;
         status.Text = note;
-        village.SetFrame(game.Render());
+        village.SetFrame(game);
         village.Invalidate();
         village.Enabled = !resolving;
         foreach (var tab in tabs) tab.Enabled = !resolving;
-        foreach (var button in buttons) button.Enabled = failureReport == null && game.Ready && !game.ChoosingLanding;
     }
 
     protected override void OnDestroy()
@@ -435,21 +532,23 @@ public class MainActivity : Activity
         base.OnDestroy();
     }
 
-    sealed class Village(Context context) : View(context)
+    sealed class Village(MainActivity context) : View(context)
     {
-        readonly Bitmap bitmap = Bitmap.CreateBitmap(Midgard.Width, Midgard.Height, Bitmap.Config.Argb8888!);
+        Bitmap? bitmap;
+        long down;
+        public bool Held { get; private set; }
         readonly Paint paint = new() { FilterBitmap = false, AntiAlias = false };
         readonly Rect target = new();
         Choice? pressed;
         // Keyboard and accessibility clicks without coordinates inspect the hero's tile.
-        public Choice Selection => pressed ?? new("", Command.Inspect, 5, 4);
+        public Choice Selection => pressed ?? new("", Command.Inspect, context.game!.Columns/2, context.game.Rows/2);
 
         Choice? TileAt(float x, float y)
         {
             if (x < target.Left || x >= target.Right || y < target.Top || y >= target.Bottom) return null;
             return new("", Command.Inspect,
-                (int)((x - target.Left) * 11 / target.Width()),
-                (int)((y - target.Top) * 9 / target.Height()));
+                (int)((x - target.Left) * context.game!.Columns / target.Width()),
+                (int)((y - target.Top) * context.game!.Rows / target.Height()));
         }
 
         public override bool OnTouchEvent(MotionEvent? e)
@@ -457,12 +556,16 @@ public class MainActivity : Activity
             if (!Enabled || e == null) return false;
             switch (e.ActionMasked) {
                 case MotionEventActions.Down:
+                    down = e.EventTime;
+                    Held = false;
+                    if (context.game?.Walking == true) { context.StopWalk(); context.Refresh(""); pressed = null; return true; }
                     pressed = TileAt(e.GetX(), e.GetY());
                     return pressed != null;
                 case MotionEventActions.Move:
                     if (pressed != TileAt(e.GetX(), e.GetY())) pressed = null;
                     break;
                 case MotionEventActions.Up:
+                    Held = e.EventTime - down >= 420;
                     if (pressed != null && pressed == TileAt(e.GetX(), e.GetY())) PerformClick();
                     pressed = null;
                     break;
@@ -474,13 +577,28 @@ public class MainActivity : Activity
             return true;
         }
 
-        public void SetFrame(int[] pixels) =>
-            bitmap.SetPixels(pixels, 0, Midgard.Width, 0, 0, Midgard.Width, Midgard.Height);
+        protected override void OnSizeChanged(int w, int h, int oldw, int oldh)
+        {
+            base.OnSizeChanged(w,h,oldw,oldh);
+            if (context.village == this && !context.generating && context.game is {} g) SetFrame(g);
+        }
+
+        public void SetFrame(Midgard g)
+        {
+            float cell = Resources!.DisplayMetrics!.Density * 41;
+            if (Width > 0 && Height > 0) g.Resize((int)Math.Round(Width/cell),(int)Math.Round(Height/cell*32/30));
+            if (bitmap == null || bitmap.Width != g.PixelWidth || bitmap.Height != g.PixelHeight) {
+                bitmap?.Dispose();
+                bitmap = Bitmap.CreateBitmap(g.PixelWidth,g.PixelHeight,Bitmap.Config.Argb8888!);
+            }
+            bitmap.SetPixels(g.Render(),0,g.PixelWidth,0,0,g.PixelWidth,g.PixelHeight);
+        }
 
         protected override void OnDraw(Canvas canvas)
         {
-            float scale = Math.Min(Width / (float)Midgard.Width, Height / (float)Midgard.Height);
-            int w = (int)(Midgard.Width * scale), h = (int)(Midgard.Height * scale);
+            if (bitmap == null) return;
+            float scale = Math.Min(Width / (float)bitmap.Width, Height / (float)bitmap.Height);
+            int w = (int)(bitmap.Width * scale), h = (int)(bitmap.Height * scale);
             int left = (Width - w) / 2, top = (Height - h) / 2;
             target.Set(left, top, left + w, top + h);
             canvas.DrawBitmap(bitmap, null, target, paint);
