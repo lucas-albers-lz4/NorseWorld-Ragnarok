@@ -88,12 +88,13 @@ else if (panel != null)
                 <div class="options">
                     @foreach (var choice in panel.Choices)
                     {
-                        <button aria-label="@choice.Label" disabled="@(busy || (choice.Command == Command.Wish && string.IsNullOrWhiteSpace(wishText)))" @onclick="() => Select(choice)">
+                        <button aria-label="@choice.Label" aria-describedby='@(ChoosingHero ? $"gear-{choice.Id}" : null)'
+                                disabled="@(busy || (choice.Command == Command.Wish && string.IsNullOrWhiteSpace(wishText)))" @onclick="() => Select(choice)">
                             @if (ChoosingHero)
                             {
                                 <canvas id="hero-@choice.Id" width="32" height="30" aria-hidden="true"></canvas>
                                 <strong>@choice.Label</strong>
-                                <small>@(Russian ? RussianGear[choice.Id] : Gear[choice.Id])</small>
+                                <small id="gear-@choice.Id">@(Russian ? RussianGear[choice.Id] : Gear[choice.Id])</small>
                             }
                             else { @choice.Label }
                         </button>

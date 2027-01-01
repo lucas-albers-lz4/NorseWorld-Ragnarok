@@ -12,20 +12,27 @@
 <script type="importmap"></script>
 </head>
 <body>
-<div id="app"><div class="loading"><div class="brand">ᛟ &nbsp; MIDGARD</div>
+<div id="app"><div class="loading" role="status"><div class="brand">ᛟ &nbsp; MIDGARD</div>
 <h2>Entering the village…</h2><small>The first visit downloads the game for offline play.</small></div></div>
+<script>
+// Select the startup language before loading either external script.
+const languageKey = 'nwr-midgard-language';
+try {
+  if (localStorage.getItem(languageKey) === 'ru') {
+    document.documentElement.lang = 'ru';
+    document.querySelector('.loading h2').textContent = 'Входим в деревню…';
+    document.querySelector('.loading small').textContent = 'При первом запуске игра загружается для работы без интернета.';
+  }
+} catch { /* Keep English available if preferences are blocked. */ }
+</script>
 <script src="village.js"></script>
 <script autostart="false" src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
 <script>
 (async () => {
-  const russian = village.language() === 'ru';
-  if (russian) {
-    document.querySelector('.loading h2').textContent = 'Входим в деревню…';
-    document.querySelector('.loading small').textContent = 'При первом запуске игра загружается для работы без интернета.';
-  }
   if ('serviceWorker' in navigator)
     navigator.serviceWorker.register('service-worker.js').catch(console.warn);
   try {
+    if (!window.village) throw new Error("Game script unavailable");
     // A minimal module with one (param exnref) type. Older engines may
     // never reject Blazor.start() when the runtime fails to compile.
     const exnref = new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,1,0x69,0]);
@@ -37,7 +44,8 @@
     const box = document.querySelector('.loading');
     if (!box) return;
     const outdated = /WebAssembly|WASM|exnref/i.test(String(error));
-    if (russian) {
+    box.setAttribute('role', 'alert');
+    if (document.documentElement.lang === 'ru') {
       box.querySelector('h2').textContent = outdated ? 'Обновите браузер для игры' : 'Не удалось запустить Мидгард';
       box.querySelector('small').textContent = outdated
         ? 'Игра требует новых функций WebAssembly. Обновите Chrome или откройте ссылку в современном браузере.'

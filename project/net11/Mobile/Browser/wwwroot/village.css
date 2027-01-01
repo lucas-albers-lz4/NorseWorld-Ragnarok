@@ -14,6 +14,8 @@ button{height:clamp(48px,8dvh,74px);border:1px solid #517273;color:#f2eedf;backg
 button:active{background:#457069}
 small{color:#a5c7c7;font-size:14px}
 [role=alert]{color:#ffa28d}
+main > [role=alert]{max-height:none;overflow-wrap:anywhere}
+main > button{height:auto;min-height:48px;padding:10px;font-size:17px}
 @media(orientation:landscape) and (min-width:560px){
 main{max-width:940px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:center}
 header,[role=alert]{grid-column:1/-1}canvas{max-height:calc(100dvh - 180px)}

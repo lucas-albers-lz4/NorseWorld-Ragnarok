@@ -7,10 +7,6 @@ const openSave = new Promise((resolve,reject) => {
 // Bind this tab to the first checkpoint it read. Both slots share a
 // revision so an old tab cannot replace even a newly created manual save.
 let revision;
-const languageKey = "nwr-midgard-language";
-try {
-  if (localStorage.getItem(languageKey) === "ru") document.documentElement.lang = "ru";
-} catch { /* Private profiles can block preferences. Keep English available. */ }
 window.village = {
   language() { return document.documentElement.lang; },
   async setLanguage(language) {
