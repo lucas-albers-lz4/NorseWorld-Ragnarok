@@ -18,6 +18,11 @@
 <script autostart="false" src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
 <script>
 (async () => {
+  const russian = village.language() === 'ru';
+  if (russian) {
+    document.querySelector('.loading h2').textContent = 'Входим в деревню…';
+    document.querySelector('.loading small').textContent = 'При первом запуске игра загружается для работы без интернета.';
+  }
   if ('serviceWorker' in navigator)
     navigator.serviceWorker.register('service-worker.js').catch(console.warn);
   try {
@@ -32,6 +37,13 @@
     const box = document.querySelector('.loading');
     if (!box) return;
     const outdated = /WebAssembly|WASM|exnref/i.test(String(error));
+    if (russian) {
+      box.querySelector('h2').textContent = outdated ? 'Обновите браузер для игры' : 'Не удалось запустить Мидгард';
+      box.querySelector('small').textContent = outdated
+        ? 'Игра требует новых функций WebAssembly. Обновите Chrome или откройте ссылку в современном браузере.'
+        : 'Проверьте подключение и обновите страницу. Если ошибка повторится, обновите браузер.';
+      return;
+    }
     box.querySelector('h2').textContent = outdated ? 'Update your browser to play' : 'Midgard could not start';
     box.querySelector('small').textContent = outdated
       ? 'This game needs newer WebAssembly features. Update Chrome or open this link in another current browser.'

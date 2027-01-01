@@ -25,6 +25,7 @@ article{width:min(420px,100%);max-height:90dvh;overflow:auto;background:#162d32;
 h2{font: bold 22px Georgia,serif;color:#ffd084;margin:4px 0 10px}
 .details{white-space:pre-line;line-height:1.5;margin-bottom:12px;color:#c1ddd8}
 article button{display:block;width:100%;height:auto;min-height:48px;font-size:16px;margin-top:6px;padding:10px;text-align:left}
+article .language{text-align:center;color:#90dbc3}
 article .close{text-align:center;color:#ffd084;background:#101d20;position:sticky;bottom:0}
 article input{width:100%;font-size:18px;border:1px solid #90dbc3;background:#0c1e22;color:white;border-radius:9px;padding:13px;margin:4px 0 12px}
 article button:focus-visible{outline:2px solid #ffd084}

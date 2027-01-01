@@ -1,21 +1,22 @@
 @using Microsoft.AspNetCore.Components.Web
 @using Microsoft.JSInterop
 @using NWR.Mobile
+@using NWR.Harness
 @inject IJSRuntime JS
 @implements IDisposable
 
 <main inert="@(panel != null || confirmingRecovery)">
-    <header><span>ᛟ &nbsp; MIDGARD</span>@if (error == null && game is { Dead: false }) { <small id="turn">Turn @game.Turn</small> }</header>
+    <header><span>ᛟ &nbsp; MIDGARD</span>@if (error == null && game is { Dead: false }) { <small id="turn">@T("Turn", "Ход") @game.Turn</small> }</header>
     @if (error == null && game is { Dead: true })
     {
         <section>
-            <h2>Game over</h2>
+            <h2>@T("Game over", "Игра окончена")</h2>
             <div class="details" role="status">@game.Message</div>
         </section>
         <aside>
-            <div class="details">@(hasSave ? "Manual save available" : "No manual save yet")</div>
-            <button disabled="@busy" style="width:100%" @onclick='() => Select(new("Menu", Command.Menu))'>Menu</button>
-            <small id="status">@(busy ? "Saving…" : reportStatus)</small>
+            <div class="details">@(hasSave ? T("Manual save available", "Есть ручное сохранение") : T("No manual save yet", "Нет ручного сохранения"))</div>
+            <button disabled="@busy" style="width:100%" @onclick='() => Select(new("Menu", Command.Menu))'>@T("Menu", "Меню")</button>
+            <small id="status">@(busy ? T("Saving…", "Сохранение…") : reportStatus)</small>
         </aside>
     }
     else if (game != null && error == null)
@@ -23,36 +24,36 @@
         <section>
             <div class="stats"><b>@game.Health</b> <span id="position">@game.Position</span></div>
             <canvas id="field" width="@Midgard.Width" height="@Midgard.Height" @onclick="Inspect"
-                    aria-label="World map. Gold corners mark your hero. Tap a tile to inspect terrain."></canvas>
+                    aria-label='@T("World map. Gold corners mark your hero. Tap a tile to inspect terrain.", "Карта мира. Герой отмечен золотыми уголками. Коснитесь клетки, чтобы осмотреть местность.")'></canvas>
             <p role="status">@game.Message</p>
         </section>
         <aside>
             <div class="keys">
-                @for (int i = 0; i < Midgard.Actions.Length; i++)
+                @for (int i = 0; i < game.DirectionNames.Length; i++)
                 {
                     int k = i;
-                    <button aria-label="@Midgard.Actions[k]" disabled="@(busy || !game.Ready || game.ChoosingLanding || error != null)"
-                            @onclick="() => Act(k)">@Midgard.Labels[k]</button>
+                    <button aria-label="@game.DirectionNames[k]" disabled="@(busy || !game.Ready || game.ChoosingLanding || error != null)"
+                            @onclick="() => Act(k)">@game.DirectionLabels[k]</button>
                 }
             </div>
             <nav>
-                @foreach (var choice in Midgard.Toolbar)
+                @foreach (var choice in game.ToolbarChoices)
                 {
                     <button disabled="@(busy || error != null)" @onclick="() => Select(choice)">@choice.Label</button>
                 }
             </nav>
-            <small id="status">@(game.ForcedTurnPending ? "Advancing turns…" : busy ? "Saving…" : reportStatus ?? status)</small>
+            <small id="status">@(game.ForcedTurnPending ? T("Advancing turns…", "Ходы проходят…") : busy ? T("Saving…", "Сохранение…") : reportStatus ?? status)</small>
         </aside>
     }
-    @if (generating) { <div class="shade" role="status"><article><h2>Creating your world…</h2>Keep this tab open while Midgard takes shape.</article></div> }
+    @if (generating) { <div class="shade" role="status"><article><h2>@T("Creating your world…", "Создаём ваш мир…")</h2>@T("Keep this tab open while Midgard takes shape.", "Не закрывайте вкладку, пока создаётся Мидгард.")</article></div> }
     @if (error != null)
     {
         <p role="alert">@error</p>
         @if (canRecover)
         {
-            <button @onclick="() => confirmingRecovery = true">Recover manual save</button>
+            <button @onclick="() => confirmingRecovery = true">@T("Recover manual save", "Восстановить из ручного сохранения")</button>
         }
-        <button @onclick="ExportReport">Export report</button>
+        <button @onclick="ExportReport">@T("Export report", "Экспорт отчёта")</button>
         <small role="status">@reportStatus</small>
     }
 </main>
@@ -61,10 +62,10 @@
 {
     <div class="shade">
         <article role="dialog" aria-modal="true" aria-labelledby="heading">
-            <h2 id="heading">Replace autosave?</h2>
-            <div class="details">Midgard couldn't open your autosave. Loading the manual save will replace your autosave and keep the manual copy.</div>
-            <button disabled="@busy" @onclick="Recover">@(busy ? "Loading…" : "Replace autosave")</button>
-            <button disabled="@busy" class="close" @onclick="() => confirmingRecovery = false">Cancel</button>
+            <h2 id="heading">@T("Replace autosave?", "Заменить автосохранение?")</h2>
+            <div class="details">@T("Midgard couldn't open your autosave. Loading the manual save will replace your autosave and keep the manual copy.", "Не удалось открыть автосохранение. Загрузка ручного сохранения заменит автосохранение. Ручная копия останется.")</div>
+            <button disabled="@busy" @onclick="Recover">@(busy ? T("Loading…", "Загрузка…") : T("Replace autosave", "Заменить автосохранение"))</button>
+            <button disabled="@busy" class="close" @onclick="() => confirmingRecovery = false">@T("Cancel", "Отмена")</button>
         </article>
     </div>
 }
@@ -77,11 +78,11 @@ else if (panel != null)
             <div class="details">@panel.Text</div>
             @if (panel.Choices.FirstOrDefault()?.Command == Command.Create)
             {
-                <input placeholder="Hero name" aria-label="Hero name" autocomplete="off" maxlength="20" @bind="heroName" @bind:event="oninput" />
+                <input placeholder='@T("Hero name", "Имя героя")' aria-label='@T("Hero name", "Имя героя")' autocomplete="off" maxlength="20" @bind="heroName" @bind:event="oninput" />
             }
             else if (panel.Choices.FirstOrDefault()?.Command == Command.Wish)
             {
-                <input placeholder="Item name" aria-label="Item name" autocomplete="off" @bind="wishText" @bind:event="oninput" />
+                <input placeholder='@T("Item name", "Название предмета")' aria-label='@T("Item name", "Название предмета")' autocomplete="off" @bind="wishText" @bind:event="oninput" />
             }
             <div class="options">
                 @foreach (var choice in panel.Choices)
@@ -91,13 +92,18 @@ else if (panel != null)
                         {
                             <canvas id="hero-@choice.Id" width="32" height="30" aria-hidden="true"></canvas>
                             <strong>@choice.Label</strong>
-                            <small>@Gear[choice.Id]</small>
+                            <small>@(Russian ? RussianGear[choice.Id] : Gear[choice.Id])</small>
                         }
                         else { @choice.Label }
                     </button>
                 }
             </div>
-            <button class="close" @onclick="Close">@(quick ? "Quick start · Viking" : panel.Title == "Game menu" && game?.Dead != true ? "Resume" : "Close")</button>
+            @if (CanSwitchLanguage)
+            {
+                <button class="language" lang="@(Russian ? "en" : "ru")" disabled="@busy" @onclick="SwitchLanguage">@(Russian ? "English" : "Русский")</button>
+            }
+            <button class="close" disabled="@busy" @onclick="Close">@(quick ? T("Quick start · Viking", "Быстрый старт · Викинг") :
+                MenuOpen && game?.Dead != true ? T("Resume", "Продолжить") : T("Close", "Закрыть"))</button>
         </article>
     </div>
 }
@@ -105,6 +111,13 @@ else if (panel != null)
 @code {
     static readonly string[] Gear = ["Mace & leather", "Longbow & arrows", "Stylus & scrolls",
         "Potions & sai", "Sword & scale mail", "Magic & wand"];
+    static readonly string[] RussianGear = ["Булава и кожаный доспех", "Длинный лук и стрелы", "Стило и свитки",
+        "Зелья и сай", "Меч и чешуйчатый доспех", "Магия и жезл"];
+    GameLanguage language;
+    bool Russian => language == GameLanguage.Russian;
+    string T(string en, string ru) => Russian ? ru : en;
+    bool MenuOpen => panel?.Choices.Any(c => c.Command == Command.Heroes) == true;
+    bool CanSwitchLanguage => (quick || MenuOpen) && game is { ChoosingLanding: false, ForcedTurnPending: false };
     bool ChoosingHero => panel?.Choices.FirstOrDefault()?.Command == Command.ConfirmRestart;
     Panel? panel;
     bool hasSave, quick, generating, canRecover, confirmingRecovery;
@@ -114,17 +127,19 @@ else if (panel != null)
     Midgard? game;
     string? error, failureReport, reportStatus;
     bool busy, disposed;
-    string status = "Viking · Village";
+    string status = "";
     protected override async Task OnInitializedAsync()
     {
         try {
+            language = await JS.InvokeAsync<string>("village.language") == "ru" ? GameLanguage.Russian : GameLanguage.English;
+            status = T("Viking · Village", "Викинг · Деревня");
             var save = await JS.InvokeAsync<byte[]?>("village.load");
             hasSave = await JS.InvokeAsync<bool>("village.hasManual");
             canRecover = save != null && hasSave;
-            game = new Midgard("/midgard", save);
+            game = new Midgard("/midgard", save, language);
             canRecover = false;
             if (save != null) {
-                status = "Resumed from this device";
+                status = T("Resumed from this device", "Игра загружена с этого устройства");
                 if (game.ForcedTurnPending) {
                     busy = true;
                     await Autosave();
@@ -133,6 +148,35 @@ else if (panel != null)
                 quick = true;
                 panel = game.Open(new("", Command.Heroes), hasSave);
             }
+        } catch (Exception e) { Fail(e); }
+        finally { busy = false; }
+    }
+
+    async Task SwitchLanguage()
+    {
+        if (busy || disposed || error != null || !CanSwitchLanguage || game == null) return;
+        busy = true;
+        try {
+            // Keep even an unsaved turn-zero Viking. Neither save slot is written.
+            var checkpoint = game.Checkpoint();
+            try {
+                if (!await JS.InvokeAsync<bool>("village.setLanguage", Russian ? "en" : "ru")) {
+                    Fail(new InvalidOperationException("Another tab saved this game. Reload to resume its progress."));
+                    return;
+                }
+            } catch (JSException) {
+                Close();
+                reportStatus = T("Could not save the language preference.", "Не удалось сохранить выбор языка.");
+                return;
+            }
+            if (disposed) return;
+            game.Dispose();
+            game = null;
+            language = Russian ? GameLanguage.English : GameLanguage.Russian;
+            game = new Midgard("/midgard", checkpoint, language);
+            reportStatus = null;
+            status = T("Language · English", "Язык · Русский");
+            panel = quick ? game.Open(new("", Command.Heroes), hasSave) : null;
         } catch (Exception e) { Fail(e); }
         finally { busy = false; }
     }
@@ -149,7 +193,7 @@ else if (panel != null)
             validated = null;
         }
         if (game.ChoosingLanding) {
-            status = "Choose a landing to finish this turn";
+            status = T("Choose a landing to finish this turn", "Выберите место перемещения, чтобы завершить ход");
             return false;
         }
         try {
@@ -166,19 +210,19 @@ else if (panel != null)
         Midgard? restored = null;
         try {
             var manual = await JS.InvokeAsync<byte[]?>("village.load", "manual")
-                ?? throw new InvalidOperationException("Manual save missing");
-            restored = new Midgard("/midgard", manual);
+                ?? throw new InvalidOperationException(T("Manual save missing", "Ручное сохранение не найдено"));
+            restored = new Midgard("/midgard", manual, language);
             restored.Render();
             game = restored;
             error = failureReport = reportStatus = null;
             confirmingRecovery = false;
             // Preserve the validated bytes if no automatic steps were needed.
-            if (await Autosave(manual)) status = "Recovered manual save";
+            if (await Autosave(manual)) status = T("Recovered manual save", "Ручное сохранение восстановлено");
         } catch (Exception e) {
             restored?.Dispose();
             game = null;
             Fail(e);
-            reportStatus = "Recovery failed. Reload to try again.";
+            reportStatus = T("Recovery failed. Reload to try again.", "Не удалось восстановить игру. Обновите страницу и попробуйте ещё раз.");
         } finally { busy = confirmingRecovery = false; }
     }
 
@@ -208,7 +252,7 @@ else if (panel != null)
         if (busy || panel != null || error != null || game?.Dead != false) return;
         int[]? tile;
         try { tile = await JS.InvokeAsync<int[]?>("village.tileAt", e.ClientX, e.ClientY); }
-        catch (JSException) { reportStatus = "Could not inspect map. Try Actions → Inspect terrain."; return; }
+        catch (JSException) { reportStatus = T("Could not inspect map. Try Actions → Inspect terrain.", "Не удалось осмотреть карту. Попробуйте открыть осмотр через меню «Действия»."); return; }
         if (tile != null) await Select(new Choice("", Command.Inspect, tile[0], tile[1]));
     }
 
@@ -221,9 +265,9 @@ else if (panel != null)
             busy = true;
             try {
                 await JS.InvokeVoidAsync("village.downloadManual");
-                reportStatus = "Manual save download requested";
+                reportStatus = T("Manual save download requested", "Запрошено скачивание ручного сохранения");
             } catch (JSException) {
-                reportStatus = "Could not export the manual save";
+                reportStatus = T("Could not export the manual save", "Не удалось экспортировать ручное сохранение");
             } finally { busy = false; }
             return;
         }
@@ -266,22 +310,22 @@ else if (panel != null)
             }
             else if (choice.Command == Command.Load)
                 game.Restore(await JS.InvokeAsync<byte[]?>("village.load", "manual")
-                    ?? throw new InvalidOperationException("Manual save missing"));
+                    ?? throw new InvalidOperationException(T("Manual save missing", "Ручное сохранение не найдено")));
             else if (choice.Command == Command.Save) {
                 await JS.InvokeVoidAsync("village.store", game.Checkpoint(), "manual");
                 hasSave = true;
-                status = $"Manual save · Turn {game.Turn}";
+                status = T("Manual save · Turn ", "Ручное сохранение · Ход ") + game.Turn;
                 return;
             } else if (!game.Perform(choice, wishText)) {
-                status = "Action unavailable";
+                status = T("Action unavailable", "Действие недоступно");
                 return;
             }
             if (!await Autosave()) return;
             status = choice?.Command switch {
-                Command.Load => "Loaded manual save",
-                Command.Create => "New game · " + game.HeroName,
-                _ => game.MovementFeedback == "" ? "Turn " + game.Turn + " saved on this device"
-                    : game.MovementFeedback + " · Saved"
+                Command.Load => T("Loaded manual save", "Загружено ручное сохранение"),
+                Command.Create => T("New game · ", "Новая игра · ") + game.HeroName,
+                _ => game.MovementFeedback == "" ? T($"Turn {game.Turn} saved on this device", $"Ход {game.Turn} сохранён на этом устройстве")
+                    : game.MovementFeedback + T(" · Saved", " · Сохранено")
             };
         } catch (Exception e) { Fail(e); }
         finally { generating = busy = false; }
@@ -292,9 +336,9 @@ else if (panel != null)
         try {
             var report = failureReport ?? game!.DiagnosticReport("Browser");
             await JS.InvokeVoidAsync("village.downloadReport", report);
-            reportStatus = "Report download requested";
+            reportStatus = T("Report download requested", "Запрошено скачивание отчёта");
         } catch (Exception) {
-            reportStatus = "Could not download report";
+            reportStatus = T("Could not download report", "Не удалось скачать отчёт");
         }
     }
 
@@ -303,8 +347,11 @@ else if (panel != null)
         Close();
         reportStatus = null;
         failureReport = Midgard.FailureReport("Browser", e);
-        error = "Session stopped. " + e.GetBaseException().Message;
-        status = "Save unconfirmed";
+        string reason = e.GetBaseException().Message;
+        error = T("Session stopped. " + reason, reason.Contains("Another tab saved")
+            ? "Игра сохранена в другой вкладке. Обновите страницу, чтобы продолжить."
+            : "Сеанс прерван. Обновите страницу и попробуйте ещё раз.");
+        status = T("Save unconfirmed", "Сохранение не подтверждено");
         Console.Error.WriteLine(e);
     }
 
