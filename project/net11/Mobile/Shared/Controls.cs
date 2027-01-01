@@ -162,7 +162,7 @@ public sealed partial class Midgard
             case Command.Speaker: return Conversations(choice.Id);
             case Command.Topic: return Reply(choice);
             case Command.Inventory:
-                options.Add(new(CurrentShop() != null ? L("Shop", "Лавка") : $"On the ground · {Items(true).Count()}", Command.Ground));
+                options.Add(new(CurrentShop() != null ? L("Shop", "Лавка") : $"{L("On the ground", "На земле")} · {Items(true).Count()}", Command.Ground));
                 foreach (var item in Items(false).OrderByDescending(i => i.Equipment && i.InUse)) {
                     string prefix = item.Equipment && item.InUse ? L("Equipped · ", "Снаряжено · ") : "";
                     options.Add(new(prefix + ItemName(item), Command.Item, item.UID));
