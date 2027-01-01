@@ -1,6 +1,8 @@
 using System.IO;
 using NUnit.Framework;
 using NWR.Creatures;
+using NWR.Effects;
+using NWR.Tests.Guide;
 using NWR.Game;
 using NWR.Game.Types;
 using NWR.Game.Ghosts;
@@ -225,11 +227,69 @@ namespace NWR.Tests.Serialization
             }
         }
 
-        private static void RemoveActor(NWGameSpace game, NWCreature actor, bool leavesCorpse)
+        [Test]
+        public void IllusionAndFloodKeepGhostIdentitiesAndOrdinaryActorsSeparate()
+        {
+            const int slot = SaveLoadScenarios.TestSlot;
+            string root = System.AppDomain.CurrentDomain.BaseDirectory;
+            SaveLoadScenarios.CopyFixtureToSlot(root, "slot8", slot);
+            using var seed = new SeededEngine(58);
+            using var game = HarnessBootstrap.Init(root);
+            var ghosts = StagePair(game);
+            game.InitBegin();
+            game.SelectHero("Conjurer", "Survivor");
+            game.InitEnd();
+            var a = ghosts.GetGhost(0).Location;
+            var b = ghosts.GetGhost(1).Location;
+            var forest = game.GetField(GlobalVars.Layer_Midgard, 4, 4);
+            var ordinary = ((NWCreature)forest.FindCreature(a.X, a.Y)).Clone(false);
+            var livingTile = ordinary.Location.Clone();
+
+            var chamber = DisruptionHornTests.Chamber(game);
+            EffectsFactory.e_WaterTrap(EffectID.eid_WaterTrap, game.Player, null, ItemState.is_Normal, InvokeMode.im_Use, null);
+            string terrain = NWGameSpace.GetSaveFile(NWGameSpace.SAVEFILE_TERRAINS, slot);
+            game.SaveGame(slot);
+            Assert.AreEqual(28, Revision(terrain));
+
+            // Use the real spell without advancing the scheduled flood.
+            game.Player.SetSkill(SkillID.Sk_Spellcasting, 3);
+            game.Player.MPCur = game.Player.MPMax = 6;
+            int next = chamber.Creatures.Count;
+            game.Player.UseSpell(EffectID.eid_IllusorySelf, null);
+            var tile = chamber.Creatures[next].Location.Clone();
+            game.SaveGame(slot);
+            Assert.AreEqual(29, Revision(terrain));
+            game.LoadGame(slot);
+            chamber = game.Player.CurrentField;
+            DisruptionHornTests.CheckFlood(chamber.Effects[0], game.Player.FindDungeonRoom(), 20);
+            var copy = (NWCreature)chamber.FindCreature(tile.X, tile.Y);
+            Assert.AreEqual(game.Player.CLSID, copy.CLSID);
+            forest = game.GetField(GlobalVars.Layer_Midgard, 4, 4);
+            ordinary = (NWCreature)forest.FindCreature(livingTile.X, livingTile.Y);
+            Assert.IsFalse(ordinary.Illusion || ordinary.Ghost);
+            var first = (NWCreature)forest.FindCreature(a.X, a.Y);
+            var second = (NWCreature)forest.FindCreature(b.X, b.Y);
+            Assert.AreEqual(first.CLSID, ordinary.CLSID);
+
+            RemoveActor(game, copy, false, illusion: true);
+            Assert.AreEqual(2, ghosts.GhostCount);
+            game.SaveGame(slot);
+            Assert.AreEqual(28, Revision(terrain));
+            // Removing one of the same-name ghosts must find the right list entry.
+            RemoveActor(game, second, false);
+            Assert.AreEqual(1, ghosts.GhostCount);
+            Assert.AreEqual(a, ghosts.GetGhost(0).Location);
+            RemoveActor(game, first, false);
+            Assert.AreEqual(0, ghosts.GhostCount);
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
+        private static void RemoveActor(NWGameSpace game, NWCreature actor, bool leavesCorpse, bool illusion = false)
         {
             Assert.IsNotNull(actor);
             var field = actor.CurrentField;
-            Assert.AreEqual(!leavesCorpse, actor.Ghost);
+            Assert.AreEqual(illusion, actor.Illusion);
+            Assert.AreEqual(!leavesCorpse && !illusion, actor.Ghost);
             actor.Death("Staged forest death", null);
             game.PrepareFieldTurn(field, true);
             Assert.AreEqual(-1, field.Creatures.IndexOf(actor));
