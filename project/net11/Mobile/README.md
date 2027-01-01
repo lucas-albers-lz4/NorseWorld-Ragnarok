@@ -413,11 +413,20 @@ Knowledge scroll, skill level and MP. Both drivers compare turn and gold.
 ```sh
 (
   route=$(mktemp -d)
+  export MIDGARD_ILLUSION_FIXTURE="$route/illusion.zip"
   export MIDGARD_LESSONS_START="$route/lessons.zip" MIDGARD_LESSONS_RESULT="$route/lessons.txt"
   python3 dev_info/validate_gameplay.py --fixtures ConjurerRouteTests &&
     dotnet run --project project/net11/Mobile/Smoke -c Release -- --lessons "$MIDGARD_LESSONS_START"
 )
 ```
+
+For the optional offline browser check, run
+`node project/net11/Mobile/check-browser.cjs "$url"` inside the same
+subshell after the replay, with `url` set to the preview. The fixture
+captures the Conjurer before casting. Canceling leaves the saves and turn
+unchanged. Cast spends six MP and one turn. Wait spends one more turn to
+look in all directions. The browser checks the escort’s name, direction
+and position before and after an offline reload.
 
 ### Delivering Mjollnir without wishes
 
