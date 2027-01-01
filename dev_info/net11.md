@@ -70,8 +70,7 @@ diary and prefix ranges from `RS.cs`. The database excludes event handlers.
 Prayer and sacrifice use position-dependent grammatical tokens in Russian.
 
 Review warnings separately. They flag possible English text in Russian,
-placeholder descriptions, missing English dialogue files and numeric tokens
-in desktop grammar messages. Check actual wording, inflection, screen fit
+placeholder descriptions and missing English dialogue files. Check actual wording, inflection, screen fit
 and dialogue actions in the game. The static check cannot verify them.
 
 ## Historical control

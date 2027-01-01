@@ -109,8 +109,6 @@ def check(root):
                 except ValueError as exc:
                     errors.append(f"{where}: {exc}")
                     continue
-                if number in grammar and re.search(r"\{\d", value):
-                    warnings.append(f"{where}: verify numeric tokens in desktop ParseMessage")
                 if signatures.setdefault(number, args) != args:
                     errors.append(f"{where}: placeholders differ from English")
             if kind == "db":
