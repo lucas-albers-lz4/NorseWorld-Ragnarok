@@ -100,6 +100,7 @@ else if (panel != null)
             </div>
             @if (CanSwitchLanguage)
             {
+                @if (preferenceError != null) { <small role="alert">@preferenceError</small> }
                 <button class="language" lang="@(Russian ? "en" : "ru")" disabled="@busy" @onclick="SwitchLanguage">@(Russian ? "English" : "Русский")</button>
             }
             <button class="close" disabled="@busy" @onclick="Close">@(quick ? T("Quick start · Viking", "Быстрый старт · Викинг") :
@@ -114,6 +115,7 @@ else if (panel != null)
     static readonly string[] RussianGear = ["Булава и кожаный доспех", "Длинный лук и стрелы", "Стило и свитки",
         "Зелья и сай", "Меч и чешуйчатый доспех", "Магия и жезл"];
     GameLanguage language;
+    string? preferenceError;
     bool Russian => language == GameLanguage.Russian;
     string T(string en, string ru) => Russian ? ru : en;
     bool MenuOpen => panel?.Choices.Any(c => c.Command == Command.Heroes) == true;
@@ -165,8 +167,7 @@ else if (panel != null)
                     return;
                 }
             } catch (JSException) {
-                Close();
-                reportStatus = T("Could not save the language preference.", "Не удалось сохранить выбор языка.");
+                preferenceError = T("Could not save the language preference.", "Не удалось сохранить выбор языка.");
                 return;
             }
             if (disposed) return;
@@ -175,6 +176,7 @@ else if (panel != null)
             language = Russian ? GameLanguage.English : GameLanguage.Russian;
             game = new Midgard("/midgard", checkpoint, language);
             reportStatus = null;
+            preferenceError = null;
             status = T("Language · English", "Язык · Русский");
             panel = quick ? game.Open(new("", Command.Heroes), hasSave) : null;
         } catch (Exception e) { Fail(e); }
@@ -259,7 +261,7 @@ else if (panel != null)
     async Task Select(Choice choice)
     {
         if (game == null || busy || error != null) return;
-        reportStatus = null;
+        preferenceError = reportStatus = null;
         if (choice.Command == Command.ExportSave) {
             Close();
             busy = true;
