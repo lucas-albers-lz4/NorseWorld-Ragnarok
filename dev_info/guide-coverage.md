@@ -331,8 +331,8 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 23 | Disperser helm | `DisperserHelm` | Decision needed | ITEM-110 and ITEM-111. Distinct name before identification. No psionic resistance. See [#168](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/168). |
 | 23 | Helmet | `Helmet` | Decision needed | ITEM-102, ITEM-110 and ITEM-111. Adds 2 AC. Shares artwork with the disperser helm. See #167 and #168. |
 | 23 | Blazing cape | `BlazingCape` | Decision needed | ITEM-115, LOST-05 and LOST-06. Occupies the head slot and adds 1 AC. Does not light a dark cave. See #167. |
-| 23 | Silver mantle | `SilverMantle` | Planned | G18 |
-| 23 | Holocaust cloak | `HolocaustCloak` | Unreviewed | — |
+| 23 | Silver mantle | `SilverMantle` | Decision needed | ITEM-116 and G18. Adds 1 AC. Neither fire source was blocked. Native enemy magic remains open. See #167. |
+| 23 | Holocaust cloak | `HolocaustCloak` | Decision needed | ITEM-116. Adds 4 AC. Prevents trap burns and damage but leaves wand damage unchanged. See #167. |
 | 23 | Grey cloak | `GreyCloak` | Decision needed | ITEM-114. Camouflage works against a Hill Giant unless it has Sixth Sense. Adds 2 AC. See #167. |
 | 23 | Mirror shield | `MirrorShield` | Decision needed | ITEM-113. Adds 6 AC. Basilisk poison leaves the mirror intact. See #168. Magical rays use #136. |
 | 23 | Smooth shield | `SmoothShield` | Decision needed | ITEM-113. Adds 6 AC. Basilisk poison does not turn a mirror shield into a smooth one. See #168. |
