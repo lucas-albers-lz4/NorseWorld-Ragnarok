@@ -106,5 +106,64 @@ namespace NWR.Tests.Guide
                 Reload(game, 0);
             }
         }
+
+        [Test]
+        public void RemovingAshesAfterLowerDwarfDoesNotCreateNegativeResistance()
+        {
+            CheckAshes(false);
+        }
+
+        [Test]
+        public void RemovingAshesAfterLowerDwarfPreservesNewDragonResistance()
+        {
+            CheckAshes(true);
+        }
+
+        private static void CheckAshes(bool dragonFirst)
+        {
+            using var seed = new SeededEngine(58);
+            foreach (bool reload in new[] { false, true }) {
+                using var game = Start();
+                var hero = game.Player;
+                void Wear(string sign)
+                {
+                    var ring = TestWorld.SpawnItem(hero, sign, 1, true);
+                    ring.State = ItemState.is_Normal;
+                    VillageShop.Equip(game, ring, true);
+                }
+
+                Wear("Ring_Insulation");
+                Wear("Ring_Ashes");
+                if (reload) Wear("Ring_Ashes");
+                Assert.AreEqual(reload ? 2 : 1, hero.GetAbility(Heat));
+                Eat(game, "LowerDwarf", 19);
+                Assert.AreEqual(0, hero.GetAbility(Heat));
+                Assert.AreEqual(1, hero.GetAbility(AbilityID.Resist_Cold));
+                if (dragonFirst) Eat(game, "FireDragon", 85);
+                int expected = dragonFirst ? 1 : 0;
+                if (reload) {
+                    Reload(game, expected);
+                    hero = game.Player;
+                }
+
+                for (int i = 0; i < hero.Items.Count; i++) {
+                    var ring = hero.Items[i];
+                    if (ring.Entry.Sign != "Ring_Ashes") continue;
+                    VillageShop.Equip(game, ring, false);
+                    Assert.AreEqual(expected, hero.GetAbility(Heat));
+                }
+                if (!dragonFirst) Eat(game, "FireDragon", 85);
+                Eat(game, "Minion", 8);
+                Assert.AreEqual(1, hero.GetAbility(Heat));
+                var ashes = hero.FindItem("Ring_Ashes");
+                VillageShop.Equip(game, ashes, true);
+                Assert.AreEqual(2, hero.GetAbility(Heat));
+                VillageShop.Equip(game, ashes, false);
+                Assert.AreEqual(1, hero.GetAbility(Heat));
+                VillageShop.Equip(game, hero.FindItem("Ring_Insulation"), false);
+                Assert.AreEqual(0, hero.GetAbility(AbilityID.Resist_Cold));
+                Reload(game, 1);
+            }
+        }
     }
 }
