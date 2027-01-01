@@ -1,17 +1,158 @@
 using System;
 using NUnit.Framework;
+using NWR.Creatures;
 using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
+using NWR.Items;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
 using NWR.Universe;
+using ZRLib.Core;
 
 namespace NWR.Tests.Effects
 {
     [TestFixture]
     public class TimeStopTests
     {
+        private const string Scroll = "Scroll_TimeStop";
+
+        private static NWGameSpace Start()
+        {
+            SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", SaveLoadScenarios.TestSlot);
+            return TravelTests.Load();
+        }
+
+        private sealed class DurationRoll(bool maximum) : Random(58)
+        {
+            public override int Next(int maxValue) =>
+                maxValue is 21 or 27 ? (maximum ? maxValue - 1 : 0) : base.Next(maxValue);
+        }
+
+        private static void Read(NWGameSpace game, ItemState state, bool maximum = false)
+        {
+            var scroll = TestWorld.SpawnItem(game.Player, Scroll, 1, true);
+            scroll.State = state;
+            using (new SeededEngine(new DurationRoll(maximum)))
+                game.DoPlayerAction(CreatureAction.caItemUse, scroll.UID);
+            Assert.IsNull(game.Player.FindItem(Scroll));
+        }
+
+        [Test]
+        public void Village_DurationEndpointsAndCursedReaderRecovery()
+        {
+            foreach (var state in new[] { ItemState.is_Normal, ItemState.is_Blessed, ItemState.is_Cursed })
+            foreach (bool maximum in new[] { false, true }) {
+                using var seed = new SeededEngine(58);
+                using var game = Start();
+                var hero = game.Player;
+                var guard = (NWCreature)hero.CurrentField.FindCreature(34, 11);
+                int before = guard.Turn;
+                int duration = state == ItemState.is_Blessed ? (maximum ? 126 : 100) : (maximum ? 30 : 10);
+                bool cursed = state == ItemState.is_Cursed;
+                var effect = cursed ? EffectID.eid_HurtleThroughTime : EffectID.eid_TimeStop;
+                Read(game, state, maximum);
+                Assert.AreEqual(!cursed, game.TimeStop);
+                Assert.AreEqual(duration, hero.Effects.FindEffectByID(effect).Duration);
+                Assert.AreEqual(cursed ? TurnState.Skip : TurnState.Done, game.TurnState);
+                game.ProcessGameStep(delayForcedTurn: false);
+                Assert.AreEqual(duration - 1, hero.Effects.FindEffectByID(effect).Duration);
+                Assert.AreEqual(1, hero.Turn);
+                if (cursed) {
+                    Assert.Greater(guard.Turn, before);
+                    game.SaveGame(9);
+                    game.LoadGame(9);
+                    hero = game.Player;
+                    for (int left = duration - 1; left > 0; left--) {
+                        Assert.AreEqual(TurnState.Skip, game.TurnState);
+                        Assert.AreEqual(left, hero.Effects.FindEffectByID(effect).Duration);
+                        game.ProcessGameStep(delayForcedTurn: false);
+                    }
+                    Assert.IsNull(hero.Effects.FindEffectByID(effect));
+                    Assert.AreEqual(duration, hero.Turn);
+                    Assert.AreEqual(TurnState.Done, game.TurnState);
+                    game.ProcessGameStep(delayForcedTurn: false);
+                    Assert.AreEqual(duration + 1, hero.Turn);
+                    Assert.IsTrue(hero.Location.Equals(33, 11));
+                    Assert.IsNull(hero.FindItem(Scroll));
+                } else {
+                    Assert.AreEqual(before, guard.Turn);
+                }
+                FieldPlay.RequireControl(game);
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
+        public void BazaarAndMimerWell_AllThreeStatesSpendOneTurnWithoutEitherEffect()
+        {
+            foreach (bool well in new[] { false, true }) {
+                using var seed = new SeededEngine(58);
+                using var game = Start();
+                var hero = game.Player;
+                if (well) {
+                    hero.SetAbility(AbilityID.Ab_Swimming, 2);
+                    // Keep Aspenth from killing the reader before the first scroll.
+                    game.FindCreature(GlobalVars.cid_Aspenth).AddEffect(EffectID.eid_Paralysis,
+                        ItemState.is_Normal, EffectAction.ea_Persistent, 20, "");
+                    var gate = game.MimerWellEntrance;
+                    hero.TransferTo(GlobalVars.Layer_Midgard, 5, 2, gate.PosX, gate.PosY, StaticData.MapArea, true, false);
+                    game.DoPlayerAction(CreatureAction.caMove, Directions.DtNadir);
+                    game.ProcessGameStep();
+                } else {
+                    hero.TransferTo(GlobalVars.Layer_Svartalfheim3, 2, 2, 8, 6, StaticData.MapArea, true, false);
+                }
+                foreach (var state in new[] { ItemState.is_Normal, ItemState.is_Blessed, ItemState.is_Cursed }) {
+                    Assert.AreEqual(well ? GlobalVars.Land_MimerWell : GlobalVars.Land_Bazaar, hero.CurrentField.LandID);
+                    int turn = hero.Turn;
+                    var messages = ((TestHost)GlobalVars.nwrHost).Messages;
+                    messages.Clear();
+                    Read(game, state);
+                    Assert.IsFalse(game.TimeStop);
+                    Assert.IsNull(hero.Effects.FindEffectByID(EffectID.eid_HurtleThroughTime));
+                    CollectionAssert.DoesNotContain(messages, BaseLocale.GetStr(RS.rs_YouOpenedMagicGate));
+                    Assert.AreEqual(TurnState.Done, game.TurnState);
+                    game.ProcessGameStep();
+                    Assert.AreEqual(turn + 1, hero.Turn);
+                    FieldPlay.RequireControl(game);
+                }
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+        }
+
+        [Test]
+        public void HillGiant_OnlyTheTransformedPlayerCanStopTime()
+        {
+            using var seed = new SeededEngine(58);
+            using var game = Start();
+            var hero = game.Player;
+            var potion = TestWorld.SpawnItem(hero, "Potion_Transformation", 1, true);
+            using (new SeededEngine(1)) {
+                game.DoPlayerAction(CreatureAction.caItemUse, potion.UID);
+                game.ProcessGameStep();
+            }
+            Assert.AreEqual("HillGiant", hero.Entry.Sign);
+            Assert.IsFalse(hero.RestrictedForm);
+            var giant = hero.CurrentField.AddCreature(32, 11, hero.CLSID);
+            Item.GenItem(giant, game.FindDataEntry(Scroll).GUID, 1, true);
+            var scroll = giant.FindItem(Scroll);
+            scroll.State = ItemState.is_Normal;
+            giant.UseItem(scroll, null);
+            Assert.IsNull(giant.FindItem(Scroll));
+            Assert.IsNull(giant.Effects.FindEffectByID(EffectID.eid_TimeStop));
+            Assert.IsFalse(game.TimeStop);
+            Read(game, ItemState.is_Normal);
+            game.ProcessGameStep();
+            Assert.IsTrue(game.TimeStop);
+            Assert.AreEqual(9, hero.Effects.FindEffectByID(EffectID.eid_TimeStop).Duration);
+            Assert.AreEqual(2, hero.Turn);
+            game.SaveGame(9);
+            game.LoadGame(9);
+            Assert.AreEqual("HillGiant", game.Player.Entry.Sign);
+            Assert.AreEqual(9, game.Player.Effects.FindEffectByID(EffectID.eid_TimeStop).Duration);
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
         private static void CheckOccupants(NWField field)
         {
             for (int i = 0; i < field.Creatures.Count; i++) {
