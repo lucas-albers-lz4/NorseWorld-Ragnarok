@@ -3823,12 +3823,16 @@ namespace NWR.Effects
                         RaceID race = cr.Entry.Race;
                         if ((race == RaceID.crDefault || race == RaceID.crHuman) && !cr.Equals(creature)) {
                             int id = GlobalVars.dbLayers[RandomHelper.GetBoundedRnd(0, GlobalVars.dbLayers.Count - 1)];
-                            NWLayer tempLayer = GlobalVars.nwrGame.GetLayer(id);
+                            NWLayer tempLayer = GlobalVars.nwrGame.GetLayerByID(id);
 
                             int x = RandomHelper.GetBoundedRnd(0, tempLayer.W - 1);
                             int y = RandomHelper.GetBoundedRnd(0, tempLayer.H - 1);
 
-                            cr.TransferTo(id, x, y, -1, -1, StaticData.MapArea, true, false);
+                            // A non-player TransferTo with no free square would
+                            // otherwise force the creature onto the corner tile.
+                            var destination = tempLayer.GetField(x, y);
+                            if (cr.TryRandomLanding(destination, destination.AreaRect, true, out int px, out int py))
+                                cr.TransferTo(id, x, y, px, py, StaticData.MapArea, true, false);
                         }
                     }
 
