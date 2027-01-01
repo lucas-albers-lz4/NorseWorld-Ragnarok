@@ -136,7 +136,7 @@ namespace NWR.Tests
         public bool CircularFOV { get; set; }
         public bool ExtremeMode { get; set; }
         public int Style { get; set; }
-        public string LangExt { get; private set; }
+        public string LangExt { get; internal set; }
         public GameState GameState { get; set; }
 
         public GhostsList GhostsList { get { return fGhosts; } }
@@ -148,7 +148,10 @@ namespace NWR.Tests
         public Reverb SoundsReverb { set { } }
 
         public void ShowDivination() { }
-        public void ShowTextRes(object sender, int textID, object[] args) { }
+        public void ShowTextRes(object sender, int textID, object[] args)
+        {
+            ShowText(sender, GlobalVars.nwrGame.ParseMessage(ZRLib.Core.BaseLocale.GetStr(textID), args));
+        }
 
         public static NWGameSpace CreateGameSpace(string logPath)
         {

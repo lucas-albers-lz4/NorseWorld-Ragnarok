@@ -21,7 +21,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Text;
+using System.Text.RegularExpressions;
 using BSLib;
 using NWR.Creatures;
 using NWR.Creatures.Brain;
@@ -2709,156 +2709,47 @@ namespace NWR.Game
             }
         }
 
-        private static string GetDeclinable(object obj, Number n_num, Case n_case)
+        private static string MessageNoun(object value, Number number, Case grammaticalCase)
         {
-            string result;
+            DeclinableEntry entry = value switch {
+                Item item => item.Entry,
+                NWCreature creature => creature.Entry,
+                _ => value as DeclinableEntry
+            };
+            if (entry == null) return value?.ToString() ?? "";
 
-            if (n_num == Number.nSingle && n_case == Case.cNominative) {
-                if (obj is Item item) {
-                    result = item.Entry.Name;
-                } else {
-                    if (obj is NWCreature creature) {
-                        result = creature.Entry.Name;
-                    } else {
-                        if (obj is DeclinableEntry declinable) {
-                            result = declinable.Name;
-                        } else {
-                            result = string.Empty;
-                        }
-                    }
-                }
-            } else {
-                if (obj is Item item) {
-                    result = item.GetDeclinableName(n_num, n_case, false);
-                } else {
-                    if (obj is NWCreature creature) {
-                        result = creature.GetDeclinableName(n_num, n_case);
-                    } else {
-                        if (obj is DeclinableEntry declinable) {
-                            result = declinable.GetNounDeclension(n_num, n_case);
-                        } else {
-                            result = string.Empty;
-                        }
-                    }
-                }
-            }
-
-            return result;
-        }
-
-        private static string DoNoun(string aToken, object obj, bool hasParams)
-        {
-            Number n_num = Number.nSingle;
-            Case n_case = Case.cNominative;
-
-            if (GlobalVars.nwrHost.LangExt == "ru" && hasParams) {
-                string tok = AuxUtils.GetToken(aToken, "_", 2);
-                char c = tok[0];
-                if (c != 'p') {
-                    if (c == 's') {
-                        n_num = Number.nSingle;
-                    }
-                } else {
-                    n_num = Number.nPlural;
-                }
-
-                tok = AuxUtils.GetToken(aToken, "_", 3);
-                switch (tok[0]) {
-                    case 'a':
-                        {
-                            n_case = Case.cAccusative;
-                            break;
-                        }
-                    case 'd':
-                        {
-                            n_case = Case.cDative;
-                            break;
-                        }
-                    case 'g':
-                        {
-                            n_case = Case.cGenitive;
-                            break;
-                        }
-                    case 'i':
-                        {
-                            n_case = Case.cInstrumental;
-                            break;
-                        }
-                    case 'n':
-                        {
-                            n_case = Case.cNominative;
-                            break;
-                        }
-                    case 'p':
-                        {
-                            n_case = Case.cPrepositional;
-                            break;
-                        }
-                }
-            }
-
-            return GetDeclinable(obj, n_num, n_case);
-        }
-
-        private static string PrepareToken(string token, int tokIndex, params object[] args)
-        {
-            token = token.Substring(1, token.Length - 1 - 1);
-            int cnt = (int)AuxUtils.GetTokensCount(token, "_");
-            string tok = AuxUtils.GetToken(token, "_", 1);
-
-            string result = "";
-
-            if (tok.CompareTo("noun") == 0 && cnt == 3) {
-                if (args[tokIndex] != null) {
-                    object obj = args[tokIndex];
-                    result = DoNoun(token, obj, true);
-                }
-            } else {
-                if (tok.CompareTo("%s") == 0) {
-                    if (args[tokIndex] != null) {
-                        object obj = args[tokIndex];
-                        result = DoNoun(token, obj, false);
-                    } else {
-                        if (args[tokIndex] is string) {
-                            result = ((string)((args[tokIndex] is string) ? args[tokIndex] : null));
-                        }
-                    }
-                }
-            }
-
-            return result;
+            // Never identify an offering through its message. Preserve counts,
+            // disguised names and the species of a sacrificed corpse.
+            string name = value is Item offering ? offering.GetName(false) : entry.Name;
+            if (number == Number.nSingle && grammaticalCase == Case.cNominative) return name;
+            if (name != entry.Name && !name.StartsWith(entry.Name + " (", StringComparison.Ordinal)) return name;
+            string declined = entry.GetNounDeclension(number, grammaticalCase);
+            return string.IsNullOrEmpty(declined) ? name : declined + name.Substring(entry.Name.Length);
         }
 
         public string ParseMessage(string str, params object[] args)
         {
             try {
-                if (args != null) {
-                    args = (object[])args.Clone();
+                // Numeric placeholders select arguments by index. The older
+                // grammatical tokens consume one argument each in reading order.
+                if (!str.Contains("{noun_") && !str.Contains("{%s}")) {
+                    return string.Format(str, Array.ConvertAll(args, arg =>
+                        MessageNoun(arg, Number.nSingle, Case.cNominative)));
                 }
 
-                string result = str;
-                int num = 0;
-                int cnt = (int)AuxUtils.GetTokensCount(str, " .,");
-                for (int i = 1; i <= cnt; i++) {
-                    string tok = AuxUtils.GetToken(str, " .,", i);
-                    if (string.IsNullOrEmpty(tok)) {
-                        continue;
-                    }
-
-                    if (tok[0] == '{' && tok[tok.Length - 1] == '}') {
-                        num++;
-                        string res = PrepareToken(tok, num - 1, args);
-
-                        int p = result.IndexOf(tok);
-                        result = result.Substring(0, p) + result.Substring(p + tok.Length);
-
-                        StringBuilder sb = new StringBuilder(result);
-                        sb.Insert(p, res);
-                        result = sb.ToString();
-                    }
-                }
-
-                return result;
+                int index = 0;
+                return Regex.Replace(str, @"\{(?:noun_([sp])_([adginp])|%s)\}", match => {
+                    var number = match.Groups[1].Value == "p" ? Number.nPlural : Number.nSingle;
+                    var grammaticalCase = match.Groups[2].Value switch {
+                        "a" => Case.cAccusative,
+                        "d" => Case.cDative,
+                        "g" => Case.cGenitive,
+                        "i" => Case.cInstrumental,
+                        "p" => Case.cPrepositional,
+                        _ => Case.cNominative
+                    };
+                    return MessageNoun(args[index++], number, grammaticalCase);
+                });
             } catch (Exception ex) {
                 Logger.Write("NWGameSpace.parseMessage(): " + ex.Message);
                 return "";

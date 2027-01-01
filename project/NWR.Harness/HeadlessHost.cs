@@ -91,7 +91,7 @@ namespace NWR.Harness
         public void ShowDivination() { }
         public void ShowTextRes(object sender, int textID, object[] args)
         {
-            Messages.Add(BaseLocale.Format(textID, args));
+            ShowText(sender, GlobalVars.nwrGame.ParseMessage(BaseLocale.GetStr(textID), args));
         }
     }
 }
