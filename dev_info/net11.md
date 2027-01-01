@@ -58,6 +58,22 @@ input captures, hero logs and snapshots together. A matching pass count
 alone cannot establish identical state. Compare the first affected turn
 before updating expectations. Never run fixture generation on local saves.
 
+### English and Russian resources
+
+Run `python3 dev_info/check_localization.py` offline with Python 3.8+.
+Use `--root PATH` to inspect another checkout. The command reads source
+files and XML without building the game or touching saves.
+
+A nonzero exit indicates a missing or invalid resource, ID, text, name,
+placeholder or required Russian dialogue. The expected text IDs include
+diary and prefix ranges from `RS.cs`. The database excludes event handlers.
+Prayer and sacrifice use position-dependent grammatical tokens in Russian.
+
+Review warnings separately. They flag possible English text in Russian,
+placeholder descriptions, missing English dialogue files and numeric tokens
+in desktop grammar messages. Check actual wording, inflection, screen fit
+and dialogue actions in the game. The static check cannot verify them.
+
 ## Historical control
 
 Reproduce the [Phase 1 Mono control](phase1-reference.md) at
