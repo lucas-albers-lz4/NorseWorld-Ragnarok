@@ -26,6 +26,33 @@ namespace NWR.Tests.Guide
         [Test]
         public void BlindnessExpiry_RestoresFacingViewOnLastTick() => CheckView("FoodRation");
 
+        [Test]
+        public void SecondDoseExtendsBlindnessButBothExpireWithoutCuring()
+        {
+            using var seed = new SeededEngine(69);
+            SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", SaveLoadScenarios.TestSlot);
+            using var game = TravelTests.Load();
+            var hero = game.Player;
+            hero.Satiety = 2000;
+            int left = 0;
+            foreach (string sign in new[] { "RedMushroom", "Potion_Blindness" }) {
+                var dose = TestWorld.SpawnItem(hero, sign, 1, true);
+                dose.State = ItemState.is_Normal;
+                Act(game, CreatureAction.caItemUse, dose.UID);
+                int now = hero.Effects.FindEffectByID(EffectID.eid_Blindness).Duration;
+                Assert.That(now - left, Is.InRange(49, 199));
+                left = now;
+            }
+            int turn = hero.Turn;
+            for (int i = 0; i < left; i++) {
+                Assert.IsTrue(hero.Blindness);
+                Act(game, CreatureAction.caWait, 0);
+            }
+            Assert.IsFalse(hero.Blindness);
+            Assert.AreEqual(turn + left, hero.Turn);
+            LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+        }
+
         private static void CheckView(string recovery)
         {
             const int slot = SaveLoadScenarios.TestSlot;

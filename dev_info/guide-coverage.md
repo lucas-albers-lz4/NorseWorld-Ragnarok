@@ -361,7 +361,7 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 24 | Magic cookie | `MagicCookie` | Unsupported | FOOD-23. Mystery has no shrinking result. The cookie adds 10 food and leaves all three outcomes unchanged. |
 | 24 | Speckled growth | `SpeckledGrowth` | Decision needed | FOOD-24. Insanity outlasts hallucination. Ivy Creeper clears it. See #169. |
 | 24 | Gnarled root | `GnarledRoot` | Planned | FOOD-13. Heals like Curing and gives 30 satiety. Verify on master. |
-| 24 | Red mushroom | `RedMushroom` | Planned | FOOD-22. Blinds the hero without removing Sixth Sense. Check immediate visibility separately. |
+| 24 | Red mushroom | `RedMushroom` | Planned | FOOD-22 and FOOD-25 through FOOD-28. Sight changes immediately and repeated doses extend a finite timer. Verify [#170](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/170) on master. |
 | 24 | White mushroom | `WhiteMushroom` | Decision needed | FOOD-15. Causes withering instead of starvation. See [#169](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/169). |
 | 24 | Mottled mushroom | `MottledMushroom` | Decision needed | FOOD-16. Adds five satiety. No delayed damage in 40 turns. See [#169](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/169). |
 | 24 | Black mushroom | `BlackMushroom` | Decision needed | FOOD-20 and FOOD-21. Damage is 0–20. Fire Vision remains usable after 500 turns. See #169. |

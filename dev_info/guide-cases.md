@@ -88,6 +88,10 @@ Recipe inputs come from `Craft.dbRecipes`. The guide motivates the outcome. Supp
 | FOOD-22 | 24 | food powers saves | Eat Anssk twice. Compare detection of an invisible guard during blindness, after Curing and after Spongy Mass. | SenseMealTests.Anssk_SixthSenseSurvivesBlindnessUntilSpongyMassClearsBothGains |
 | FOOD-23 | 24,33 | food potions skills saves | Select all three Mystery results. Eat a Magic Cookie and check the result after reload. | MysteryMealTests.CookieFeedsWithoutReversingAnyOfTheThreeMysteryResults |
 | FOOD-24 | 24 | food remedies saves | Eat Speckled Growth. Check both effects across reload and after hallucination expires. Eat Ivy Creeper to clear Insanity. | MysteryMealTests.SpeckledGrowthInsanityOutlastsHallucinationUntilIvyCreeperMeal |
+| FOOD-25 | 24 | food combat | Eat a red mushroom facing a guard. Check terrain and guard visibility immediately. | BlindSightTests.RedMushroom_HidesVisibleGuardOnEatingTurn |
+| FOOD-26 | 24 | food remedies potions saves | Recover from blindness with Curing after reload. Check the forward view and party direction. | BlindSightTests.Curing_RestoresFacingViewOnDrinkingTurn |
+| FOOD-27 | 24 | food saves | Advance the last tick of blindness with a ration. Check the guard ahead, unseen tile behind and companion order. | BlindSightTests.BlindnessExpiry_RestoresFacingViewOnLastTick |
+| FOOD-28 | 24 | food potions | Follow a red mushroom with a Blindness potion. Wait through the combined duration without Curing. | BlindSightTests.SecondDoseExtendsBlindnessButBothExpireWithoutCuring |
 | CURE-01 | 32,62-63 | remedies | Normal curing removes fever and withering while leaving contamination and lycanthropy. | RemedyTests.NormalCuring_RemovesFeverAndWithering_ButLeavesContaminationAndLycanthropy |
 | CURE-02 | 32,62-63 | remedies polymorph | Blessed curing removes lycanthropy, contamination and vertigo but leaves stoning. | RemedyTests.BlessedCuring_RemovesContaminationLycanthropyAndVertigo_ButLeavesStoning |
 | CURE-03 | 32,62 | remedies | Compare the last fever tick with and without curing. | RemedyTests.Fever_LastTickIsFatalUnlessCured |
