@@ -1,3 +1,4 @@
+using NWR.Creatures;
 using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
@@ -71,6 +72,14 @@ internal static class ConjurerChecks
         if (creatures.Count != before + 1 || !creatures[before].Illusion || creatures[before].CLSID != hero.CLSID ||
             hero.FindItem("Scroll_Knowledge")?.Owner != hero || app.Perform(cast))
             throw new Exception("Expected one Conjurer illusion and the spare Knowledge scroll");
+        var tile = creatures[before].Location;
+        app.Restore(app.Checkpoint());
+        hero = game.Player;
+        Check(3, 0, 6);
+        if (app.Turn != turn + 1 || hero.CurrentField.Creatures.Count != before + 1 ||
+            hero.CurrentField.FindCreature(tile.X, tile.Y) is not NWCreature { Illusion: true } clone ||
+            clone.CLSID != hero.CLSID || hero.FindItem("Scroll_Knowledge")?.Owner != hero)
+            throw new Exception("Lost the Conjurer illusion or spare scroll on reload");
         if (Environment.GetEnvironmentVariable("MIDGARD_LESSONS_RESULT") is string path) {
             var expected = File.ReadAllText(path);
             var actual = $"{app.Turn} {hero.Money}";
