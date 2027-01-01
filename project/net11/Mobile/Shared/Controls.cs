@@ -145,7 +145,7 @@ public sealed partial class Midgard
             case Command.Heroes:
                 for (var i = SysCreature.sc_First; i <= SysCreature.sc_Last; i++)
                     options.Add(new(ClassLabel((int)i), Command.ConfirmRestart, (int)i));
-                return new(L("Choose a hero", "Выберите героя"), L("Choose a class to generate a new world. Conjurers start with a spell.", "Выберите класс, чтобы создать новый мир. Заклинатель уже знает одно заклинание."), options.ToArray());
+                return new(L("Choose a hero", "Выберите героя"), L("Choose a class to generate a new world. Conjurers start with a spell.", "Выберите класс, чтобы создать новый мир. Фокусник уже знает одно заклинание."), options.ToArray());
             case Command.Spells: return Spellbook();
             case Command.Aim: return Aim(choice.Id);
             case Command.Shoot:
