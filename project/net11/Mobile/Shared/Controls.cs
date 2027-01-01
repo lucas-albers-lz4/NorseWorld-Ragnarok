@@ -54,21 +54,21 @@ public sealed partial class Midgard
         item.Entry.Sign == "Potion_Transformation" && item.Location.Equals(game.Player.Location);
 
     sealed record Meal(Item Body, int Turn, string? GroundName = null)
-        : Choice(GroundName == null ? "Eat" : "Eat · " + GroundName, Command.EatBody, Body.UID);
+        : Choice(GroundName == null ? L("Eat", "Съесть") : L("Eat · ", "Съесть · ") + GroundName, Command.EatBody, Body.UID);
 
     sealed record GroundWand(Item Wand, int Turn, int Charges, string Name)
-        : Choice("Use wand · " + Name, Command.RestoreGround, Wand.UID);
+        : Choice(L("Use wand · ", "Применить жезл · ") + Name, Command.RestoreGround, Wand.UID);
 
     sealed record Shot(Item Weapon, Item Projectile, int Turn, int Direction)
-        : Choice(Labels[Direction] + "  " + Actions[Direction], Command.Fire, Weapon.UID, Direction);
+        : Choice(Labels[Direction] + "  " + L(Actions[Direction], RussianActions[Direction]), Command.Fire, Weapon.UID, Direction);
 
     sealed record GemRay(Item Gem, int Turn, int Direction)
-        : Choice(Labels[Direction] + "  " + Actions[Direction], Command.UseGem, Gem.UID, Direction);
+        : Choice(Labels[Direction] + "  " + L(Actions[Direction], RussianActions[Direction]), Command.UseGem, Gem.UID, Direction);
 
     bool CanAimGem(Item item) => Ready && !ChoosingLanding && !game.Player.RestrictedForm &&
         item.Entry.Sign == "BlackGem" && item.Owner == game.Player && item.Count > 0;
 
-    sealed record ReadScroll(Item Scroll, int Turn) : Choice("Read", Command.Read, Scroll.UID);
+    sealed record ReadScroll(Item Scroll, int Turn) : Choice(L("Read", "Прочитать"), Command.Read, Scroll.UID);
 
     bool CanRead(Item item) => Ready && !ChoosingLanding && !game.Player.RestrictedForm &&
         item.Kind == ItemKind.ik_Scroll && item.EquipmentKind == BodypartType.bp_None &&
@@ -84,17 +84,17 @@ public sealed partial class Midgard
     }
 
     string ItemName(Item item) => item.GetName(game.Player.Blindness);
-    string LoadLabel => $"Weight {game.Player.TotalWeight:0.##} / {game.Player.MaxItemsWeight:0.##}";
+    string LoadLabel => $"{L("Weight", "Вес")} {game.Player.TotalWeight:0.##} / {game.Player.MaxItemsWeight:0.##}";
 
     // Only the current warning's action may confirm this exact orb and victim.
     sealed record RiskyBanishment(Item Orb, NWCreature Victim, int Turn)
-        : Choice("Use anyway", Command.UseOrb, Orb.UID, Victim.UID);
+        : Choice(L("Use anyway", "Всё равно применить"), Command.UseOrb, Orb.UID, Victim.UID);
     RiskyBanishment? warning;
 
     sealed record StairMove(Gate Gate, int Turn, bool Up, bool Hole = false, bool NeedsRope = false)
-        : Choice(Up ? "Go up" : "Go down", NeedsRope ? Command.HoleWarning : Command.Stairs);
+        : Choice(Up ? L("Go up", "Подняться") : L("Go down", "Спуститься"), NeedsRope ? Command.HoleWarning : Command.Stairs);
 
-    sealed record Descent(StairMove Move) : Choice("Descend anyway", Command.Stairs);
+    sealed record Descent(StairMove Move) : Choice(L("Descend anyway", "Всё равно спуститься"), Command.Stairs);
     Descent? pendingDescent;
 
     StairMove? CurrentStairs()
@@ -117,6 +117,12 @@ public sealed partial class Midgard
         };
     }
 
+    static string ClassLabel(int id)
+    {
+        var hero = StaticData.dbSysCreatures[id];
+        return L(hero.Sign, BaseLocale.GetStr(hero.Name));
+    }
+
     public Panel Open(Choice choice, bool hasSave)
     {
         warning = null;
@@ -131,24 +137,24 @@ public sealed partial class Midgard
         if (choice.Command != Command.Topic) replies.Clear();
         if (Dead && choice.Command is not (Command.Menu or Command.ConfirmLoad or Command.ConfirmExport
             or Command.Heroes or Command.ConfirmRestart or Command.Help or Command.Diagnostics or Command.Journal))
-            return new("Game over", Message);
+            return new(L("Game over", "Игра окончена"), Message);
         if (ChoosingLanding && !Dead) return LandingOptions(choice);
         var p = game.Player;
         var options = new List<Choice>();
         switch (choice.Command) {
             case Command.Heroes:
                 for (var i = SysCreature.sc_First; i <= SysCreature.sc_Last; i++)
-                    options.Add(new(StaticData.dbSysCreatures[(int)i].Sign, Command.ConfirmRestart, (int)i));
-                return new("Choose a hero", "Choose a class to generate a new world. Conjurers start with a spell.", options.ToArray());
+                    options.Add(new(ClassLabel((int)i), Command.ConfirmRestart, (int)i));
+                return new(L("Choose a hero", "Выберите героя"), L("Choose a class to generate a new world. Conjurers start with a spell.", "Выберите класс, чтобы создать новый мир. Заклинатель уже знает одно заклинание."), options.ToArray());
             case Command.Spells: return Spellbook();
             case Command.Aim: return Aim(choice.Id);
             case Command.Shoot:
                 if (!p.TryPrepareShot(out var weapon, out var projectile, out var kind, out var error))
-                    return new("Shoot", BaseLocale.GetStr(error));
+                    return new(L("Shoot", "Стрелять"), BaseLocale.GetStr(error));
                 for (int i = 0; i < Moves.Length; i++)
                     if (i != 4) options.Add(new Shot(weapon, projectile, Turn, i));
-                return new(kind == AttackKind.Throw ? "Throw" : "Shoot",
-                    $"Choose a direction for {ItemName(projectile)}.", options.ToArray());
+                return new(kind == AttackKind.Throw ? L("Throw", "Бросить") : L("Shoot", "Стрелять"),
+                    L($"Choose a direction for {ItemName(projectile)}.", $"Выберите направление для предмета «{ItemName(projectile)}»."), options.ToArray());
             case Command.ConfirmGjall: return ConfirmGjall(choice);
             case Command.Melee: return Melee();
             case Command.ConfirmMelee: return ConfirmMelee(choice);
@@ -156,18 +162,18 @@ public sealed partial class Midgard
             case Command.Speaker: return Conversations(choice.Id);
             case Command.Topic: return Reply(choice);
             case Command.Inventory:
-                options.Add(new(CurrentShop() != null ? "Shop" : $"On the ground · {Items(true).Count()}", Command.Ground));
+                options.Add(new(CurrentShop() != null ? L("Shop", "Лавка") : $"On the ground · {Items(true).Count()}", Command.Ground));
                 foreach (var item in Items(false).OrderByDescending(i => i.Equipment && i.InUse)) {
-                    string prefix = item.Equipment && item.InUse ? "Equipped · " : "";
+                    string prefix = item.Equipment && item.InUse ? L("Equipped · ", "Снаряжено · ") : "";
                     options.Add(new(prefix + ItemName(item), Command.Item, item.UID));
                 }
-                return new("Inventory", LoadLabel, options.ToArray());
+                return new(L("Inventory", "Вещи"), LoadLabel, options.ToArray());
             case Command.Item:
                 var selected = Items(false).FirstOrDefault(i => i.UID == choice.Id);
-                if (selected == null) return new("Inventory", "This item is no longer in your pack.");
-                string info = $"Weight {selected.Weight:0.##}   ·   {LoadLabel}";
+                if (selected == null) return new(L("Inventory", "Вещи"), L("This item is no longer in your pack.", "Этого предмета больше нет в рюкзаке."));
+                string info = $"{L("Weight", "Вес")} {selected.Weight:0.##}   ·   {LoadLabel}";
                 if (RayWandOption(selected) is { } wand) options.Add(wand);
-                if (CanAimGem(selected)) options.Add(new("Aim ray", Command.AimGem, choice.Id));
+                if (CanAimGem(selected)) options.Add(new(L("Aim ray", "Направить луч"), Command.AimGem, choice.Id));
                 if (ActiveShip(selected)) return new(ItemName(selected), info + "\nSailing. Move onto land to disembark.");
                 if (ShipOption(selected) is { } ship) options.Add(ship);
                 if (WishOption(selected) is { } wish) options.Add(wish);
@@ -175,29 +181,29 @@ public sealed partial class Midgard
                 if (HornOption(selected) is { } horn) options.Add(horn);
                 AddDigChoices(selected, options);
                 if (selected.Equipment && selected.InUse) {
-                    if (HeldRestoration(selected)) options.Add(new("Use wand", Command.Use, choice.Id));
-                    if (!p.RestrictedForm) options.Add(new("Remove", Command.Remove, choice.Id));
+                    if (HeldRestoration(selected)) options.Add(new(L("Use wand", "Применить жезл"), Command.Use, choice.Id));
+                    if (!p.RestrictedForm) options.Add(new(L("Remove", "Снять"), Command.Remove, choice.Id));
                 } else {
-                    if (selected.Entry.Sign == "ImprisoningOrb") options.Add(new("Use orb", Command.AimOrb, choice.Id));
+                    if (selected.Entry.Sign == "ImprisoningOrb") options.Add(new(L("Use orb", "Применить сферу"), Command.AimOrb, choice.Id));
                     if (p.CanEatBody(selected)) options.Add(new Meal(selected, Turn));
-                    if (selected.Kind == ItemKind.ik_Food) options.Add(new("Eat", Command.Use, choice.Id));
-                    if (selected.Kind == ItemKind.ik_Potion) options.Add(new("Drink", Command.Use, choice.Id));
+                    if (selected.Kind == ItemKind.ik_Food) options.Add(new(L("Eat", "Съесть"), Command.Use, choice.Id));
+                    if (selected.Kind == ItemKind.ik_Potion) options.Add(new(L("Drink", "Выпить"), Command.Use, choice.Id));
                     // Keep masked scrolls indistinguishable until the player tries to read one.
                     if (CanRead(selected)) {
                         if (UntargetedScroll(selected)) options.Add(new ReadScroll(selected, Turn));
                         else if (IsItemScroll(selected)) options.Add(new ItemScrollPrompt(selected, Turn, selected.Entry.Effects[0].EffID));
-                        else if (p.Blindness || !selected.Identified) options.Add(new("Read", Command.ScrollUnavailable));
+                        else if (p.Blindness || !selected.Identified) options.Add(new(L("Read", "Прочитать"), Command.ScrollUnavailable));
                         else info += "\nReading this scroll isn’t supported here yet.";
                     }
-                    if (p.CanBeUsed(selected)) options.Add(new("Equip", Command.Equip, choice.Id));
+                    if (p.CanBeUsed(selected)) options.Add(new(L("Equip", "Надеть"), Command.Equip, choice.Id));
                     else if (selected.Equipment) info += "\nCannot equip now. Check your occupied slots.";
                     if (CurrentShop() is Building shop) {
                         if (CanOffer(selected)) options.Add(Quote(shop, Command.Sell, selected));
-                    } else options.Add(new("Drop", Command.Drop, choice.Id));
+                    } else options.Add(new(L("Drop", "Бросить на землю"), Command.Drop, choice.Id));
                 }
                 return new(ItemName(selected), info, options.ToArray());
             case Command.ScrollUnavailable:
-                return new("Cannot read", "Reading this scroll isn’t supported here yet. You keep the scroll and your turn.");
+                return new(L("Cannot read", "Прочитать нельзя"), L("Reading this scroll isn’t supported here yet. You keep the scroll and your turn.", "Этот свиток пока нельзя прочитать. Свиток и ход сохранены."));
             case Command.EnterWish: return EnterWish(choice);
             case Command.AimItemScroll: return AimItemScroll(choice);
             case Command.AimShip: return AimShip(choice);
@@ -206,87 +212,88 @@ public sealed partial class Midgard
             case Command.AimWand: return AimWand(choice);
             case Command.AimGem:
                 var gem = Items(false).FirstOrDefault(i => i.UID == choice.Id && CanAimGem(i));
-                if (gem == null) return new("Inventory", "You cannot aim this item now.");
+                if (gem == null) return new(L("Inventory", "Вещи"), L("You cannot aim this item now.", "Сейчас нельзя прицелиться этим предметом."));
                 for (int i = 0; i < Moves.Length; i++)
                     if (i != 4) options.Add(new GemRay(gem, Turn, i));
-                return new(ItemName(gem), "Choose a direction to fire the ray and keep the gem.", options.ToArray());
+                return new(ItemName(gem), L("Choose a direction to fire the ray and keep the gem.", "Выберите направление луча. Камень останется у вас."), options.ToArray());
             case Command.AimOrb:
                 var orb = Items(false).FirstOrDefault(i => i.UID == choice.Id && i.Entry.Sign == "ImprisoningOrb");
-                if (orb == null) return new("Inventory", "This item is no longer in your pack.");
+                if (orb == null) return new(L("Inventory", "Вещи"), L("This item is no longer in your pack.", "Этого предмета больше нет в рюкзаке."));
                 foreach (var c in Visible(false, includeUndead: true))
                     options.Add(new(LocationLabel(c), EffectsFactory.OrbBackfires(p, c)
                         ? Command.ConfirmBackfire : Command.UseOrb, orb.UID, c.UID));
-                options.Add(new("Yourself", Command.ConfirmOrb, orb.UID));
-                return new(ItemName(orb), "Choose whom to banish", options.ToArray());
+                options.Add(new(L("Yourself", "Себя"), Command.ConfirmOrb, orb.UID));
+                return new(ItemName(orb), L("Choose whom to banish", "Выберите, кого изгнать"), options.ToArray());
             case Command.ConfirmBackfire:
                 var source = Items(false).FirstOrDefault(i => i.UID == choice.Id && i.Entry.Sign == "ImprisoningOrb");
                 var victim = Visible(false, includeUndead: true).FirstOrDefault(c => c.UID == choice.Target);
                 if (source == null || victim == null || !EffectsFactory.OrbBackfires(p, victim))
-                    return new("Imprisoning Orb", "Select the orb and target again.");
+                    return new(L("Imprisoning Orb", "Сфера заточения"), L("Select the orb and target again.", "Выберите сферу и цель заново."));
                 warning = new RiskyBanishment(source, victim, Turn);
-                return new("Risk the Orb?", BaseLocale.GetStr(RS.rs_OrbBackfireWarning), warning);
+                return new(L("Risk the Orb?", "Рискнуть и применить сферу?"), BaseLocale.GetStr(RS.rs_OrbBackfireWarning), warning);
             case Command.ConfirmOrb:
-                return new("Enter Vanaheim?", "You will be sent to the same place as the prisoners.",
-                    new Choice("Enter Vanaheim", Command.UseOrb, choice.Id, p.UID));
+                return new(L("Enter Vanaheim?", "Войти в Ванахейм?"), L("You will be sent to the same place as the prisoners.", "Вы попадёте туда же, куда отправились пленники."),
+                    new Choice(L("Enter Vanaheim", "Войти в Ванахейм"), Command.UseOrb, choice.Id, p.UID));
             case Command.Ground:
                 if (CurrentShop() is Building store) return ShopPanel(store);
                 foreach (var item in Items(true)) {
-                    if (CanDrinkGround(item)) options.Add(new("Drink · " + ItemName(item), Command.DrinkGround, item.UID));
-                    else if (!p.RestrictedForm) options.Add(new("Pick up · " + ItemName(item), Command.PickUp, item.UID));
+                    if (CanDrinkGround(item)) options.Add(new(L("Drink · ", "Выпить · ") + ItemName(item), Command.DrinkGround, item.UID));
+                    else if (!p.RestrictedForm) options.Add(new(L("Pick up · ", "Поднять · ") + ItemName(item), Command.PickUp, item.UID));
                     if (p.CanEatBody(item)) options.Add(new Meal(item, Turn, ItemName(item)));
                     if (p.CanRestoreFromGround(item)) options.Add(new GroundWand(item, Turn, item.Bonus, ItemName(item)));
                 }
                 if (p.RestrictedForm && options.Count == 0)
-                    return new("On the ground", p.Entry.Sign == "Faleryn"
-                        ? "This form cannot pick up items. Use a charged restoration wand in hand or on your tile to change back."
-                        : "This form cannot pick up items. Use the wand in Inventory to change back.");
-                return new("On the ground", options.Count == 0 ? "Nothing here to pick up." : LoadLabel, options.ToArray());
+                    return new(L("On the ground", "На земле"), p.Entry.Sign == "Faleryn"
+                        ? L("This form cannot pick up items. Use a charged restoration wand in hand or on your tile to change back.", "В этом облике нельзя поднимать вещи. Примените заряженный жезл восстановления в руке или на своей клетке.")
+                        : L("This form cannot pick up items. Use the wand in Inventory to change back.", "В этом облике нельзя поднимать вещи. Чтобы вернуть прежний облик, примените жезл в разделе «Вещи»."));
+                return new(L("On the ground", "На земле"), options.Count == 0 ? L("Nothing here to pick up.", "Здесь нечего поднимать.") : LoadLabel, options.ToArray());
             case Command.HoleWarning:
                 if (choice is not StairMove { NeedsRope: true } hole || hole != CurrentStairs())
-                    return new("Passage", "This passage has changed.");
-                if (hole.Up) return new("Go up", BaseLocale.GetStr(RS.rs_NoRope));
+                    return new(L("Passage", "Проход"), L("This passage has changed.", "Проход изменился."));
+                if (hole.Up) return new(L("Go up", "Подняться"), BaseLocale.GetStr(RS.rs_NoRope));
                 pendingDescent = new Descent(hole);
-                return new("Go down?", BaseLocale.GetStr(RS.rs_DescendWithoutRope), pendingDescent);
+                return new(L("Go down?", "Спуститься?"), BaseLocale.GetStr(RS.rs_DescendWithoutRope), pendingDescent);
             case Command.Actions:
                 if (CurrentStairs() is { } stairs) options.Add(stairs);
                 AddResumeDigChoices(options);
-                options.AddRange([new("Talk", Command.Talk), new("Shoot", Command.Shoot), new("Melee attack", Command.Melee),
-                    new("Inspect terrain", Command.InspectMap), new(CurrentShop() != null ? "Shop" : "Pick up", Command.Ground),
-                    new("Wait one turn", Command.Wait), new("Recent messages", Command.Journal)]);
-                return new("Actions", $"Turn {Turn}   ·   {Position}", options.ToArray());
+                options.AddRange([new(L("Talk", "Поговорить"), Command.Talk), new(L("Shoot", "Стрелять"), Command.Shoot), new(L("Melee attack", "Удар"), Command.Melee),
+                    new(L("Inspect terrain", "Осмотреть местность"), Command.InspectMap), new(CurrentShop() != null ? L("Shop", "Лавка") : L("Pick up", "Поднять"), Command.Ground),
+                    new(L("Wait one turn", "Пропустить ход"), Command.Wait), new(L("Recent messages", "Последние сообщения"), Command.Journal)]);
+                return new(L("Actions", "Действия"), $"{L("Turn", "Ход")} {Turn}   ·   {Position}", options.ToArray());
             case Command.Inspect: return Inspect(choice.Id, choice.Target);
             case Command.InspectMap: return InspectMap();
             case Command.Character: return Character();
             case Command.Journal:
-                return new("Recent messages", string.Join("\n\n",
+                return new(L("Recent messages", "Последние сообщения"), string.Join("\n\n",
                     ((HeadlessHost)GlobalVars.nwrHost).Messages.TakeLast(12).Reverse()));
             case Command.Menu:
-                if (Dead) options.Add(new("Recent messages", Command.Journal));
-                else options.Add(new("Save game", hasSave ? Command.ConfirmSave : Command.Save));
-                if (hasSave) options.Add(new("Load game", Command.ConfirmLoad));
-                if (hasSave) options.Add(new("Export manual save", Command.ConfirmExport));
-                options.Add(new("New game", Command.Heroes));
-                options.Add(new("Help", Command.Help));
-                options.Add(new("Diagnostics", Command.Diagnostics));
-                return new("Game menu", (Dead ? "Game over · " : $"Turn {Turn} · ") + (hasSave ? "Manual save available" : "No manual save yet"), options.ToArray());
+                if (Dead) options.Add(new(L("Recent messages", "Последние сообщения"), Command.Journal));
+                else options.Add(new(L("Save game", "Сохранить игру"), hasSave ? Command.ConfirmSave : Command.Save));
+                if (hasSave) options.Add(new(L("Load game", "Загрузить игру"), Command.ConfirmLoad));
+                if (hasSave) options.Add(new(L("Export manual save", "Скачать сохранение"), Command.ConfirmExport));
+                options.Add(new(L("New game", "Новая игра"), Command.Heroes));
+                options.Add(new(L("Help", "Помощь"), Command.Help));
+                options.Add(new(L("Diagnostics", "Диагностика"), Command.Diagnostics));
+                return new(L("Game menu", "Меню игры"), (Dead ? L("Game over · ", "Игра окончена · ") : $"{L("Turn", "Ход")} {Turn} · ") + (hasSave ? L("Manual save available", "Есть ручное сохранение") : L("No manual save yet", "Нет ручного сохранения")), options.ToArray());
             case Command.ConfirmExport:
-                return new("Export manual save?", "Copy your manual save to a ZIP file. This includes your character, journal and world. Progress since your last manual save is excluded.",
-                    new Choice("Export ZIP", Command.ExportSave));
+                return new(L("Export manual save?", "Скачать сохранение?"), L("Copy your manual save to a ZIP file. This includes your character, journal and world. Progress since your last manual save is excluded.", "В ZIP-файл войдут герой, журнал и мир на момент последнего ручного сохранения. Более поздние события в него не попадут."),
+                    new Choice(L("Export ZIP", "Скачать ZIP"), Command.ExportSave));
             case Command.Diagnostics:
-                return new("Diagnostics", "Export a text file with the build, location, character status and recent messages. Messages may include your hero name. Review before sharing. No save is included.",
-                    new Choice("Export report", Command.ExportReport));
+                return new(L("Diagnostics", "Диагностика"), L("Export a text file with the build, location, character status and recent messages. Messages may include your hero name. Review before sharing. No save is included.", "В текстовый отчёт войдут версия игры, местоположение, состояние героя и последние сообщения. Проверьте отчёт перед отправкой. Сообщения могут содержать имя героя. Сохранение в отчёт не входит."),
+                    new Choice(L("Export report", "Скачать отчёт"), Command.ExportReport));
             case Command.ConfirmRestart:
-                return new("Start as " + StaticData.dbSysCreatures[choice.Id].Sign + "?",
-                    "Enter a name or leave it blank for a random one. Starting replaces the autosave and keeps your manual save.",
-                    new Choice("Start new game", Command.Create, choice.Id));
+                return new(L("Start as ", "Начать игру за класс «") + ClassLabel(choice.Id) + L("?", "»?"),
+                    L("Enter a name or leave it blank for a random one. Starting replaces the autosave and keeps your manual save.", "Введите имя или оставьте поле пустым для случайного имени. Новая игра заменит автосохранение. Ручное сохранение останется."),
+                    new Choice(L("Start new game", "Начать новую игру"), Command.Create, choice.Id));
             case Command.ConfirmSave:
-                return new("Replace manual save?", $"Save turn {Turn} over your previous manual save.",
-                    new Choice("Replace save", Command.Save));
+                return new(L("Replace manual save?", "Заменить ручное сохранение?"), L($"Save turn {Turn} over your previous manual save.", $"Сохранить ход {Turn} вместо предыдущего ручного сохранения."),
+                    new Choice(L("Replace save", "Заменить сохранение"), Command.Save));
             case Command.ConfirmLoad:
-                return new("Load manual save?", "This replaces the current autosave with your manual save.",
-                    new Choice("Load saved game", Command.Load));
+                return new(L("Load manual save?", "Загрузить ручное сохранение?"), L("This replaces the current autosave with your manual save.", "Ручное сохранение заменит текущее автосохранение."),
+                    new Choice(L("Load saved game", "Загрузить сохранение"), Command.Load));
             case Command.Help:
-                return new("How to play", "Gold corners mark your character. Tap a map tile to inspect visible creatures and terrain. Tap a direction to move or attack. Wait passes one turn.\n\nInventory lets you equip, remove or drop gear. Actions lets you pick up items, shoot in a direction or talk to an adjacent neighbor. Spells lists magic you can cast. Close the targeting panel to cancel. Browsing costs no turns.\n\nProgress saves automatically on this device. Use Save game to keep one separate checkpoint before restarting.");
+                return new(L("How to play", "Как играть"), L("Gold corners mark your character. Tap a map tile to inspect visible creatures and terrain. Tap a direction to move or attack. Wait passes one turn.\n\nInventory lets you equip, remove or drop gear. Actions lets you pick up items, shoot in a direction or talk to an adjacent neighbor. Spells lists magic you can cast. Close the targeting panel to cancel. Browsing costs no turns.\n\nProgress saves automatically on this device. Use Save game to keep one separate checkpoint before restarting.",
+                    "Золотые уголки отмечают героя. Коснитесь клетки, чтобы осмотреть местность и видимых существ. Выберите направление, чтобы идти или атаковать. «Ждать» пропускает ход.\n\nВ разделе «Вещи» можно надеть, снять или выбросить предмет. В разделе «Действия» можно поднять вещи, выстрелить или поговорить с соседом. В разделе «Магия» собраны заклинания. Чтобы отменить прицеливание, закройте панель. Просмотр не тратит ход.\n\nИгра сохраняется на этом устройстве автоматически. Перед началом новой игры можно отдельно сохранить текущую с помощью команды «Сохранить игру»."));
             default: throw new ArgumentOutOfRangeException(nameof(choice));
         }
     }
