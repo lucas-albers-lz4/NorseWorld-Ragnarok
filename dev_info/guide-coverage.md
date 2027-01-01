@@ -334,9 +334,9 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 23 | Silver mantle | `SilverMantle` | Planned | G18 |
 | 23 | Holocaust cloak | `HolocaustCloak` | Unreviewed | — |
 | 23 | Grey cloak | `GreyCloak` | Unreviewed | — |
-| 23 | Mirror shield | `MirrorShield` | Unreviewed | — |
-| 23 | Smooth shield | `SmoothShield` | Unreviewed | — |
-| 23 | Iron shield | `IronShield` | Unreviewed | — |
+| 23 | Mirror shield | `MirrorShield` | Decision needed | ITEM-113. Adds 6 AC. Basilisk poison leaves the mirror intact. See #168. Magical rays use #136. |
+| 23 | Smooth shield | `SmoothShield` | Decision needed | ITEM-113. Adds 6 AC. Basilisk poison does not turn a mirror shield into a smooth one. See #168. |
+| 23 | Iron shield | `IronShield` | Decision needed | ITEM-113. Adds 4 AC. Poison resistance blocks a basilisk attack that passes the shield. See #167. |
 | 23 | Crystal gloves | `CrystalGloves` | Decision needed | ITEM-104 and ITEM-105. Adds 3 AC. No extra unarmed damage. LOST-01 See [#167](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/167). |
 | 23 | Norse boots | `NorseBoots` | Decision needed | ITEM-105. Adds 1 AC. LOST-01 See [#167](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/167). |
 | 23 | Gauntlets | `Gauntlets` | Decision needed | ITEM-102. Adds 3 AC. See [#167](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/167). |
