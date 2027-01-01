@@ -3,6 +3,7 @@ using Android.Content;
 using Android.Content.PM;
 using Android.Graphics;
 using Android.Views;
+using NWR.Harness;
 using NWR.Mobile;
 
 namespace NorseWorld;
@@ -12,6 +13,11 @@ namespace NorseWorld;
 public class MainActivity : Activity
 {
     Midgard? game;
+    GameLanguage language;
+    ISharedPreferences Preferences => GetSharedPreferences("midgard", FileCreationMode.Private)!;
+    string Local(string english, string russian) => language == GameLanguage.Russian ? russian : english;
+    string OtherLanguage => Local("Русский", "English");
+    string World => Path.Combine(CacheDir!.AbsolutePath, "world");
     string checkpoint = "";
     string Manual => checkpoint + ".manual";
     TextView title = null!, stats = null!, message = null!, status = null!;
@@ -27,6 +33,7 @@ public class MainActivity : Activity
     protected override void OnCreate(Bundle? state)
     {
         base.OnCreate(state);
+        language = Preferences.GetString("language", "en") == "ru" ? GameLanguage.Russian : GameLanguage.English;
         StartSession();
     }
 
@@ -37,13 +44,15 @@ public class MainActivity : Activity
             checkpoint = Path.Combine(FilesDir!.AbsolutePath, "viking.zip");
             loadingSave = recovering || File.Exists(checkpoint);
             byte[]? bytes = loadingSave ? File.ReadAllBytes(recovering ? Manual : checkpoint) : null;
-            game = new Midgard(Path.Combine(CacheDir!.AbsolutePath, "world"), bytes);
+            game = new Midgard(World, bytes, language);
             failureReport = null;
             BuildLayout(game.Dead);
             bool forced = game.ForcedTurnPending;
             if (!await FinishTurn()) return;
             if (!loadingSave) SelectChoice(new("", Command.Heroes), true);
-            Refresh(recovering ? "Recovered manual save" : loadingSave ? "Resumed on this device" : "Viking · Village");
+            Refresh(recovering ? Local("Recovered manual save", "Восстановлено из ручного сохранения") :
+                loadingSave ? Local("Resumed on this device", "Игра продолжена на этом устройстве") :
+                Local("Viking · Village", "Викинг · Деревня"));
             // Only replace the broken autosave once the manual save loads and renders.
             if (forced) Save(checkpoint);
             else if (recovering) WriteSave(checkpoint, bytes!);
@@ -53,26 +62,83 @@ public class MainActivity : Activity
             game = null;
             failureReport = Midgard.FailureReport("Android", e);
             var error = new LinearLayout(this) { Orientation = Orientation.Vertical };
-            string note = recovering ? "Recovery failed. Both saves are unchanged." :
-                loadingSave ? "Could not resume the autosave." : "Could not start Midgard.";
+            string note = recovering ? Local("Recovery failed. Both saves are unchanged.", "Не удалось восстановить игру. Оба сохранения остались без изменений.") :
+                loadingSave ? Local("Could not resume the autosave.", "Не удалось загрузить автосохранение.") : Local("Could not start Midgard.", "Не удалось запустить Мидгард.");
             error.AddView(Label(note + "\n" + e.GetBaseException().Message, 18), Weight(false));
             if (loadingSave && File.Exists(Manual)) {
-                var recover = new Button(this) { Text = "Recover from manual save" };
+                var recover = new Button(this) { Text = Local("Recover from manual save", "Загрузить ручное сохранение") };
                 recover.Click += (_, _) => {
                     var dialog = new AlertDialog.Builder(this);
-                    dialog.SetTitle("Replace autosave?");
-                    dialog.SetMessage("Resume from the manual save and replace the autosave. Progress since the manual save will be lost.");
-                    dialog.SetPositiveButton("Replace autosave", (_, _) => StartSession(true));
-                    dialog.SetNegativeButton("Cancel", (_, _) => { });
+                    dialog.SetTitle(Local("Replace autosave?", "Заменить автосохранение?"));
+                    dialog.SetMessage(Local("Resume from the manual save and replace the autosave. Progress since the manual save will be lost.", "Игра продолжится с момента ручного сохранения. Автосохранение будет заменено, а более поздний прогресс потерян."));
+                    dialog.SetPositiveButton(Local("Replace autosave", "Заменить автосохранение"), (_, _) => StartSession(true));
+                    dialog.SetNegativeButton(Local("Cancel", "Отмена"), (_, _) => { });
                     dialog.Show();
                 };
                 error.AddView(recover);
             }
-            var export = new Button(this) { Text = "Export report" };
+            var export = new Button(this) { Text = Local("Export report", "Экспорт отчёта") };
             export.Click += (_, _) => ExportFile(false);
             error.AddView(export);
+            var toggle = new Button(this) { Text = OtherLanguage };
+            toggle.Click += (_, _) => SwitchLanguage(false);
+            error.AddView(toggle);
             SetContentView(error);
         }
+    }
+
+    void SwitchLanguage(bool quick)
+    {
+        if (generating || resolving || IsDestroyed || IsFinishing || game?.ChoosingLanding == true) return;
+        var previous = language;
+        var next = previous == GameLanguage.English ? GameLanguage.Russian : GameLanguage.English;
+        if (game == null) {
+            // Startup failed. Retry the original autosave, never confirm a manual recovery here.
+            language = next;
+            RememberLanguage();
+            StartSession();
+            return;
+        }
+        if (failureReport != null || !(game.Ready || game.Dead)) return;
+
+        // Midgard owns process-wide engine state. Take a private snapshot even for
+        // a new quick start, and leave both user save files untouched on failure.
+        byte[] snapshot;
+        try { snapshot = game.Checkpoint(); }
+        catch (Exception) {
+            Toast.MakeText(this, Local("Could not change language", "Не удалось сменить язык"), ToastLength.Long)?.Show();
+            return;
+        }
+        try {
+            RestoreLanguage(snapshot, next);
+            Refresh(Local("Language · English", "Язык · Русский"));
+            RememberLanguage();
+        } catch (Exception) {
+            try {
+                RestoreLanguage(snapshot, previous);
+                Refresh(Local("Could not change language", "Не удалось сменить язык"));
+            } catch (Exception e) {
+                StopGame(e);
+                return;
+            }
+        }
+        if (quick) SelectChoice(new("", Command.Heroes), true);
+    }
+
+    void RestoreLanguage(byte[] snapshot, GameLanguage selected)
+    {
+        game?.Dispose();
+        game = null;
+        language = selected;
+        game = new Midgard(World, snapshot, language);
+        BuildLayout(game.Dead);
+    }
+
+    void RememberLanguage()
+    {
+        using var editor = Preferences.Edit()!;
+        editor.PutString("language", Local("en", "ru"));
+        editor.Apply();
     }
 
     public override void OnConfigurationChanged(Android.Content.Res.Configuration config)
@@ -110,16 +176,16 @@ public class MainActivity : Activity
         if (gameOver) {
             root.Orientation = Orientation.Vertical;
             root.SetGravity(GravityFlags.Center);
-            var heading = Label("Game over", 28);
+            var heading = Label(Local("Game over", "Игра окончена"), 28);
             heading.SetTextColor(Amber);
             root.AddView(heading);
             root.AddView(message = Label("", 17));
             message.SetPadding(pad, pad, pad, pad * 2);
-            var menu = new Button(this) { Text = "Menu", TextSize = 17 };
+            var menu = new Button(this) { Text = Local("Menu", "Меню"), TextSize = 17 };
             menu.SetAllCaps(false);
             menu.SetTextColor(Night);
             menu.SetBackgroundColor(Amber);
-            menu.Click += (_, _) => SelectChoice(new("Menu", Command.Menu));
+            menu.Click += (_, _) => SelectChoice(new("", Command.Menu));
             root.AddView(menu, new LinearLayout.LayoutParams(-1, pad * 5));
             root.AddView(status = Label("", 14));
             SetContentView(root);
@@ -132,7 +198,7 @@ public class MainActivity : Activity
         board.AddView(title = Label("", 19));
         title.SetTextColor(Amber);
         board.AddView(stats = Label("", 15));
-        village = new Village(this) { ContentDescription = "Map · Inspect terrain" };
+        village = new Village(this) { ContentDescription = Local("Map · Inspect terrain", "Карта · Осмотреть местность") };
         village.Click += (_, _) => {
             if (failureReport == null && !generating) SelectChoice(village.Selection);
         };
@@ -146,7 +212,7 @@ public class MainActivity : Activity
             for (int x = 0; x < 3; x++) {
                 int index = y * 3 + x;
                 var button = new Button(this) {
-                    Text = Midgard.Labels[index], ContentDescription = Midgard.Actions[index],
+                    Text = game!.DirectionLabels[index], ContentDescription = game.DirectionNames[index],
                     TextSize = index == 4 ? 15 : 25, Gravity = GravityFlags.Center
                 };
                 button.SetPadding(0, 0, 0, 0);
@@ -160,7 +226,7 @@ public class MainActivity : Activity
             }
         }
         var toolbar = new LinearLayout(this) { Orientation = Orientation.Horizontal };
-        foreach (var choice in Midgard.Toolbar) {
+        foreach (var choice in game!.ToolbarChoices) {
             var tab = new Button(this) { Text = choice.Label, TextSize = 12 };
             tab.SetAllCaps(false);
             tab.SetPadding(0, 0, 0, 0);
@@ -195,7 +261,7 @@ public class MainActivity : Activity
                 if (choice.Command == Command.Topic) {
                     if (!await FinishTurn()) return;
                     Save(checkpoint);
-                    Refresh("Saved on this device");
+                    Refresh(Local("Saved on this device", "Игра сохранена на этом устройстве"));
                     if (game.Dead) return;
                 }
             } catch (Exception e) {
@@ -205,13 +271,17 @@ public class MainActivity : Activity
                 return;
             }
             var dialog = new AlertDialog.Builder(this);
-            dialog.SetNegativeButton(quick ? "Quick start · Viking" : choice.Command == Command.Menu && !gameOver ? "Resume" : "Close", (_, _) => { });
+            if ((quick || choice.Command == Command.Menu) && !game.ChoosingLanding)
+                dialog.SetNeutralButton(OtherLanguage, (_, _) => SwitchLanguage(quick));
+            dialog.SetNegativeButton(quick ? Local("Quick start · Viking", "Быстрый старт · Викинг") :
+                choice.Command == Command.Menu && !gameOver ? Local("Resume", "Продолжить") :
+                Local("Close", "Закрыть"), (_, _) => { });
             if (panel.Choices.Length == 0 || choice.Command is Command.EnterWish or Command.ConfirmRestart or Command.ConfirmSave or Command.ConfirmLoad or Command.ConfirmExport or Command.Diagnostics) {
                 dialog.SetTitle(panel.Title);
                 dialog.SetMessage(panel.Text);
                 if (panel.Choices.Length == 1 && choice.Command is Command.ConfirmRestart or Command.EnterWish) {
                     bool wish = choice.Command == Command.EnterWish;
-                    var input = new EditText(this) { Hint = wish ? "Item name" : "Hero name" };
+                    var input = new EditText(this) { Hint = wish ? Local("Item name", "Название предмета") : Local("Hero name", "Имя героя") };
                     input.SetSingleLine(true);
                     if (!wish) input.SetFilters([new Android.Text.InputFilterLengthFilter(20)]);
                     dialog.SetView(input);
@@ -245,7 +315,7 @@ public class MainActivity : Activity
     void StopGame(Exception error)
     {
         failureReport = Midgard.FailureReport("Android", error);
-        status.Text = "Stopped · " + error.GetBaseException().Message;
+        status.Text = Local("Stopped · ", "Игра остановлена · ") + error.GetBaseException().Message;
         foreach (var button in buttons) button.Enabled = false;
         foreach (var tab in tabs) tab.Enabled = true;
         ShowFailure();
@@ -254,10 +324,10 @@ public class MainActivity : Activity
     void ShowFailure()
     {
         var dialog = new AlertDialog.Builder(this);
-        dialog.SetTitle("Game stopped");
-        dialog.SetMessage("You can save a text report of the error on this device.");
-        dialog.SetPositiveButton("Export report", (_, _) => ExportFile(false));
-        dialog.SetNegativeButton("Close", (_, _) => { });
+        dialog.SetTitle(Local("Game stopped", "Игра остановлена"));
+        dialog.SetMessage(Local("You can save a text report of the error on this device.", "Вы можете сохранить текстовый отчёт об ошибке на этом устройстве."));
+        dialog.SetPositiveButton(Local("Export report", "Экспорт отчёта"), (_, _) => ExportFile(false));
+        dialog.SetNegativeButton(Local("Close", "Закрыть"), (_, _) => { });
         dialog.Show();
     }
 
@@ -275,7 +345,7 @@ public class MainActivity : Activity
             StartActivityForResult(intent, CreateDocument);
         } catch (Exception) {
             pendingExport = null;
-            Toast.MakeText(this, "Could not start export", ToastLength.Long)?.Show();
+            Toast.MakeText(this, Local("Could not start export", "Не удалось начать экспорт"), ToastLength.Long)?.Show();
         }
     }
 
@@ -287,7 +357,7 @@ public class MainActivity : Activity
         pendingExport = null;
         if (resultCode == Result.Canceled) return;
         if (resultCode != Result.Ok || data?.Data is not { Scheme: "content" } uri || payload == null) {
-            Toast.MakeText(this, "File unavailable. Try exporting again.", ToastLength.Long)?.Show();
+            Toast.MakeText(this, Local("File unavailable. Try exporting again.", "Файл недоступен. Повторите экспорт."), ToastLength.Long)?.Show();
             return;
         }
         try {
@@ -296,9 +366,9 @@ public class MainActivity : Activity
                 using var stream = resolver.OpenOutputStream(uri) ?? throw new IOException();
                 stream.Write(payload);
             });
-            Toast.MakeText(this, "File saved", ToastLength.Short)?.Show();
+            Toast.MakeText(this, Local("File saved", "Файл сохранён"), ToastLength.Short)?.Show();
         } catch (Exception) {
-            Toast.MakeText(this, "Could not write file. Try another folder.", ToastLength.Long)?.Show();
+            Toast.MakeText(this, Local("Could not write file. Try another folder.", "Не удалось записать файл. Выберите другую папку."), ToastLength.Long)?.Show();
         }
     }
 
@@ -319,12 +389,12 @@ public class MainActivity : Activity
         if (game!.ForcedTurnPending) {
             resolving = true;
             try {
-                if (!await game.ResolveForcedTurnsAsync(() => Refresh("Automatic turns"),
+                if (!await game.ResolveForcedTurnsAsync(() => Refresh(Local("Automatic turns", "Автоматические ходы")),
                     () => IsDestroyed || IsFinishing)) return false;
             } finally { resolving = false; }
         }
         if (!game.ChoosingLanding) return true;
-        Refresh("Choose a landing to finish this turn");
+        Refresh(Local("Choose a landing to finish this turn", "Выберите место приземления, чтобы завершить ход"));
         return false;
     }
 
@@ -338,23 +408,23 @@ public class MainActivity : Activity
             if (choice == null) game.Act(index);
             else if (command == Command.Create) {
                 generating = true;
-                status.Text = "Creating your world…";
+                status.Text = Local("Creating your world…", "Создаём мир…");
                 await Task.Run(() => game.CreateHero(choice.Id, name));
                 if (IsDestroyed) { game.Dispose(); return; }
             }
             else if (command == Command.Load) game.Restore(File.ReadAllBytes(Manual));
             else if (command != Command.Save && !game.Perform(choice, name)) {
-                Refresh("Action unavailable");
+                Refresh(Local("Action unavailable", "Действие недоступно"));
                 return;
             }
             if (!await FinishTurn()) return;
             string path = command == Command.Save ? Manual : checkpoint;
             Save(path);
             Refresh(command switch {
-                Command.Save => "Manual save · Turn " + game.Turn,
-                Command.Load => "Loaded manual save",
-                Command.Create => "New game · " + game.HeroName,
-                _ => game.MovementFeedback == "" ? "Saved on this device" : game.MovementFeedback + " · Saved"
+                Command.Save => Local("Manual save · Turn ", "Ручное сохранение · Ход ") + game.Turn,
+                Command.Load => Local("Loaded manual save", "Загружено ручное сохранение"),
+                Command.Create => Local("New game · ", "Новая игра · ") + game.HeroName,
+                _ => game.MovementFeedback == "" ? Local("Saved on this device", "Игра сохранена на этом устройстве") : game.MovementFeedback + Local(" · Saved", " · Сохранено")
             });
         } catch (Exception e) {
             if (IsDestroyed) { game?.Dispose(); return; }
@@ -371,7 +441,7 @@ public class MainActivity : Activity
             status.Text = "";
             return;
         }
-        title.Text = $"MIDGARD     ·     Turn {game.Turn}";
+        title.Text = Local("MIDGARD     ·     Turn ", "МИДГАРД     ·     Ход ") + game.Turn;
         stats.Text = game.Health + "     " + game.Position;
         status.Text = note;
         village.SetFrame(game.Render());
