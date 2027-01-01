@@ -27,20 +27,24 @@ public sealed partial class Midgard
     {
         var p = game.Player;
         var field = p.CurrentField;
-        const string title = "Locus Mastery";
+        string title = L("Locus Mastery", "Выбор места");
+        string blocked = L("A blocked destination gives a random landing.",
+            "Если клетка недоступна, место будет выбрано случайно.");
+        string land = L("Land at", "Переместиться в клетку");
         // Offer coordinates without testing terrain, occupants or hidden traps.
         if (choice.Command == Command.Inspect && (uint)choice.Id < 11 && (uint)choice.Target < 9) {
             int x = p.PosX + choice.Id - 5, y = p.PosY + choice.Target - 4;
             if (field.IsValid(x, y))
-                return new(title, "A blocked destination gives a random landing.",
-                    new Choice($"Land at {x}, {y}", Command.Land, x, y));
+                return new(title, blocked,
+                    new Choice($"{land} {x}, {y}", Command.Land, x, y));
         }
         if (choice.Command == Command.LandingRow && (uint)choice.Id < field.Height)
-            return new(title, "Choose a column. A blocked destination gives a random landing.",
+            return new(title, L("Choose a column. ", "Выберите столбец. ") + blocked,
                 Enumerable.Range(0, field.Width).Select(x =>
-                    new Choice($"Land at {x}, {choice.Id}", Command.Land, x, choice.Id)).ToArray());
-        return new(title, $"Choose a row or close and tap the map. You are at {Position}.",
-            Enumerable.Range(0, field.Height).Select(y => new Choice($"Row {y}", Command.LandingRow, y)).ToArray());
+                    new Choice($"{land} {x}, {choice.Id}", Command.Land, x, choice.Id)).ToArray());
+        return new(title, L($"Choose a row or close and tap the map. You are at {Position}.",
+                $"Выберите строку или закройте окно и коснитесь карты. Вы в клетке {Position}."),
+            Enumerable.Range(0, field.Height).Select(y => new Choice(L($"Row {y}", $"Строка {y}"), Command.LandingRow, y)).ToArray());
     }
 
     bool Land(Choice choice)

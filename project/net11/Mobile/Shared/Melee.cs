@@ -11,7 +11,7 @@ public sealed partial class Midgard
         : Choice(Location, Command.ConfirmMelee, Creature.UID);
 
     sealed record Strike(MeleeTarget Aim)
-        : Choice("Attack " + Aim.Creature.Name, Command.Attack, Aim.Id);
+        : Choice(L("Attack ", "Удар · ") + Aim.Creature.Name, Command.Attack, Aim.Id);
 
     Strike? pendingAttack;
 
@@ -30,17 +30,21 @@ public sealed partial class Midgard
     Panel Melee()
     {
         var options = MeleeTargets().ToArray();
-        return new("Melee attack", options.Length == 0 ? "No visible adjacent creatures." :
-            "Choose a creature next to you. You can cancel before attacking.", options);
+        return new(L("Melee attack", "Удар"), options.Length == 0 ?
+            L("No visible adjacent creatures.", "Рядом никого не видно.") :
+            L("Choose a creature next to you. You can cancel before attacking.",
+                "Выберите существо рядом с вами. До удара можно отменить выбор."), options);
     }
 
     Panel ConfirmMelee(Choice choice)
     {
         if (choice is not MeleeTarget aim || !MeleeTargets().Contains(aim))
-            return new("Melee attack", "Choose a visible adjacent creature again.");
+            return new(L("Melee attack", "Удар"), L("Choose a visible adjacent creature again.",
+                "Снова выберите видимое существо рядом."));
         pendingAttack = new(aim);
-        return new("Attack " + aim.Creature.Name + "?", aim.Location +
-            "\nAttacking costs one turn and can hurt allies. Close to cancel.", pendingAttack);
+        return new(L("Attack ", "Цель удара — ") + aim.Creature.Name + "?", aim.Location +
+            L("\nAttacking costs one turn and can hurt allies. Close to cancel.",
+              "\nУдар занимает один ход и может ранить союзника. Чтобы отменить, закройте окно."), pendingAttack);
     }
 
     bool Attack(Choice choice)

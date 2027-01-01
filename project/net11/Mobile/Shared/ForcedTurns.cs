@@ -41,6 +41,6 @@ public sealed partial class Midgard
         var before = (Turn, game.TurnState, game.Player.Prowling);
         game.ProcessGameStep(delayForcedTurn: false);
         if (ForcedTurnPending && (Turn, game.TurnState, game.Player.Prowling) == before)
-            throw new InvalidOperationException("A forced turn failed to advance.");
+            throw new InvalidOperationException(L("A forced turn failed to advance.", "Не удалось завершить вынужденный ход."));
     }
 }
