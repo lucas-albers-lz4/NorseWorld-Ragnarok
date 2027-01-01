@@ -9,10 +9,10 @@ namespace NWR.Mobile;
 public sealed partial class Midgard
 {
     sealed record ShipAim(Item Ship, NWField Field, int X, int Y, int Turn)
-        : Choice("Launch ship", Command.AimShip, Ship.UID);
+        : Choice(L("Launch ship", "Спустить корабль на воду"), Command.AimShip, Ship.UID);
 
-    sealed record Launch(ShipAim Aim, int Index)
-        : Choice(Labels[Index] + "  " + Actions[Index], Command.LaunchShip, Aim.Id, Index);
+    sealed record Launch(ShipAim Aim, int Index, string Label)
+        : Choice(Label, Command.LaunchShip, Aim.Id, Index);
 
     ShipAim? pendingLaunch;
 
@@ -30,13 +30,14 @@ public sealed partial class Midgard
     Panel AimShip(Choice choice)
     {
         if (choice is not ShipAim aim || ShipOption(aim.Ship) is not { } current || aim != current)
-            return new("Inventory", "You cannot launch this ship now.");
+            return new(L("Inventory", "Вещи"), L("You cannot launch this ship now.", "Сейчас нельзя спустить этот корабль на воду."));
 
         pendingLaunch = current;
         var directions = new List<Choice>();
         for (int i = 0; i < Moves.Length; i++)
-            if (i != 4) directions.Add(new Launch(current, i));
-        return new(ItemName(aim.Ship), "Choose a direction to launch onto adjacent water.", directions.ToArray());
+            if (i != 4) directions.Add(new Launch(current, i, DirectionLabels[i] + "  " + DirectionNames[i]));
+        return new(ItemName(aim.Ship), L("Choose a direction to launch onto adjacent water.",
+                "Выберите направление к соседней клетке с водой."), directions.ToArray());
     }
 
     bool LaunchShip(Choice choice)

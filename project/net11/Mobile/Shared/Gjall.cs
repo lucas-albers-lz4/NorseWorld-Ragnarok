@@ -7,10 +7,10 @@ namespace NWR.Mobile;
 public sealed partial class Midgard
 {
     sealed record HornPrompt(Item Horn, int Turn)
-        : Choice("Sound Gjall", Command.ConfirmGjall, Horn.UID);
+        : Choice(L("Sound Gjall", "Протрубить в Гьялл"), Command.ConfirmGjall, Horn.UID);
 
     sealed record HornAction(HornPrompt Prompt)
-        : Choice("Start Ragnarök", Command.SoundGjall, Prompt.Id);
+        : Choice(L("Start Ragnarök", "Начать Рагнарок"), Command.SoundGjall, Prompt.Id);
 
     HornAction? pendingHorn;
 
@@ -26,9 +26,11 @@ public sealed partial class Midgard
     Panel ConfirmGjall(Choice choice)
     {
         if (choice is not HornPrompt prompt || prompt != HornOption(prompt.Horn))
-            return new("Inventory", "You cannot sound Gjall now.");
+            return new(L("Inventory", "Вещи"), L("You cannot sound Gjall now.", "Сейчас нельзя протрубить в Гьялл."));
         pendingHorn = new(prompt);
-        return new("Sound Gjall?", "This starts the final battle immediately and takes one turn. Close to cancel.", pendingHorn);
+        return new(L("Sound Gjall?", "Протрубить в Гьялл?"),
+            L("This starts the final battle immediately and takes one turn. Close to cancel.",
+                "Финальная битва начнётся сразу. Это займёт один ход. Чтобы отменить, закройте окно."), pendingHorn);
     }
 
     bool SoundGjall(Choice choice)

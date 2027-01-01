@@ -31,9 +31,9 @@ public sealed partial class Midgard
     {
         if (!CanDig(item)) return;
         if (item.CLSID == GlobalVars.iid_PickAxe)
-            options.Add(DigOption(item, Directions.DtNone, "Swing pickaxe"));
-        options.Add(DigOption(item, Directions.DtZenith, "Dig up"));
-        options.Add(DigOption(item, Directions.DtNadir, "Dig down"));
+            options.Add(DigOption(item, Directions.DtNone, L("Swing pickaxe", "Ударить киркой")));
+        options.Add(DigOption(item, Directions.DtZenith, L("Dig up", "Копать вверх")));
+        options.Add(DigOption(item, Directions.DtNadir, L("Dig down", "Копать вниз")));
     }
 
     bool CurrentDigChoice(DigChoice dig)
@@ -47,12 +47,12 @@ public sealed partial class Midgard
     {
         if (choice is not DigChoice aim || aim.Direction != Directions.DtNone ||
             !CurrentDigChoice(aim) || aim.Tool.CLSID != GlobalVars.iid_PickAxe)
-            return new("Inventory", "You cannot swing this tool now.");
+            return new(L("Inventory", "Вещи"), L("You cannot swing this tool now.", "Сейчас нельзя ударить этим инструментом."));
 
         var options = new List<Choice>();
         for (int i = 0; i < Moves.Length; i++)
-            if (i != 4) options.Add(DigOption(aim.Tool, Moves[i], Labels[i] + "  " + Actions[i]));
-        return new(ItemName(aim.Tool), "Choose a direction for one swing.", options.ToArray());
+            if (i != 4) options.Add(DigOption(aim.Tool, Moves[i], DirectionLabels[i] + "  " + DirectionNames[i]));
+        return new(ItemName(aim.Tool), L("Choose a direction for one swing.", "Выберите направление для одного удара."), options.ToArray());
     }
 
     void AddResumeDigChoices(List<Choice> options)
@@ -65,8 +65,8 @@ public sealed partial class Midgard
         // Leave the tool choice to Inventory when several picks are available.
         var picks = Items(false).Where(i => i.CLSID == GlobalVars.iid_PickAxe && CanDig(i)).Take(2).ToArray();
         if (picks.Length != 1) return;
-        if (down > 0) options.Add(DigOption(picks[0], Directions.DtNadir, "Continue digging down"));
-        if (up > 0) options.Add(DigOption(picks[0], Directions.DtZenith, "Continue digging up"));
+        if (down > 0) options.Add(DigOption(picks[0], Directions.DtNadir, L("Continue digging down", "Продолжить копать вниз")));
+        if (up > 0) options.Add(DigOption(picks[0], Directions.DtZenith, L("Continue digging up", "Продолжить копать вверх")));
     }
 
     bool Dig(Choice choice)
@@ -106,9 +106,10 @@ public sealed partial class Midgard
         bool up = dig.Direction == Directions.DtZenith;
         int left = game.DiggingTurnsLeftHere(up);
         if (left > 0) {
-            MovementFeedback = left == 1 ? "One swing left" : $"{left} swings left";
+            MovementFeedback = left == 1 ? L("One swing left", "Остался один удар") :
+                L($"{left} swings left", $"Осталось ударов: {left}");
         } else if (dig.Field.GetTile(dig.X, dig.Y).ForeBase == (up ? PlaceID.pid_HoleUp : PlaceID.pid_HoleDown)) {
-            MovementFeedback = up ? "Passage opened above" : "Passage opened below";
+            MovementFeedback = up ? L("Passage opened above", "Сверху открылся проход") : L("Passage opened below", "Снизу открылся проход");
         }
         return true;
     }

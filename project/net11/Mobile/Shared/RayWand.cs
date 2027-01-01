@@ -7,9 +7,9 @@ namespace NWR.Mobile;
 public sealed partial class Midgard
 {
     sealed record WandAim(Item Wand, int Charges, int Turn)
-        : Choice("Aim wand", Command.AimWand, Wand.UID);
-    sealed record WandRay(WandAim Aim, int Index)
-        : Choice(Labels[Index] + "  " + Actions[Index], Command.FireWand, Aim.Id, Index);
+        : Choice(L("Aim wand", "Направить палочку"), Command.AimWand, Wand.UID);
+    sealed record WandRay(WandAim Aim, int Index, string Label)
+        : Choice(Label, Command.FireWand, Aim.Id, Index);
 
     Panel? pendingWand;
 
@@ -32,9 +32,11 @@ public sealed partial class Midgard
     Panel AimWand(Choice choice)
     {
         if (choice is not WandAim aim || aim != RayWandOption(aim.Wand))
-            return new("Inventory", "You cannot use this wand now.");
-        return pendingWand = new(ItemName(aim.Wand), "Choose a direction. The ray can reflect back at you.",
-            Enumerable.Range(0, Moves.Length).Where(i => i != 4).Select(i => new WandRay(aim, i)).ToArray());
+            return new(L("Inventory", "Вещи"), L("You cannot use this wand now.", "Сейчас нельзя использовать эту палочку."));
+        return pendingWand = new(ItemName(aim.Wand), L("Choose a direction. The ray can reflect back at you.",
+                "Выберите направление. Луч может отразиться и попасть в вас."),
+            Enumerable.Range(0, Moves.Length).Where(i => i != 4)
+                .Select(i => new WandRay(aim, i, DirectionLabels[i] + "  " + DirectionNames[i])).ToArray());
     }
 
     bool FireWand(Choice choice)

@@ -9,7 +9,7 @@ namespace NWR.Mobile;
 public sealed partial class Midgard
 {
     sealed record Tune(Item Instrument, NWField Origin, int Turn, bool Trained)
-        : Choice("Play ocarina", Command.AimOcarina, Instrument.UID);
+        : Choice(L("Play ocarina", "Сыграть на окарине"), Command.AimOcarina, Instrument.UID);
 
     sealed record Destination(Tune Tune, string Name, int Land)
         : Choice(Name, Command.PlayOcarina, Tune.Id, Land);
@@ -29,7 +29,7 @@ public sealed partial class Midgard
     IEnumerable<Destination> Destinations(Tune tune)
     {
         if (!tune.Trained) {
-            yield return new(tune, "Play anyway", -1);
+            yield return new(tune, L("Play anyway", "Всё равно сыграть"), -1);
             yield break;
         }
         // Same grouped, sorted menu as the desktop SkillsWindow. The engine
@@ -42,11 +42,13 @@ public sealed partial class Midgard
     Panel AimOcarina(Choice choice)
     {
         if (choice is not Tune tune || OcarinaOption(tune.Instrument) is not { } current || tune != current)
-            return new("Inventory", "You cannot play this instrument now.");
+            return new(L("Inventory", "Вещи"), L("You cannot play this instrument now.", "Сейчас нельзя сыграть на этом инструменте."));
         pendingOcarina = current;
         return new(ItemName(current.Instrument), current.Trained
-            ? "Choose a land you have visited. Close to cancel."
-            : "Without Musical Acuity, you may travel without choosing where you land. Close to cancel.",
+            ? L("Choose a land you have visited. Close to cancel.",
+                "Выберите землю, в которой вы уже бывали. Чтобы отменить, закройте окно.")
+            : L("Without Musical Acuity, you may travel without choosing where you land. Close to cancel.",
+                "Без навыка «Музыкальный слух» окарина может перенести вас в случайное место. Чтобы отменить, закройте окно."),
             Destinations(current).ToArray());
     }
 

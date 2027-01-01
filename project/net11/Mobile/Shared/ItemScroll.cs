@@ -7,7 +7,7 @@ namespace NWR.Mobile;
 public sealed partial class Midgard
 {
     sealed record ItemScrollPrompt(Item Scroll, int Turn, EffectID Effect)
-        : Choice("Read", Command.AimItemScroll, Scroll.UID);
+        : Choice(L("Read", "Прочитать"), Command.AimItemScroll, Scroll.UID);
 
     sealed record ItemScrollTarget(ItemScrollPrompt Prompt, Item Item, int Type, ItemState State, int Count, int Bonus, string Label)
         : Choice(Label, Command.ApplyItemScroll, Prompt.Id, Item.UID);
@@ -24,7 +24,7 @@ public sealed partial class Midgard
     Panel AimItemScroll(Choice choice)
     {
         if (choice is not ItemScrollPrompt read || !CurrentItemScroll(read))
-            return new("Inventory", "You cannot read this scroll now.");
+            return new(L("Inventory", "Вещи"), L("You cannot read this scroll now.", "Сейчас нельзя прочитать этот свиток."));
 
         // Desktop consumes the source before the target is chosen. Exclude
         // that copy here, but defer reading until the player commits.
@@ -32,9 +32,10 @@ public sealed partial class Midgard
         pendingItemScroll = prompt;
         var targets = Items(false).Where(i => i != read.Scroll && i.Owner == game.Player && i.Count > 0)
             .Select(i => new ItemScrollTarget(prompt, i, i.CLSID, i.State, i.Count, i.Bonus,
-                (i.Equipment && i.InUse ? "Equipped · " : "") + ItemName(i))).ToArray();
-        return new(ItemName(read.Scroll), targets.Length == 0 ? "No other items in your pack." :
-            "Choosing an item consumes this scroll and takes one turn. Close to cancel.", targets);
+                (i.Equipment && i.InUse ? L("Equipped · ", "Снаряжено · ") : "") + ItemName(i))).ToArray();
+        return new(ItemName(read.Scroll), targets.Length == 0 ? L("No other items in your pack.", "В рюкзаке нет других предметов.") :
+            L("Choosing an item consumes this scroll and takes one turn. Close to cancel.",
+                "Выбрав предмет, вы потратите свиток и один ход. Чтобы отменить, закройте окно."), targets);
     }
 
     bool ApplyItemScroll(Choice choice)

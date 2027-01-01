@@ -8,8 +8,8 @@ namespace NWR.Mobile;
 public sealed partial class Midgard
 {
     sealed record WishPrompt(Item Wand, int Charges, int Turn)
-        : Choice("Make a wish", Command.EnterWish, Wand.UID);
-    sealed record WishAnswer(WishPrompt Prompt) : Choice("Wish", Command.Wish, Prompt.Id);
+        : Choice(L("Make a wish", "Загадать желание"), Command.EnterWish, Wand.UID);
+    sealed record WishAnswer(WishPrompt Prompt) : Choice(L("Wish", "Загадать"), Command.Wish, Prompt.Id);
     WishAnswer? pendingWish;
 
     WishPrompt? WishOption(Item wand)
@@ -24,9 +24,11 @@ public sealed partial class Midgard
     Panel EnterWish(Choice choice)
     {
         if (choice is not WishPrompt prompt || prompt != WishOption(prompt.Wand))
-            return new("Inventory", "You cannot use this wand now.");
+            return new(L("Inventory", "Вещи"), L("You cannot use this wand now.", "Сейчас нельзя использовать эту палочку."));
         pendingWish = new WishAnswer(prompt);
-        return new("Make a wish", "Enter an item name. Wishing takes one turn and one charge, even if the wish fails.", pendingWish);
+        return new(L("Make a wish", "Загадать желание"),
+            L("Enter an item name. Wishing takes one turn and one charge, even if the wish fails.",
+                "Введите название предмета. Вы потратите один ход и один заряд, даже если желание не исполнится."), pendingWish);
     }
 
     bool MakeWish(Choice choice, string input)
