@@ -386,9 +386,9 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 24 | Blur | `Blur` | Planned | FOOD-36 and FOOD-37. Warning at speed 50 and death at 70. Verify on master. |
 | 24 | Borgon vile | `BorgonVile` | Planned | FOOD-31. Listed nutrition minus one turn of hunger. Verify on master. |
 | 24 | Breleor | `Breleor` | Planned | FOOD-35. Both skills improve and travel reaches the Crossroads. Verify on master. |
-| 25 | Brown bat | `BrownBat` | Unreviewed | FOOD-01 |
+| 25 | Brown bat | `BrownBat` | Decision needed | FOOD-01 and FOOD-53. Confusion lasts 5–15 turns instead of 20–40 (#169). |
 | 25 | Chameleon | `Chameleon` | Planned | FOOD-31. Listed nutrition minus one turn of hunger. Verify on master. |
-| 25 | Charred wraith | Check name | Unreviewed | — |
+| 25 | Charred wraith | `AirGhola` | Planned | FOOD-52. Air Ghola remains give two food with a 30% chance of Strength loss. Verify on master. |
 | 25 | Cockatrice | `Cockatrice` | Verified | FOOD-03 compares immediate death with resistance from Hel dragon meat. |
 | 25 | Corpse | `Corpse` | Decision needed | FOOD-33. Disease persists without damage for 30 turns (#169). |
 | 25 | Draugr | `Draugr` | Decision needed | FOOD-38. No revival observed even when left to decay (#169). |
@@ -396,43 +396,43 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 25 | Dwarf | `Dwarf` | Planned | FOOD-31. Listed nutrition minus one turn of hunger. Verify on master. |
 | 25 | Edgewort | `Edgewort` | Planned | FOOD-31. Listed nutrition minus one turn of hunger. Verify on master. |
 | 25 | Elgar | `Elgar` | Planned | FOOD-31. Listed nutrition minus one turn of hunger. Verify on master. |
-| 25 | Elle giant | `ElleGiant` | Unreviewed | FOE-13 |
-| 25 | Enchantress | `Enchantress` | Unreviewed | — |
+| 25 | Elle giant | `ElleGiant` | Planned | FOE-13 and FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 25 | Enchantress | `Enchantress` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 25 | Faleryn | `Faleryn` | Decision needed | FOOD-39 and FOOD-40. Verify consumption (#172). Progression and restoration rules remain open (#169). |
 | 25 | Fire dragon | `FireDragon` | Planned | FOOD-02 and FOOD-41 through FOOD-44. Heat protection stacks. Verify on master. |
 | 25 | Fire giant | `FireGiant` | Planned | FOOD-41 and FOOD-42. Burns for 16–25 without protection. Verify on master. |
-| 25 | Frost bat | `FrostBat` | Unreviewed | — |
+| 25 | Frost bat | `FrostBat` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 25 | Fyleisch | `Fyleisch` | Planned | FOOD-45. Instant death bypasses Second Life. Verify on master. |
-| 25 | Gas ball | `GasBall` | Unreviewed | — |
-| 25 | Giant squid | `GiantSquid` | Unreviewed | — |
-| 25 | Gibberer | `Gibberer` | Unreviewed | — |
+| 25 | Gas ball | `GasBall` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 25 | Giant squid | `GiantSquid` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 25 | Gibberer | `Gibberer` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 25 | Glard | `Glard` | Planned | FOOD-45, FOOD-47 and FOOD-48. Compare fatal roll, damage and retained protection. Verify on master. |
-| 25 | Gnome | `Gnome` | Unreviewed | — |
+| 25 | Gnome | `Gnome` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 25 | Gorm | `Gorm` | Planned | FOOD-45 and FOOD-46. Acid resistance prevents death. Verify on master. |
-| 25 | Hatchetfish | `Hatchetfish` | Unreviewed | — |
+| 25 | Hatchetfish | `Hatchetfish` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 25 | Hel dragon | `HelDragon` | Verified | FOOD-03 checks 87 satiety, 1–5 Constitution, one resistance point and two protected meals after reload. |
-| 25 | Hill giant | `HillGiant` | Unreviewed | — |
-| 25 | Homunculus | `Homunculus` | Unreviewed | — |
-| 25 | Hrygar | `Hrygar` | Unreviewed | — |
+| 25 | Hill giant | `HillGiant` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 25 | Homunculus | `Homunculus` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 25 | Hrygar | `Hrygar` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 25 | Human | Check name | Unreviewed | — |
-| 25 | Ice dragon | `IceDragon` | Unreviewed | — |
-| 25 | Ice sphere | `IceSphere` | Unreviewed | — |
-| 25 | Imp | `Imp` | Unreviewed | — |
-| 25 | Iridorn | `Iridorn` | Unreviewed | — |
+| 25 | Ice dragon | `IceDragon` | Planned | FOOD-50. Stops ice breath after reload. Verify on master. |
+| 25 | Ice sphere | `IceSphere` | Planned | FOOD-50. Stops ice breath after reload. Verify on master. |
+| 25 | Imp | `Imp` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 25 | Iridorn | `Iridorn` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 25 | Ivy creeper | `IvyCreeper` | Unreviewed | — |
-| 25 | Jacchus | `Jacchus` | Unreviewed | — |
-| 25 | Jagrèdin | `Jagredin` | Unreviewed | — |
-| 25 | Kalvin | `Kalvin` | Unreviewed | — |
-| 25 | Knell bird | `KnellBird` | Unreviewed | — |
+| 25 | Jacchus | `Jacchus` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 25 | Jagrèdin | `Jagredin` | Planned | FOOD-55. Deals 24–109 even after Fire Dragon meat. Verify on master. |
+| 25 | Kalvin | `Kalvin` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 25 | Knell bird | `KnellBird` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 25 | Knilb | `Knilb` | Verified | FOOD-04. Random jumps persist after ring removal, Curing and reload. |
-| 25 | Kobold | `Kobold` | Unreviewed | — |
-| 25 | Lacunar | `Lacunar` | Unreviewed | — |
-| 25 | Lorkesth | `Lorkesth` | Unreviewed | — |
+| 25 | Kobold | `Kobold` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 25 | Lacunar | `Lacunar` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 25 | Lorkesth | `Lorkesth` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 25 | Lower dwarf | `LowerDwarf` | Planned | FOOD-41, FOOD-43 and FOOD-44. Clears stacked heat resistance including worn bonuses. Verify #173 on master. |
-| 25 | Migdnart | `Migdnart` | Unreviewed | — |
+| 25 | Migdnart | `Migdnart` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 25 | Minion | `Minion` | Planned | FOOD-41 and FOOD-42. Burns for 16–25 without protection. Verify on master. |
-| 25 | Moleman | `Moleman` | Unreviewed | — |
-| 25 | Morph | `Morph` | Unreviewed | — |
+| 25 | Moleman | `Moleman` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
+| 25 | Morph | `Morph` | Planned | FOOD-49. Staged meal gives listed nutrition before hunger. Verify on master. |
 | 26 | Mudman | `Mudman` | Unreviewed | — |
 | 26 | Nidslacr | `Nidslacr` | Unreviewed | — |
 | 26 | Nymph | `Nymph` | Verified | FOOD-04. Random jumps persist after ring removal, Curing and reload. |

@@ -15,16 +15,35 @@ namespace NWR.Tests.Guide
         [Test]
         public void FreshMealsGiveListedNutritionMinusOneTurnAcrossReloads()
         {
+            CheckMeals(new[] {
+                ("Bear", 14), ("BorgonVile", 13), ("Chameleon", 7),
+                ("Dwarf", 11), ("Edgewort", 11), ("Elgar", 11)
+            });
+        }
+
+        [Test]
+        public void FreshMealsFromElleGiantThroughMorphSurviveReloads()
+        {
+            CheckMeals(new[] {
+                ("ElleGiant", 41), ("Enchantress", 8), ("FrostBat", 7), ("GasBall", 2),
+                ("GiantSquid", 83), ("Gibberer", 14), ("Gnome", 13), ("Hatchetfish", 2),
+                ("HillGiant", 83), ("Homunculus", 2), ("Hrygar", 6), ("Imp", 1),
+                ("Iridorn", 3), ("Jacchus", 8), ("Kalvin", 2), ("KnellBird", 2),
+                ("Kobold", 8), ("Lacunar", 11), ("Lorkesth", 27), ("Migdnart", 26),
+                ("Moleman", 11), ("Morph", 11)
+            });
+        }
+
+        private static void CheckMeals((string Sign, int Nutrition)[] meals)
+        {
             using var seed = new SeededEngine(58);
             SaveLoadScenarios.CopyFixtureToSlot(AppDomain.CurrentDomain.BaseDirectory, "slot8", SaveLoadScenarios.TestSlot);
             using var game = TravelTests.Load();
+            game.Player.Satiety = 500;
             int food = game.Player.Satiety, turn = game.Player.Turn;
             int hp = game.Player.HPCur, morality = game.Player.Morality;
 
-            foreach (var (sign, nutrition) in new[] {
-                ("Bear", 14), ("BorgonVile", 13), ("Chameleon", 7),
-                ("Dwarf", 11), ("Edgewort", 11), ("Elgar", 11)
-            }) {
+            foreach (var (sign, nutrition) in meals) {
                 // Stage one fresh body at a time so no later meal ages in inventory.
                 var meal = TestWorld.SpawnItem(game.Player, "DeadBody", 1, true);
                 var corpse = new NWCreature(game, null);

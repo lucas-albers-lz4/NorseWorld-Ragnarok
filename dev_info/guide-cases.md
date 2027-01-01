@@ -112,6 +112,13 @@ Recipe inputs come from `Craft.dbRecipes`. The guide motivates the outcome. Supp
 | FOOD-46 | 25 | food powers | Eat Gorm with acid resistance and verify nutrition and survival. | DeadlyMealTests.AcidResistanceMakesGormAnOrdinaryMeal |
 | FOOD-47 | 25 | food powers | Compare the separate Glard damage roll at one HP with Second Life. | DeadlyMealTests.SecondLifeCanStopTheSeparateGlardDamageAtOneHP |
 | FOOD-48 | 25 | food saves | Survive Glard and replay the lethal roll after loading with the acquired resistance. | DeadlyMealTests.SurvivingGlardInoculatesAgainstAnotherOtherwiseFatalMeal |
+| FOOD-49 | 25 | food saves | Supply 22 fresh bodies separately and check nutrition, consumption, turn cost, HP and morality after each reload. | OrdinaryMealTests.FreshMealsFromElleGiantThroughMorphSurviveReloads |
+| FOOD-50 | 25 | food combat | Eat Ice Dragon and Ice Sphere meat on the ground. After reload compare ice breath and Cockatrice gaze. | ColdMealTests.IceDragonAndSphere_ProtectAgainstBreathButNotCockatriceAfterReload |
+| FOOD-51 | 25 | food combat | Force both Constitution endpoints for Hel Dragon and compare gaze and breath attacks after reload. | ColdMealTests.HelDragon_ConstitutionEndpointsAndGazeProtectionSurviveReload |
+| FOOD-52 | 25 | food combat | Kill an Air Ghola with Deanimation. Compare Strength after eating the remains at rolls 29 and 30. | WraithMealTests.DeanimatedAirGholaLowersStrengthOnlyBelowThirty |
+| FOOD-53 | 25 | food saves | Time natural confusion expiry from a slain Brown Bat at both roll endpoints across reload. | WraithMealTests.BrownBatConfusionExpiresNaturallyAfterReloadAtBothEndpoints |
+| FOOD-54 | 25 | food remedies | Check two Knilb meals after blessed Curing and reload, suppress jumps and test both rolls on one turn. | UnstableMealTests.RepeatedKnilbMealsSurviveBlessedCuringAndCanBothFireInOneTurn |
+| FOOD-55 | 25 | food remedies | Compare both damage endpoints for Jagredin with and without Fire Dragon protection. Check for lingering burns and heal. | UnstableMealTests.JagredinDamageIgnoresFireDragonResistanceAndLeavesNoBurns |
 | CURE-01 | 32,62-63 | remedies | Normal curing removes fever and withering while leaving contamination and lycanthropy. | RemedyTests.NormalCuring_RemovesFeverAndWithering_ButLeavesContaminationAndLycanthropy |
 | CURE-02 | 32,62-63 | remedies polymorph | Blessed curing removes lycanthropy, contamination and vertigo but leaves stoning. | RemedyTests.BlessedCuring_RemovesContaminationLycanthropyAndVertigo_ButLeavesStoning |
 | CURE-03 | 32,62 | remedies | Compare the last fever tick with and without curing. | RemedyTests.Fever_LastTickIsFatalUnlessCured |
