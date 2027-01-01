@@ -2368,12 +2368,18 @@ namespace NWR.Effects
         {
             NWField fld = creature.CurrentField;
 
+            // GetNearestPlace uses (0,0) for both failure and a legal corner.
+            // The corner is a hit only when it was in the original candidate set.
+            bool IsImpact(ExtPoint point) => !point.IsEmpty ||
+                (creature.PosX <= 3 && creature.PosY <= 3 &&
+                 (creature.PosX != 0 || creature.PosY != 0) && fld.IsValidMove(0, 0, creature.Movements));
+
             if (creature.Confused) {
                 int id = GlobalVars.nwrDB.FindEntryBySign("BlueRock").GUID;
                 int cnt = RandomHelper.GetBoundedRnd(2, 5);
                 for (int i = 1; i <= cnt; i++) {
                     ExtPoint pt = creature.GetNearestPlace(3, false);
-                    if (!pt.IsEmpty) {
+                    if (IsImpact(pt)) {
                         Item item = new Item(GameSpace.Instance, fld);
                         item.CLSID = id;
                         item.Count = 1;
@@ -2391,7 +2397,7 @@ namespace NWR.Effects
                 int cnt = RandomHelper.GetBoundedRnd(2, 5);
                 for (int i = 1; i <= cnt; i++) {
                     ExtPoint pt = creature.GetNearestPlace(3, false);
-                    if (!pt.IsEmpty) {
+                    if (IsImpact(pt)) {
                         NWTile tile = (NWTile)fld.GetTile(pt.X, pt.Y);
                         tile.ReplaceTerrain(PlaceID.pid_LavaPool);
 
