@@ -120,13 +120,13 @@ internal sealed partial class ThokkChecks
         return pits;
     }
 
-    Item SolvePits()
+    Item SolvePits(Func<int>? nextStep = null)
     {
         int start = app.Turn;
         if (OpenPits().Count != 5) throw new Exception("Expected five open pits");
         for (int remaining = 5; remaining > 0; remaining--) {
             int dir;
-            while ((dir = FieldPlay.StepToPit(hero)) != Directions.DtPlace) {
+            while ((dir = nextStep?.Invoke() ?? FieldPlay.StepToPit(hero)) != Directions.DtPlace) {
                 if (app.Turn - start >= 220) throw new Exception("No route to pit");
                 Step(dir);
             }

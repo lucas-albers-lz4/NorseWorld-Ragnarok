@@ -3,6 +3,7 @@ using NUnit.Framework;
 using NWR.Effects;
 using NWR.Game;
 using NWR.Game.Types;
+using NWR.Universe;
 using NWR.Tests.Integration;
 using NWR.Tests.Integration.Scenarios;
 using ZRLib.Core;
@@ -39,9 +40,17 @@ namespace NWR.Tests.Guide
         private static void Deliver(NWGameSpace game)
         {
             var hero = game.Player;
+            void Buy(string sign, int limit)
+            {
+                VillageShop.Pay(hero, VillageShop.FindSupply(game, sign, limit));
+                // Match the inventory and touch clients. VillageShop.Pay verifies
+                // zero debt, but the clients also reopen intact exits immediately.
+                hero.CurrentField.FindBuilding(hero.PosX, hero.PosY).SwitchDoors(DoorState.Opened);
+            }
+
             using var route = new SeededEngine(69);
-            using (new SeededEngine(2)) VillageShop.Pay(hero, VillageShop.FindSupply(game, "Potion_Mead", 600));
-            using (new SeededEngine(35)) VillageShop.Pay(hero, VillageShop.FindSupply(game, Travel, 650));
+            using (new SeededEngine(2)) Buy("Potion_Mead", 600);
+            using (new SeededEngine(35)) Buy(Travel, 650);
             Assert.AreEqual(1804, hero.Money);
             VisitAsgard(game);
             WalkTo(hero, 40, 11, 90);
@@ -61,7 +70,7 @@ namespace NWR.Tests.Guide
             using var home = new SeededEngine(69);
             using (new SeededEngine(1)) Use(game, "Scroll_Recall");
             Assert.AreEqual(GlobalVars.Land_Village, hero.CurrentField.LandID);
-            using (new SeededEngine(2)) VillageShop.Pay(hero, VillageShop.FindSupply(game, "Potion_Mead", 425));
+            using (new SeededEngine(2)) Buy("Potion_Mead", 425);
             VisitAsgard(game);
             // Thor can accept the hammer while the Viking waits for the mead to wear off.
             var thor = game.FindCreature(GlobalVars.cid_Thor);
@@ -79,6 +88,13 @@ namespace NWR.Tests.Guide
             Assert.IsNull(hero.FindItem("Wand_Wishing"));
             Assert.IsNull(hero.FindItem("Mjollnir"));
             Assert.IsNull(hero.FindItem(Eye));
+            foreach (var sign in new[] { Travel, "Scroll_Recall", "Potion_Mead" })
+                Assert.IsNull(hero.FindItem(sign));
+            // This path fits in one blessed stop, leaving the reserve pair intact.
+            foreach (var sign in new[] { Stop, Blessing }) {
+                Assert.AreEqual(1, CountItems(hero, sign));
+                Assert.AreEqual(ItemState.is_Normal, hero.FindItem(sign).State);
+            }
             Assert.AreEqual(QuestItemState.Completed, game.CheckQuestItem(GlobalVars.iid_Mjollnir, GlobalVars.cid_Thor));
             int delivered = CountItems(game.FindCreature(GlobalVars.cid_Thor), "Mjollnir");
             Assert.AreEqual(1, delivered);
@@ -139,12 +155,6 @@ namespace NWR.Tests.Guide
                     Assert.AreNotEqual(Directions.DtNone, step, "No clear path at " + hero.Location);
                     Assert.Less(hero.Turn - start, 200);
                     Assert.IsTrue(game.TimeStop);
-                    // Allow two actions to renew before the first blessed stop's
-                    // minimum 100 turns expire, including time spent on drops.
-                    if (hero.Turn - start >= 94 && hero.FindItem(Stop) != null) {
-                        Bless(game, Stop);
-                        using (new SeededEngine(69)) Use(game, Stop);
-                    }
                     Act(game, CreatureAction.caMove, step);
                 }
                 Assert.IsTrue(game.TimeStop);
@@ -165,7 +175,7 @@ namespace NWR.Tests.Guide
                     Assert.IsTrue(game.TimeStop);
                 }
             }
-            Assert.IsNull(hero.FindItem(Stop));
+            Assert.IsTrue(game.TimeStop);
             var hammer = hero.CurrentField.Items.FindByCLSID(GlobalVars.iid_Mjollnir);
             Assert.IsNotNull(hammer);
             Act(game, CreatureAction.caItemPickup, hammer.UID);

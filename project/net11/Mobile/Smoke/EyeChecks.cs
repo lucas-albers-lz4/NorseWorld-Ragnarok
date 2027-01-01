@@ -16,7 +16,7 @@ internal static class EyeChecks
     public static void Run(string root, byte[] start, string mode)
     {
         bool mixed = mode == "--eyes-mixed";
-        bool transport = mode == "--eyes-transport";
+        bool transport = mode is "--eyes-transport" or "--hammer";
         const string passage = "Scroll_Transport";
         using var seed = new SeededEngine(71);
         using var app = new Midgard(root, start);
@@ -133,12 +133,17 @@ internal static class EyeChecks
             var seller = ((NWCreature)hero.CurrentField.FindBuilding(hero.PosX, hero.PosY).Holder).Name;
             if (hero.GetDebt(seller) != 0 || Count(passage) != 1)
                 throw new Exception("Expected a paid Bazaar purchase and one return scroll");
-            touch.Commit(touch.Option(passage, Command.Read));
+            using (mode == "--hammer" ? new SeededEngine(43) : null)
+                touch.Commit(touch.Option(passage, Command.Read));
             if (hero.CurrentField.LandID != GlobalVars.Land_Village) throw new Exception("Missed the village");
             Reload(GlobalVars.Land_Village, 5, 2122);
             if (hero.GetDebt(seller) != 0 || Count(passage) != 0)
                 throw new Exception("Bazaar debt or spent Transport returned on reload");
             Console.WriteLine($"OK  Transport returned the Viking to the village at {app.Position}");
+        }
+        if (mode == "--hammer") {
+            new ThokkChecks(app).DeliverPurchasedHammer(Take);
+            return;
         }
         string result = $"{Count(Eye)} {app.Turn} {hero.Money}";
         string key = mode switch {
