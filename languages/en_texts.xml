@@ -4364,4 +4364,7 @@ You are struck down by an unseen force.</Text>
   <RS ID="1535">
     <Text>Quest "{0}": item found and delivered to {1}</Text>
   </RS>
+  <RS ID="1536">
+    <Text>Wait until you regain control before saving.</Text>
+  </RS>
 </Texts>

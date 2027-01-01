@@ -1256,8 +1256,9 @@ namespace NWR.Game
             rs_QuestReceived = 1533,
             rs_QuestItemFound = 1534,
             rs_QuestDelivered = 1535,
+            rs_ProwlingSaveBlocked = 1536,
 
             rs_First = 1,
-            rs_Last = 1535;
+            rs_Last = 1536;
     }
 }

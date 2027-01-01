@@ -454,7 +454,18 @@ namespace NWR.Tests.Effects
             SaveLoadScenarios.CopyFixtureToSlot(root, "slot8", slot);
             game.LoadGame(slot);
             game.Player.ProwlingBegin(EffectID.eid_Insanity);
-            Assert.Throws<System.InvalidOperationException>(() => game.SaveGame(slot));
+            Assert.AreEqual("Wait until you regain control before saving.", NWGameSpace.ProwlingSaveMessage);
+            var locale = new Locale();
+            var host = (TestHost)GlobalVars.nwrHost;
+            try {
+                Assert.IsTrue(locale.SetLang("Русский"));
+                host.LangExt = "ru";
+                StringAssert.Contains("сохран", NWGameSpace.ProwlingSaveMessage);
+                Assert.Throws<System.InvalidOperationException>(() => game.SaveGame(slot));
+            } finally {
+                host.LangExt = "en";
+                Assert.IsTrue(locale.SetLang("English"));
+            }
             AssertFixtureUnchanged(root);
         }
 

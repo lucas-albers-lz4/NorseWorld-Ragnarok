@@ -1364,7 +1364,7 @@ namespace NWR.Game
             }
         }
 
-        public const string ProwlingSaveMessage = "Wait until you regain control before saving.";
+        public static string ProwlingSaveMessage => BaseLocale.GetStr(RS.rs_ProwlingSaveBlocked);
 
         private static void ValidateBodySize(NWCreature creature)
         {
