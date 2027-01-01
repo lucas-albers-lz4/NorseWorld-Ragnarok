@@ -25,24 +25,29 @@ namespace NWR.Tests.Guide
         [Test]
         public void Viking_ReturnsWithFiveEyesUsingFortressTransport() => PurchaseEyes(useVillage: false, transport: true);
 
-        private static void PurchaseEyes(bool useVillage, bool transport = false)
+        internal static void TakeSupply(NWGameSpace game, string sign)
+        {
+            var hero = game.Player;
+            var floor = hero.CurrentField.Items;
+            var item = Enumerable.Range(0, floor.Count).Select(i => floor[i])
+                .First(i => i.Entry.Sign == sign && i.State == ItemState.is_Normal);
+            WalkTo(hero, item.PosX, item.PosY, 90);
+            Act(game, CreatureAction.caItemPickup, item.UID);
+            Assert.IsNotNull(hero.FindItem(sign));
+        }
+
+        internal static void PurchaseEyes(bool useVillage, bool transport = false, Action<NWGameSpace> onward = null)
         {
             using var seed = new SeededEngine(71);
             using var game = HarnessBootstrap.Init(AppDomain.CurrentDomain.BaseDirectory);
-            string export = transport ? "MIDGARD_EYES_TRANSPORT" : useVillage ? "MIDGARD_EYES_MIXED" : "MIDGARD_EYES";
-            MuspelheimRouteTests.ReachFortress(game, bazaarSeed: useVillage ? 2 : 40, exportVariable: export + "_START");
+            string export = onward != null ? "MIDGARD_HAMMER" :
+                transport ? "MIDGARD_EYES_TRANSPORT" : useVillage ? "MIDGARD_EYES_MIXED" : "MIDGARD_EYES";
+            MuspelheimRouteTests.ReachFortress(game, bazaarSeed: useVillage ? 2 : 40, exportVariable: export + "_START",
+                crossroadsSeed: onward != null ? 43 : null);
             var hero = game.Player;
             Assert.AreEqual(0, CountItems(hero, Eye));
             using var route = new SeededEngine(69);
-            void Take(string sign)
-            {
-                var floor = hero.CurrentField.Items;
-                var item = Enumerable.Range(0, floor.Count).Select(i => floor[i])
-                    .First(i => i.Entry.Sign == sign && i.State == ItemState.is_Normal);
-                WalkTo(hero, item.PosX, item.PosY, 90);
-                Act(game, CreatureAction.caItemPickup, item.UID);
-                Assert.IsNotNull(hero.FindItem(sign));
-            }
+            void Take(string sign) => TakeSupply(game, sign);
             const string sale = "Scroll_Enchantment";
             Take(sale);
             Take(sale);
@@ -134,7 +139,8 @@ namespace NWR.Tests.Guide
             Console.WriteLine("Reloaded in the Bazaar with five purchased Eyes on turn " + turn);
             if (transport) {
                 Assert.AreEqual(1, CountItems(hero, passage));
-                Act(game, CreatureAction.caItemUse, hero.FindItem(passage).UID);
+                using (onward != null ? new SeededEngine(43) : null)
+                    Act(game, CreatureAction.caItemUse, hero.FindItem(passage).UID);
                 Assert.AreEqual(turn + 1, hero.Turn);
                 string snapshot = PlayerSnapshot.Describe(hero);
                 game.SaveGame(SaveLoadScenarios.TestSlot);
@@ -150,7 +156,8 @@ namespace NWR.Tests.Guide
                 Assert.AreEqual(5, CountItems(hero, Eye));
                 Console.WriteLine("Returned to the village on turn " + hero.Turn);
             }
-            if (Environment.GetEnvironmentVariable(export + "_RESULT") is string path)
+            if (onward != null) onward(game);
+            else if (Environment.GetEnvironmentVariable(export + "_RESULT") is string path)
                 System.IO.File.WriteAllText(path, $"{CountItems(hero, Eye)} {hero.Turn} {hero.Money}");
         }
     }

@@ -91,7 +91,8 @@ namespace NWR.Tests.Guide
                 System.IO.File.WriteAllText(path, $"{relic} {hero.Turn} {hero.Money}");
         }
 
-        internal static void ReachFortress(NWGameSpace game, int? bazaarSeed = null, string exportVariable = "MIDGARD_MUSPELHEIM_VILLAGE")
+        internal static void ReachFortress(NWGameSpace game, int? bazaarSeed = null, string exportVariable = "MIDGARD_MUSPELHEIM_VILLAGE",
+            int? crossroadsSeed = null)
         {
             var host = (TestHost)GlobalVars.nwrHost;
             // Both the relic and five-Eye routes share this generated village.
@@ -101,6 +102,7 @@ namespace NWR.Tests.Guide
             SeededEngine village = null;
             SeededEngine links = null;
             SeededEngine bazaar = null;
+            SeededEngine crossroads = null;
             host.OnProgressLabel = () => {
                 var layer = game.GetLayer(index++);
                 if (bazaarSeed.HasValue && layer.EntryID == GlobalVars.Layer_Svartalfheim3) {
@@ -114,6 +116,9 @@ namespace NWR.Tests.Guide
                         }
                     };
                 }
+                // Disk layout changes the length of the crossing and later shop refreshes.
+                if (crossroadsSeed.HasValue && layer.EntryID == GlobalVars.Layer_Crossroads)
+                    crossroads = new SeededEngine(crossroadsSeed.Value);
                 if (layer.EntryID == GlobalVars.Layer_Midgard)
                     village = new SeededEngine(10);
                 if (index == game.LayersCount) links = new SeededEngine(91);
@@ -125,6 +130,7 @@ namespace NWR.Tests.Guide
                 host.OnProgressLabel = null;
                 host.OnProgressStep = null;
                 links?.Dispose();
+                crossroads?.Dispose();
                 bazaar?.Dispose();
                 village?.Dispose();
             }
