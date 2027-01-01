@@ -134,6 +134,7 @@ Recipe inputs come from `Craft.dbRecipes`. The guide motivates the outcome. Supp
 | FOOD-68 | 26 | food powers | Check Wight death and messages at low maximum HP with Second Life. Reload and inspect health. | WightMealTests.WightKillsBelowFourMaximumDespiteSecondLife |
 | FOOD-69 | 26 | food saves | Compare Wraith nutrition, experience, current and maximum HP below and at the level threshold. | WightMealTests.WraithGrantsOneExperienceAndOnlyLevelUpRaisesMaximumAndHeals |
 | FOOD-70 | 26 | food skills | Compare Animation and Golem Creation on Anssk. Reload, defeat it again and check nutrition and Sixth Sense. | ReanimatedMealTests.ReanimatedAnssk_RetainsNutritionAndSixthSenseAfterSecondDeath |
+| FOOD-71 | 25 | food travel saves | Eat human remains repeatedly through Niflheim exile and reload. Morality must not wrap back to positive. | MoralityMealTests.RepeatedHumanMealsInNiflheimCannotWrapMoralityToPositive |
 | CURE-01 | 32,62-63 | remedies | Normal curing removes fever and withering while leaving contamination and lycanthropy. | RemedyTests.NormalCuring_RemovesFeverAndWithering_ButLeavesContaminationAndLycanthropy |
 | CURE-02 | 32,62-63 | remedies polymorph | Blessed curing removes lycanthropy, contamination and vertigo but leaves stoning. | RemedyTests.BlessedCuring_RemovesContaminationLycanthropyAndVertigo_ButLeavesStoning |
 | CURE-03 | 32,62 | remedies | Compare the last fever tick with and without curing. | RemedyTests.Fever_LastTickIsFatalUnlessCured |
@@ -373,6 +374,9 @@ Separate the seven lost artifacts from the six quest objectives. The equipment t
 | SCROLL-02 | 27-29 | scrolls quests | Attempt to erase Odin. Reading spends the scroll but preserves Odin and morality across reload. | ExtinctionTests.ProtectedOdin_ConsumesScrollButPreservesGodAndMoralityAfterReload |
 | SCROLL-03 | 27-29 | scrolls classes | Choosing the Viking’s own human race kills the reader without erasing the species. | ExtinctionTests.Viking_OwnHumanRaceKillsReaderWithoutMarkingSpeciesExtinct |
 | SCROLL-04 | 27-29 | scrolls remedies | A confused reading with no extinct species spends one scroll and turn with no revival or error. | ExtinctionTests.ConfusedReading_NoExtinctSpeciesSpendsScrollWithoutCreatingOneOrLoggingAnError |
+| SCROLL-05 | 28 | scrolls travel saves | Destroy a species near minimum morality. Check exile and the stored penalty after reload. | MoralityScrollTests.Extinction_PenaltyStopsAtMinimumInsteadOfRewardingTheReader |
+| SCROLL-06 | 29 | scrolls saves | Force Pure Evil blindness at and across the lower morality limit. Check the saved score. | MoralityPenaltyTests.PureEvilBlindnessSaturatesMoralityAtTheSignedMinimum |
+| SCROLL-07 | 28-29,42 | scrolls saves | Supply scores around the four character sheet boundaries and reload the minimum. | MoralityDisplayTests.CharacterSheetDistinguishesAllFourMoralityBands |
 
 ## Routes, traps, trade and quest outcomes
 

@@ -3290,7 +3290,7 @@ namespace NWR.Effects
                 case 6:
                     {
                         if (creature.IsPlayer) {
-                            ((Player)creature).Morality = (sbyte)((int)((Player)creature).Morality - 15);
+                            ((Player)creature).LowerMorality(15);
                         }
                         creature.AddEffect(EffectID.eid_Blindness, ItemState.is_Normal, EffectAction.ea_Persistent, false, BaseLocale.GetStr(RS.rs_YouAreBlinding));
                         break;
@@ -4901,7 +4901,7 @@ namespace NWR.Effects
                         }
 
                         GlobalVars.nwrHost.ProgressDone();
-                        player.Morality = (sbyte)((int)player.Morality - 15);
+                        player.LowerMorality(15);
                         GlobalVars.nwrGame.SetVolatileState(id, VolatileState.Extincted);
                         GlobalVars.nwrHost.ShowText(GlobalVars.nwrHost, BaseLocale.GetStr(RS.rs_RaceDestroyed) + cEntry.GetNounDeclension(Number.nPlural, Case.cAccusative) + ".");
                         GlobalVars.nwrHost.ShowText(GlobalVars.nwrHost, BaseLocale.GetStr(RS.rs_MoraleLowered));

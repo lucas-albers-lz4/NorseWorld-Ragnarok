@@ -405,25 +405,17 @@ namespace NWR.Game
             }
         }
 
+        internal void LowerMorality(byte penalty)
+        {
+            Morality = (sbyte)Math.Max(sbyte.MinValue, Morality - penalty);
+        }
+
         public string GetMoralityName()
         {
-            string result = "";
-            if (Morality >= 50) {
-                result = BaseLocale.GetStr(RS.rs_MoralityHigh);
-            } else {
-                if (Morality < 50) {
-                    result = BaseLocale.GetStr(RS.rs_MoralityAverage);
-                } else {
-                    if (Morality <= 0) {
-                        result = BaseLocale.GetStr(RS.rs_MoralityLow);
-                    } else {
-                        if (Morality <= -50) {
-                            result = BaseLocale.GetStr(RS.rs_MoralityAbsent);
-                        }
-                    }
-                }
-            }
-            return result;
+            if (Morality >= 50) return BaseLocale.GetStr(RS.rs_MoralityHigh);
+            if (Morality <= -50) return BaseLocale.GetStr(RS.rs_MoralityAbsent);
+            if (Morality <= 0) return BaseLocale.GetStr(RS.rs_MoralityLow);
+            return BaseLocale.GetStr(RS.rs_MoralityAverage);
         }
 
         public int GetScrollsCount()

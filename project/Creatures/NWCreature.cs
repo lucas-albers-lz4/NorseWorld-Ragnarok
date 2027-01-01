@@ -4579,7 +4579,7 @@ namespace NWR.Creatures
                                 bool cannibalism = (fEntry.Race == RaceID.crDefault && CLSID == dead.CLSID) || fEntry.Race == dead.fEntry.Race;
                                 if (cannibalism) {
                                     Space.ShowText(this, BaseLocale.GetStr(RS.rs_CannibalismIsImmoral));
-                                    ((Player)this).Morality = (sbyte)((int)((Player)this).Morality - 25);
+                                    ((Player)this).LowerMorality(25);
                                 }
                             }
                         }
