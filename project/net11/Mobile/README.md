@@ -746,6 +746,21 @@ cp check-browser.cjs "$evidence/"
 (cd "$evidence" && node check-browser.cjs)
 ```
 
+To include the Faleryn check, generate a checkpoint outside the site and
+run the browser test again from Mobile with the same evidence directory.
+For the Pages preview, append `/NorseWorld-Ragnarok/` to the server address.
+
+```sh
+export MIDGARD_FALERYN_FIXTURE="$evidence/faleryn.zip"
+dotnet run --project Smoke --disable-build-servers
+(cd "$evidence" && node check-browser.cjs http://127.0.0.1:48761/)
+```
+
+The phone layout check eats a packed Faleryn meal and reloads offline.
+It uses the dropped wand from the ground, then reloads again to verify
+the Viking form and one remaining charge. Closing either menu without
+acting leaves both save slots unchanged.
+
 A single IndexedDB transaction replaces the current checkpoint after an
 action. The transaction checks the revision read at startup and increments
 it on every save to either slot. If a second tab saved first, the stale

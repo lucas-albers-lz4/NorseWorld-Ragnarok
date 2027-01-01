@@ -225,6 +225,46 @@ async function checkGjall(page, fixture, tap, state) {
     console.log('OK offline Gjall cancellation, confirmed battle and retained horn after reload');
 }
 
+async function checkFaleryn(page, fixture, tap, state) {
+    const bytes = require('node:fs').readFileSync(fixture);
+    await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
+    await page.reload({waitUntil:'domcontentloaded'});
+    await state(0, 33);
+    const before = await saveDigests(page);
+    await tap('Inventory', /faleryn/i, 'Close');
+    assert.deepEqual(await saveDigests(page), before);
+
+    await tap('Inventory', /faleryn/i, 'Eat');
+    await page.getByText('Turn 1 saved on this device').waitFor({timeout:10000});
+    const transformed = await saveDigests(page);
+    assert.notDeepEqual(transformed[0], before[0]);
+    assert.deepEqual(transformed[1], before[1]);
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.getByText('Turn 1', {exact:true}).waitFor();
+    await tap('Character');
+    assert.match(await page.locator('#heading').innerText(), /· faleryn$/i);
+    await tap('Close', 'Actions', 'Pick up');
+    const wand = 'Use wand · wand of restoration (2)';
+    await page.getByRole('button', {name:wand, exact:true}).waitFor();
+    assert.equal(await page.getByRole('button', {name:/^Pick up ·/}).count(), 0);
+    await page.screenshot({path:'faleryn-ground.png'});
+    await tap('Close');
+    assert.deepEqual(await saveDigests(page), transformed);
+
+    await tap('Actions', 'Pick up', wand);
+    await page.getByText('Turn 2 saved on this device').waitFor({timeout:10000});
+    await page.reload({waitUntil:'domcontentloaded'});
+    await state(2, 33);
+    await tap('Character');
+    assert.match(await page.locator('#heading').innerText(), /· viking$/i);
+    await tap('Close', 'Actions', 'Pick up');
+    await page.getByRole('button', {name:'Pick up · wand of restoration (1)', exact:true}).waitFor();
+    assert.equal(await page.getByRole('button', {name:/faleryn|^Use wand ·/i}).count(), 0);
+    await tap('Close');
+    assert.deepEqual((await saveDigests(page))[1], before[1]);
+    console.log('OK offline Faleryn meal, ground restoration and Viking reload with one charge left');
+}
+
 async function checkDeathWand(page, fixture, tap, state) {
     const bytes = require('node:fs').readFileSync(fixture);
     await page.evaluate(b => village.store(Uint8Array.from(atob(b), c => c.charCodeAt(0))), bytes.toString('base64'));
@@ -1247,6 +1287,8 @@ async function run() {
             await checkShop(page, process.env.MIDGARD_SHOP_FIXTURE, tap);
         if (process.env.MIDGARD_GJALL_FIXTURE)
             await checkGjall(page, process.env.MIDGARD_GJALL_FIXTURE, tap, state);
+        if (process.env.MIDGARD_FALERYN_FIXTURE)
+            await checkFaleryn(page, process.env.MIDGARD_FALERYN_FIXTURE, tap, state);
         if (process.env.MIDGARD_DEATH_WAND_FIXTURE)
             await checkDeathWand(page, process.env.MIDGARD_DEATH_WAND_FIXTURE, tap, state);
         if (process.env.MIDGARD_GEM_FIXTURE)
