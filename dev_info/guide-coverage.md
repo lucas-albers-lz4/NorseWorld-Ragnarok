@@ -291,16 +291,16 @@ Each table starts with the printed heading and a candidate C# identifier. For a 
 | 21 | Runesword | `Runesword` | Deferred | ITEM-86. Both skill levels can forge the sword. Its base is 18–45. Revisit the master requirement when profession mastery is defined in [#101](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/101). |
 | 21 | Katana | Check name | Unsupported | ITEM-84 and ITEM-85. No named katana or Weaponmaster. `Sword_4` matches 13–25. Both swords gain accuracy with training. Identity remains unconfirmed. |
 | 21 | Trident | `Trident` | Planned | ITEM-81. Base 8–31 matches after reload. Verify on master. |
-| 21 | War hammer | `WarHammer` | Unreviewed | ITEM-82. Base 11–20 matches. Armor interaction remains open. |
+| 21 | War hammer | `WarHammer` | Planned | ITEM-82 and ITEM-88. Base 11–20. Plate remains intact and training reduces damage as with a mace. The description gives no armor destruction rule. Verify on master. |
 | 21 | Battle axe | `BattleAxe` | Planned | ITEM-81. Base 7–22 matches after reload. Verify on master. |
 | 21 | Barbed whip | `BarbedWhip` | Unreviewed | — |
 | 21 | Ivory staff | `IvoryStaff` | Decision needed | ITEM-78 and ITEM-79. Magical contact works. No extra damage against the vampire. See [#162](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/162). |
 | 21 | Phaseblade | `Phaseblade` | Decision needed | ITEM-75. Phasing reduces hit chance without adding damage. See [#162](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/162). |
 | 21 | Silver sword | `SilverSword` | Decision needed | ITEM-76 and ITEM-77. Only lethal physical damage kills the werewolf. See [#162](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/162). |
-| 22 | Sai | `Sai` | Unreviewed | — |
+| 22 | Sai | `Sai` | Decision needed | ITEM-89 and ITEM-90. Spear training improves accuracy. Damage remains 4–13 plus base and the troll keeps both attacks. See [#162](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/162). |
 | 22 | Spear (wielded) | `CrudeSpear` | Planned | ITEM-82. Base 5–8 matches. Verify on master. |
 | 22 | Mace | `Mace` | Unreviewed | ITEM-83. Base 2–8 matches. GOD-12 and FOE-11. Described as wood with spikes, tagged `mk_None`. |
-| 22 | Black sword | `BlackSword` | Unreviewed | — |
+| 22 | Black sword | `BlackSword` | Decision needed | ITEM-91. The substitute is removable and adds no damage. No self-harm on either hit or miss. See [#164](https://github.com/lucas-albers-lz4/NorseWorld-Ragnarok/issues/164). |
 | 22 | Long bow/arrow | `LongBow`, `Arrow` | Unreviewed | FOE-06, FOE-12 FOE-17, SHOP-09. |
 | 22 | Crossbow/bolt | `CrossBow`, `Bolt` | Unreviewed | FOE-17. |
 | 22 | Shuriken | Check name | Unreviewed | — |
