@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using NWR.Creatures;
 using NWR.Creatures.Brain;
 using NWR.Database;
@@ -172,8 +173,12 @@ public sealed partial class Midgard
         replies.Add(id, topic);
     }
 
-    string Expand(string text) => (text ?? "").Replace("#player#", game.Player.Name)
-        .Replace("#self#", speaker!.Name).Replace("@", "");
+    // Only the dialogue template contains markup. Inserted names are literal.
+    string Expand(string text) => Regex.Replace(text ?? "", "#player#|#self#|@", match => match.Value switch {
+        "#player#" => game.Player.Name,
+        "#self#" => speaker!.Name,
+        _ => ""
+    });
 
     Panel Reply(Choice choice)
     {
