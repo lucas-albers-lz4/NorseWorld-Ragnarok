@@ -111,5 +111,46 @@ namespace NWR.Tests.Guide
                 LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
             }
         }
+
+        [Test]
+        public void DeathDropsOnlyUneatenMushroomsEvenOntoAnExistingStack()
+        {
+            using var seed = new SeededEngine(58);
+            var remaining = new int[4];
+            foreach (int ground in new[] { 0, 1 })
+            foreach (int carried in new[] { 1, 2 }) {
+                using var game = Start();
+                var hero = game.Player;
+                var field = hero.CurrentField;
+                var meal = hero.FindItem("BlackMushroom");
+                meal.Count = (ushort)carried;
+                int id = meal.CLSID;
+                Assert.IsNull(field.Items.FindByCLSID(id));
+                if (ground > 0) {
+                    var existing = field.AddItem(hero.PosX, hero.PosY, id);
+                    existing.Count = 1;
+                    existing.Bonus = meal.Bonus;
+                    existing.State = meal.State;
+                    existing.Identified = true;
+                }
+                hero.HPCur = 20;
+                Eat(game, 20);
+                Assert.AreEqual(CreatureState.Dead, hero.State);
+                field.RepackItems();
+                int total = 0;
+                for (int i = 0; i < field.Items.Count; i++) {
+                    var item = field.Items[i];
+                    if (item.CLSID != id) continue;
+                    Assert.AreSame(field, item.Owner);
+                    Assert.AreEqual(hero.Location, item.Location);
+                    Assert.Greater(item.Count, 0);
+                    total += item.Count;
+                }
+                remaining[ground * 2 + carried - 1] = total;
+                Console.WriteLine($"Carried {carried}, on floor {ground}, after death {total}");
+                LogAssert.RequireNoFailurePatterns(HarnessBootstrap.LogPath);
+            }
+            CollectionAssert.AreEqual(new[] { 0, 1, 1, 2 }, remaining);
+        }
     }
 }
