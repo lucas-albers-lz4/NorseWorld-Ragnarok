@@ -4,12 +4,42 @@ const openSave = new Promise((resolve,reject) => {
   request.onerror = () => reject(request.error);
   request.onsuccess = () => resolve(request.result);
 });
+// Bind this tab to the first checkpoint it read. Both slots share a
+// revision so an old tab cannot replace even a newly created manual save.
+let revision;
 window.village = {
+  downloadReport(text) {
+    window.village.downloadFile(text, "midgard-report.txt", "text/plain;charset=utf-8");
+  },
+  async downloadManual() {
+    const bytes = await window.village.load("manual");
+    if (!bytes) throw new Error("Manual save missing");
+    window.village.downloadFile(bytes, "midgard-manual.zip", "application/zip");
+  },
+  downloadFile(payload, filename, type) {
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(new Blob([payload], {type}));
+    try {
+      link.href = url;
+      link.download = filename;
+      document.body.append(link);
+      link.click();
+    } finally {
+      link.remove();
+      // Let the browser begin reading the Blob before releasing its URL.
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+  },
   async hasManual() { return !!(await window.village.load("manual")); },
   async load(slot = "current") {
     const db = await openSave;
     return new Promise((resolve,reject) => {
-      const get = db.transaction("slots").objectStore("slots").get(slot);
+      const slots = db.transaction("slots").objectStore("slots");
+      if (revision === undefined && slot === "current") {
+        const version = slots.get("revision");
+        version.onsuccess = () => { revision = version.result ?? 0; };
+      }
+      const get = slots.get(slot);
       get.onsuccess = () => resolve(get.result ?? null);
       get.onerror = () => reject(get.error);
     });
@@ -18,10 +48,32 @@ window.village = {
     const db = await openSave;
     return new Promise((resolve,reject) => {
       const tx = db.transaction("slots","readwrite");
-      tx.oncomplete = () => resolve();
+      const slots = tx.objectStore("slots");
+      const version = slots.get("revision");
+      const expected = revision;
+      tx.oncomplete = () => { revision = expected + 1; resolve(); };
       tx.onabort = () => reject(tx.error);
-      tx.objectStore("slots").put(bytes,slot);
+      version.onsuccess = () => {
+        if ((version.result ?? 0) !== expected) {
+          reject(new Error("Another tab saved this game. Reload to resume its progress."));
+          tx.abort();
+          return;
+        }
+        slots.put(bytes,slot);
+        slots.put(expected + 1,"revision");
+      };
     });
+  },
+  tileAt(clientX, clientY) {
+    const canvas = document.getElementById("field");
+    const box = canvas.getBoundingClientRect();
+    // object-fit: contain centers the map, leaving margins on short screens.
+    const scale = Math.min(box.width / canvas.width, box.height / canvas.height);
+    if (!scale) return null;
+    const x = (clientX - box.left - box.width / 2) / (canvas.width * scale) + 0.5;
+    const y = (clientY - box.top - box.height / 2) / (canvas.height * scale) + 0.5;
+    if (x < 0 || x >= 1 || y < 0 || y >= 1) return null;
+    return [Math.floor(x * 11), Math.floor(y * 9)];
   },
   draw(bytes, id = "field") {
     const canvas = document.getElementById(id);
